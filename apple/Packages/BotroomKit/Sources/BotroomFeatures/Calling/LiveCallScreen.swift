@@ -34,8 +34,24 @@ struct LiveCallScreen: View {
     return words.pose
   }
 
+  private var performingActivity: ActivityState? {
+    guard !calls.isMuted, !calls.isConnecting, !calls.isAwaitingUnlock else { return nil }
+    if store.state.phase == .speaking { return nil }
+    if let toolStatus = store.toolStatus, !toolStatus.isEmpty { return .working }
+    if store.state.phase == .thinking { return .thinking }
+    let botState = ActivityState(server: bot.activity?.state)
+    if botState == .thinking || botState == .working || botState == .writing { return botState }
+    return nil
+  }
+
+  private var performingRunSeed: String {
+    if let runId = bot.runId, !runId.isEmpty { return runId }
+    let started = calls.context.connectedAt?.timeIntervalSince1970 ?? 0
+    return "\(bot.id):call:\(Int(started)):\(store.state.turns)"
+  }
+
   private var isLivePulseActive: Bool {
-    !reduceMotion && calls.isConnected && !calls.isMuted && (store.state.phase == .speaking || store.state.phase == .listening)
+    !reduceMotion && calls.isConnected && !calls.isMuted && (store.state.phase == .speaking || store.state.phase == .listening || performingActivity != nil)
   }
 
   var body: some View {
@@ -68,8 +84,19 @@ struct LiveCallScreen: View {
               .accessibilityHidden(true)
           }
 
-          RosterFace(bot: bot, size: FaceSize.hero, voice: pose)
+          if let performingActivity {
+            PerformingFace(
+              spec: RosterFace.spec(for: bot),
+              activity: performingActivity,
+              run: performingRunSeed,
+              words: statusLine,
+              size: FaceSize.hero
+            )
             .accessibilityIdentifier("call.screen.face")
+          } else {
+            RosterFace(bot: bot, size: FaceSize.hero, voice: pose)
+              .accessibilityIdentifier("call.screen.face")
+          }
         }
         .frame(width: FaceSize.hero + 44, height: FaceSize.hero + 44)
 
