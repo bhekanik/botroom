@@ -9,11 +9,12 @@ import UIKit
 
 struct CallElapsedText: View {
   let since: Date
+  var font: Font = Typography.caption
 
   var body: some View {
     TimelineView(.periodic(from: since, by: 1)) { tick in
       Text(CallClock.elapsed(since: since, now: tick.date))
-        .font(Typography.caption)
+        .font(font)
         .monospacedDigit()
         .contentTransition(.numericText())
     }

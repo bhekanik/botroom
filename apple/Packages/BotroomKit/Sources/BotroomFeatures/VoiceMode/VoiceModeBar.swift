@@ -20,16 +20,16 @@ struct VoiceModeBar: View {
   }
 
   var body: some View {
-    Group {
-      if let activeCall {
-        LiveCallStrip(calls: activeCall, store: store, key: key, title: title, face: face)
-      } else if store.isOn(key) {
-        if store.asking { VoiceModeAskRow(store: store) } else { VoiceModeStatusRow(store: store, title: title, face: face) }
-      } else if let notice = store.notice(for: key) {
-        VoiceModeNoticeRow(store: store, key: key, notice: notice, address: address)
+    if activeCall == nil {
+      Group {
+        if store.isOn(key) {
+          if store.asking { VoiceModeAskRow(store: store) } else { VoiceModeStatusRow(store: store, title: title, face: face) }
+        } else if let notice = store.notice(for: key) {
+          VoiceModeNoticeRow(store: store, key: key, notice: notice, address: address)
+        }
       }
+      .padding(.horizontal, 6).padding(.top, 6)
     }
-    .padding(.horizontal, 6).padding(.top, 6)
   }
 }
 

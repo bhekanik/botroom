@@ -12,6 +12,7 @@ struct ConversationView<Composer: View>: View {
   @State private var details: RunDetailsSelection?
   @State private var modelExplanationPresented = false
   @State private var computerSheet: ComputerSheet?
+  @State private var peekingChat = false
   #if os(macOS)
   @AppStorage(BotPanel.openKey) private var profilePresented = false
   #else
@@ -80,9 +81,11 @@ struct ConversationView<Composer: View>: View {
   }
 
   private var activeCalls: CallCoordinator? { envCalls ?? CallCoordinator.installed }
+  private var isCallActiveForThisBot: Bool { activeCalls?.isCallActive == true && activeCalls?.activeBotId == bot.id }
+  private var inFullScreenCall: Bool { isCallActiveForThisBot && !peekingChat }
 
   private var headerVoice: VoicePose? {
-    voiceMode.isOn(voiceKey) ? VoiceModeWords(state: voiceMode.state, title: bot.name).pose : nil
+    !isCallActiveForThisBot && voiceMode.isOn(voiceKey) ? VoiceModeWords(state: voiceMode.state, title: bot.name).pose : nil
   }
 
   private func reader(_ chatId: String) -> ReplyReader {
@@ -124,7 +127,9 @@ struct ConversationView<Composer: View>: View {
   var body: some View {
     let actions = actions
     Group {
-      if let chatId = room.chatIds[bot.id], let conversation = room.conversation(forBot: bot.id) {
+      if inFullScreenCall, let activeCalls {
+        LiveCallScreen(calls: activeCalls, store: voiceMode, bot: bot)
+      } else if let chatId = room.chatIds[bot.id], let conversation = room.conversation(forBot: bot.id) {
         TranscriptList(conversation: conversation, bot: bot, live: room.isStreaming, calendar: workspaceCalendar, composer: composer,
                        receiptsAllowed: scenePhase == .active && !covered && details == nil && !modelExplanationPresented && !desk.covered && outputs.opened == nil && !profileCovers, receiptVisibilityRevision: receiptVisibilityRevision,
                        interactions: room.interactions(chatId: chatId), interactionRevision: room.messageInteractionRevision,
@@ -211,7 +216,8 @@ struct ConversationView<Composer: View>: View {
     .onChange(of: bot.id) { old, _ in room.composer(forBot: old).flushDraft(); desk.clear(); outputs.opened = nil }
     .onChange(of: scenePhase) { _, phase in if phase != .active { composer.flushDraft() } }
     .onDisappear { ownPlayer.stop() }
-    .modifier(AutoReadReplies(conversation: room.chatIds[bot.id] == nil ? nil : room.conversation(forBot: bot.id), enabled: room.voicePreferences.value?.autoRead == true) { reply in
+    .onChange(of: isCallActiveForThisBot) { _, active in if !active { peekingChat = false } }
+    .modifier(AutoReadReplies(conversation: room.chatIds[bot.id] == nil ? nil : room.conversation(forBot: bot.id), enabled: room.voicePreferences.value?.autoRead == true && !voiceMode.active && activeCalls?.isCallActive != true) { reply in
       if let chatId = room.chatIds[bot.id] { player.play(speechId(reply, chatId), markdown: reply.text, title: bot.name, room: room, chatId: chatId) }
     })
     .onChange(of: panels?.pending, initial: true) { _, request in
@@ -244,26 +250,48 @@ struct ConversationView<Composer: View>: View {
     .navigationBarTitleDisplayMode(.inline)
     #endif
     #if os(iOS)
-    .navigationTitle(bot.name)
+    .navigationTitle(inFullScreenCall ? "" : bot.name)
     #else
     .navigationTitle("")
     #endif
     .toolbar {
-      ToolbarItem(placement: .principal) { FacePill(bot: headerBot, voice: headerVoice) { activeProfileRoute.tab = .details; profilePresented = true } }
+      if !inFullScreenCall {
+        ToolbarItem(placement: .principal) { FacePill(bot: headerBot, voice: headerVoice) { activeProfileRoute.tab = .details; profilePresented = true } }
+      }
       #if os(iOS)
       ToolbarItemGroup(placement: .primaryAction) {
-        if let activeCalls {
-          ConversationCallButton(bot: headerBot, room: room, calls: activeCalls)
-        }
-        if let findInBot {
-          Button {
+        if inFullScreenCall {
+          Button("Chat") {
             Haptics.play(.tap)
-            findInBot.run(bot.id)
-          } label: {
-            Image(systemName: "magnifyingglass")
+            peekingChat = true
           }
-          .accessibilityLabel(SearchWords.find(in: bot.name))
-          .accessibilityIdentifier("conversation.find")
+          .accessibilityLabel("Show chat")
+          .accessibilityIdentifier("call.screen.chat")
+        } else {
+          if let activeCalls, !isCallActiveForThisBot {
+            ConversationCallButton(bot: headerBot, room: room, calls: activeCalls)
+          }
+          if let findInBot {
+            Button {
+              Haptics.play(.tap)
+              findInBot.run(bot.id)
+            } label: {
+              Image(systemName: "magnifyingglass")
+            }
+            .accessibilityLabel(SearchWords.find(in: bot.name))
+            .accessibilityIdentifier("conversation.find")
+          }
+        }
+      }
+      #else
+      if inFullScreenCall {
+        ToolbarItem(placement: .primaryAction) {
+          Button("Chat") {
+            Haptics.play(.tap)
+            peekingChat = true
+          }
+          .accessibilityLabel("Show chat")
+          .accessibilityIdentifier("call.screen.chat")
         }
       }
       #endif
@@ -284,16 +312,19 @@ struct ConversationView<Composer: View>: View {
   }
 
   @ViewBuilder private var bottomChrome: some View {
+    if !inFullScreenCall {
     GlassEffectContainer(spacing: 10) {
       VStack(spacing: 0) {
         if let activeCalls {
           ActiveCallBanner(calls: activeCalls, room: room, openBot: { botId in
-            if let chatId = activeCalls.activeChatId ?? room.chatIds[botId] {
+            if botId == bot.id {
+              peekingChat = false
+            } else if let chatId = activeCalls.activeChatId ?? room.chatIds[botId] {
               notifications?.pendingLink = .conversation(botId: botId, chatId: chatId, card: nil)
             } else {
               notifications?.pendingLink = .bot(botId: botId)
             }
-          }, hiddenForBotId: bot.id)
+          }, hiddenForBotId: isCallActiveForThisBot ? nil : bot.id)
           if let error = activeCalls.lastError {
             NoticeBar(words: error) { activeCalls.dismissError() }
               .padding(.horizontal, 16).padding(.bottom, 8)
@@ -348,6 +379,7 @@ struct ConversationView<Composer: View>: View {
     }
     .fixedSize(horizontal: false, vertical: true)
     .background { ConversationComposerBackground() }
+    }
   }
 }
 

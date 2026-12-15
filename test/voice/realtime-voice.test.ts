@@ -1161,3 +1161,120 @@ test('Fish Audio Realtime1-Mini negotiates OpenAI GA session, forwards 16k PCM, 
   assert.deepEqual(errors, []);
   driver.close();
 });
+
+test('RealtimeVoiceRelay never writes spoken call turns into chat during fish-realtime calls', async (t) => {
+  const keyCheck = http.createServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ items: [] }));
+  });
+  await new Promise<void>((resolve) => keyCheck.listen(0, '127.0.0.1', resolve));
+  t.after(() => keyCheck.close());
+  const keyPort = (keyCheck.address() as { port: number }).port;
+
+  const db = new DatabaseSync(':memory:');
+  const voice = new Voice({
+    db,
+    keys: new ProviderKeys(db, SECRET),
+    costs: new Costs(db),
+    endpoints: { fish: `http://127.0.0.1:${keyPort}` },
+  });
+  await voice.addKey(ACCOUNT, 'fish', 'fish-testKey1234567890abcdefghij');
+  voice.configure(ACCOUNT, { callEngine: 'fish-realtime' });
+  const appended: Array<[string, string, string]> = [];
+  let toolResult = '';
+
+  const relay = new RealtimeVoiceRelay(
+    {
+      voice,
+      store: {
+        chat: (id) => (id === 'chat-1' ? { id: 'chat-1', botId: 'bot-1', title: 'PA' } : undefined),
+        bot: (id) =>
+          id === 'bot-1' ? { id: 'bot-1', name: 'PA', instructions: 'Be brief.' } : undefined,
+      },
+      transcript: async () => ({
+        entries: [
+          {
+            id: 201,
+            kind: 'pi.assistant',
+            byTaskId: 90001,
+            model: [
+              {
+                role: 'assistant',
+                stopReason: 'stop',
+                content: [{ type: 'text', text: 'Your diary is clear today.' }],
+              },
+            ],
+          },
+        ],
+      }),
+      submit: async () => ({
+        id: 90001,
+        wait: async () => ({ status: 'completed' }),
+      }),
+      monitor: async () => ({ docs: {} }),
+      appendVoiceTranscript: async (_chatId, role, text, engine) => {
+        appended.push([role, text, engine]);
+      },
+    },
+    {
+      createDriver: (_resolved, _cfg, callbacks) => ({
+        async connect() {
+          callbacks.onReady({
+            engine: 'fish-realtime',
+            model: 'realtime-1-mini',
+            voice: '2321552f1b0d4120b89e59a108bfa9d7',
+            inputSampleRate: 16_000,
+            outputSampleRate: 24_000,
+          });
+          callbacks.onUserTranscript('Check my diary', true);
+          callbacks.onAssistantTranscript('Give me a moment while I check.', true);
+          toolResult = await callbacks.onToolCall({
+            id: 'call-1',
+            name: 'botroom_act',
+            request: 'Check diary',
+            urgentSummary: 'Checking diary',
+          });
+          callbacks.onAssistantTranscript(toolResult, true);
+        },
+        sendAudio() {},
+        commit() {},
+        bargeIn() {},
+        close() {},
+      }),
+    },
+  );
+
+  const server = http.createServer();
+  server.on('upgrade', (req, socket, head) => {
+    relay.connect(req, socket, head, {
+      account: ACCOUNT,
+      context: 'ctx-fish-realtime',
+      chatId: 'chat-1',
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => {
+    relay.close();
+    server.close();
+  });
+  const port = (server.address() as { port: number }).port;
+
+  const client = new WebSocket(`ws://127.0.0.1:${port}`);
+  t.after(() => client.close());
+  const events: Array<Record<string, unknown>> = [];
+  client.on('message', (data, isBinary) => {
+    if (!isBinary) events.push(JSON.parse(data.toString('utf8')) as Record<string, unknown>);
+  });
+  await new Promise<void>((resolve) => client.on('open', () => resolve()));
+
+  await until(() =>
+    events.some(
+      (event) =>
+        event.type === 'transcript.assistant' &&
+        event.final === true &&
+        event.text === 'Your diary is clear today.',
+    ),
+  );
+  assert.equal(toolResult, 'Your diary is clear today.');
+  assert.deepEqual(appended, []);
+});
