@@ -477,7 +477,7 @@ These routes are additive. A client ignores a field or an event type it does not
 | `bot.activity` | `{botId, activity}` | A bot's derived activity changes (see below) |
 | `chat.updated` | `{chatId, botId}`, and for a session that can read the chat `data.chat`, its run status (`ChatStatus`, no text) | A chat is created, its run starts or finishes, or its lifecycle changes |
 | `transcript.appended` | `{chatId}` | A committed transcript entry arrives |
-| `transcript.live` | `{chatId}` | The live generation changes; at most one per chat every 50 ms |
+| `transcript.live` | `{chatId}` | The live generation (`pi.live`) or queued steering inbox (`pi.inbox`) changes; at most one per chat every 50 ms |
 | `progress` | `{chatId, tool}` | A tool starts (`tool` is its registered name) or ends (`tool: null`) |
 | `cards.changed` | `{chatId}` | A pending approval, policy, question, setting or schedule card appears or settles |
 | `attention.changed` | `{}` | Attention changes: `null` when it concerns everyone, or the receiving session's own context after a read receipt by its account. Every device of that account receives it; another account's receipt is never sent to you |
