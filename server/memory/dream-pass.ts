@@ -117,7 +117,7 @@ export async function run(
       ) as DreamCursor | null;
       const upper = upperBounds.find((b) => b.chatId === chat.id)?.upper;
       if (upper === undefined) continue;
-      const { _recordSeq: recordSeq = 0, ...pageCursor } = cursor ?? {};
+      const { _recordSeq: recordSeq = 0, _callAt: callAt = 0, ...pageCursor } = cursor ?? {};
       const record = readRecord(
         dream,
         job.botId,
@@ -125,6 +125,7 @@ export async function run(
         recordSeq,
         { rows: Math.min(recordRows, remaining), chars: Math.min(recordChars, budget) },
         report,
+        callAt,
       );
       recordRows -= record.rows;
       recordChars -= record.chars;
@@ -213,6 +214,7 @@ export async function run(
                 : null
               : { _dreamLast: last }),
           record.upper,
+          record.upperCallAt,
         ),
       });
     }

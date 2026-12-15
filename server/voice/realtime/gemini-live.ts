@@ -1,6 +1,7 @@
 import WebSocket from 'ws';
 import {
   BOTROOM_ACT_TOOL,
+  END_CALL_TOOL,
   openingPrompt,
   CLIENT_INPUT_RATE,
   CLIENT_OUTPUT_RATE,
@@ -53,6 +54,14 @@ export function createGeminiLiveDriver(
   let userTranscriptBuffer = '';
   let assistantTranscriptBuffer = '';
   let speaking = false;
+  let spokeSinceUser = false;
+  let hangupReason: string | null = null;
+  let awaitingGoodbyeSpeech = false;
+  let hangupTriggered = false;
+  let hangupTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingToolFlushTimer: ReturnType<typeof setTimeout> | null = null;
+  const pendingToolResponses: Array<{ id: string; name: string; response: { output: string } }> =
+    [];
   const pendingAudio: Buffer[] = [];
 
   const modelOrder = [
@@ -78,6 +87,48 @@ export function createGeminiLiveDriver(
     if (text) callbacks.onAssistantTranscript(text, true);
   }
 
+  function clearTimers(): void {
+    if (hangupTimer) clearTimeout(hangupTimer);
+    hangupTimer = null;
+    if (pendingToolFlushTimer) clearTimeout(pendingToolFlushTimer);
+    pendingToolFlushTimer = null;
+  }
+
+  function triggerHangup(): void {
+    if (closed || hangupTriggered) return;
+    hangupTriggered = true;
+    if (hangupTimer) clearTimeout(hangupTimer);
+    hangupTimer = null;
+    const reason = hangupReason ?? undefined;
+    hangupReason = null;
+    callbacks.onEndCall?.(reason);
+  }
+
+  function flushPendingToolResponses(): void {
+    if (pendingToolFlushTimer) clearTimeout(pendingToolFlushTimer);
+    pendingToolFlushTimer = null;
+    if (closed || pendingToolResponses.length === 0) return;
+    sendJson({ toolResponse: { functionResponses: pendingToolResponses.splice(0) } });
+  }
+
+  function deliverToolResponses(
+    functionResponses: Array<{ id: string; name: string; response: { output: string } }>,
+  ): void {
+    if (closed || functionResponses.length === 0) return;
+    if (speaking) {
+      pendingToolResponses.push(...functionResponses);
+      if (!pendingToolFlushTimer) {
+        pendingToolFlushTimer = setTimeout(() => {
+          pendingToolFlushTimer = null;
+          flushPendingToolResponses();
+        }, 6_000);
+        pendingToolFlushTimer.unref?.();
+      }
+      return;
+    }
+    sendJson({ toolResponse: { functionResponses } });
+  }
+
   async function handleToolCalls(
     calls: Array<{ id?: string; name?: string; args?: Record<string, unknown> }>,
   ): Promise<void> {
@@ -90,6 +141,39 @@ export function createGeminiLiveDriver(
     for (const call of calls) {
       const id = call.id || `call_${Date.now()}`;
       const name = call.name || BOTROOM_ACT_TOOL.name;
+      if (name === END_CALL_TOOL.name) {
+        const reason =
+          typeof call.args?.reason === 'string' && call.args.reason.trim()
+            ? call.args.reason.trim().slice(0, 140)
+            : 'Call ended by assistant.';
+        hangupReason = reason;
+        if (speaking || spokeSinceUser) {
+          awaitingGoodbyeSpeech = false;
+          if (!speaking) {
+            hangupTimer = setTimeout(() => triggerHangup(), 400);
+            hangupTimer.unref?.();
+          } else {
+            hangupTimer = setTimeout(() => triggerHangup(), 6_000);
+            hangupTimer.unref?.();
+          }
+          continue;
+        }
+        awaitingGoodbyeSpeech = true;
+        functionResponses.push({
+          id,
+          name,
+          response: {
+            output: JSON.stringify({
+              ok: true,
+              status: 'ending_call',
+              instruction: 'Say one brief goodbye now. The call will end once you finish speaking.',
+            }),
+          },
+        });
+        hangupTimer = setTimeout(() => triggerHangup(), 4_500);
+        hangupTimer.unref?.();
+        continue;
+      }
       const request =
         typeof call.args?.request === 'string' && call.args.request.trim()
           ? call.args.request.trim()
@@ -99,7 +183,7 @@ export function createGeminiLiveDriver(
           ? call.args.status_label.trim()
           : `Working with ${config.botName}`;
       callbacks.onToolStatus(statusLabel);
-      callbacks.onPhase('thinking');
+      if (!speaking) callbacks.onPhase('thinking');
       try {
         const result = await callbacks.onToolCall({
           id,
@@ -116,9 +200,7 @@ export function createGeminiLiveDriver(
       }
     }
 
-    if (!closed && functionResponses.length > 0) {
-      sendJson({ toolResponse: { functionResponses } });
-    }
+    deliverToolResponses(functionResponses);
   }
 
   function connectModel(model: string): Promise<void> {
@@ -169,6 +251,11 @@ export function createGeminiLiveDriver(
                     description: BOTROOM_ACT_TOOL.description,
                     parameters: BOTROOM_ACT_TOOL.parameters,
                   },
+                  {
+                    name: END_CALL_TOOL.name,
+                    description: END_CALL_TOOL.description,
+                    parameters: END_CALL_TOOL.parameters,
+                  },
                 ],
               },
             ],
@@ -218,18 +305,22 @@ export function createGeminiLiveDriver(
 
         if (content.interrupted) {
           speaking = false;
+          spokeSinceUser = false;
           flushAssistantTranscript();
           callbacks.onAudioClear();
+          flushPendingToolResponses();
           callbacks.onPhase('listening');
         }
 
         if (content.inputTranscription?.text) {
+          spokeSinceUser = false;
           userTranscriptBuffer += content.inputTranscription.text;
           callbacks.onUserTranscript(userTranscriptBuffer.trim(), false);
         }
 
         if (content.outputTranscription?.text) {
           flushUserTranscript();
+          spokeSinceUser = true;
           assistantTranscriptBuffer += content.outputTranscription.text;
           callbacks.onAssistantTranscript(assistantTranscriptBuffer.trim(), false);
         }
@@ -240,6 +331,7 @@ export function createGeminiLiveDriver(
             const data = part.inlineData?.data;
             if (typeof data === 'string' && data.length > 0) {
               flushUserTranscript();
+              spokeSinceUser = true;
               if (!speaking) {
                 speaking = true;
                 callbacks.onPhase('speaking');
@@ -252,10 +344,19 @@ export function createGeminiLiveDriver(
         if (content.turnComplete || content.generationComplete) {
           flushUserTranscript();
           flushAssistantTranscript();
+          const wasSpeaking = speaking;
           if (speaking) {
             speaking = false;
             callbacks.onAudioDone();
           }
+          if (
+            hangupReason !== null &&
+            (wasSpeaking || (!awaitingGoodbyeSpeech && spokeSinceUser))
+          ) {
+            triggerHangup();
+            return;
+          }
+          flushPendingToolResponses();
           callbacks.onPhase('listening');
         }
       });
@@ -272,6 +373,7 @@ export function createGeminiLiveDriver(
 
       socket.on('close', (code, reasonBuf) => {
         clearTimeout(setupTimer);
+        clearTimers();
         const reason = reasonBuf.toString('utf8');
         if (!settled) {
           settled = true;
@@ -335,11 +437,14 @@ export function createGeminiLiveDriver(
       if (closed) return;
       speaking = false;
       callbacks.onAudioClear();
+      flushPendingToolResponses();
       callbacks.onPhase('listening');
     },
     close() {
       closed = true;
       ready = false;
+      clearTimers();
+      pendingToolResponses.length = 0;
       flushUserTranscript();
       flushAssistantTranscript();
       try {

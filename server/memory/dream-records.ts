@@ -18,7 +18,7 @@ export type DreamPhase =
   | 'coverage'
   | 'metadata';
 export type DreamAuthority = { kind: string; only?: boolean; deadline?: number };
-export type DreamCursor = { _dreamLast?: PiEntry['id']; _recordSeq?: number };
+export type DreamCursor = { _dreamLast?: PiEntry['id']; _recordSeq?: number; _callAt?: number };
 export type DreamChatMetadata = {
   lifecycle: { revision: number };
   runId?: string | null;
@@ -32,7 +32,7 @@ export type DreamWindowChat = {
   entries: { id: PiEntry['id']; hash: string }[];
   next: unknown;
 };
-export type DreamRecordKind = 'outcome' | 'helper' | 'file' | 'recap';
+export type DreamRecordKind = 'outcome' | 'helper' | 'file' | 'recap' | 'call';
 export type DreamSourceText = NoteSource & {
   body: string;
   said?: string;
