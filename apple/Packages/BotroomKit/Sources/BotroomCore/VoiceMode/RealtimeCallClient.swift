@@ -8,6 +8,7 @@ final class RealtimeCallClient: @unchecked Sendable {
     let onAudio: @Sendable (Data, Double) -> Void
     let onAudioClear: @Sendable () -> Void
     let onUserTranscript: @Sendable (String, Bool) -> Void
+    let onAssistantTranscript: @Sendable (String, Bool) -> Void
     let onToolStatus: @Sendable (String?) -> Void
     let onError: @Sendable (String, Bool) -> Void
     let onClosed: @Sendable (String?) -> Void
@@ -157,6 +158,10 @@ final class RealtimeCallClient: @unchecked Sendable {
     case "transcript.user":
       if let words = obj["text"] as? String {
         handlers.onUserTranscript(words, obj["final"] as? Bool ?? false)
+      }
+    case "transcript.assistant":
+      if let words = obj["text"] as? String {
+        handlers.onAssistantTranscript(words, obj["final"] as? Bool ?? false)
       }
     case "tool.status":
       handlers.onToolStatus(obj["label"] as? String)

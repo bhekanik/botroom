@@ -9,6 +9,17 @@ nonisolated struct WatchBot: Codable, Equatable, Hashable, Identifiable, Sendabl
   let pinned: Bool
   let needsYou: Bool
   let statusLabel: String?
+  let preview: String?
+  let state: String?
+  let unreadCount: Int?
+}
+
+nonisolated struct WatchTurn: Codable, Equatable, Hashable, Identifiable, Sendable {
+  let id: String
+  let botId: String
+  let isUser: Bool
+  let text: String
+  let at: Date
 }
 
 nonisolated struct WatchWaitingItem: Codable, Equatable, Hashable, Identifiable, Sendable {
@@ -43,7 +54,15 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
   private(set) var lastSentAt: Date?
   private(set) var lastSentBotName: String?
   private(set) var isPhoneReachable = false
+  private(set) var awaitingReplyBotId: String?
+  private(set) var turnsByBot: [String: [WatchTurn]] = [:]
+  private(set) var lastReplyAt: Date?
+  var onBotReply: ((_ botId: String, _ text: String, _ turnId: String) -> Void)?
   var activeRecordingId: UUID?
+
+  func turns(for botId: String) -> [WatchTurn] {
+    turnsByBot[botId] ?? []
+  }
 
   var selectedBot: WatchBot? {
     if let selectedBotId, let matched = bots.first(where: { $0.id == selectedBotId }) {
@@ -86,7 +105,10 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
           name: name,
           pinned: entry["pinned"] as? Bool ?? false,
           needsYou: entry["needsYou"] as? Bool ?? false,
-          statusLabel: entry["statusLabel"] as? String
+          statusLabel: entry["statusLabel"] as? String,
+          preview: entry["preview"] as? String,
+          state: entry["state"] as? String,
+          unreadCount: entry["unreadCount"] as? Int
         )
       }
       let rawWaiting = context["waiting"] as? [[String: Any]] ?? []
@@ -119,6 +141,10 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     if let data = UserDefaults.standard.data(forKey: "watch.pendingMessages"),
        let decoded = try? JSONDecoder().decode([WatchPendingMessage].self, from: data) {
       pendingMessages = decoded
+    }
+    if let data = UserDefaults.standard.data(forKey: "watch.turnsByBot"),
+       let decoded = try? JSONDecoder().decode([String: [WatchTurn]].self, from: data) {
+      turnsByBot = decoded
     }
     refreshPendingCount()
     if WCSession.isSupported() {
@@ -159,10 +185,63 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
       text: trimmed,
       createdAt: Date()
     )
+    if let targetId {
+      appendTurn(WatchTurn(id: "u-\(item.id)", botId: targetId, isUser: true, text: trimmed, at: item.createdAt))
+      awaitingReplyBotId = targetId
+    }
     pendingMessages.append(item)
     persistPendingMessages()
     transferError = nil
     dispatch(item)
+  }
+
+  func requestPhoneCall(botId: String, completion: @escaping @MainActor (Bool) -> Void) {
+    guard WCSession.isSupported(), WCSession.default.activationState == .activated, WCSession.default.isReachable else {
+      completion(false)
+      return
+    }
+    WCSession.default.sendMessage(
+      ["kind": "start_call", "botId": botId],
+      replyHandler: { reply in
+        let started = reply["started"] as? Bool ?? false
+        Task { @MainActor in
+          completion(started)
+        }
+      },
+      errorHandler: { _ in
+        Task { @MainActor in
+          completion(false)
+        }
+      }
+    )
+  }
+
+  private func appendTurn(_ turn: WatchTurn) {
+    var list = turnsByBot[turn.botId] ?? []
+    if list.contains(where: { $0.id == turn.id }) { return }
+    list.append(turn)
+    if list.count > 12 {
+      list.removeFirst(list.count - 12)
+    }
+    turnsByBot[turn.botId] = list
+    if let data = try? JSONEncoder().encode(turnsByBot) {
+      UserDefaults.standard.set(data, forKey: "watch.turnsByBot")
+    }
+  }
+
+  private func recordBotReply(id: String, botId: String, text: String) {
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return }
+    let turn = WatchTurn(id: "b-\(id)", botId: botId, isUser: false, text: trimmed, at: Date())
+    let isNew = !(turnsByBot[botId]?.contains(where: { $0.id == turn.id }) ?? false)
+    appendTurn(turn)
+    if awaitingReplyBotId == botId {
+      awaitingReplyBotId = nil
+    }
+    if isNew {
+      lastReplyAt = Date()
+      onBotReply?(botId, trimmed, turn.id)
+    }
   }
 
   private func dispatch(_ item: WatchPendingMessage) {
@@ -305,7 +384,27 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     }
   }
 
+  nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+    if (message["kind"] as? String) == "bot_reply",
+       let botId = message["botId"] as? String,
+       let text = message["text"] as? String {
+      let replyId = (message["replyId"] as? String) ?? UUID().uuidString.lowercased()
+      Task { @MainActor in
+        self.recordBotReply(id: replyId, botId: botId, text: text)
+      }
+    }
+  }
+
   nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+    if (userInfo["kind"] as? String) == "bot_reply",
+       let botId = userInfo["botId"] as? String,
+       let text = userInfo["text"] as? String {
+      let replyId = (userInfo["replyId"] as? String) ?? UUID().uuidString.lowercased()
+      Task { @MainActor in
+        self.recordBotReply(id: replyId, botId: botId, text: text)
+      }
+      return
+    }
     if let ackMessageId = userInfo["ackMessageId"] as? String {
       Task { @MainActor in
         self.markMessageAcknowledged(id: ackMessageId)

@@ -76,6 +76,7 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
 
   var onSubmitWatchAudio: ((_ botId: String?, _ title: String, _ durationSec: Int, _ data: Data) async -> Bool)?
   var onSubmitWatchMessage: ((_ botId: String?, _ text: String) async -> Bool)?
+  var onStartWatchCall: ((_ botId: String?) async -> Bool)?
   private var draining = false
   private var drainingMessages = false
   private var lastContextDigest: String?
@@ -108,9 +109,14 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
         "name": bot.name,
         "pinned": bot.pinned,
         "needsYou": bot.needsYou,
+        "state": bot.state,
+        "unreadCount": bot.unreadCount,
       ]
       if let label = bot.statusLabel, !label.isEmpty {
         entry["statusLabel"] = label
+      }
+      if let preview = bot.preview, !preview.isEmpty {
+        entry["preview"] = String(preview.prefix(280))
       }
       return entry
     }
@@ -122,7 +128,7 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
         "body": item.body,
       ]
     }
-    let botsDigest = sortedBots.prefix(20).map { "\($0.id):\($0.name):\($0.pinned):\($0.needsYou):\($0.statusLabel ?? "")" }.joined(separator: ",")
+    let botsDigest = sortedBots.prefix(20).map { "\($0.id):\($0.name):\($0.pinned):\($0.needsYou):\($0.statusLabel ?? ""):\($0.preview ?? "")" }.joined(separator: ",")
     let waitingDigest = waiting.prefix(6).map { "\($0.id):\($0.botName):\($0.body)" }.joined(separator: ",")
     let digest = "\(signedIn)|\(botId ?? "")|\(botName ?? "")|\(needsYouCount)|\(activeCallBot ?? "")|\(botsDigest)|\(waitingDigest)"
     guard digest != lastContextDigest else { return }
@@ -140,6 +146,24 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
       try WCSession.default.updateApplicationContext(context)
     } catch {
       Self.logger.error("Couldn't push Watch context: \(String(describing: error), privacy: .public)")
+    }
+  }
+
+  func pushBotReply(botId: String, text: String, replyId: String) {
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty, WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+    let payload: [String: Any] = [
+      "kind": "bot_reply",
+      "botId": botId,
+      "replyId": replyId,
+      "text": String(trimmed.prefix(1200)),
+    ]
+    if WCSession.default.isReachable {
+      WCSession.default.sendMessage(payload, replyHandler: nil) { _ in
+        WCSession.default.transferUserInfo(payload)
+      }
+    } else {
+      WCSession.default.transferUserInfo(payload)
     }
   }
 
@@ -198,7 +222,17 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
   }
 
   nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
-    guard (message["kind"] as? String) == "message",
+    let kind = message["kind"] as? String
+    if kind == "start_call" {
+      let botId = message["botId"] as? String
+      nonisolated(unsafe) let reply = replyHandler
+      Task { @MainActor in
+        let started = await self.onStartWatchCall?(botId) ?? false
+        reply(["started": started])
+      }
+      return
+    }
+    guard kind == "message",
           let id = message["id"] as? String,
           let text = message["text"] as? String else {
       replyHandler(["ok": false])

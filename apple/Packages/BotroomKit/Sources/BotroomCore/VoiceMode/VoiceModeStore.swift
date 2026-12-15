@@ -44,6 +44,25 @@ public struct VoiceModeTarget {
   }
 }
 
+public struct CallTranscriptEntry: Identifiable, Equatable, Sendable {
+  public enum Speaker: String, Equatable, Sendable {
+    case user
+    case bot
+  }
+
+  public let id: UUID
+  public let speaker: Speaker
+  public var text: String
+  public var isFinal: Bool
+
+  public init(id: UUID = UUID(), speaker: Speaker, text: String, isFinal: Bool) {
+    self.id = id
+    self.speaker = speaker
+    self.text = text
+    self.isFinal = isFinal
+  }
+}
+
 @MainActor @Observable
 public final class VoiceModeStore: VoiceSessionEffects {
   public static let minMs = 600.0
@@ -60,6 +79,7 @@ public final class VoiceModeStore: VoiceSessionEffects {
   public private(set) var destination: String?
   public private(set) var toolStatus: String?
   public private(set) var activeEngine: String?
+  public private(set) var callTranscript: [CallTranscriptEntry] = []
 
   @ObservationIgnored private let address: BotroomAddress
   @ObservationIgnored private let cookie: String
@@ -353,12 +373,19 @@ public final class VoiceModeStore: VoiceSessionEffects {
       onAudioClear: { [weak audio] in
         audio?.clearStreamPlayback()
       },
-      onUserTranscript: { [weak self] _, final in
+      onUserTranscript: { [weak self] words, final in
         Task { @MainActor in
           guard let self, mine == self.starting, self.wanted == key else { return }
           self.realtimeHeard = true
           if final { self.realtimeTurns += 1 }
+          self.recordCallTranscript(speaker: .user, text: words, final: final)
           self.state = VoiceSessionState(phase: self.state.phase, mic: .live, heard: true, paused: nil, turns: self.realtimeTurns, interruptible: true, stopped: nil)
+        }
+      },
+      onAssistantTranscript: { [weak self] words, final in
+        Task { @MainActor in
+          guard let self, mine == self.starting, self.wanted == key else { return }
+          self.recordCallTranscript(speaker: .bot, text: words, final: final)
         }
       },
       onToolStatus: { [weak self] label in
@@ -434,6 +461,7 @@ public final class VoiceModeStore: VoiceSessionEffects {
     realtimeTurns = 0
     realtimeHeard = false
     toolStatus = nil
+    callTranscript = []
     state = VoiceSessionState(phase: .listening, mic: .opening, heard: false, paused: nil, turns: 0, interruptible: true, stopped: nil)
     audio.listen(true)
     client.setMuted(hidden)
@@ -493,6 +521,7 @@ public final class VoiceModeStore: VoiceSessionEffects {
     realtimeHeard = false
     toolStatus = nil
     activeEngine = nil
+    callTranscript = []
     capture?.take(nil)?.discard()
     capture?.detector.close()
     capture = nil
@@ -575,6 +604,7 @@ public final class VoiceModeStore: VoiceSessionEffects {
   public func send(_ text: String) {
     let mine = turn
     guard let target else { return }
+    recordCallTranscript(speaker: .user, text: text, final: true)
     let replies = target.replies()
     baseline = Set(replies.map(\.key))
     baselineNewest = replies.last?.key
@@ -588,6 +618,7 @@ public final class VoiceModeStore: VoiceSessionEffects {
 
   public func speak(_ text: String) {
     guard let target, let audio else { return }
+    recordCallTranscript(speaker: .bot, text: text, final: true)
     utterances += 1
     let id = "voice:\(target.chatId() ?? target.key):\(utterances)"
     bySpeech { target.speech.read(id: id, title: target.title, text: text, chatId: target.chatId(), route: audio) }
@@ -610,13 +641,36 @@ public final class VoiceModeStore: VoiceSessionEffects {
     DictationNotice(message: problem, action: problem.contains("Settings") ? .voiceSettings : nil)
   }
 
+  func recordCallTranscript(speaker: CallTranscriptEntry.Speaker, text: String, final: Bool) {
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    if let lastIndex = callTranscript.indices.last {
+      let last = callTranscript[lastIndex]
+      if last.speaker == speaker && !last.isFinal {
+        if !trimmed.isEmpty {
+          callTranscript[lastIndex].text = trimmed
+        }
+        callTranscript[lastIndex].isFinal = final
+        return
+      }
+      if !last.isFinal {
+        callTranscript[lastIndex].isFinal = true
+      }
+    }
+    guard !trimmed.isEmpty else { return }
+    callTranscript.append(CallTranscriptEntry(speaker: speaker, text: trimmed, isFinal: final))
+    if callTranscript.count > 40 {
+      callTranscript.removeFirst(callTranscript.count - 40)
+    }
+  }
+
   #if DEBUG
-  public func show(_ state: VoiceSessionState, key: String, asking: Bool = false, notice: DictationNotice? = nil, capState: String? = nil, destination: String? = nil) {
+  public func show(_ state: VoiceSessionState, key: String, asking: Bool = false, notice: DictationNotice? = nil, capState: String? = nil, destination: String? = nil, transcript: [CallTranscriptEntry] = []) {
     wanted = state.phase == .idle && !asking ? nil : key
     self.state = state
     self.asking = asking
     self.capState = capState
     self.destination = destination
+    self.callTranscript = transcript
     setNotice(notice, for: key)
     meter.level = state.mic == .live ? 0.55 : 0
   }

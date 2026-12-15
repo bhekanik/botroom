@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Botroom — A self-hosted room for autonomous AI bots</title>
+    <meta
+      name="description"
+      content="Botroom is an open-source, self-hosted room where autonomous AI bots live with their own memory, computers, live voice calls with read-along transcripts, and an Apple Watch wrist companion."
+    />
+    <meta property="og:title" content="Botroom — A bot for every job." />
+    <meta
+      property="og:description"
+      content="Self-hosted autonomous AI bots on your server, iPhone, Mac, and Apple Watch — with explicit approvals before anything leaves your room."
+    />
+    <meta
+      property="og:image"
+      content="https://botroom.planetaryescape.xyz/assets/botroom-light.webp"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/assets/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href="#top" aria-label="Botroom home">
+          <svg class="brand-mark" viewBox="0 0 36 34" fill="none" aria-hidden="true">
+            <path
+              d="M7 9.5C7 4.8 11.4 2 18 2C24.6 2 29 4.8 29 9.5C32.4 11.4 34 15.2 33 19.6C32 24.4 28.8 31.5 18 31.5C7.2 31.5 4 24.4 3 19.6C2 15.2 3.6 11.4 7 9.5Z"
+              fill="#6366F1"
+            />
+            <rect x="12.5" y="12.5" width="3.6" height="7" rx="1.8" fill="#111118" />
+            <rect x="19.9" y="12.5" width="3.6" height="7" rx="1.8" fill="#111118" />
+          </svg>
+          <span>Botroom</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#voice">Voice &amp; Read Along</a>
+          <a href="#watch">Apple Watch</a>
+          <a href="#approvals">Approvals</a>
+          <a href="#features">Capabilities</a>
+          <a href="#self-host">Self-Host</a>
+        </nav>
+
+        <div class="nav-actions">
+          <a
+            class="btn btn-ghost"
+            href="https://github.com/bhekanik/botroom"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub
+          </a>
+          <a class="btn btn-primary" href="#self-host">Self-host free</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="wrap">
+          <div class="hero-top">
+            <div class="pill-badge">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span>Open source · MIT · Self-hosted on your own server</span>
+            </div>
+
+            <div class="hero-blobs" aria-hidden="true">
+              <div class="blob-buddy" data-delay="0">
+                <svg width="56" height="54" viewBox="0 0 60 58" fill="none">
+                  <path
+                    d="M12 16C12 8.2 19.2 4 30 4C40.8 4 48 8.2 48 16C53.6 19.2 56.5 25.4 54.8 32.8C53 40.8 47.6 53 30 53C12.4 53 7 40.8 5.2 32.8C3.5 25.4 6.4 19.2 12 16Z"
+                    fill="#2FA37C"
+                  />
+                  <g class="blob-eyes">
+                    <rect
+                      class="blob-lid"
+                      x="21"
+                      y="21"
+                      width="5.2"
+                      height="10.4"
+                      rx="2.6"
+                      fill="#111118"
+                    />
+                    <rect
+                      class="blob-lid"
+                      x="33.5"
+                      y="21"
+                      width="5.2"
+                      height="10.4"
+                      rx="2.6"
+                      fill="#111118"
+                    />
+                  </g>
+                </svg>
+              </div>
+              <div class="blob-buddy" data-delay="1">
+                <svg width="72" height="70" viewBox="0 0 60 58" fill="none">
+                  <path
+                    d="M11 15C11 7 18.8 3 30 3C41.2 3 49 7 49 15C55 18.4 57.5 25 55.6 33C53.6 41.6 48 54 30 54C12 54 6.4 41.6 4.4 33C2.5 25 5 18.4 11 15Z"
+                    fill="#6366F1"
+                  />
+                  <g class="blob-eyes">
+                    <rect
+                      class="blob-lid"
+                      x="21.5"
+                      y="20"
+                      width="5.5"
+                      height="11.5"
+                      rx="2.75"
+                      fill="#111118"
+                    />
+                    <rect
+                      class="blob-lid"
+                      x="33.5"
+                      y="20"
+                      width="5.5"
+                      height="11.5"
+                      rx="2.75"
+                      fill="#111118"
+                    />
+                  </g>
+                </svg>
+              </div>
+              <div class="blob-buddy" data-delay="2">
+                <svg width="60" height="58" viewBox="0 0 60 58" fill="none">
+                  <path
+                    d="M12 16C12 8.2 19.2 4 30 4C40.8 4 48 8.2 48 16C53.6 19.2 56.5 25.4 54.8 32.8C53 40.8 47.6 53 30 53C12.4 53 7 40.8 5.2 32.8C3.5 25.4 6.4 19.2 12 16Z"
+                    fill="#E67E36"
+                  />
+                  <g class="blob-eyes">
+                    <rect
+                      class="blob-lid"
+                      x="21"
+                      y="21"
+                      width="5.2"
+                      height="10.4"
+                      rx="2.6"
+                      fill="#111118"
+                    />
+                    <rect
+                      class="blob-lid"
+                      x="33.5"
+                      y="21"
+                      width="5.2"
+                      height="10.4"
+                      rx="2.6"
+                      fill="#111118"
+                    />
+                  </g>
+                </svg>
+              </div>
+              <div class="blob-buddy" data-delay="3">
+                <svg width="52" height="50" viewBox="0 0 60 58" fill="none">
+                  <path
+                    d="M12 16C12 8.2 19.2 4 30 4C40.8 4 48 8.2 48 16C53.6 19.2 56.5 25.4 54.8 32.8C53 40.8 47.6 53 30 53C12.4 53 7 40.8 5.2 32.8C3.5 25.4 6.4 19.2 12 16Z"
+                    fill="#DF5471"
+                  />
+                  <g class="blob-eyes">
+                    <rect
+                      class="blob-lid"
+                      x="21"
+                      y="21"
+                      width="5.2"
+                      height="10.4"
+                      rx="2.6"
+                      fill="#111118"
+                    />
+                    <rect
+                      class="blob-lid"
+                      x="33.5"
+                      y="21"
+                      width="5.2"
+                      height="10.4"
+                      rx="2.6"
+                      fill="#111118"
+                    />
+                  </g>
+                </svg>
+              </div>
+            </div>
+
+            <h1>A bot for <span class="accent-word">every job.</span></h1>
+            <p class="hero-sub">
+              Give each bot its own name, memory, browser computer, and daily rhythm. Talk on web,
+              iPhone, Mac, or Apple Watch — and approve every message before it leaves your room.
+            </p>
+            <div class="hero-cta">
+              <a class="btn btn-primary btn-lg" href="#self-host">Deploy on your server</a>
+              <a
+                class="btn btn-ghost btn-lg"
+                href="https://github.com/bhekanik/botroom"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Explore the code →
+              </a>
+            </div>
+            <p class="hero-note">
+              Bring your own models (OpenRouter, Anthropic, OpenAI, Gemini, Ollama) · Runs on a $5
+              VPS or Docker
+            </p>
+          </div>
+
+          <div class="studio-stage">
+            <div class="studio-controls">
+              <div class="seg-switch" role="group" aria-label="Studio lighting">
+                <button
+                  class="seg-btn active"
+                  type="button"
+                  data-studio-theme="day"
+                  aria-pressed="true"
+                >
+                  ☀ Studio Day
+                </button>
+                <button
+                  class="seg-btn"
+                  type="button"
+                  data-studio-theme="night"
+                  aria-pressed="false"
+                >
+                  ☾ Studio Night
+                </button>
+              </div>
+            </div>
+            <div class="studio-frame">
+              <img
+                id="studio-day"
+                class="studio-img"
+                src="/assets/botroom-light.webp"
+                alt="Botroom desktop web app in Studio Day mode with six bots relaxing in the living room"
+                width="1600"
+                height="1248"
+              />
+              <img
+                id="studio-night"
+                class="studio-img hidden"
+                src="/assets/botroom-dark.webp"
+                alt="Botroom desktop web app in Studio Night mode with Pip waiting for approval"
+                width="1600"
+                height="1248"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="voice" class="section section-tint">
+        <div class="wrap split">
+          <div class="split-copy">
+            <div class="eyebrow">iPhone &amp; Mac · Full-duplex voice</div>
+            <h2>Call a bot.<br /><span class="accent-word">Read along.</span></h2>
+            <p class="lead">
+              Call any bot like a person — powered by Fish Audio Duplex, OpenAI Realtime, or Gemini
+              Live. Every word streams live on screen as you talk, so you can catch train times,
+              confirm details, or interrupt naturally mid-sentence.
+            </p>
+            <div class="feature-pills">
+              <span class="tag">Fish Audio Duplex live words</span>
+              <span class="tag">Barge-in interruption</span>
+              <span class="tag">Live transcript toggle</span>
+              <span class="tag">Real tool calls mid-call</span>
+            </div>
+          </div>
+
+          <div class="split-visual">
+            <div class="readalong-stage">
+              <div class="scenic-arch" aria-hidden="true"></div>
+              <div class="iphone" aria-label="Interactive live voice call preview">
+                <div class="iphone-screen">
+                  <div class="iphone-bar">
+                    <span>09:41</span>
+                    <div class="dynamic-island"></div>
+                    <span>5G</span>
+                  </div>
+
+                  <div class="call-meta">
+                    <div class="call-badge">
+                      <span class="call-live-dot" aria-hidden="true"></span>
+                      <span>Fish Audio Live · <strong id="call-timer">00:42</strong></span>
+                    </div>
+                    <div class="call-bot-name">Pip</div>
+                  </div>
+
+                  <div class="call-avatar-ring">
+                    <svg width="66" height="64" viewBox="0 0 60 58" fill="none" aria-hidden="true">
+                      <path
+                        d="M11 15C11 7 18.8 3 30 3C41.2 3 49 7 49 15C55 18.4 57.5 25 55.6 33C53.6 41.6 48 54 30 54C12 54 6.4 41.6 4.4 33C2.5 25 5 18.4 11 15Z"
+                        fill="#6366F1"
+                      />
+                      <g class="blob-eyes">
+                        <rect
+                          class="blob-lid"
+                          x="21.5"
+                          y="20"
+                          width="5.5"
+                          height="11.5"
+                          rx="2.75"
+                          fill="#111118"
+                        />
+                        <rect
+                          class="blob-lid"
+                          x="33.5"
+                          y="20"
+                          width="5.5"
+                          height="11.5"
+                          rx="2.75"
+                          fill="#111118"
+                        />
+                      </g>
+                    </svg>
+                  </div>
+
+                  <div id="call-waveform" class="waveform" aria-hidden="true">
+                    <span style="height: 8px; animation-delay: 0.05s"></span>
+                    <span style="height: 15px; animation-delay: 0.14s"></span>
+                    <span style="height: 22px; animation-delay: 0.22s"></span>
+                    <span style="height: 12px; animation-delay: 0.31s"></span>
+                    <span style="height: 26px; animation-delay: 0.08s"></span>
+                    <span style="height: 18px; animation-delay: 0.19s"></span>
+                    <span style="height: 24px; animation-delay: 0.27s"></span>
+                    <span style="height: 11px; animation-delay: 0.35s"></span>
+                    <span style="height: 20px; animation-delay: 0.12s"></span>
+                    <span style="height: 14px; animation-delay: 0.24s"></span>
+                    <span style="height: 9px; animation-delay: 0.09s"></span>
+                  </div>
+
+                  <div id="call-transcript" class="call-transcript" aria-live="polite"></div>
+
+                  <div class="call-controls">
+                    <div class="call-btn-wrap">
+                      <button class="call-btn active" type="button" aria-label="Speaker active">
+                        🔊
+                      </button>
+                      <span class="call-btn-label">Speaker</span>
+                    </div>
+                    <div class="call-btn-wrap">
+                      <button
+                        id="call-mute-btn"
+                        class="call-btn"
+                        type="button"
+                        aria-label="Toggle mute"
+                        aria-pressed="false"
+                      >
+                        🎙
+                      </button>
+                      <span class="call-btn-label">Mute</span>
+                    </div>
+                    <div class="call-btn-wrap">
+                      <button
+                        id="call-transcript-btn"
+                        class="call-btn active"
+                        type="button"
+                        aria-label="Toggle read-along transcript"
+                        aria-pressed="true"
+                      >
+                        💬
+                      </button>
+                      <span class="call-btn-label">Transcript</span>
+                    </div>
+                    <div class="call-btn-wrap">
+                      <button
+                        id="call-replay-btn"
+                        class="call-btn end"
+                        type="button"
+                        aria-label="Replay call demo"
+                      >
+                        ↻
+                      </button>
+                      <span class="call-btn-label">Replay</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="watch" class="section">
+        <div class="wrap split reverse">
+          <div class="split-copy">
+            <div class="eyebrow amber">watchOS · Wrist companion</div>
+            <h2>Talk to your bots<br />from your wrist.</h2>
+            <p class="lead">
+              Raise your Apple Watch, pick a bot, and speak. Botroom sends your request straight
+              through your iPhone, streams the reply back to your wrist, and reads it aloud to your
+              Watch speaker or AirPods — or escalates to a full iPhone call with one tap.
+            </p>
+            <div class="feature-pills">
+              <span class="tag">1-tap bot roster</span>
+              <span class="tag">Spoken wrist replies</span>
+              <span class="tag">Offline voice notes</span>
+              <span class="tag">Quick approve cards</span>
+            </div>
+          </div>
+
+          <div class="split-visual">
+            <div class="watch-stage">
+              <div class="watch-shell" aria-label="Interactive Apple Watch Botroom preview">
+                <div class="watch-crown" aria-hidden="true"></div>
+                <div class="watch-side-btn" aria-hidden="true"></div>
+                <div class="watch-screen">
+                  <div class="watch-header">
+                    <span class="watch-title">Botroom</span>
+                    <span>09:41</span>
+                  </div>
+
+                  <div class="watch-bots" role="tablist" aria-label="Choose a bot on Apple Watch">
+                    <button class="watch-bot-chip selected" type="button" data-watch-bot="pip">
+                      <span class="watch-mini-dot" style="background: #6366f1"><i></i><i></i></span>
+                      <span>Pip</span>
+                    </button>
+                    <button class="watch-bot-chip" type="button" data-watch-bot="scout">
+                      <span class="watch-mini-dot" style="background: #e67e36"><i></i><i></i></span>
+                      <span>Scout</span>
+                    </button>
+                    <button class="watch-bot-chip" type="button" data-watch-bot="basil">
+                      <span class="watch-mini-dot" style="background: #2fa37c"><i></i><i></i></span>
+                      <span>Basil</span>
+                    </button>
+                  </div>
+
+                  <div id="watch-chat" class="watch-chat" aria-live="polite"></div>
+
+                  <button id="watch-talk-btn" class="watch-talk-btn" type="button">
+                    <span>🎙</span>
+                    <span id="watch-talk-label">Talk to Pip</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="approvals" class="section section-tint">
+        <div class="wrap">
+          <div class="split">
+            <div class="split-copy">
+              <div class="eyebrow sage">Proportional security · Zero surprises</div>
+              <h2>You decide what<br />leaves the room.</h2>
+              <p class="lead">
+                Bots research freely on the public web and update your own docs without nagging you.
+                The moment private data is about to leave — an email to someone else, a calendar
+                invite, a shell command — Botroom shows the exact action and waits for your tap.
+              </p>
+              <div class="feature-pills">
+                <span class="tag">Exact action preview</span>
+                <span class="tag">Time-scoped grants</span>
+                <span class="tag">Full audit log</span>
+              </div>
+            </div>
+
+            <div class="split-visual">
+              <div class="approval-card-demo">
+                <div class="approval-top">
+                  <span class="approval-sender">
+                    <span
+                      style="
+                        width: 14px;
+                        height: 14px;
+                        border-radius: 5px;
+                        background: #6366f1;
+                        display: inline-block;
+                      "
+                    ></span>
+                    Pip wants to send
+                  </span>
+                  <span>09:39</span>
+                </div>
+                <p class="approval-title">Send 1 email</p>
+                <p class="approval-why">Pip says: Let Jo know about the earlier train</p>
+                <div class="approval-preview">
+                  <div class="approval-kv">
+                    <span>To</span><strong>jo@example.com</strong> <span>From</span>
+                    <span>alex@mail.example</span> <span>Subject</span><span>An earlier train</span>
+                  </div>
+                  Hi Jo, our train leaves at 16:10 now. Shall we meet under the station clock at
+                  15:45? Alex
+                </div>
+                <div class="approval-actions">
+                  <button id="approval-send" class="approval-send" type="button">Send</button>
+                  <button id="approval-reset" class="approval-secondary" type="button">
+                    Reset
+                  </button>
+                  <button id="approval-deny" class="approval-secondary danger" type="button">
+                    Don’t send
+                  </button>
+                </div>
+                <div id="approval-status" class="approval-status" role="status">
+                  <span id="approval-status-text"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="gallery-grid">
+            <figure class="gallery-card" style="margin: 0">
+              <img
+                src="/assets/iphone-train.webp"
+                alt="Scout proactively noticing a train moved 40 minutes earlier"
+                loading="lazy"
+                width="680"
+                height="1320"
+              />
+            </figure>
+            <figure class="gallery-card" style="margin: 0">
+              <img
+                src="/assets/iphone-edinburgh.webp"
+                alt="Scout turning a chat into a visual Edinburgh itinerary page"
+                loading="lazy"
+                width="680"
+                height="1320"
+              />
+            </figure>
+            <figure class="gallery-card" style="margin: 0">
+              <img
+                src="/assets/iphone-approval.webp"
+                alt="Pip showing an explicit Send 1 email approval card on iPhone"
+                loading="lazy"
+                width="680"
+                height="1320"
+              />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="section">
+        <div class="wrap">
+          <div style="max-width: 640px">
+            <div class="eyebrow">Built to stay running</div>
+            <h2>Not another chat tab.<br />A real home for your bots.</h2>
+          </div>
+
+          <div class="bento">
+            <article class="bento-card wide">
+              <div
+                class="bento-icon"
+                style="background: var(--bot-indigo-soft); color: var(--bot-indigo)"
+              >
+                🖥
+              </div>
+              <h3>Every bot gets its own Linux computer &amp; browser</h3>
+              <p>
+                When a bot needs to fill quote forms, run a Python TCO script, or inspect
+                JS-rendered stores, it acquires a sandboxed container with Chrome and shell tools —
+                isolated from your LAN and secrets, with live screen takeover whenever you want to
+                step in.
+              </p>
+            </article>
+
+            <article class="bento-card">
+              <div
+                class="bento-icon"
+                style="background: var(--bot-amber-soft); color: var(--bot-amber)"
+              >
+                🌙
+              </div>
+              <h3>Daily dream &amp; plan</h3>
+              <p>
+                Bots consolidate memories, check open work once a day, respect your quiet hours, and
+                stay silent unless something genuinely needs you.
+              </p>
+            </article>
+
+            <article class="bento-card">
+              <div
+                class="bento-icon"
+                style="background: var(--bot-sage-soft); color: var(--bot-sage)"
+              >
+                👥
+              </div>
+              <h3>Household &amp; team groups</h3>
+              <p>
+                Put multiple people and specialist bots in one room. Share specific bots with family
+                while keeping private tools, keys, and memory strictly separated.
+              </p>
+            </article>
+
+            <article class="bento-card">
+              <div
+                class="bento-icon"
+                style="background: var(--bot-indigo-soft); color: var(--bot-indigo)"
+              >
+                🔌
+              </div>
+              <h3>Connected to your real tools</h3>
+              <p>
+                Gmail, Google Calendar, Drive, Docs, Sheets, GitHub, Home Assistant, Apple Health,
+                and any MCP server — all governed by explicit per-bot rules.
+              </p>
+            </article>
+
+            <article class="bento-card">
+              <div
+                class="bento-icon"
+                style="background: var(--bot-amber-soft); color: var(--bot-amber)"
+              >
+                🧩
+              </div>
+              <h3>Bring any model, own your SQLite</h3>
+              <p>
+                Mix Anthropic, OpenAI, Gemini, OpenRouter, or local Ollama per bot. Everything stays
+                in a single portable SQLite database on your own machine.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="self-host" class="section">
+        <div class="wrap">
+          <div class="install-dock">
+            <div class="install-grid">
+              <div>
+                <div class="eyebrow" style="color: #a5b4fc">Open source · MIT License</div>
+                <h2>Up and running<br />in two minutes.</h2>
+                <p class="lead">
+                  Run Botroom on any Linux VPS, home mini-PC, or Docker host. One guided setup
+                  handles Docker or systemd, automatic HTTPS with Caddy or Tailscale, and creates
+                  your owner account.
+                </p>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px">
+                  <a
+                    class="btn"
+                    style="background: #ffffff; color: #12121b"
+                    href="https://github.com/bhekanik/botroom/blob/main/docs/self-hosting.md"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Read self-hosting guide
+                  </a>
+                  <a
+                    class="btn"
+                    style="background: rgba(255, 255, 255, 0.1); color: #ffffff; border-color: rgba(255, 255, 255, 0.2)"
+                    href="https://github.com/bhekanik/botroom"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Star on GitHub
+                  </a>
+                </div>
+              </div>
+
+              <div class="terminal">
+                <div class="terminal-tabs">
+                  <div class="tab-group" role="tablist" aria-label="Install method">
+                    <button
+                      class="tab-btn active"
+                      type="button"
+                      data-install-tab="curl"
+                      aria-selected="true"
+                    >
+                      One-line install
+                    </button>
+                    <button
+                      class="tab-btn"
+                      type="button"
+                      data-install-tab="docker"
+                      aria-selected="false"
+                    >
+                      Docker Compose
+                    </button>
+                    <button
+                      class="tab-btn"
+                      type="button"
+                      data-install-tab="local"
+                      aria-selected="false"
+                    >
+                      Local dev
+                    </button>
+                  </div>
+                  <button id="install-copy" class="copy-btn" type="button">Copy</button>
+                </div>
+                <pre class="terminal-code"><code id="install-code"></code></pre>
+                <div id="install-hint" class="terminal-hint"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap footer-inner">
+        <div class="brand" style="font-size: 16px">
+          <svg
+            class="brand-mark"
+            style="width: 24px; height: 22px"
+            viewBox="0 0 36 34"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M7 9.5C7 4.8 11.4 2 18 2C24.6 2 29 4.8 29 9.5C32.4 11.4 34 15.2 33 19.6C32 24.4 28.8 31.5 18 31.5C7.2 31.5 4 24.4 3 19.6C2 15.2 3.6 11.4 7 9.5Z"
+              fill="#6366F1"
+            />
+            <rect x="12.5" y="12.5" width="3.6" height="7" rx="1.8" fill="#111118" />
+            <rect x="19.9" y="12.5" width="3.6" height="7" rx="1.8" fill="#111118" />
+          </svg>
+          <span>Botroom</span>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/bhekanik/botroom" target="_blank" rel="noreferrer">GitHub</a>
+          <a
+            href="https://github.com/bhekanik/botroom/blob/main/docs/self-hosting.md"
+            target="_blank"
+            rel="noreferrer"
+            >Self-Hosting</a
+          >
+          <a
+            href="https://github.com/bhekanik/botroom/blob/main/SECURITY.md"
+            target="_blank"
+            rel="noreferrer"
+            >Security</a
+          >
+          <a href="https://github.com/bhekanik/botroom/discussions" target="_blank" rel="noreferrer"
+            >Discussions</a
+          >
+          <a
+            href="https://github.com/bhekanik/botroom/blob/main/LICENSE"
+            target="_blank"
+            rel="noreferrer"
+            >MIT License</a
+          >
+        </div>
+      </div>
+    </footer>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

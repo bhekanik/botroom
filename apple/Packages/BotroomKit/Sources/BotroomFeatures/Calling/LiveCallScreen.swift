@@ -10,6 +10,7 @@ struct LiveCallScreen: View {
   @ReducedMotion private var reduceMotion
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @State private var endPulse = 0
+  @State private var showTranscript = true
 
   private var words: VoiceModeWords { VoiceModeWords(state: store.state, title: bot.name) }
 
@@ -46,9 +47,9 @@ struct LiveCallScreen: View {
           .frame(maxWidth: ConversationAppearance.width)
       }
 
-      Spacer(minLength: 24)
+      Spacer(minLength: showTranscript && !store.callTranscript.isEmpty ? 12 : 24)
 
-      VStack(spacing: 20) {
+      VStack(spacing: showTranscript && !store.callTranscript.isEmpty ? 14 : 20) {
         ZStack {
           if isLivePulseActive {
             Circle()
@@ -141,7 +142,14 @@ struct LiveCallScreen: View {
         }
       }
 
-      Spacer(minLength: 32)
+      if showTranscript {
+        readAlongTranscript
+          .padding(.top, 16)
+          .padding(.horizontal, 24)
+          .frame(maxWidth: ConversationAppearance.width)
+      }
+
+      Spacer(minLength: showTranscript ? 16 : 32)
 
       VStack(spacing: 16) {
         if store.state.phase == .speaking && !store.state.interruptible {
@@ -179,17 +187,109 @@ struct LiveCallScreen: View {
     }
   }
 
+  @ViewBuilder private var readAlongTranscript: some View {
+    if store.callTranscript.isEmpty {
+      if calls.isConnected {
+        Text("Live transcript appears as you talk")
+          .font(Typography.caption)
+          .foregroundStyle(Palette.muted.opacity(0.75))
+          .multilineTextAlignment(.center)
+          .padding(.vertical, 8)
+          .accessibilityIdentifier("call.screen.transcriptEmpty")
+      }
+    } else {
+      ScrollViewReader { proxy in
+        ScrollView {
+          LazyVStack(alignment: .leading, spacing: 14) {
+            ForEach(store.callTranscript) { entry in
+              VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                  Text(entry.speaker == .user ? "You" : bot.name)
+                    .font(Typography.caption.weight(.semibold))
+                    .foregroundStyle(entry.speaker == .user ? Palette.muted : Palette.foreground.opacity(0.72))
+                  if !entry.isFinal {
+                    Circle()
+                      .fill(Palette.primary)
+                      .frame(width: 5, height: 5)
+                      .accessibilityHidden(true)
+                  }
+                }
+                Text(entry.text)
+                  .font(Typography.body)
+                  .foregroundStyle(entry.speaker == .user ? Palette.foreground.opacity(0.86) : Palette.foreground)
+                  .multilineTextAlignment(.leading)
+                  .fixedSize(horizontal: false, vertical: true)
+                  .textSelection(.enabled)
+              }
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .id(entry.id)
+              .accessibilityElement(children: .combine)
+            }
+          }
+          .padding(.vertical, 12)
+        }
+        .frame(maxHeight: 220)
+        .scrollIndicators(.hidden)
+        .mask(
+          LinearGradient(
+            stops: [
+              .init(color: .clear, location: 0),
+              .init(color: .black, location: 0.1),
+              .init(color: .black, location: 0.94),
+              .init(color: .clear, location: 1),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+          )
+        )
+        .onChange(of: store.callTranscript) { _, entries in
+          guard let lastId = entries.last?.id else { return }
+          if reduceMotion {
+            proxy.scrollTo(lastId, anchor: .bottom)
+          } else {
+            withAnimation(.easeOut(duration: 0.2)) {
+              proxy.scrollTo(lastId, anchor: .bottom)
+            }
+          }
+        }
+        .accessibilityIdentifier("call.screen.transcriptList")
+      }
+    }
+  }
+
+  private var controlButtonSize: CGFloat {
+    #if os(iOS)
+    58
+    #else
+    64
+    #endif
+  }
+
   private var controlRow: some View {
-    HStack(spacing: 28) {
+    HStack(spacing: 20) {
+      #if os(iOS)
+      VStack(spacing: 8) {
+        CallRoutePicker()
+          .frame(width: controlButtonSize, height: controlButtonSize)
+          .modifier(LiveCallCircleSurface(tinted: false, capsule: false))
+          .accessibilityLabel("Audio output")
+          .accessibilityIdentifier("call.screen.route")
+
+        Text("Speaker")
+          .font(Typography.caption)
+          .foregroundStyle(Palette.muted)
+      }
+      #endif
+
       VStack(spacing: 8) {
         Button {
           Haptics.play(.selection)
           calls.setMuted(!calls.isMuted)
         } label: {
           Image(systemName: calls.isMuted ? "mic.slash.fill" : "mic.fill")
-            .font(.system(size: 22, weight: .semibold))
+            .font(.system(size: 21, weight: .semibold))
             .foregroundStyle(calls.isMuted ? Palette.primaryForeground : Palette.foreground)
-            .frame(width: 64, height: 64)
+            .frame(width: controlButtonSize, height: controlButtonSize)
             .modifier(LiveCallCircleSurface(tinted: calls.isMuted, capsule: false))
         }
         .buttonStyle(TactilePressStyle(scale: 0.92))
@@ -202,19 +302,31 @@ struct LiveCallScreen: View {
           .foregroundStyle(Palette.muted)
       }
 
-      #if os(iOS)
       VStack(spacing: 8) {
-        CallRoutePicker()
-          .frame(width: 64, height: 64)
-          .modifier(LiveCallCircleSurface(tinted: false, capsule: false))
-          .accessibilityLabel("Audio output")
-          .accessibilityIdentifier("call.screen.route")
+        Button {
+          Haptics.play(.selection)
+          if reduceMotion {
+            showTranscript.toggle()
+          } else {
+            withAnimation(.easeInOut(duration: 0.2)) {
+              showTranscript.toggle()
+            }
+          }
+        } label: {
+          Image(systemName: showTranscript ? "text.bubble.fill" : "text.bubble")
+            .font(.system(size: 20, weight: .semibold))
+            .foregroundStyle(showTranscript ? Palette.primaryForeground : Palette.foreground)
+            .frame(width: controlButtonSize, height: controlButtonSize)
+            .modifier(LiveCallCircleSurface(tinted: showTranscript, capsule: false))
+        }
+        .buttonStyle(TactilePressStyle(scale: 0.92))
+        .accessibilityLabel(showTranscript ? "Hide live transcript" : "Show live transcript")
+        .accessibilityIdentifier("call.screen.transcript")
 
-        Text("Audio")
+        Text("Transcript")
           .font(Typography.caption)
           .foregroundStyle(Palette.muted)
       }
-      #endif
 
       VStack(spacing: 8) {
         Button {
@@ -224,12 +336,12 @@ struct LiveCallScreen: View {
           calls.endCall()
         } label: {
           Image(systemName: "phone.down.fill")
-            .font(.system(size: 24, weight: .semibold))
+            .font(.system(size: 23, weight: .semibold))
             .foregroundStyle(Palette.onDestructive)
-            .frame(width: 64, height: 64)
+            .frame(width: controlButtonSize, height: controlButtonSize)
             .background(Palette.destructiveFill, in: Circle())
             .impactPop(trigger: endPulse, scale: 1.08, hitstopMs: TactileMetrics.hitstopStopMs)
-            .impactRing(trigger: endPulse, color: Palette.destructive, cornerRadius: 32, hitstopMs: TactileMetrics.hitstopStopMs)
+            .impactRing(trigger: endPulse, color: Palette.destructive, cornerRadius: controlButtonSize / 2, hitstopMs: TactileMetrics.hitstopStopMs)
         }
         .buttonStyle(TactilePressStyle(scale: 0.92))
         .accessibilityLabel("End call with \(bot.name)")

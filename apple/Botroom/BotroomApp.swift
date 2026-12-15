@@ -256,8 +256,38 @@ struct BotroomApp: App {
     WatchSessionBridge.shared.onSubmitWatchMessage = { botId, text in
       guard let target = pickTargetBot(named: nil) else { return false }
       let chosenBotId = botId.flatMap { id in target.room.bots.contains(where: { $0.id == id }) ? id : nil } ?? target.bot.id
+      let baselinePreview = target.room.bots.first(where: { $0.id == chosenBotId })?.preview
       let chatId = await target.room.sendQuickMessage(botId: chosenBotId, text: text)
-      return chatId != nil
+      guard chatId != nil else { return false }
+      let room = target.room
+      Task { @MainActor in
+        for _ in 0..<30 {
+          try? await Task.sleep(for: .milliseconds(1500))
+          await room.read()
+          guard let bot = room.bots.first(where: { $0.id == chosenBotId }) else { break }
+          let current = bot.preview?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+          let stillWorking = bot.runId != nil || bot.activity?.state == "working"
+          if !current.isEmpty && current != baselinePreview && !stillWorking {
+            WatchSessionBridge.shared.pushBotReply(
+              botId: chosenBotId,
+              text: current,
+              replyId: "\(chosenBotId)-\(Int(Date().timeIntervalSince1970))"
+            )
+            syncWatchContext()
+            break
+          }
+        }
+      }
+      return true
+    }
+    WatchSessionBridge.shared.onStartWatchCall = { botId in
+      guard let target = pickTargetBot(named: nil) else { return false }
+      let chosenBot = botId.flatMap { id in target.room.bots.first(where: { $0.id == id }) } ?? target.bot
+      return await calls.startOutgoingCall(
+        botId: chosenBot.id,
+        botName: chosenBot.name,
+        chatId: target.room.chatIds[chosenBot.id]
+      )
     }
     AppDelegate.onBackgroundRefresh = {
       if let profile = account.currentProfile, let room = rooms.room(for: profile) {

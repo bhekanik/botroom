@@ -230,4 +230,32 @@ private final class EndingAudio: VoiceModeAudio, @unchecked Sendable {
     store.toggle("bot:pa")
     #expect(!store.active, "a conversation that left the screen cannot start it")
   }
+
+  @Test func liveReadAlongStreamsInterimFinalAndBargeInTurns() throws {
+    let store = try store(VoiceModeFixtureAudio([]))
+    store.recordCallTranscript(speaker: .user, text: "What can we", final: false)
+    #expect(store.callTranscript.count == 1)
+    #expect(store.callTranscript[0].speaker == .user)
+    #expect(store.callTranscript[0].text == "What can we")
+    #expect(!store.callTranscript[0].isFinal)
+
+    store.recordCallTranscript(speaker: .user, text: "What can we make with cardboard?", final: true)
+    #expect(store.callTranscript.count == 1)
+    #expect(store.callTranscript[0].text == "What can we make with cardboard?")
+    #expect(store.callTranscript[0].isFinal)
+
+    store.recordCallTranscript(speaker: .bot, text: "A tiny movie theater!", final: false)
+    #expect(store.callTranscript.count == 2)
+    #expect(store.callTranscript[1].speaker == .bot)
+    #expect(!store.callTranscript[1].isFinal)
+
+    store.recordCallTranscript(speaker: .user, text: "Wait, what about tickets?", final: true)
+    #expect(store.callTranscript.count == 3)
+    #expect(store.callTranscript[1].isFinal, "barge-in finalizes the previous bot line")
+    #expect(store.callTranscript[2].speaker == .user)
+    #expect(store.callTranscript[2].text == "Wait, what about tickets?")
+
+    store.stop()
+    #expect(store.callTranscript.isEmpty)
+  }
 }
