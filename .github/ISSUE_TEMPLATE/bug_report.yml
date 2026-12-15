@@ -1,0 +1,50 @@
+name: Bug report
+description: Report a problem in Botroom (server, web UI, Docker, installer, or Apple apps).
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Please do **not** report security vulnerabilities here. Use the
+        [Security tab](https://github.com/bhekanik/botroom/security/advisories/new) instead.
+        Redact all API keys, tokens, cookies, and personal details before pasting logs.
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: How are you running Botroom?
+      options:
+        - Docker Compose (VPS / Linux / macOS)
+        - Linux standalone (bootstrap.sh / install.sh / systemd)
+        - Local development (npm start)
+        - Apple app (iPhone / Mac / Watch)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe what went wrong and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run ...
+        2. Open ...
+        3. See error ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or output (redacted)
+      render: shell
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node.js or Docker version, browser or Apple OS version, and commit SHA.
+      placeholder: Ubuntu 24.04, Docker 27.x, commit 920e158
