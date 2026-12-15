@@ -231,10 +231,10 @@ On launch, any ledger entry left from a killed app is recovered the same way bef
 
 ## Sending while the bot works joins the turn
 
-A message typed during a run steers it: it goes into the turn's inbox and the next step reads it (D-135). The person's own text is the only thing that steers.
+A message sent during an owner-started run steers it: it goes into the turn's inbox and the next step reads it (D-135, amended by D-1246). The person's own message can include attached photos or files.
 
 - The bubble appears as any send does. Once the receipt says it steered, its caption reads "Sent · the bot will read this next" (`web/src/chat/QueuedSteeringMessage.tsx:6`) until the next step consumes it, then the caption goes.
-- Files and a model change never steer ([06](../../blueprint/06-the-conversation.md#steering-the-second-thought-joins-the-turn)). While the bot works, the + menu's attach items are disabled with the caption "Files can go once {bot} finishes. Wait, or Stop to send them now."
+- Attachments can be selected, uploaded, previewed, removed, and sent while the bot works through the **+** menu (Attach photo, Take photo, Choose file), Mac paste and drag-drop, and Files & retention, without stopping the active run ([06](../../blueprint/06-the-conversation.md#steering-the-second-thought-joins-the-turn), D-1246). A model change still waits until the next turn or Stop.
 - A refusal comes back as the server's sentence, and the text returns to the composer. The app never starts a second turn on its own.
 - **Both are answered (D-NAT-080).** Two sends a second apart each land once, and the bot answers both: the first as its turn, the second as the steer it reads next. Grok Bot lost the answer to one of two quick messages twice (0.59.0, 0.77.0).
 - **A send never answers an open card (D-NAT-087).** A message typed while a question card is open is an ordinary message. The card stays open and unanswered until the person answers it on the card itself, because an answer the person did not aim at is worse than none.
