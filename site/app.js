@@ -16,14 +16,8 @@ const BOT_STATUS = {
   pixel: { name: 'Pixel', text: 'All 24 tests passed.', approval: false },
 };
 
-const INSTALL_COMMANDS = {
-  oneliner:
-    'curl -fsSL https://raw.githubusercontent.com/bhekanik/botroom/main/bootstrap.sh | bash',
-  docker:
-    'git clone https://github.com/bhekanik/botroom.git\ncd botroom && bash configure.sh --docker',
-  source:
-    'git clone https://github.com/bhekanik/botroom.git\ncd botroom && npm install && npm run dev',
-};
+const INSTALL_COMMAND =
+  'curl -fsSL https://raw.githubusercontent.com/bhekanik/botroom/main/bootstrap.sh | bash';
 
 const CALL_BOTS = {
   pip: {
@@ -478,35 +472,16 @@ function initThreshold() {
 }
 
 function initInstall() {
-  const codeEl = document.querySelector('#install-code code');
   const copyBtn = document.getElementById('copy-install');
-  if (!codeEl || !copyBtn) return;
-
-  let activeKey = 'oneliner';
-
-  for (const tab of document.querySelectorAll('[data-install-tab]')) {
-    tab.addEventListener('click', () => {
-      const key = tab.getAttribute('data-install-tab');
-      if (!key || !INSTALL_COMMANDS[key]) return;
-      activeKey = key;
-      codeEl.textContent = INSTALL_COMMANDS[key];
-      for (const other of document.querySelectorAll('[data-install-tab]')) {
-        const match = other === tab;
-        other.classList.toggle('is-active', match);
-        other.setAttribute('aria-selected', String(match));
-      }
-      copyBtn.textContent = 'Copy';
-    });
-  }
+  if (!copyBtn) return;
 
   copyBtn.addEventListener('click', () => {
-    const cmd = INSTALL_COMMANDS[activeKey];
     if (!navigator.clipboard) {
       copyBtn.textContent = 'Copied';
       return;
     }
     navigator.clipboard
-      .writeText(cmd)
+      .writeText(INSTALL_COMMAND)
       .then(() => {
         copyBtn.textContent = 'Copied';
         window.setTimeout(() => {
