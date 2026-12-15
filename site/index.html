@@ -1,703 +1,1298 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
-    <meta charset="UTF-8" />
+    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Botroom — Give your AI bots a room of their own</title>
+    <title>Botroom — A quiet room for the bots you work with</title>
     <meta
       name="description"
-      content="Botroom is an open-source, self-hosted room where autonomous AI bots live with their own memory, Linux browser computers, live duplex voice calls, and an Apple Watch wrist companion."
+      content="Self-hosted personal workspace for persistent bots. Each bot has a face, a memory, its own computer, real-time voice with live read-along, Apple Watch support, and clear approval cards before anything leaves the room."
     />
-    <meta property="og:title" content="Botroom — Give your AI bots a room of their own" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta property="og:title" content="Botroom — A quiet room for the bots you work with" />
     <meta
       property="og:description"
-      content="Self-hosted autonomous AI bots on your server, web, iPhone, Mac, and Apple Watch — with explicit approvals before anything leaves your room."
-    />
-    <meta
-      property="og:image"
-      content="https://botroom.planetaryescape.xyz/assets/botroom-light.webp"
+      content="Give each job its own colleague with a face, a memory, and its own computer. Self-hosted, MIT-licensed, across web, Mac, iPhone, and Apple Watch."
     />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="/assets/favicon.png" type="image/png" />
-    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
   </head>
   <body>
-    <header class="nav">
-      <div class="wrap nav-inner">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="topbar">
+      <div class="shell topbar-inner">
         <a class="brand" href="#top" aria-label="Botroom home">
-          <svg class="brand-mark" viewBox="0 0 36 34" fill="none" aria-hidden="true">
-            <path
-              d="M7 9.5C7 4.8 11.4 2 18 2C24.6 2 29 4.8 29 9.5C32.4 11.4 34 15.2 33 19.6C32 24.4 28.8 31.5 18 31.5C7.2 31.5 4 24.4 3 19.6C2 15.2 3.6 11.4 7 9.5Z"
-              fill="#6F7BF7"
-            />
-            <rect x="12.5" y="12.5" width="3.6" height="7" rx="1.8" fill="#151419" />
-            <rect x="19.9" y="12.5" width="3.6" height="7" rx="1.8" fill="#151419" />
-          </svg>
-          <span>Botroom</span>
+          <span class="brand-face" data-face="blob" data-color="indigo" data-size="24"></span>
+          <span class="brand-name">Botroom</span>
         </a>
 
-        <nav class="nav-links" aria-label="Primary">
-          <a href="#voice">Live Voice</a>
-          <a href="#watch">Apple Watch</a>
-          <a href="#approvals">Approvals</a>
-          <a href="#architecture">How it works</a>
-          <a href="#self-host">Self-Host</a>
+        <nav class="topnav" aria-label="Primary">
+          <a href="#room">The room</a>
+          <a href="#conversation">Conversation</a>
+          <a href="#voice">Voice</a>
+          <a href="#watch">Watch</a>
+          <a href="#threshold">Threshold</a>
+          <a href="#install">Self-host</a>
         </nav>
 
-        <div class="nav-actions">
+        <div class="topbar-actions">
+          <button
+            class="icon-btn"
+            type="button"
+            id="theme-toggle"
+            aria-label="Switch to daylight mode"
+            title="Switch day and night"
+          >
+            <svg
+              class="icon-sun"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+            <svg
+              class="icon-moon"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+          </button>
           <a
-            class="btn btn-outline"
+            class="nav-github"
             href="https://github.com/bhekanik/botroom"
             target="_blank"
             rel="noreferrer"
           >
             GitHub
           </a>
-          <a class="btn btn-primary" href="#self-host">Self-host free</a>
+          <a class="btn btn-primary btn-sm" href="#install">Install</a>
         </div>
       </div>
     </header>
 
-    <main id="top">
-      <section class="hero">
-        <div class="wrap">
-          <div class="hero-header">
-            <div>
-              <div class="kicker">
-                <span class="kicker-dot" aria-hidden="true"></span>
-                <span>Open source · MIT · Self-hosted</span>
-              </div>
-              <h1>Give your bots a <em>room</em> of their own.</h1>
-            </div>
-            <div class="hero-aside">
-              <p class="hero-sub">
-                Botroom runs on your own server — one calm home for autonomous AI bots with separate
-                memory, browser computers, live voice calls, and explicit sign-off before anything
-                leaves.
-              </p>
-              <div class="hero-cta">
-                <a class="btn btn-primary btn-lg" href="#self-host">Run on your server</a>
-                <a
-                  class="btn btn-outline btn-lg"
-                  href="https://github.com/bhekanik/botroom"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Read the code
-                </a>
-              </div>
-              <div class="hero-meta">Web · iPhone · Mac · Apple Watch · Docker &amp; Linux</div>
-            </div>
-          </div>
-
-          <div class="roster-strip" aria-label="Example bots in a Botroom workspace">
-            <div class="roster-chip">
-              <svg class="blob-icon" viewBox="0 0 60 58" fill="none" aria-hidden="true">
-                <path
-                  d="M11 15C11 7 18.8 3 30 3C41.2 3 49 7 49 15C55 18.4 57.5 25 55.6 33C53.6 41.6 48 54 30 54C12 54 6.4 41.6 4.4 33C2.5 25 5 18.4 11 15Z"
-                  fill="#6F7BF7"
-                />
-                <g class="blob-eyes">
-                  <rect
-                    class="blob-lid"
-                    x="21.5"
-                    y="20"
-                    width="5.4"
-                    height="11.4"
-                    rx="2.7"
-                    fill="#151419"
-                  />
-                  <rect
-                    class="blob-lid"
-                    x="33.5"
-                    y="20"
-                    width="5.4"
-                    height="11.4"
-                    rx="2.7"
-                    fill="#151419"
-                  />
-                </g>
-              </svg>
-              <div style="min-width: 0">
-                <div class="roster-chip-name"><span class="status-dot wait"></span>Pip</div>
-                <div class="roster-chip-sub">Email draft · needs approval</div>
-              </div>
-            </div>
-
-            <div class="roster-chip">
-              <svg class="blob-icon" viewBox="0 0 60 58" fill="none" aria-hidden="true">
-                <path
-                  d="M12 16C12 8.2 19.2 4 30 4C40.8 4 48 8.2 48 16C53.6 19.2 56.5 25.4 54.8 32.8C53 40.8 47.6 53 30 53C12.4 53 7 40.8 5.2 32.8C3.5 25.4 6.4 19.2 12 16Z"
-                  fill="#E58038"
-                />
-                <g class="blob-eyes">
-                  <rect
-                    class="blob-lid"
-                    x="21"
-                    y="21"
-                    width="5.2"
-                    height="10.4"
-                    rx="2.6"
-                    fill="#151419"
-                  />
-                  <rect
-                    class="blob-lid"
-                    x="33.5"
-                    y="21"
-                    width="5.2"
-                    height="10.4"
-                    rx="2.6"
-                    fill="#151419"
-                  />
-                </g>
-              </svg>
-              <div style="min-width: 0">
-                <div class="roster-chip-name"><span class="status-dot"></span>Scout</div>
-                <div class="roster-chip-sub">Train moved to 16:10</div>
-              </div>
-            </div>
-
-            <div class="roster-chip">
-              <svg class="blob-icon" viewBox="0 0 60 58" fill="none" aria-hidden="true">
-                <path
-                  d="M12 16C12 8.2 19.2 4 30 4C40.8 4 48 8.2 48 16C53.6 19.2 56.5 25.4 54.8 32.8C53 40.8 47.6 53 30 53C12.4 53 7 40.8 5.2 32.8C3.5 25.4 6.4 19.2 12 16Z"
-                  fill="#38A583"
-                />
-                <g class="blob-eyes">
-                  <rect
-                    class="blob-lid"
-                    x="21"
-                    y="21"
-                    width="5.2"
-                    height="10.4"
-                    rx="2.6"
-                    fill="#151419"
-                  />
-                  <rect
-                    class="blob-lid"
-                    x="33.5"
-                    y="21"
-                    width="5.2"
-                    height="10.4"
-                    rx="2.6"
-                    fill="#151419"
-                  />
-                </g>
-              </svg>
-              <div style="min-width: 0">
-                <div class="roster-chip-name"><span class="status-dot"></span>Basil</div>
-                <div class="roster-chip-sub">Table for two at six</div>
-              </div>
-            </div>
-
-            <div class="roster-chip">
-              <svg class="blob-icon" viewBox="0 0 60 58" fill="none" aria-hidden="true">
-                <path
-                  d="M12 16C12 8.2 19.2 4 30 4C40.8 4 48 8.2 48 16C53.6 19.2 56.5 25.4 54.8 32.8C53 40.8 47.6 53 30 53C12.4 53 7 40.8 5.2 32.8C3.5 25.4 6.4 19.2 12 16Z"
-                  fill="#DE5C75"
-                />
-                <g class="blob-eyes">
-                  <rect
-                    class="blob-lid"
-                    x="21"
-                    y="21"
-                    width="5.2"
-                    height="10.4"
-                    rx="2.6"
-                    fill="#151419"
-                  />
-                  <rect
-                    class="blob-lid"
-                    x="33.5"
-                    y="21"
-                    width="5.2"
-                    height="10.4"
-                    rx="2.6"
-                    fill="#151419"
-                  />
-                </g>
-              </svg>
-              <div style="min-width: 0">
-                <div class="roster-chip-name"><span class="status-dot"></span>Penny</div>
-                <div class="roster-chip-sub">£86 left for the trip</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="studio-shell">
-            <div class="studio-topbar">
-              <div class="window-dots" aria-hidden="true">
-                <span></span><span></span><span></span>
-              </div>
-              <span>Botroom Studio · Live workspace</span>
-              <div class="studio-toggle" role="group" aria-label="Studio lighting">
-                <button
-                  class="seg-btn active"
-                  type="button"
-                  data-studio-theme="day"
-                  aria-pressed="true"
-                >
-                  Daylight
-                </button>
-                <button
-                  class="seg-btn"
-                  type="button"
-                  data-studio-theme="night"
-                  aria-pressed="false"
-                >
-                  Lamplight
-                </button>
-              </div>
-            </div>
-            <div class="studio-viewport">
-              <img
-                id="studio-day"
-                class="studio-img"
-                src="/assets/botroom-light.webp"
-                alt="Botroom Studio in daylight with bots gathered in the living room"
-                width="1600"
-                height="1248"
-              />
-              <img
-                id="studio-night"
-                class="studio-img hidden"
-                src="/assets/botroom-dark.webp"
-                alt="Botroom Studio in evening lamplight with Pip waiting for approval"
-                width="1600"
-                height="1248"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="voice" class="section section-dark">
-        <div class="wrap">
-          <div style="max-width: 660px">
-            <div class="kicker" style="color: #e4b26b">Full-duplex voice · iPhone &amp; Mac</div>
-            <h2>Talk out loud. <em>Follow every word.</em></h2>
-            <p class="lead">
-              Botroom bridges your call directly to Fish Audio Duplex, OpenAI Realtime, or Gemini
-              Live while streaming both sides of the conversation onto your call screen — with real
-              tool calls and natural barge-in interruption.
+    <main id="main">
+      <section class="hero" id="top">
+        <div class="shell">
+          <div class="hero-copy">
+            <h1>A quiet room for the bots you work with.</h1>
+            <p class="hero-lead">
+              Give each job its own colleague with a face, a memory, and its own computer. Leave the
+              room. Come back to finished work — or the one card that needs you.
             </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#install">Install on your server</a>
+              <a
+                class="btn btn-secondary"
+                href="https://github.com/bhekanik/botroom"
+                target="_blank"
+                rel="noreferrer"
+              >
+                <span>View source on GitHub</span>
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M7 17 17 7"></path>
+                  <path d="M7 7h10v10"></path>
+                </svg>
+              </a>
+            </div>
           </div>
 
-          <div class="voice-desk" aria-label="Interactive live voice desk preview">
-            <div class="voice-stage">
-              <div class="engine-bar" role="tablist" aria-label="Realtime voice engine">
-                <button class="engine-pill active" type="button" data-engine="fish">
-                  Fish Audio Duplex
-                </button>
-                <button class="engine-pill" type="button" data-engine="openai">
-                  OpenAI Realtime
-                </button>
-                <button class="engine-pill" type="button" data-engine="gemini">Gemini Live</button>
-              </div>
-
-              <div class="voice-center">
-                <div class="voice-halo">
-                  <svg width="64" height="62" viewBox="0 0 60 58" fill="none" aria-hidden="true">
-                    <path
-                      d="M11 15C11 7 18.8 3 30 3C41.2 3 49 7 49 15C55 18.4 57.5 25 55.6 33C53.6 41.6 48 54 30 54C12 54 6.4 41.6 4.4 33C2.5 25 5 18.4 11 15Z"
-                      fill="#6F7BF7"
-                    />
-                    <g class="blob-eyes">
-                      <rect
-                        class="blob-lid"
-                        x="21.5"
-                        y="20"
-                        width="5.5"
-                        height="11.5"
-                        rx="2.75"
-                        fill="#151419"
-                      />
-                      <rect
-                        class="blob-lid"
-                        x="33.5"
-                        y="20"
-                        width="5.5"
-                        height="11.5"
-                        rx="2.75"
-                        fill="#151419"
-                      />
-                    </g>
+          <div class="workspace-frame" id="room" aria-label="Interactive Botroom workspace preview">
+            <aside class="ws-sidebar" aria-label="Bot roster">
+              <div class="ws-search">
+                <span class="ws-search-label">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.3-4.3"></path>
                   </svg>
-                </div>
-                <div class="voice-name">Pip</div>
-                <div class="voice-timer-row">
-                  <span class="live-dot" aria-hidden="true"></span>
-                  <span>Live call · <strong id="call-timer">00:28</strong></span>
-                </div>
-
-                <div id="call-waveform" class="meter" aria-hidden="true">
-                  <span style="height: 8px; animation-delay: 0.05s"></span>
-                  <span style="height: 16px; animation-delay: 0.14s"></span>
-                  <span style="height: 22px; animation-delay: 0.22s"></span>
-                  <span style="height: 12px; animation-delay: 0.31s"></span>
-                  <span style="height: 24px; animation-delay: 0.08s"></span>
-                  <span style="height: 18px; animation-delay: 0.19s"></span>
-                  <span style="height: 22px; animation-delay: 0.27s"></span>
-                  <span style="height: 10px; animation-delay: 0.35s"></span>
-                  <span style="height: 18px; animation-delay: 0.12s"></span>
-                  <span style="height: 13px; animation-delay: 0.24s"></span>
-                </div>
-              </div>
-
-              <div class="voice-actions">
-                <button id="call-mute-btn" class="v-btn" type="button">Mute</button>
-                <button id="call-transcript-btn" class="v-btn active" type="button">
-                  Transcript
-                </button>
-                <button id="call-replay-btn" class="v-btn replay" type="button">Replay</button>
-              </div>
-            </div>
-
-            <div class="voice-transcript-pane">
-              <div class="pane-head">
-                <span>Live call transcript</span>
-                <span id="call-tool-chip" class="tool-chip">Listening · 16 kHz PCM</span>
-              </div>
-              <div id="call-transcript" class="transcript-feed" aria-live="polite"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="watch" class="section">
-        <div class="wrap split">
-          <div class="watch-cabinet">
-            <div class="watch-shell" aria-label="Interactive Apple Watch Botroom preview">
-              <div class="watch-crown" aria-hidden="true"></div>
-              <div class="watch-screen">
-                <div class="watch-top">
-                  <span>Botroom</span>
-                  <span>09:41</span>
-                </div>
-
-                <div class="watch-bots" role="tablist" aria-label="Pick a bot on Apple Watch">
-                  <button class="watch-bot-chip selected" type="button" data-watch-bot="pip">
-                    <span class="watch-mini-dot" style="background: #6f7bf7"><i></i><i></i></span>
-                    <span>Pip</span>
-                  </button>
-                  <button class="watch-bot-chip" type="button" data-watch-bot="scout">
-                    <span class="watch-mini-dot" style="background: #e58038"><i></i><i></i></span>
-                    <span>Scout</span>
-                  </button>
-                  <button class="watch-bot-chip" type="button" data-watch-bot="basil">
-                    <span class="watch-mini-dot" style="background: #38a583"><i></i><i></i></span>
-                    <span>Basil</span>
-                  </button>
-                </div>
-
-                <div id="watch-chat" class="watch-chat" aria-live="polite"></div>
-
-                <button id="watch-talk-btn" class="watch-talk-btn" type="button">
-                  <span id="watch-talk-label">Talk to Pip</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <div class="kicker">watchOS · Wrist companion</div>
-            <h2>Right from your wrist, <em>no phone out.</em></h2>
-            <p class="lead">
-              Pick any bot on your Apple Watch, speak a quick request, and get the answer right back
-              on your wrist — read aloud to your Watch speaker or AirPods, or handed off to a live
-              iPhone call with one tap.
-            </p>
-            <ul class="bullet-list">
-              <li>
-                <span class="bullet-mark">01</span>
-                <span
-                  ><strong>Two-way wrist threads:</strong> dictate requests and read or hear replies
-                  on Watch.</span
-                >
-              </li>
-              <li>
-                <span class="bullet-mark">02</span>
-                <span
-                  ><strong>Offline voice notes:</strong> record long thoughts on a walk; they sync
-                  automatically.</span
-                >
-              </li>
-              <li>
-                <span class="bullet-mark">03</span>
-                <span
-                  ><strong>One-tap approvals:</strong> reply Yes, Approved, or Later to waiting bots
-                  in seconds.</span
-                >
-              </li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section id="approvals" class="section">
-        <div class="wrap">
-          <div class="split">
-            <div>
-              <div class="kicker">Proportional security · Explicit sign-off</div>
-              <h2>Autonomous inside. <em>Accountable outside.</em></h2>
-              <p class="lead">
-                Bots search the public web, read pages, and update your own notes without pestering
-                you. Whenever private data is about to cross an external boundary, Botroom pauses
-                with the exact outgoing payload and waits for your tap.
-              </p>
-              <ul class="bullet-list">
-                <li>
-                  <span class="bullet-mark">→</span>
-                  <span
-                    ><strong>Exact action previews:</strong> recipient, subject, body, and data
-                    provenance before send.</span
-                  >
-                </li>
-                <li>
-                  <span class="bullet-mark">→</span>
-                  <span
-                    ><strong>Scoped grants:</strong> allow once, for 30/90 days, or until revoked —
-                    never blanket root.</span
-                  >
-                </li>
-              </ul>
-            </div>
-
-            <div class="approval-card">
-              <div class="approval-top">
-                <span class="approval-who">
-                  <span
-                    style="
-                      width: 13px;
-                      height: 13px;
-                      border-radius: 4px;
-                      background: #6f7bf7;
-                      display: inline-block;
-                    "
-                  ></span>
-                  Pip wants to send
+                  Search
                 </span>
-                <span>09:39</span>
+                <kbd>⌘K</kbd>
               </div>
-              <p class="approval-title">Send 1 email</p>
-              <p class="approval-reason">Pip says: Let Jo know about the earlier train</p>
-              <div class="approval-body">
-                <div class="approval-kv">
-                  <span>To</span><strong>jo@example.com</strong> <span>From</span>
-                  <span>alex@mail.example</span> <span>Subject</span><span>An earlier train</span>
+
+              <div class="ws-home-row is-active">
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path>
+                  <path
+                    d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+                  ></path>
+                </svg>
+                <span>Home</span>
+              </div>
+
+              <div class="ws-group-label">Pinned</div>
+              <button class="ws-bot-row is-selected" type="button" data-select-bot="pip">
+                <span class="ws-dot is-approval" aria-hidden="true"></span>
+                <span class="ws-face" data-face="blob" data-color="indigo" data-size="28"></span>
+                <span class="ws-bot-text">
+                  <span class="ws-bot-head">
+                    <span class="ws-bot-name">Pip</span>
+                    <span class="ws-bot-time">09:39</span>
+                  </span>
+                  <span class="ws-bot-preview">Needs your approval</span>
+                </span>
+              </button>
+
+              <button class="ws-bot-row" type="button" data-select-bot="scout">
+                <span class="ws-dot is-unread" aria-hidden="true"></span>
+                <span
+                  class="ws-face"
+                  data-face="pebble"
+                  data-color="tangerine"
+                  data-size="28"
+                ></span>
+                <span class="ws-bot-text">
+                  <span class="ws-bot-head">
+                    <span class="ws-bot-name">Scout</span>
+                    <span class="ws-bot-time">09:37</span>
+                  </span>
+                  <span class="ws-bot-preview">Train moved to 16:10.</span>
+                </span>
+              </button>
+
+              <div class="ws-group-label">Recent</div>
+              <button class="ws-bot-row" type="button" data-select-bot="basil">
+                <span class="ws-dot" aria-hidden="true"></span>
+                <span class="ws-face" data-face="drop" data-color="teal" data-size="28"></span>
+                <span class="ws-bot-text">
+                  <span class="ws-bot-head">
+                    <span class="ws-bot-name">Basil</span>
+                    <span class="ws-bot-time">09:32</span>
+                  </span>
+                  <span class="ws-bot-preview">Table for two at six.</span>
+                </span>
+              </button>
+
+              <button class="ws-bot-row" type="button" data-select-bot="pebble">
+                <span class="ws-dot" aria-hidden="true"></span>
+                <span class="ws-face" data-face="capsule" data-color="sky" data-size="28"></span>
+                <span class="ws-bot-text">
+                  <span class="ws-bot-head">
+                    <span class="ws-bot-name">Pebble</span>
+                    <span class="ws-bot-time">09:19</span>
+                  </span>
+                  <span class="ws-bot-preview">The blue room is free.</span>
+                </span>
+              </button>
+
+              <button class="ws-bot-row" type="button" data-select-bot="penny">
+                <span class="ws-dot" aria-hidden="true"></span>
+                <span class="ws-face" data-face="clover" data-color="red" data-size="28"></span>
+                <span class="ws-bot-text">
+                  <span class="ws-bot-head">
+                    <span class="ws-bot-name">Penny</span>
+                    <span class="ws-bot-time">09:07</span>
+                  </span>
+                  <span class="ws-bot-preview">£86 left for the trip.</span>
+                </span>
+              </button>
+
+              <button class="ws-bot-row" type="button" data-select-bot="pixel">
+                <span class="ws-dot" aria-hidden="true"></span>
+                <span class="ws-face" data-face="squircle" data-color="amber" data-size="28"></span>
+                <span class="ws-bot-text">
+                  <span class="ws-bot-head">
+                    <span class="ws-bot-name">Pixel</span>
+                    <span class="ws-bot-time">08:19</span>
+                  </span>
+                  <span class="ws-bot-preview">All 24 tests passed.</span>
+                </span>
+              </button>
+            </aside>
+
+            <div class="room-stage" id="room-stage" data-room="studio">
+              <img
+                class="room-plate"
+                id="room-plate"
+                src="assets/rooms/studio-night.webp"
+                alt="Botroom Studio room at night with warm desk lamp lighting"
+              />
+              <div class="room-scrim-top" aria-hidden="true"></div>
+
+              <div class="room-hud">
+                <div class="room-hud-title">
+                  <div class="room-hud-line">
+                    <strong>Home</strong>
+                    <span class="room-hud-meta" id="room-meta">Studio · Night</span>
+                  </div>
+                  <span class="room-hud-sub" id="room-sub">1 thing needs you</span>
                 </div>
-                Hi Jo, our train leaves at 16:10 now. Shall we meet under the station clock at
-                15:45? Alex
+
+                <div class="room-switcher" role="group" aria-label="Choose room and lighting">
+                  <button class="room-chip is-active" type="button" data-room-pick="studio">
+                    Studio
+                  </button>
+                  <button class="room-chip" type="button" data-room-pick="lounge">Lounge</button>
+                  <button class="room-chip" type="button" data-room-pick="library">Library</button>
+                  <button class="room-chip" type="button" data-room-pick="kitchen">Kitchen</button>
+                  <span class="room-divider" aria-hidden="true"></span>
+                  <button
+                    class="room-chip room-lamp-btn"
+                    type="button"
+                    id="room-lamp"
+                    aria-label="Toggle day and night lighting"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.75"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M8 2h8l4 10H4L8 2Z"></path>
+                      <path d="M12 12v6"></path>
+                      <path d="M8 22v-2c0-1.1.9-2 2-2h4a2 2 0 0 1 2 2v2H8Z"></path>
+                    </svg>
+                    <span id="room-lamp-label">Night</span>
+                  </button>
+                </div>
               </div>
-              <div class="approval-actions">
-                <button id="approval-send" class="approval-send" type="button">Send</button>
-                <button id="approval-reset" class="approval-sec" type="button">Reset</button>
-                <button id="approval-deny" class="approval-sec danger" type="button">
-                  Don’t send
+
+              <div class="room-floor" aria-label="Bots in the room">
+                <img
+                  class="room-prop prop-basket"
+                  src="assets/props/basket.webp"
+                  alt=""
+                  aria-hidden="true"
+                />
+                <img
+                  class="room-prop prop-armchair"
+                  src="assets/props/armchair.webp"
+                  alt=""
+                  aria-hidden="true"
+                />
+                <img
+                  class="room-prop prop-cushion"
+                  src="assets/props/cushion.webp"
+                  alt=""
+                  aria-hidden="true"
+                />
+                <img
+                  class="room-prop prop-tv"
+                  src="assets/props/tv.webp"
+                  alt=""
+                  aria-hidden="true"
+                />
+
+                <button
+                  class="room-resident res-pip is-selected"
+                  type="button"
+                  data-select-bot="pip"
+                  aria-label="Pip: Needs your approval"
+                >
+                  <span class="res-bubble is-visible" id="room-bubble">
+                    <span class="res-bubble-dot" aria-hidden="true"></span>
+                    <span id="room-bubble-text">Needs your approval</span>
+                  </span>
+                  <span
+                    class="res-face"
+                    data-face="blob"
+                    data-color="indigo"
+                    data-size="68"
+                    data-room="true"
+                  ></span>
+                  <span class="res-shadow" aria-hidden="true"></span>
+                </button>
+
+                <button
+                  class="room-resident res-scout"
+                  type="button"
+                  data-select-bot="scout"
+                  aria-label="Scout: Train moved to 16:10"
+                >
+                  <span
+                    class="res-face"
+                    data-face="pebble"
+                    data-color="tangerine"
+                    data-size="58"
+                    data-room="true"
+                  ></span>
+                  <span class="res-shadow" aria-hidden="true"></span>
+                </button>
+
+                <button
+                  class="room-resident res-basil"
+                  type="button"
+                  data-select-bot="basil"
+                  aria-label="Basil: Sleeping on cushion"
+                >
+                  <span
+                    class="res-face"
+                    data-face="drop"
+                    data-color="teal"
+                    data-size="46"
+                    data-room="true"
+                    data-expression="asleep"
+                  ></span>
+                  <span class="res-shadow" aria-hidden="true"></span>
+                </button>
+
+                <button
+                  class="room-resident res-pebble"
+                  type="button"
+                  data-select-bot="pebble"
+                  aria-label="Pebble: The blue room is free"
+                >
+                  <span
+                    class="res-face"
+                    data-face="capsule"
+                    data-color="sky"
+                    data-size="52"
+                    data-room="true"
+                  ></span>
+                  <span class="res-shadow" aria-hidden="true"></span>
+                </button>
+
+                <button
+                  class="room-resident res-penny"
+                  type="button"
+                  data-select-bot="penny"
+                  aria-label="Penny: £86 left for the trip"
+                >
+                  <span
+                    class="res-face"
+                    data-face="clover"
+                    data-color="red"
+                    data-size="56"
+                    data-room="true"
+                  ></span>
+                  <span class="res-shadow" aria-hidden="true"></span>
+                </button>
+
+                <button
+                  class="room-resident res-pixel"
+                  type="button"
+                  data-select-bot="pixel"
+                  aria-label="Pixel: All 24 tests passed"
+                >
+                  <span
+                    class="res-face"
+                    data-face="squircle"
+                    data-color="amber"
+                    data-size="54"
+                    data-room="true"
+                    data-expression="happy"
+                  ></span>
+                  <span class="res-shadow" aria-hidden="true"></span>
                 </button>
               </div>
-              <div id="approval-status" class="approval-status" role="status"></div>
             </div>
           </div>
 
-          <div class="triptych">
-            <figure class="shot-card">
-              <img
-                src="/assets/iphone-train.webp"
-                alt="Scout proactively noticing a train moved 40 minutes earlier"
-                loading="lazy"
-                width="680"
-                height="1320"
-              />
-            </figure>
-            <figure class="shot-card">
-              <img
-                src="/assets/iphone-edinburgh.webp"
-                alt="Scout turning a chat into a visual Edinburgh itinerary page"
-                loading="lazy"
-                width="680"
-                height="1320"
-              />
-            </figure>
-            <figure class="shot-card">
-              <img
-                src="/assets/iphone-approval.webp"
-                alt="Pip showing an explicit Send 1 email approval card on iPhone"
-                loading="lazy"
-                width="680"
-                height="1320"
-              />
-            </figure>
-          </div>
+          <p class="stage-caption">
+            Click any room, switch day and night, or tap a colleague on the rug. The bots carry the
+            colour; the room carries the light.
+          </p>
         </div>
       </section>
 
-      <section id="architecture" class="section">
-        <div class="wrap">
-          <div style="max-width: 620px">
-            <div class="kicker">Built to run 24/7</div>
-            <h2>Real computers, real memory, <em>one SQLite file.</em></h2>
-          </div>
-
-          <div class="pillars">
-            <article class="pillar">
-              <div class="pillar-tag">Execution</div>
-              <h3>Sandboxed Linux + Chrome per bot</h3>
-              <p>
-                Bots spin up their own container with Chrome and shell tools for interactive quote
-                forms, pricing calculators, and Python math — isolated from your LAN and secrets,
-                with live screen takeover when you want to step in.
-              </p>
-            </article>
-
-            <article class="pillar">
-              <div class="pillar-tag">Rhythm</div>
-              <h3>Daily dream &amp; quiet hours</h3>
-              <p>
-                Instead of noisy interval polling, each bot consolidates memories once a day, wakes
-                on real arrivals or deadlines, respects quiet windows, and stays silent unless
-                something truly needs you.
-              </p>
-            </article>
-
-            <article class="pillar">
-              <div class="pillar-tag">Ownership</div>
-              <h3>Any model, your household, your disk</h3>
-              <p>
-                Assign Anthropic, OpenAI, Gemini, OpenRouter, or local Ollama per bot. Connect
-                Gmail, Calendar, GitHub, Home Assistant, Apple Health, or MCP servers — all stored
-                in one portable SQLite database you own.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section id="self-host" class="section">
-        <div class="wrap">
-          <div class="install-box">
-            <div>
-              <div class="kicker" style="color: #e4b26b">Self-host in two minutes</div>
-              <h2>Your server. <em>Your bots.</em></h2>
-              <p class="lead">
-                Run Botroom on any Linux VPS, home mini-PC, or Docker host. One guided setup handles
-                Docker or systemd, automatic HTTPS with Caddy or Tailscale, and creates your owner
-                account.
-              </p>
-              <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px">
-                <a
-                  class="btn"
-                  style="background: #faf8f3; color: #191715"
-                  href="https://github.com/bhekanik/botroom/blob/main/docs/self-hosting.md"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Self-hosting guide
-                </a>
-                <a
-                  class="btn"
-                  style="border-color: rgba(255, 255, 255, 0.22); color: #faf8f3"
-                  href="https://github.com/bhekanik/botroom"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  View on GitHub
-                </a>
+      <section class="band" id="conversation">
+        <div class="shell split">
+          <div class="split-copy">
+            <h2>A conversation with a colleague, not a terminal log.</h2>
+            <p>
+              Each bot keeps one continuous conversation with you — no new-chat graveyard, no
+              scrolling past twenty tool calls or token counters just to read an answer.
+            </p>
+            <p>
+              Give Scout a task and walk away. When a train moves or a listing changes, you get one
+              calm message with the time that matters. Curious what it checked? Press
+              <strong>How was this done?</strong> once, then tuck it back away.
+            </p>
+            <div class="inline-points">
+              <div class="inline-point">
+                <strong>One relationship per bot</strong>
+                <span>Memory builds across days and stays searchable without starting over.</span>
+              </div>
+              <div class="inline-point">
+                <strong>Quiet until something changes</strong>
+                <span>Bots wake only for real updates and stay silent during quiet hours.</span>
               </div>
             </div>
+          </div>
 
-            <div class="terminal">
-              <div class="terminal-tabs">
-                <div class="tab-group" role="tablist" aria-label="Install method">
-                  <button
-                    class="tab-btn active"
-                    type="button"
-                    data-install-tab="curl"
-                    aria-selected="true"
+          <div class="conv-surface" aria-label="Botroom conversation example">
+            <div class="conv-header">
+              <div class="conv-pill">
+                <span data-face="pebble" data-color="tangerine" data-size="22"></span>
+                <span>Scout</span>
+              </div>
+              <button
+                class="conv-how-btn"
+                type="button"
+                id="how-toggle"
+                aria-expanded="false"
+                aria-controls="how-sheet"
+              >
+                How was this done?
+              </button>
+            </div>
+
+            <div class="conv-body">
+              <div class="msg-user msg-scout">
+                Jo and I are going to Edinburgh on Friday. Which train did we book?
+              </div>
+
+              <div class="msg-bot">
+                <p>
+                  You're on the <strong>16:50 from King's Cross</strong>. Two seats together in
+                  coach B.
+                </p>
+                <button class="source-mark" type="button" data-open-how>
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
                   >
-                    One-line install
-                  </button>
-                  <button
-                    class="tab-btn"
-                    type="button"
-                    data-install-tab="docker"
-                    aria-selected="false"
-                  >
-                    Docker Compose
-                  </button>
-                  <button
-                    class="tab-btn"
-                    type="button"
-                    data-install-tab="local"
-                    aria-selected="false"
-                  >
-                    Local dev
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                  </svg>
+                  <span>From your mail</span>
+                </button>
+              </div>
+
+              <div class="msg-user msg-scout">Keep an eye on it. Tell me if anything changes.</div>
+
+              <div class="msg-bot">
+                <p class="msg-bot-lead">Your train leaves 40 minutes earlier.</p>
+                <p>
+                  The new ticket says <strong>16:10</strong>. Your calendar still says 16:50. Leave
+                  by <strong>15:15</strong> to get to King's Cross in time.
+                </p>
+              </div>
+
+              <div class="how-sheet" id="how-sheet" hidden>
+                <div class="how-sheet-head">
+                  <strong>How Scout found this</strong>
+                  <button class="how-close" type="button" id="how-close" aria-label="Close details">
+                    Close
                   </button>
                 </div>
-                <button id="install-copy" class="copy-btn" type="button">Copy</button>
+                <dl class="how-grid">
+                  <div>
+                    <dt>Read</dt>
+                    <dd>Mail (2 messages) · Calendar (1 event)</dd>
+                  </div>
+                  <div>
+                    <dt>Watch rule</dt>
+                    <dd>Arrivals matching LNER booking reference</dd>
+                  </div>
+                  <div>
+                    <dt>Crossings</dt>
+                    <dd>None — stayed inside your own accounts</dd>
+                  </div>
+                </dl>
               </div>
-              <pre class="terminal-code"><code id="install-code"></code></pre>
-              <div id="install-hint" class="terminal-hint"></div>
+            </div>
+
+            <div class="conv-composer" aria-hidden="true">
+              <span class="conv-plus">+</span>
+              <span class="conv-placeholder">Message Scout</span>
+              <span class="conv-icons">
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                  <line x1="12" x2="12" y1="19" y2="22"></line>
+                </svg>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="voice">
+        <div class="shell split split-voice">
+          <div class="iphone-stage">
+            <div class="iphone-shell" aria-label="Botroom iPhone Live Call screen">
+              <div class="iphone-notch" aria-hidden="true"></div>
+              <div class="iphone-statusbar" aria-hidden="true">
+                <span class="tabular">9:41</span>
+                <span class="iphone-signals">
+                  <svg width="16" height="11" viewBox="0 0 18 12" fill="currentColor">
+                    <rect x="0" y="7" width="3" height="5" rx="1"></rect>
+                    <rect x="4.5" y="5" width="3" height="7" rx="1"></rect>
+                    <rect x="9" y="2.5" width="3" height="9.5" rx="1"></rect>
+                    <rect x="13.5" y="0" width="3" height="12" rx="1"></rect>
+                  </svg>
+                  <svg width="22" height="11" viewBox="0 0 25 12" fill="none">
+                    <rect
+                      x="0.75"
+                      y="0.75"
+                      width="20.5"
+                      height="10.5"
+                      rx="2.75"
+                      stroke="currentColor"
+                      stroke-opacity="0.45"
+                      stroke-width="1.2"
+                    ></rect>
+                    <rect x="2.5" y="2.5" width="16" height="7" rx="1.4" fill="currentColor"></rect>
+                    <path
+                      d="M22.8 4.2v3.6c.7-.3 1.2-1 1.2-1.8s-.5-1.5-1.2-1.8Z"
+                      fill="currentColor"
+                      fill-opacity="0.5"
+                    ></path>
+                  </svg>
+                </span>
+              </div>
+
+              <div class="call-screen" id="call-screen">
+                <div class="call-hero">
+                  <div class="call-avatar-wrap">
+                    <span class="call-pulse-ring" id="call-ring" aria-hidden="true"></span>
+                    <span
+                      class="call-face"
+                      id="call-face-slot"
+                      data-face="blob"
+                      data-color="indigo"
+                      data-size="104"
+                    ></span>
+                  </div>
+
+                  <div class="call-identity">
+                    <div class="call-name" id="call-name">Pip</div>
+                    <div class="call-meta">
+                      <span class="tabular" id="call-timer">01:14</span>
+                      <span aria-hidden="true">·</span>
+                      <span id="call-status">Speaking</span>
+                    </div>
+                  </div>
+
+                  <div class="call-meter" id="call-meter" aria-hidden="true">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                </div>
+
+                <div class="call-transcript-wrap" id="call-transcript-wrap">
+                  <div class="call-transcript" id="call-transcript" aria-live="polite">
+                    <div class="call-turn">
+                      <div class="call-turn-head">
+                        <span class="call-speaker is-user">You</span>
+                      </div>
+                      <p class="call-turn-text is-user">
+                        Did the Edinburgh train move, and is Jo free to meet before it leaves?
+                      </p>
+                    </div>
+                    <div class="call-turn">
+                      <div class="call-turn-head">
+                        <span class="call-speaker">Pip</span>
+                        <span class="call-live-dot" id="call-live-dot" aria-hidden="true"></span>
+                      </div>
+                      <p class="call-turn-text" id="call-reply-text">
+                        Yes — it leaves at 16:10 now. I drafted a short note to Jo suggesting 15:45
+                        under the station clock whenever you want to send it.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="call-ended-box" id="call-ended-box" hidden>
+                  <p>Call ended · 01:14</p>
+                  <button class="btn btn-secondary btn-sm" type="button" id="call-restart">
+                    Call Pip again
+                  </button>
+                </div>
+
+                <div class="call-controls" role="group" aria-label="Call controls">
+                  <div class="call-ctrl-col">
+                    <button
+                      class="call-circle"
+                      type="button"
+                      id="call-speaker-btn"
+                      aria-pressed="false"
+                      aria-label="Audio output"
+                    >
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                      </svg>
+                    </button>
+                    <span>Speaker</span>
+                  </div>
+
+                  <div class="call-ctrl-col">
+                    <button
+                      class="call-circle"
+                      type="button"
+                      id="call-mute-btn"
+                      aria-pressed="false"
+                      aria-label="Mute microphone"
+                    >
+                      <svg
+                        class="icon-mic-on"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" x2="12" y1="19" y2="22"></line>
+                      </svg>
+                      <svg
+                        class="icon-mic-off"
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <line x1="2" x2="22" y1="2" y2="22"></line>
+                        <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"></path>
+                        <path d="M5 10v2a7 7 0 0 0 12 5"></path>
+                        <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"></path>
+                        <path d="M9 9v3a3 3 0 0 0 5.12 2.12"></path>
+                        <line x1="12" x2="12" y1="19" y2="22"></line>
+                      </svg>
+                    </button>
+                    <span id="call-mute-label">Mute</span>
+                  </div>
+
+                  <div class="call-ctrl-col">
+                    <button
+                      class="call-circle is-tinted"
+                      type="button"
+                      id="call-transcript-btn"
+                      aria-pressed="true"
+                      aria-label="Hide live transcript"
+                    >
+                      <svg
+                        width="19"
+                        height="19"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+                        ></path>
+                        <path d="M8 9h8"></path>
+                        <path d="M8 13h6"></path>
+                      </svg>
+                    </button>
+                    <span>Transcript</span>
+                  </div>
+
+                  <div class="call-ctrl-col">
+                    <button
+                      class="call-circle is-end"
+                      type="button"
+                      id="call-end-btn"
+                      aria-label="End call"
+                    >
+                      <svg
+                        width="22"
+                        height="22"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M22.2 14.3c-1.1-1-2.5-1.7-4-2.1-.6-.2-1.3.1-1.6.7l-.7 1.3c-.2.4-.7.6-1.1.5-1.8-.6-3.8-.6-5.6 0-.4.1-.9-.1-1.1-.5l-.7-1.3c-.3-.6-1-.9-1.6-.7-1.5.4-2.9 1.1-4 2.1-.6.6-.7 1.5-.2 2.2l.9 1.1c.5.6 1.3.8 2 .5 1.3-.5 2.7-.9 4.2-1.1.5-.1 1-.5 1.1-1l.2-1.1c1.3-.3 2.7-.3 4 0l.2 1.1c.1.5.6.9 1.1 1 1.5.2 2.9.6 4.2 1.1.7.3 1.5.1 2-.5l.9-1.1c.5-.7.4-1.6-.2-2.2Z"
+                        ></path>
+                      </svg>
+                    </button>
+                    <span>End</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="split-copy">
+            <h2>Call a bot when typing slows you down.</h2>
+            <p>
+              Real-time voice lives inside the same matte room — no separate assistant app, no
+              starting from scratch. Follow every spoken turn with a quiet live read-along
+              transcript, or tap <strong>Transcript</strong> to clear the screen.
+            </p>
+
+            <div class="demo-bar">
+              <button class="btn btn-secondary btn-sm" type="button" id="call-barge-btn">
+                Try interrupting mid-sentence
+              </button>
+              <button class="btn btn-ghost btn-sm" type="button" id="call-switch-bot">
+                Switch to Scout
+              </button>
+            </div>
+
+            <div class="spec-rows">
+              <div class="spec-row">
+                <strong>Bring your voice engine</strong>
+                <span>
+                  Works with Fish Audio S2 Pro, OpenAI Realtime, and Gemini Live through your own
+                  server relay.
+                </span>
+              </div>
+              <div class="spec-row">
+                <strong>Natural barge-in</strong>
+                <span>
+                  Cut in whenever your mind changes. The active reply stops at once and continues
+                  from what you just said.
+                </span>
+              </div>
+              <div class="spec-row">
+                <strong>Same thread after you hang up</strong>
+                <span>
+                  Anything decided on the call stays in your conversation with that bot, including
+                  pending approvals.
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="watch">
+        <div class="shell split">
+          <div class="split-copy">
+            <h2>Reach your bots from your wrist.</h2>
+            <p>
+              The native Apple Watch app keeps your roster one tap away when your phone is in your
+              pocket. Dictate a quick question, hear the reply read aloud right on your watch,
+              record an offline voice note on a walk, or jump straight into a live iPhone call.
+            </p>
+
+            <div class="seg-control" role="tablist" aria-label="Apple Watch screen">
+              <button
+                class="seg-btn is-active"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                data-watch-view="home"
+              >
+                Home roster
+              </button>
+              <button
+                class="seg-btn"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                data-watch-view="talk"
+              >
+                Talk to Scout
+              </button>
+            </div>
+
+            <div class="spec-rows">
+              <div class="spec-row">
+                <strong>Two-way spoken replies</strong>
+                <span>
+                  Replies arrive on your wrist and speak aloud automatically, with tap-to-replay on
+                  any turn.
+                </span>
+              </div>
+              <div class="spec-row">
+                <strong>Offline voice notes</strong>
+                <span>
+                  Record without signal; audio queues locally and syncs to the right bot the moment
+                  your iPhone reconnects.
+                </span>
+              </div>
+              <div class="spec-row">
+                <strong>One-tap iPhone handoff</strong>
+                <span>
+                  Approve waiting actions or start a full duplex voice call on your iPhone directly
+                  from the watch thread.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="watch-stage">
+            <div class="watch-bezel" aria-label="Apple Watch running Botroom">
+              <span class="watch-crown" aria-hidden="true"></span>
+              <span class="watch-side-btn" aria-hidden="true"></span>
+
+              <div class="watch-oled">
+                <div class="watch-screen" id="watch-home-view">
+                  <div class="watch-bar">
+                    <span class="watch-nav-title">Botroom</span>
+                    <span class="watch-time tabular">9:41</span>
+                  </div>
+
+                  <div class="watch-pill">1 waiting</div>
+
+                  <button class="watch-talk-cta" type="button" data-watch-open="talk">
+                    <span class="watch-badge is-scout" aria-hidden="true">
+                      <span></span><span></span>
+                    </span>
+                    <span class="watch-talk-copy">
+                      <strong>Talk to Scout</strong>
+                      <span>Tap to speak</span>
+                    </span>
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Zm7 8a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V20H9a1 1 0 1 0 0 2h6a1 1 0 1 0 0-2h-2v-3.08A7 7 0 0 0 19 10Z"
+                      ></path>
+                    </svg>
+                  </button>
+
+                  <button class="watch-reply-card" type="button" data-watch-open="talk">
+                    <span class="watch-reply-head">
+                      <span>Scout</span>
+                      <span aria-hidden="true">›</span>
+                    </span>
+                    <span class="watch-reply-body">
+                      Your train moved to 16:10. Leave by 15:15 for King's Cross.
+                    </span>
+                  </button>
+
+                  <div class="watch-roster-label">Your bots</div>
+                  <div class="watch-roster-list">
+                    <button class="watch-roster-row" type="button" data-watch-open="talk">
+                      <span class="watch-badge is-pip has-dot" aria-hidden="true">
+                        <span></span><span></span>
+                      </span>
+                      <span>Pip</span>
+                      <span class="watch-roster-tag">Waiting</span>
+                    </button>
+                    <button class="watch-roster-row" type="button" data-watch-open="talk">
+                      <span class="watch-badge is-basil" aria-hidden="true">
+                        <span></span><span></span>
+                      </span>
+                      <span>Basil</span>
+                      <span class="watch-roster-tag">Idle</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="watch-screen" id="watch-talk-view" hidden>
+                  <div class="watch-bar">
+                    <button
+                      class="watch-back"
+                      type="button"
+                      data-watch-open="home"
+                      aria-label="Back to Botroom home"
+                    >
+                      ‹ Scout
+                    </button>
+                    <button
+                      class="watch-speak-toggle"
+                      type="button"
+                      id="watch-speak-btn"
+                      aria-pressed="true"
+                      aria-label="Toggle spoken replies"
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div class="watch-turns">
+                    <div class="watch-turn is-user">
+                      <span class="watch-turn-who">You</span>
+                      <p>What time do I need to leave for the train?</p>
+                    </div>
+                    <div class="watch-turn is-bot">
+                      <div class="watch-turn-head">
+                        <span>Scout</span>
+                        <button
+                          class="watch-play-btn"
+                          type="button"
+                          id="watch-replay-btn"
+                          aria-label="Play reply aloud"
+                        >
+                          <span id="watch-replay-label">Play</span>
+                        </button>
+                      </div>
+                      <p>Leave by 15:15. Your 16:50 was moved up to 16:10.</p>
+                    </div>
+                  </div>
+
+                  <div class="watch-talk-status" id="watch-talk-status">
+                    Replies speak aloud on wrist
+                  </div>
+
+                  <div class="watch-actions">
+                    <button class="watch-action-primary" type="button" id="watch-dictate-btn">
+                      Talk
+                    </button>
+                    <div class="watch-action-row">
+                      <button class="watch-action-sub" type="button" id="watch-note-btn">
+                        Note
+                      </button>
+                      <button class="watch-action-sub" type="button" id="watch-call-btn">
+                        Call
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="threshold">
+        <div class="shell split">
+          <div class="split-copy">
+            <h2>Nothing leaves the room without you.</h2>
+            <p>
+              Reading your mail, searching the web, or drafting a note stays quiet. When a bot wants
+              to send a message to someone else, spend money, or carry private context to a new
+              site, one calm card rises at the threshold.
+            </p>
+            <p>
+              No security dashboard, no alert fatigue. Approve once, grant a scoped rule for 30
+              days, edit the wording, or stop it on the spot. Every decision stays plain to read and
+              reversible.
+            </p>
+            <div class="inline-points">
+              <div class="inline-point">
+                <strong>Sends always ask</strong>
+                <span>External emails and messages never get a silent blanket pass.</span>
+              </div>
+              <div class="inline-point">
+                <strong>Exact action one click away</strong>
+                <span>Inspect the underlying fields without turning chat into JSON.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="threshold-stage">
+            <div class="approval-card" id="approval-card" tabindex="0">
+              <div class="threshold-line" aria-hidden="true"></div>
+              <div class="approval-head">
+                <div class="approval-who">
+                  <span data-face="blob" data-color="indigo" data-size="20"></span>
+                  <span>Pip wants to send</span>
+                </div>
+                <span class="approval-time tabular">9:39</span>
+              </div>
+
+              <h3 class="approval-title">Send 1 email</h3>
+              <p class="approval-note">Pip says: Let Jo know about the earlier train</p>
+
+              <div class="approval-preview">
+                <div class="approval-fields">
+                  <div>
+                    <span>To</span>
+                    <strong>jo@example.com</strong>
+                  </div>
+                  <div>
+                    <span>From</span>
+                    <span>alex@mail.example</span>
+                  </div>
+                  <div>
+                    <span>Subject</span>
+                    <span>An earlier train</span>
+                  </div>
+                </div>
+                <p class="approval-body">
+                  Hi Jo, our train leaves at 16:10 now. Shall we meet under the station clock at
+                  15:45? Alex
+                </p>
+              </div>
+
+              <div class="approval-meta-row">
+                <span class="approval-tag">Private data</span>
+                <button
+                  class="approval-disclosure"
+                  type="button"
+                  id="exact-action-btn"
+                  aria-expanded="false"
+                  aria-controls="exact-action-box"
+                >
+                  Show exact action
+                </button>
+              </div>
+
+              <pre class="exact-action-box" id="exact-action-box" hidden><code>tool: gmail_send
+recipient: jo@example.com (external)
+sources: mail (2), calendar (1)
+scope: one-time send — no standing grant</code></pre>
+
+              <div class="approval-buttons" role="group" aria-label="Approval decision">
+                <button class="btn btn-secondary btn-sm" type="button" data-decide="edit">
+                  Edit
+                </button>
+                <button class="btn btn-primary btn-sm" type="button" data-decide="send">
+                  Send
+                </button>
+                <button class="btn btn-destructive btn-sm" type="button" data-decide="deny">
+                  Don't send
+                </button>
+              </div>
+            </div>
+
+            <div class="approval-receipt" id="approval-receipt" hidden>
+              <span class="receipt-text" id="receipt-text"></span>
+              <button class="receipt-reset" type="button" id="receipt-reset">Undo</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band" id="architecture">
+        <div class="shell">
+          <div class="section-head">
+            <h2>Built to run on hardware you already own.</h2>
+            <p>
+              One small server, one SQLite database, and native surfaces across your devices. Bring
+              any model provider without handing your history to a hosted cloud.
+            </p>
+          </div>
+
+          <div class="arch-grid">
+            <div class="arch-cell">
+              <h3>Every bot gets its own computer</h3>
+              <p>
+                Isolated Linux container with its own Chrome browser and shell. Watch live, or take
+                over the screen to sign into a bank so passwords never enter a model.
+              </p>
+            </div>
+            <div class="arch-cell">
+              <h3>Daily dream, zero morning spam</h3>
+              <p>
+                Bots review notes once a day and wake only when a tracked arrival or schedule
+                changes. Quiet hours stay silent; nothing new means an empty inbox.
+              </p>
+            </div>
+            <div class="arch-cell">
+              <h3>Any model, one local SQLite file</h3>
+              <p>
+                Connect OpenAI, Anthropic, Google, or local OpenAI-compatible gateways.
+                Conversations, memory, and grants live on disk where you can back them up or leave
+                anytime.
+              </p>
+            </div>
+            <div class="arch-cell">
+              <h3>Web, Mac, iPhone, and Apple Watch</h3>
+              <p>
+                Same faces, same threshold cards, and the same voice sessions across the responsive
+                web app and native SwiftUI clients.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band band-install" id="install">
+        <div class="shell">
+          <div class="install-box">
+            <div class="install-head">
+              <h2>Up and running in one command.</h2>
+              <p>
+                MIT-licensed open source. Works on Linux and macOS with Docker, OrbStack, or Colima
+                — or directly from source with Node 22.
+              </p>
+            </div>
+
+            <div class="install-tabs" role="tablist" aria-label="Install method">
+              <button
+                class="install-tab is-active"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                data-install-tab="oneliner"
+              >
+                One-line install
+              </button>
+              <button
+                class="install-tab"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                data-install-tab="docker"
+              >
+                Docker Compose
+              </button>
+              <button
+                class="install-tab"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                data-install-tab="source"
+              >
+                Local dev
+              </button>
+            </div>
+
+            <div class="terminal-block">
+              <pre
+                class="terminal-code"
+                id="install-code"
+              ><code>curl -fsSL https://raw.githubusercontent.com/bhekanik/botroom/main/bootstrap.sh | bash</code></pre>
+              <button class="copy-btn" type="button" id="copy-install">Copy</button>
+            </div>
+
+            <div class="install-links">
+              <a
+                href="https://github.com/bhekanik/botroom/blob/main/docs/docker.md"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Docker guide
+              </a>
+              <span aria-hidden="true">·</span>
+              <a
+                href="https://github.com/bhekanik/botroom/blob/main/ARCHITECTURE.md"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Architecture
+              </a>
+              <span aria-hidden="true">·</span>
+              <a href="https://github.com/bhekanik/botroom" target="_blank" rel="noreferrer">
+                Repository on GitHub
+              </a>
             </div>
           </div>
         </div>
       </section>
     </main>
 
-    <footer>
-      <div class="wrap footer-inner">
-        <div class="brand" style="font-size: 16px">
-          <svg
-            class="brand-mark"
-            style="width: 24px; height: 22px"
-            viewBox="0 0 36 34"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M7 9.5C7 4.8 11.4 2 18 2C24.6 2 29 4.8 29 9.5C32.4 11.4 34 15.2 33 19.6C32 24.4 28.8 31.5 18 31.5C7.2 31.5 4 24.4 3 19.6C2 15.2 3.6 11.4 7 9.5Z"
-              fill="#6F7BF7"
-            />
-            <rect x="12.5" y="12.5" width="3.6" height="7" rx="1.8" fill="#151419" />
-            <rect x="19.9" y="12.5" width="3.6" height="7" rx="1.8" fill="#151419" />
-          </svg>
-          <span>Botroom</span>
+    <footer class="footer">
+      <div class="shell footer-inner">
+        <div class="footer-left">
+          <span class="brand-face" data-face="blob" data-color="indigo" data-size="20"></span>
+          <span>Botroom — Open-source personal bot workspace</span>
         </div>
         <div class="footer-links">
-          <a href="https://github.com/bhekanik/botroom" target="_blank" rel="noreferrer">GitHub</a>
-          <a
-            href="https://github.com/bhekanik/botroom/blob/main/docs/self-hosting.md"
-            target="_blank"
-            rel="noreferrer"
-            >Self-Hosting</a
-          >
-          <a
-            href="https://github.com/bhekanik/botroom/blob/main/SECURITY.md"
-            target="_blank"
-            rel="noreferrer"
-            >Security</a
-          >
-          <a href="https://github.com/bhekanik/botroom/discussions" target="_blank" rel="noreferrer"
-            >Discussions</a
-          >
           <a
             href="https://github.com/bhekanik/botroom/blob/main/LICENSE"
             target="_blank"
             rel="noreferrer"
-            >MIT License</a
           >
+            MIT License
+          </a>
+          <a href="https://github.com/bhekanik/botroom/issues" target="_blank" rel="noreferrer">
+            Issues
+          </a>
+          <a
+            href="https://github.com/bhekanik/botroom/discussions"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Discussions
+          </a>
+          <a href="https://github.com/bhekanik/botroom" target="_blank" rel="noreferrer">GitHub</a>
         </div>
       </div>
     </footer>
-
-    <script src="/app.js" defer></script>
   </body>
 </html>

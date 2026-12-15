@@ -1,328 +1,529 @@
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+import { createFaceSvg } from './faces.js';
 
-const initEyeTracking = () => {
-  if (reducedMotion) return;
-  const eyeGroups = Array.from(document.querySelectorAll('.blob-eyes'));
-  if (!eyeGroups.length) return;
-  window.addEventListener(
-    'pointermove',
-    (event) => {
-      for (const group of eyeGroups) {
-        const rect = group.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const dx = Math.max(-1, Math.min(1, (event.clientX - cx) / 260));
-        const dy = Math.max(-1, Math.min(1, (event.clientY - cy) / 260));
-        group.style.transform = `translate(${(dx * 2.4).toFixed(2)}px, ${(dy * 1.8).toFixed(2)}px)`;
-      }
-    },
-    { passive: true },
-  );
+const ROOM_LABELS = {
+  studio: 'Studio',
+  lounge: 'Lounge',
+  library: 'Library',
+  kitchen: 'Kitchen',
 };
 
-const initStudioToggle = () => {
-  const buttons = Array.from(document.querySelectorAll('[data-studio-theme]'));
-  const dayImg = document.getElementById('studio-day');
-  const nightImg = document.getElementById('studio-night');
-  if (!dayImg || !nightImg) return;
-  for (const btn of buttons) {
+const BOT_STATUS = {
+  pip: { name: 'Pip', text: 'Needs your approval', approval: true },
+  scout: { name: 'Scout', text: 'Train moved to 16:10.', approval: false },
+  basil: { name: 'Basil', text: 'Resting · Table for two at six.', approval: false },
+  pebble: { name: 'Pebble', text: 'The blue room is free.', approval: false },
+  penny: { name: 'Penny', text: '£86 left for the trip.', approval: false },
+  pixel: { name: 'Pixel', text: 'All 24 tests passed.', approval: false },
+};
+
+const INSTALL_COMMANDS = {
+  oneliner:
+    'curl -fsSL https://raw.githubusercontent.com/bhekanik/botroom/main/bootstrap.sh | bash',
+  docker:
+    'git clone https://github.com/bhekanik/botroom.git\ncd botroom && bash configure.sh --docker',
+  source:
+    'git clone https://github.com/bhekanik/botroom.git\ncd botroom && npm install && npm run dev',
+};
+
+const CALL_BOTS = {
+  pip: {
+    name: 'Pip',
+    body: 'blob',
+    color: 'indigo',
+    userLine: 'Did the Edinburgh train move, and is Jo free to meet before it leaves?',
+    replyLine:
+      'Yes — it leaves at 16:10 now. I drafted a short note to Jo suggesting 15:45 under the station clock whenever you want to send it.',
+    bargeUser: 'Actually make it 15:30 so we can grab coffee first.',
+    bargeReply:
+      'Got it — updated the draft to 15:30 under the station clock. Want me to queue it for approval?',
+  },
+  scout: {
+    name: 'Scout',
+    body: 'pebble',
+    color: 'tangerine',
+    userLine: 'How is the weather looking in Edinburgh on Saturday morning?',
+    replyLine:
+      'Dry and crisp around 9°C until early afternoon, then light showers after two. Stockbridge market is fine for breakfast.',
+    bargeUser: 'Move the gallery to the afternoon then.',
+    bargeReply:
+      'Done — swapped Water of Leith to 11:00 and the National Gallery to 14:00 while it rains.',
+  },
+};
+
+const root = document.documentElement;
+let currentTheme = 'dark';
+let currentRoom = 'studio';
+let activeBot = 'pip';
+
+function renderAllFaces() {
+  const slots = document.querySelectorAll('[data-face]');
+  for (const slot of slots) {
+    const body = slot.getAttribute('data-face') || 'blob';
+    const color = slot.getAttribute('data-color') || 'indigo';
+    const size = Number(slot.getAttribute('data-size') || '32');
+    const room = slot.getAttribute('data-room') === 'true';
+    const expression = slot.getAttribute('data-expression') || 'rest';
+    slot.replaceChildren(
+      createFaceSvg({ body, color, size, room, expression, theme: currentTheme }),
+    );
+  }
+}
+
+function updateRoomPlate() {
+  const plate = document.getElementById('room-plate');
+  const meta = document.getElementById('room-meta');
+  const lampLabel = document.getElementById('room-lamp-label');
+  const mode = currentTheme === 'light' ? 'day' : 'night';
+  const modeTitle = currentTheme === 'light' ? 'Day' : 'Night';
+  if (plate) {
+    plate.setAttribute('src', `assets/rooms/${currentRoom}-${mode}.webp`);
+    plate.setAttribute('alt', `Botroom ${ROOM_LABELS[currentRoom]} room in ${mode} lighting`);
+  }
+  if (meta) {
+    meta.textContent = `${ROOM_LABELS[currentRoom]} · ${modeTitle}`;
+  }
+  if (lampLabel) {
+    lampLabel.textContent = modeTitle;
+  }
+}
+
+function setTheme(theme) {
+  currentTheme = theme === 'light' ? 'light' : 'dark';
+  root.setAttribute('data-theme', currentTheme);
+  const toggle = document.getElementById('theme-toggle');
+  if (toggle) {
+    toggle.setAttribute(
+      'aria-label',
+      currentTheme === 'dark' ? 'Switch to daylight mode' : 'Switch to night mode',
+    );
+  }
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute('content', currentTheme === 'dark' ? '#0a0a0a' : '#fafafa');
+  }
+  updateRoomPlate();
+  renderAllFaces();
+}
+
+function selectRoomBot(botId) {
+  if (!BOT_STATUS[botId]) return;
+  activeBot = botId;
+  const info = BOT_STATUS[botId];
+
+  for (const row of document.querySelectorAll('.ws-bot-row')) {
+    row.classList.toggle('is-selected', row.getAttribute('data-select-bot') === botId);
+  }
+
+  const bubble = document.getElementById('room-bubble');
+  const bubbleText = document.getElementById('room-bubble-text');
+  const targetResident = document.querySelector(`.room-resident[data-select-bot="${botId}"]`);
+
+  for (const res of document.querySelectorAll('.room-resident')) {
+    res.classList.toggle('is-selected', res.getAttribute('data-select-bot') === botId);
+    res.classList.remove('is-hopping');
+  }
+
+  if (targetResident && bubble && bubbleText) {
+    targetResident.prepend(bubble);
+    bubbleText.textContent = info.text;
+    const dot = bubble.querySelector('.res-bubble-dot');
+    if (dot) {
+      dot.style.display = info.approval ? 'inline-block' : 'none';
+    }
+    void targetResident.offsetWidth;
+    targetResident.classList.add('is-hopping');
+  }
+}
+
+function initThemeAndRoom() {
+  const themeToggle = document.getElementById('theme-toggle');
+  const lampBtn = document.getElementById('room-lamp');
+  const flipTheme = () => setTheme(currentTheme === 'dark' ? 'light' : 'dark');
+  themeToggle?.addEventListener('click', flipTheme);
+  lampBtn?.addEventListener('click', flipTheme);
+
+  for (const btn of document.querySelectorAll('[data-room-pick]')) {
     btn.addEventListener('click', () => {
-      const mode = btn.getAttribute('data-studio-theme');
-      for (const b of buttons) {
-        const active = b === btn;
-        b.classList.toggle('active', active);
-        b.setAttribute('aria-pressed', String(active));
+      const picked = btn.getAttribute('data-room-pick');
+      if (!picked || !ROOM_LABELS[picked]) return;
+      currentRoom = picked;
+      for (const chip of document.querySelectorAll('[data-room-pick]')) {
+        chip.classList.toggle('is-active', chip === btn);
       }
-      dayImg.classList.toggle('hidden', mode === 'night');
-      nightImg.classList.toggle('hidden', mode !== 'night');
+      updateRoomPlate();
     });
   }
-};
 
-const initVoiceDesk = () => {
-  const feed = document.getElementById('call-transcript');
-  const timerEl = document.getElementById('call-timer');
-  const meter = document.getElementById('call-waveform');
-  const toolChip = document.getElementById('call-tool-chip');
-  const muteBtn = document.getElementById('call-mute-btn');
-  const transcriptBtn = document.getElementById('call-transcript-btn');
-  const replayBtn = document.getElementById('call-replay-btn');
-  const engineBtns = Array.from(document.querySelectorAll('[data-engine]'));
-  if (!feed || !timerEl || !meter || !toolChip) return;
+  for (const el of document.querySelectorAll('[data-select-bot]')) {
+    el.addEventListener('click', () => {
+      const id = el.getAttribute('data-select-bot');
+      if (id) selectRoomBot(id);
+    });
+  }
+}
 
-  const script = [
-    {
-      speaker: 'You',
-      bot: false,
-      tool: 'Listening · 16 kHz PCM',
-      text: 'Pip, did the Edinburgh train time change?',
-    },
-    {
-      speaker: 'Pip',
-      bot: true,
-      tool: 'Checked mail & calendar',
-      text: 'Yes — your ticket moved 40 minutes earlier to 16:10 from King’s Cross. Your calendar still says 16:50.',
-    },
-    {
-      speaker: 'You',
-      bot: false,
-      tool: 'Barge-in · Listening',
-      text: 'Move the calendar event and draft a quick email to Jo.',
-    },
-    {
-      speaker: 'Pip',
-      bot: true,
-      tool: 'Updated calendar · Approval card queued',
-      text: 'Done. Calendar is now 16:10, and the draft to Jo is waiting for your tap.',
-    },
-  ];
+function initConversation() {
+  const toggle = document.getElementById('how-toggle');
+  const close = document.getElementById('how-close');
+  const sheet = document.getElementById('how-sheet');
+  const openTriggers = document.querySelectorAll('[data-open-how]');
+  if (!sheet || !toggle) return;
 
-  let muted = false;
-  let showTranscript = true;
-  let elapsed = 28;
-  let runToken = 0;
-
-  const fmt = (s) =>
-    `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-  window.setInterval(() => {
-    if (!muted) elapsed += 1;
-    timerEl.textContent = fmt(elapsed);
-  }, 1000);
-
-  const sleep = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
-
-  const play = async () => {
-    const token = ++runToken;
-    feed.innerHTML = '';
-    for (const turn of script) {
-      if (token !== runToken) return;
-      toolChip.textContent = turn.tool;
-      const row = document.createElement('div');
-      row.className = 'tr-row';
-      const who = document.createElement('div');
-      who.className = turn.bot ? 'tr-who bot' : 'tr-who';
-      who.textContent = turn.speaker;
-      const words = document.createElement('div');
-      words.className = 'tr-words';
-      row.append(who, words);
-      feed.appendChild(row);
-
-      if (reducedMotion) {
-        words.textContent = turn.text;
-      } else {
-        let shown = '';
-        for (const tokenWord of turn.text.split(' ')) {
-          if (token !== runToken) return;
-          shown = shown ? `${shown} ${tokenWord}` : tokenWord;
-          words.textContent = shown;
-          feed.scrollTop = feed.scrollHeight;
-          await sleep(turn.bot ? 72 : 90);
-        }
-      }
-      await sleep(760);
-    }
-    await sleep(4600);
-    if (token === runToken) void play();
+  const setOpen = (open) => {
+    sheet.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
   };
 
-  for (const btn of engineBtns) {
-    btn.addEventListener('click', () => {
-      for (const b of engineBtns) b.classList.toggle('active', b === btn);
-      elapsed = 0;
-      timerEl.textContent = '00:00';
-      void play();
-    });
+  toggle.addEventListener('click', () => setOpen(sheet.hidden));
+  close?.addEventListener('click', () => setOpen(false));
+  for (const trigger of openTriggers) {
+    trigger.addEventListener('click', () => setOpen(true));
   }
+}
+
+function initVoiceCall() {
+  const screen = document.getElementById('call-screen');
+  const timerEl = document.getElementById('call-timer');
+  const statusEl = document.getElementById('call-status');
+  const nameEl = document.getElementById('call-name');
+  const faceSlot = document.getElementById('call-face-slot');
+  const transcriptWrap = document.getElementById('call-transcript-wrap');
+  const transcriptEl = document.getElementById('call-transcript');
+  const endedBox = document.getElementById('call-ended-box');
+  const muteBtn = document.getElementById('call-mute-btn');
+  const muteLabel = document.getElementById('call-mute-label');
+  const speakerBtn = document.getElementById('call-speaker-btn');
+  const transcriptBtn = document.getElementById('call-transcript-btn');
+  const endBtn = document.getElementById('call-end-btn');
+  const restartBtn = document.getElementById('call-restart');
+  const bargeBtn = document.getElementById('call-barge-btn');
+  const switchBotBtn = document.getElementById('call-switch-bot');
+
+  if (!screen || !timerEl || !statusEl || !transcriptEl) return;
+
+  let callBotId = 'pip';
+  let seconds = 74;
+  let isMuted = false;
+  let showTranscript = true;
+  let isEnded = false;
+  let hasBarged = false;
+
+  const formatSeconds = (total) => {
+    const mins = Math.floor(total / 60);
+    const secs = total % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  };
+
+  const renderCallTurns = (includeBarge) => {
+    const bot = CALL_BOTS[callBotId];
+    const turns = [
+      { speaker: 'You', text: bot.userLine, isUser: true, live: false },
+      { speaker: bot.name, text: bot.replyLine, isUser: false, live: !includeBarge },
+    ];
+    if (includeBarge) {
+      turns.push({ speaker: 'You', text: bot.bargeUser, isUser: true, live: false });
+      turns.push({ speaker: bot.name, text: bot.bargeReply, isUser: false, live: true });
+    }
+
+    transcriptEl.replaceChildren();
+    for (const turn of turns) {
+      const wrap = document.createElement('div');
+      wrap.className = 'call-turn';
+
+      const head = document.createElement('div');
+      head.className = 'call-turn-head';
+      const who = document.createElement('span');
+      who.className = 'call-speaker' + (turn.isUser ? ' is-user' : '');
+      who.textContent = turn.speaker;
+      head.appendChild(who);
+      if (turn.live && !isMuted && !isEnded) {
+        const dot = document.createElement('span');
+        dot.className = 'call-live-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        head.appendChild(dot);
+      }
+
+      const body = document.createElement('p');
+      body.className = 'call-turn-text' + (turn.isUser ? ' is-user' : '');
+      body.textContent = turn.text;
+
+      wrap.append(head, body);
+      transcriptEl.appendChild(wrap);
+    }
+    transcriptEl.scrollTop = transcriptEl.scrollHeight;
+  };
+
+  const syncCallUi = () => {
+    const bot = CALL_BOTS[callBotId];
+    if (nameEl) nameEl.textContent = bot.name;
+    if (faceSlot) {
+      faceSlot.setAttribute('data-face', bot.body);
+      faceSlot.setAttribute('data-color', bot.color);
+      faceSlot.replaceChildren(
+        createFaceSvg({
+          body: bot.body,
+          color: bot.color,
+          size: 104,
+          expression: isEnded ? 'asleep' : isMuted ? 'rest' : 'wide',
+          theme: currentTheme,
+        }),
+      );
+    }
+    if (switchBotBtn) {
+      switchBotBtn.textContent = callBotId === 'pip' ? 'Switch to Scout' : 'Switch to Pip';
+    }
+    screen.classList.toggle('is-muted', isMuted);
+    screen.classList.toggle('is-ended', isEnded);
+    statusEl.textContent = isEnded
+      ? 'Ended'
+      : isMuted
+        ? 'Muted'
+        : hasBarged
+          ? 'Listening'
+          : 'Speaking';
+
+    if (muteBtn) {
+      muteBtn.setAttribute('aria-pressed', String(isMuted));
+      muteBtn.classList.toggle('is-tinted', isMuted);
+    }
+    if (muteLabel) {
+      muteLabel.textContent = isMuted ? 'Unmute' : 'Mute';
+    }
+    if (transcriptBtn) {
+      transcriptBtn.setAttribute('aria-pressed', String(showTranscript));
+      transcriptBtn.classList.toggle('is-tinted', showTranscript);
+    }
+    if (transcriptWrap) {
+      transcriptWrap.hidden = isEnded || !showTranscript;
+    }
+    if (endedBox) {
+      endedBox.hidden = !isEnded;
+      const endedText = endedBox.querySelector('p');
+      if (endedText) endedText.textContent = `Call ended · ${formatSeconds(seconds)}`;
+      if (restartBtn) restartBtn.textContent = `Call ${bot.name} again`;
+    }
+    renderCallTurns(hasBarged);
+  };
+
+  window.setInterval(() => {
+    if (isEnded) return;
+    seconds += 1;
+    timerEl.textContent = formatSeconds(seconds);
+  }, 1000);
+
+  speakerBtn?.addEventListener('click', () => {
+    const next = speakerBtn.getAttribute('aria-pressed') !== 'true';
+    speakerBtn.setAttribute('aria-pressed', String(next));
+    speakerBtn.classList.toggle('is-tinted', next);
+  });
 
   muteBtn?.addEventListener('click', () => {
-    muted = !muted;
-    muteBtn.classList.toggle('active', muted);
-    muteBtn.textContent = muted ? 'Unmute' : 'Mute';
-    meter.classList.toggle('paused', muted);
+    if (isEnded) return;
+    isMuted = !isMuted;
+    syncCallUi();
   });
 
   transcriptBtn?.addEventListener('click', () => {
+    if (isEnded) return;
     showTranscript = !showTranscript;
-    transcriptBtn.classList.toggle('active', showTranscript);
-    feed.classList.toggle('dimmed', !showTranscript);
+    syncCallUi();
   });
 
-  replayBtn?.addEventListener('click', () => {
-    elapsed = 0;
+  endBtn?.addEventListener('click', () => {
+    isEnded = true;
+    syncCallUi();
+  });
+
+  restartBtn?.addEventListener('click', () => {
+    isEnded = false;
+    isMuted = false;
+    hasBarged = false;
+    seconds = 0;
     timerEl.textContent = '00:00';
-    muted = false;
-    if (muteBtn) {
-      muteBtn.classList.remove('active');
-      muteBtn.textContent = 'Mute';
-    }
-    meter.classList.remove('paused');
-    void play();
+    syncCallUi();
   });
 
-  void play();
-};
+  bargeBtn?.addEventListener('click', () => {
+    isEnded = false;
+    isMuted = false;
+    showTranscript = true;
+    hasBarged = !hasBarged;
+    bargeBtn.textContent = hasBarged ? 'Reset voice demo' : 'Try interrupting mid-sentence';
+    syncCallUi();
+  });
 
-const initWatchDemo = () => {
-  const chips = Array.from(document.querySelectorAll('[data-watch-bot]'));
-  const chat = document.getElementById('watch-chat');
-  const talkBtn = document.getElementById('watch-talk-btn');
-  const talkLabel = document.getElementById('watch-talk-label');
-  if (!chat || !talkBtn || !talkLabel) return;
+  switchBotBtn?.addEventListener('click', () => {
+    callBotId = callBotId === 'pip' ? 'scout' : 'pip';
+    isEnded = false;
+    hasBarged = false;
+    if (bargeBtn) bargeBtn.textContent = 'Try interrupting mid-sentence';
+    syncCallUi();
+  });
+}
 
-  const bots = {
-    pip: {
-      name: 'Pip',
-      prompt: 'Check if my 3pm moved.',
-      reply: 'Still 15:00 with Sam. Added a 10-minute walk buffer.',
-    },
-    scout: {
-      name: 'Scout',
-      prompt: 'Which platform for Edinburgh?',
-      reply: 'Platform 4 at King’s Cross. Train leaves at 16:10.',
-    },
-    basil: {
-      name: 'Basil',
-      prompt: 'Quick dinner idea from the fridge?',
-      reply: 'Lemon chicken & roast veg — 25 mins, everything is in.',
-    },
+function initWatch() {
+  const homeView = document.getElementById('watch-home-view');
+  const talkView = document.getElementById('watch-talk-view');
+  const statusEl = document.getElementById('watch-talk-status');
+  const speakToggle = document.getElementById('watch-speak-btn');
+  const replayBtn = document.getElementById('watch-replay-btn');
+  const replayLabel = document.getElementById('watch-replay-label');
+  const dictateBtn = document.getElementById('watch-dictate-btn');
+  const noteBtn = document.getElementById('watch-note-btn');
+  const callBtn = document.getElementById('watch-call-btn');
+
+  if (!homeView || !talkView) return;
+
+  const showWatchView = (view) => {
+    const isTalk = view === 'talk';
+    homeView.hidden = isTalk;
+    talkView.hidden = !isTalk;
+    for (const tab of document.querySelectorAll('[data-watch-view]')) {
+      const match = tab.getAttribute('data-watch-view') === view;
+      tab.classList.toggle('is-active', match);
+      tab.setAttribute('aria-selected', String(match));
+    }
   };
 
-  let current = 'pip';
-  let busy = false;
-
-  const renderIdle = (key) => {
-    const bot = bots[key];
-    talkLabel.textContent = `Talk to ${bot.name}`;
-    chat.innerHTML = `<div class="watch-bubble bot">${bot.reply}</div>`;
-  };
-
-  for (const chip of chips) {
-    chip.addEventListener('click', () => {
-      if (busy) return;
-      current = chip.getAttribute('data-watch-bot') || 'pip';
-      for (const c of chips) c.classList.toggle('selected', c === chip);
-      renderIdle(current);
+  for (const tab of document.querySelectorAll('[data-watch-view]')) {
+    tab.addEventListener('click', () => {
+      const view = tab.getAttribute('data-watch-view');
+      if (view) showWatchView(view);
     });
   }
 
-  talkBtn.addEventListener('click', () => {
-    if (busy) return;
-    busy = true;
-    talkBtn.disabled = true;
-    const bot = bots[current];
-    talkLabel.textContent = 'Listening…';
-    chat.innerHTML = `<div class="watch-bubble user">“${bot.prompt}”</div>`;
-    window.setTimeout(() => {
-      talkLabel.textContent = `${bot.name} is thinking…`;
-      window.setTimeout(() => {
-        chat.innerHTML =
-          `<div class="watch-bubble user">${bot.prompt}</div>` +
-          `<div class="watch-bubble bot">${bot.reply}</div>`;
-        talkLabel.textContent = 'Speaking reply…';
-        window.setTimeout(() => {
-          talkLabel.textContent = `Talk to ${bot.name}`;
-          talkBtn.disabled = false;
-          busy = false;
-        }, 1200);
-      }, 650);
-    }, 520);
-  });
+  for (const trigger of document.querySelectorAll('[data-watch-open]')) {
+    trigger.addEventListener('click', () => {
+      const view = trigger.getAttribute('data-watch-open');
+      if (view) showWatchView(view);
+    });
+  }
 
-  renderIdle(current);
-};
-
-const initApprovalDemo = () => {
-  const sendBtn = document.getElementById('approval-send');
-  const denyBtn = document.getElementById('approval-deny');
-  const resetBtn = document.getElementById('approval-reset');
-  const statusEl = document.getElementById('approval-status');
-  if (!sendBtn || !denyBtn || !statusEl) return;
-
-  const setResult = (message, denied) => {
-    statusEl.textContent = message;
-    statusEl.classList.add('visible');
-    statusEl.classList.toggle('denied', denied);
-  };
-
-  sendBtn.addEventListener('click', () =>
-    setResult('Sent to jo@example.com — logged in Activity.', false),
-  );
-  denyBtn.addEventListener('click', () => setResult('Cancelled — nothing left your room.', true));
-  resetBtn?.addEventListener('click', () => {
-    statusEl.classList.remove('visible', 'denied');
-  });
-};
-
-const initInstallTabs = () => {
-  const tabs = Array.from(document.querySelectorAll('[data-install-tab]'));
-  const codeEl = document.getElementById('install-code');
-  const hintEl = document.getElementById('install-hint');
-  const copyBtn = document.getElementById('install-copy');
-  if (!codeEl || !hintEl || !copyBtn) return;
-
-  const modes = {
-    curl: {
-      raw: 'curl -fsSL https://raw.githubusercontent.com/bhekanik/botroom/main/bootstrap.sh | bash',
-      html: '<span class="prompt">$ </span>curl -fsSL https://raw.githubusercontent.com/bhekanik/botroom/main/bootstrap.sh | bash',
-      hint: 'Guided setup for a Linux VPS, home VM, or Docker Compose — configures Caddy HTTPS or Tailscale automatically.',
-    },
-    docker: {
-      raw: 'git clone https://github.com/bhekanik/botroom.git\ncd botroom\nbash configure.sh --docker',
-      html:
-        '<span class="prompt">$ </span>git clone https://github.com/bhekanik/botroom.git\n' +
-        '<span class="prompt">$ </span>cd botroom\n' +
-        '<span class="prompt">$ </span>bash configure.sh --docker',
-      hint: 'Runs Botroom + optional automatic HTTPS Caddy in Docker Compose with persistent SQLite volumes.',
-    },
-    local: {
-      raw: 'git clone https://github.com/bhekanik/botroom.git\ncd botroom\nnpm install && npm --prefix web install\nnode scripts/setup.ts && npm start',
-      html:
-        '<span class="prompt">$ </span>git clone https://github.com/bhekanik/botroom.git\n' +
-        '<span class="prompt">$ </span>cd botroom\n' +
-        '<span class="prompt">$ </span>npm install && npm --prefix web install\n' +
-        '<span class="prompt">$ </span>node scripts/setup.ts && npm start',
-      hint: 'Requires Node.js 24+. Opens locally on http://localhost:4310.',
-    },
-  };
-
-  let active = 'curl';
-
-  const select = (key) => {
-    active = key;
-    for (const tab of tabs) {
-      const isCurrent = tab.getAttribute('data-install-tab') === key;
-      tab.classList.toggle('active', isCurrent);
-      tab.setAttribute('aria-selected', String(isCurrent));
+  let speaking = false;
+  speakToggle?.addEventListener('click', () => {
+    const next = speakToggle.getAttribute('aria-pressed') !== 'true';
+    speakToggle.setAttribute('aria-pressed', String(next));
+    if (statusEl) {
+      statusEl.textContent = next ? 'Replies speak aloud on wrist' : 'Spoken replies muted';
     }
-    codeEl.innerHTML = modes[key].html;
-    hintEl.textContent = modes[key].hint;
-    copyBtn.textContent = 'Copy';
+  });
+
+  replayBtn?.addEventListener('click', () => {
+    speaking = !speaking;
+    if (replayLabel) replayLabel.textContent = speaking ? 'Stop' : 'Play';
+    if (statusEl) {
+      statusEl.textContent = speaking ? 'Speaking reply on watch…' : 'Replies speak aloud on wrist';
+    }
+  });
+
+  dictateBtn?.addEventListener('click', () => {
+    if (statusEl) statusEl.textContent = 'Listening for dictation…';
+  });
+
+  noteBtn?.addEventListener('click', () => {
+    if (statusEl) statusEl.textContent = 'Offline voice note queued for Scout';
+  });
+
+  callBtn?.addEventListener('click', () => {
+    if (statusEl) statusEl.textContent = 'Starting live call with Scout on iPhone…';
+  });
+}
+
+function initThreshold() {
+  const card = document.getElementById('approval-card');
+  const receipt = document.getElementById('approval-receipt');
+  const receiptText = document.getElementById('receipt-text');
+  const resetBtn = document.getElementById('receipt-reset');
+  const exactBtn = document.getElementById('exact-action-btn');
+  const exactBox = document.getElementById('exact-action-box');
+  if (!card || !receipt || !receiptText) return;
+
+  exactBtn?.addEventListener('click', () => {
+    if (!exactBox) return;
+    const nextOpen = exactBox.hidden;
+    exactBox.hidden = !nextOpen;
+    exactBtn.setAttribute('aria-expanded', String(nextOpen));
+    exactBtn.textContent = nextOpen ? 'Hide exact action' : 'Show exact action';
+  });
+
+  const decide = (choice) => {
+    card.hidden = true;
+    receipt.hidden = false;
+    if (choice === 'send') {
+      receiptText.textContent = 'Email sent to jo@example.com — logged in Trust audit.';
+    } else if (choice === 'edit') {
+      receiptText.textContent = 'Opened draft in composer so you can edit before sending.';
+    } else {
+      receiptText.textContent = 'Stopped — nothing left the room.';
+    }
   };
 
-  for (const tab of tabs) {
-    tab.addEventListener('click', () => select(tab.getAttribute('data-install-tab') || 'curl'));
+  for (const btn of card.querySelectorAll('[data-decide]')) {
+    btn.addEventListener('click', () => {
+      const choice = btn.getAttribute('data-decide');
+      if (choice) decide(choice);
+    });
+  }
+
+  card.addEventListener('keydown', (event) => {
+    if (event.key === '1') decide('edit');
+    else if (event.key === '2') decide('send');
+    else if (event.key === '3') decide('deny');
+  });
+
+  resetBtn?.addEventListener('click', () => {
+    receipt.hidden = true;
+    card.hidden = false;
+  });
+}
+
+function initInstall() {
+  const codeEl = document.querySelector('#install-code code');
+  const copyBtn = document.getElementById('copy-install');
+  if (!codeEl || !copyBtn) return;
+
+  let activeKey = 'oneliner';
+
+  for (const tab of document.querySelectorAll('[data-install-tab]')) {
+    tab.addEventListener('click', () => {
+      const key = tab.getAttribute('data-install-tab');
+      if (!key || !INSTALL_COMMANDS[key]) return;
+      activeKey = key;
+      codeEl.textContent = INSTALL_COMMANDS[key];
+      for (const other of document.querySelectorAll('[data-install-tab]')) {
+        const match = other === tab;
+        other.classList.toggle('is-active', match);
+        other.setAttribute('aria-selected', String(match));
+      }
+      copyBtn.textContent = 'Copy';
+    });
   }
 
   copyBtn.addEventListener('click', () => {
+    const cmd = INSTALL_COMMANDS[activeKey];
+    if (!navigator.clipboard) {
+      copyBtn.textContent = 'Copied';
+      return;
+    }
     navigator.clipboard
-      .writeText(modes[active].raw)
+      .writeText(cmd)
       .then(() => {
-        copyBtn.textContent = 'Copied!';
+        copyBtn.textContent = 'Copied';
         window.setTimeout(() => {
           copyBtn.textContent = 'Copy';
         }, 1800);
       })
       .catch(() => {
-        copyBtn.textContent = 'Select & copy';
+        copyBtn.textContent = 'Copy failed';
       });
   });
+}
 
-  select('curl');
-};
-
-initEyeTracking();
-initStudioToggle();
-initVoiceDesk();
-initWatchDemo();
-initApprovalDemo();
-initInstallTabs();
+renderAllFaces();
+updateRoomPlate();
+initThemeAndRoom();
+initConversation();
+initVoiceCall();
+initWatch();
+initThreshold();
+initInstall();
