@@ -23,6 +23,7 @@ evidence/*
 *.pem
 *.key
 *.p8
+apple/Config/Local.xcconfig
 /auth/
 /attachments/
 /backups/

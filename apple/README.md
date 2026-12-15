@@ -563,11 +563,14 @@ If App Groups shows zero assignments, choose **Configure**, select the group, ch
 Run the command from the repo root on a signing Mac. It uploads two builds. The iOS archive contains the Watch app and its complications. The macOS archive has its own build record.
 
 ```sh
+BOTROOM_DEVELOPMENT_TEAM=<YOUR_TEAM_ID> \
 ASC_KEY_ID=<ASC_KEY_ID> \
 ASC_ISSUER_ID="$(cat ~/.config/botroom-release/asc-issuer-id)" \
 ASC_KEY_PATH=/path/to/AuthKey_<ASC_KEY_ID>.p8 \
   node apple/scripts/release.mjs "What you can try in this build, in plain words"
 ```
+
+You can also store your Team ID once in `~/.config/botroom-release/team-id` or in a gitignored `apple/Config/Local.xcconfig` (copied from `apple/Config/Local.xcconfig.example`). Optionally override `BOTROOM_APP_BUNDLE_ID` and `BOTROOM_TESTFLIGHT_GROUP` to publish under your own bundle ID or TestFlight group.
 
 `apple/scripts/release.mjs` looks up the App Store Connect app via `/v1/apps?filter[bundleId]=...` first and skips `/v1/bundleIds` once the app exists (registering the bundle ID only for a first-time setup). It then archives and uploads both platforms with cloud signing, waits for processing to reach `VALID`, writes the "What to test" notes, and keeps the internal group "Household" up to date.
 

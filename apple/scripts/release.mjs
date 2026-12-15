@@ -1,23 +1,48 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { asc } from './asc.mjs';
 
-const BUNDLE_ID = 'xyz.planetaryescape.Botroom';
-const TEAM_ID = 'TEAMID1234';
-const GROUP = 'Household';
+const apple = join(import.meta.dirname, '..');
+const readTrimmed = (path) => (existsSync(path) ? readFileSync(path, 'utf8').trim() : '');
+const readLocalXcconfig = (key) => {
+  const path = join(apple, 'Config', 'Local.xcconfig');
+  if (!existsSync(path)) return '';
+  const match = readFileSync(path, 'utf8').match(new RegExp(`^\\s*${key}\\s*=\\s*([^\\s/]+)`, 'm'));
+  return match ? match[1].trim() : '';
+};
+
+const BUNDLE_ID =
+  process.env.BOTROOM_APP_BUNDLE_ID?.trim() ||
+  readLocalXcconfig('BOTROOM_APP_BUNDLE_ID') ||
+  'xyz.planetaryescape.Botroom';
+const TEAM_ID =
+  process.env.BOTROOM_DEVELOPMENT_TEAM?.trim() ||
+  process.env.ASC_TEAM_ID?.trim() ||
+  readTrimmed(join(homedir(), '.config', 'botroom-release', 'team-id')) ||
+  readLocalXcconfig('BOTROOM_DEVELOPMENT_TEAM');
+if (!TEAM_ID || TEAM_ID === 'TEAMID1234') {
+  throw new Error(
+    'Set BOTROOM_DEVELOPMENT_TEAM (or put your Apple Team ID in ~/.config/botroom-release/team-id or apple/Config/Local.xcconfig)',
+  );
+}
+const GROUP = process.env.BOTROOM_TESTFLIGHT_GROUP?.trim() || 'Household';
 const notes = process.argv[2];
 if (!notes || /bug fixes and improvements/i.test(notes)) {
   throw new Error('pass the What to test notes; "bug fixes and improvements" is refused');
 }
 
-const apple = join(import.meta.dirname, '..');
 const out = join(apple, '.build', 'release');
 mkdirSync(out, { recursive: true });
 const stamp = process.env.RELEASE_STAMP ?? new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12);
 const reuse = Boolean(process.env.RELEASE_STAMP);
+const issuerId =
+  process.env.ASC_ISSUER_ID?.trim() ||
+  readTrimmed(join(homedir(), '.config', 'botroom-release', 'asc-issuer-id'));
+if (issuerId && !process.env.ASC_ISSUER_ID) process.env.ASC_ISSUER_ID = issuerId;
 const authArgs = ['-allowProvisioningUpdates', '-authenticationKeyPath', process.env.ASC_KEY_PATH,
-  '-authenticationKeyID', process.env.ASC_KEY_ID, '-authenticationKeyIssuerID', process.env.ASC_ISSUER_ID];
+  '-authenticationKeyID', process.env.ASC_KEY_ID, '-authenticationKeyIssuerID', issuerId];
 const env = { ...process.env, PATH: `/usr/bin:/bin:/usr/sbin:/sbin:${process.env.PATH}` };
 const run = (cmd, args, extra = {}) => execFileSync(cmd, args, { stdio: 'inherit', cwd: apple, env: { ...env, ...extra } });
 const resolveBuildWrapper = () => {
@@ -70,7 +95,8 @@ for (const [platform, destination] of [['ios', 'generic/platform=iOS'], ['macos'
   const archive = join(out, `Botroom-${platform}-${stamp}.xcarchive`);
   if (!reuse) runXcodebuild(['archive', '-project', 'Botroom.xcodeproj', '-scheme', 'Botroom', '-configuration', 'Release',
     '-destination', destination, '-archivePath', archive, '-derivedDataPath', join(out, 'dd'), '-jobs', '5', '-skipPackagePluginValidation',
-    'COMPILATION_CACHE_ENABLE_CACHING=YES', `CURRENT_PROJECT_VERSION=${stamp}`, ...authArgs]);
+    'COMPILATION_CACHE_ENABLE_CACHING=YES', `BOTROOM_DEVELOPMENT_TEAM=${TEAM_ID}`, `BOTROOM_APP_BUNDLE_ID=${BUNDLE_ID}`,
+    `CURRENT_PROJECT_VERSION=${stamp}`, ...authArgs]);
   runXcodebuild(['-exportArchive', '-archivePath', archive, '-exportOptionsPlist', join(out, 'ExportOptions.plist'),
     '-exportPath', join(out, `export-${platform}`), ...authArgs], buildWrapper.length > 0 ? { AGENT_WORK_IDLE_SECONDS: '0' } : {});
   console.log('uploaded', platform, stamp);
