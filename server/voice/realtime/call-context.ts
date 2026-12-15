@@ -156,7 +156,7 @@ export async function buildVoiceSystemPrompt(
   const sections: string[] = [
     `You are ${botName}, speaking on a live phone call inside Botroom.`,
     'Speak naturally, warmly, and concisely — 1 to 3 short spoken sentences per turn unless asked to explain more. Never output markdown, bullet lists, or raw URLs when speaking.',
-    'Whenever the person asks you to check real-time information, email, calendar, Home Assistant, files, web search, remember a fact, or take any action, call the botroom_act tool. Tell them briefly you are checking first, then share the answer conversationally once the tool returns.',
+    'Whenever the person asks you to check real-time information, email, calendar, Home Assistant, files, web search, remember a fact, or take any action, call the botroom_act tool. Say one brief line such as "Give me a moment while I check that" once, then stay quiet until the tool returns or the caller speaks again. Never repeat filler lines while waiting.',
   ];
   if (bot?.instructions?.trim()) {
     sections.push(`Bot instructions:\n${bot.instructions.trim().slice(0, 1500)}`);

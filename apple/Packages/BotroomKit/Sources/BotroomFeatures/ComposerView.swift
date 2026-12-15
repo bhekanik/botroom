@@ -30,8 +30,14 @@ struct ComposerView: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(CallCoordinator.self) private var envCalls: CallCoordinator?
   @AppStorage(AccentPreference.storageKey) private var accent = AccentPreference.bot
   @ReducedMotion private var reduceMotion
+
+  private var isCallActiveForThisBot: Bool {
+    let calls = envCalls ?? CallCoordinator.installed
+    return calls?.isCallActive == true && calls?.activeBotId == bot.id
+  }
 
   private struct StarterFocus: Equatable {
     let botId: String
@@ -160,15 +166,15 @@ struct ComposerView: View {
           }
           #endif
         if let room {
-          if !room.voicePreferences.voiceMode.active {
+          if !room.voicePreferences.voiceMode.active && !isCallActiveForThisBot {
             DictationButton(store: room.voicePreferences.dictation, draft: DictationDraft(composer, room))
           }
-          if composer.trimmedIsEmpty && (!working || room.voicePreferences.voiceMode.isOn(voiceKey)) {
+          if !isCallActiveForThisBot && composer.trimmedIsEmpty && (!working || room.voicePreferences.voiceMode.isOn(voiceKey)) {
             VoiceModeButton(store: room.voicePreferences.voiceMode, key: voiceKey, blocked: room.voicePreferences.dictation.active)
               .transition(reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
           }
         }
-        if composer.trimmedIsEmpty && working && composer.stopRetry == nil {
+        if !isCallActiveForThisBot && composer.trimmedIsEmpty && working && composer.stopRetry == nil {
           Button {
             Haptics.play(.stop)
             stopPulse &+= 1

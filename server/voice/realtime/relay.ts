@@ -109,7 +109,6 @@ export class RealtimeVoiceRelay {
     let closed = false;
     let muted = false;
     let clientInputRate = CLIENT_INPUT_RATE;
-    let activeEngine = 'call-cascade';
     const earlyAudio: Buffer[] = [];
     let earlyAudioBytes = 0;
     const toolCalls = new Set<AbortController>();
@@ -282,16 +281,8 @@ export class RealtimeVoiceRelay {
       return;
     }
 
-    const persistTurn = (role: 'user' | 'assistant', text: string) => {
-      if (activeEngine === 'call-cascade' || activeEngine === 'fish-live') return;
-      void this.runtime
-        .appendVoiceTranscript?.(params.chatId, role, text, activeEngine)
-        .catch(() => {});
-    };
-
     const makeCallbacks = (): RealtimeCallbacks => ({
       onReady: (info) => {
-        activeEngine = info.engine;
         sendJson({ type: 'session.ready', ...info });
       },
       onPhase: (phase) => sendJson({ type: 'phase', phase }),
@@ -300,11 +291,9 @@ export class RealtimeVoiceRelay {
       onAudioDone: () => sendJson({ type: 'audio.done' }),
       onUserTranscript: (text, final) => {
         sendJson({ type: 'transcript.user', text, final });
-        if (final) persistTurn('user', text);
       },
       onAssistantTranscript: (text, final) => {
         sendJson({ type: 'transcript.assistant', text, final });
-        if (final) persistTurn('assistant', text);
       },
       onToolStatus: (label) => sendJson({ type: 'tool.status', label }),
       onToolCall: async (call) => {
