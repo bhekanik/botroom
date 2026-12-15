@@ -17,6 +17,14 @@ Please repeat these words back to me. Green umbrella.
 
 Listen for both the greeting and “green umbrella”. A greeting alone only checks playback. If you hear it but get no answer, check mute, microphone access and the selected input. If you hear neither, check where the phone is sending audio, including any connected headset. Classic voice mode waits for you to speak first.
 
+## Read along during a call
+
+On iPhone and Mac, `LiveCallScreen` streams both your words and the bot's reply below the face as you talk. Select **Transcript** in the call control bar (`Speaker`, `Mute`, `Transcript`, `End`) to hide or reopen the live transcript without ending the call. Speaking over the bot finalizes its interrupted line and opens a fresh turn in place.
+
+## Talk or start a call from Apple Watch
+
+Open **Botroom** on Apple Watch to dictate a message to any bot in your roster and hear the reply read aloud on your wrist, or record an offline voice note that syncs when your iPhone reconnects. Inside a bot thread on Watch, select **Call** to hand off directly to a live call on your iPhone.
+
 ## Let a bot ring your iPhone
 
 In **Settings > Notifications**, turn on **Phone calls on iPhone**. Wait for **This iPhone is ready to ring**. If registration is pending, keep the app signed in with notifications allowed. Check Focus and Sleep if the phone stays quiet.
