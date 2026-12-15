@@ -528,3 +528,51 @@ test('a pending card only pushes, even with a call preference, an armed request 
   );
   assert.ok(w.calls.queuedRequestCall('owner', 'request_needs_you', 'root'));
 });
+
+test('call transcripts are stored on call rows and pruned after 30-day retention', (t) => {
+  const w = setupCallsWorld(t);
+  const started = w.calls.startUserCall({
+    account: 'owner',
+    botId: 'pa',
+    botName: 'PA',
+    chatId: 'chat-1',
+    deviceId: 'dev-1',
+  });
+  assert.ok('call' in started && started.call);
+  w.calls.end('owner', started.call.id, 'completed');
+  w.calls.saveTranscript({
+    account: 'owner',
+    callId: started.call.id,
+    botId: 'pa',
+    botName: 'PA',
+    chatId: 'chat-1',
+    engine: 'fish-realtime',
+    startedAt: 1_000,
+    endedAt: 61_000,
+    turns: [
+      { role: 'user', text: 'Hi PA', at: 2_000 },
+      { role: 'assistant', text: 'Hi BK', at: 4_000 },
+    ],
+  });
+  const stored = w.db
+    .prepare('SELECT transcriptJson, engine FROM calls WHERE id=?')
+    .get(started.call.id) as { transcriptJson: string; engine: string };
+  assert.equal(stored.engine, 'fish-realtime');
+  assert.deepEqual(JSON.parse(stored.transcriptJson), [
+    { role: 'user', text: 'Hi PA', at: 2_000 },
+    { role: 'assistant', text: 'Hi BK', at: 4_000 },
+  ]);
+
+  w.advance(31 * 24 * 60 * 60_000);
+  w.calls.saveTranscript({
+    account: 'owner',
+    botId: 'pa',
+    botName: 'PA',
+    chatId: 'chat-1',
+    engine: 'fish-realtime',
+    startedAt: Date.now() + 31 * 24 * 60 * 60_000 - 10_000,
+    turns: [{ role: 'user', text: 'New call', at: 1 }],
+  });
+  const expired = w.db.prepare('SELECT id FROM calls WHERE id=?').get(started.call.id);
+  assert.equal(expired, undefined);
+});

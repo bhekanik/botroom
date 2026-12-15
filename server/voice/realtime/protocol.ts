@@ -47,6 +47,7 @@ export type RealtimeCallbacks = {
   onAssistantTranscript: (text: string, final: boolean) => void;
   onToolStatus: (label: string | null) => void;
   onToolCall: (call: RealtimeToolCall) => Promise<string>;
+  onEndCall?: (reason?: string) => void;
   onError: (message: string, fatal?: boolean) => void;
 };
 
@@ -61,7 +62,7 @@ export type RealtimeDriver = {
 export const BOTROOM_ACT_TOOL = Object.freeze({
   name: 'botroom_act',
   description:
-    'Run an action, lookup, memory update, web search, calendar/email/Home Assistant check, or deep reasoning task using the full Botroom assistant runtime. Use this whenever the user asks for real-time data, personal records, sending/creating things, remembering facts, or any tool action. Before calling it, briefly tell the user you are checking or handling it.',
+    'Run an action, lookup, memory update, web search, calendar/email/Home Assistant check, or deep reasoning task using the full Botroom assistant runtime. Use this whenever the user asks for real-time data, personal records, sending/creating things, remembering facts, or any tool action. For quick, simple actions, call it right away without saying a waiting line. Only for slower multi-step checks, say at most one brief waiting line once and stay silent until the result returns.',
   parameters: {
     type: 'object',
     properties: {
@@ -76,6 +77,22 @@ export const BOTROOM_ACT_TOOL = Object.freeze({
       },
     },
     required: ['request'],
+  },
+});
+
+export const END_CALL_TOOL = Object.freeze({
+  name: 'end_call',
+  description:
+    'End the current live phone call cleanly. Call this when the caller says goodbye, asks you to hang up, or confirms they are done with the call. Say a brief friendly goodbye before or as you call it.',
+  parameters: {
+    type: 'object',
+    properties: {
+      reason: {
+        type: 'string',
+        description: 'Short reason for ending the call, e.g. "Caller said goodbye".',
+      },
+    },
+    required: [],
   },
 });
 

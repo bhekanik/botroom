@@ -103,6 +103,7 @@ public final class VoiceModeStore: VoiceSessionEffects {
   @ObservationIgnored private var previousTarget: VoiceModeTarget?
   @ObservationIgnored private var turn = 0
   @ObservationIgnored private var upload: Task<Void, Never>?
+  @ObservationIgnored private var remoteHangup: Task<Void, Never>?
   @ObservationIgnored private var limit: Task<Void, Never>?
   @ObservationIgnored private var limitClip: DictationClip?
   @ObservationIgnored private var ticking: Task<Void, Never>?
@@ -394,6 +395,21 @@ public final class VoiceModeStore: VoiceSessionEffects {
           self.toolStatus = label
         }
       },
+      onCallEnd: { [weak self] _ in
+        Task { @MainActor in
+          guard let self, mine == self.starting, self.wanted == key else { return }
+          self.toolStatus = "Ending call…"
+          self.remoteHangup?.cancel()
+          self.remoteHangup = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(900))
+            guard let self, !Task.isCancelled, mine == self.starting, self.wanted == key else { return }
+            self.wanted = nil
+            self.shutDown()
+            self.state = .idle
+            self.meter.level = 0
+          }
+        }
+      },
       onError: { [weak self] message, fatal in
         Task { @MainActor in
           guard let self, mine == self.starting, self.wanted == key else { return }
@@ -512,6 +528,8 @@ public final class VoiceModeStore: VoiceSessionEffects {
     ticking = nil
     upload?.cancel()
     upload = nil
+    remoteHangup?.cancel()
+    remoteHangup = nil
     limit?.cancel()
     limit = nil
     limitClip = nil

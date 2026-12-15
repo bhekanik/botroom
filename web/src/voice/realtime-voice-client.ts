@@ -198,6 +198,8 @@ export async function startRealtimeVoiceClient(
         callbacks.onAssistantTranscript(msg.text, Boolean(msg.final));
       } else if (type === 'tool.status') {
         callbacks.onToolStatus(typeof msg.label === 'string' ? msg.label : null);
+      } else if (type === 'call.end') {
+        callbacks.onToolStatus('Ending call…');
       } else if (type === 'error' && typeof msg.message === 'string') {
         callbacks.onError(msg.message, Boolean(msg.fatal));
       }

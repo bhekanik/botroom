@@ -18,12 +18,25 @@ export type RealtimeVoiceRuntime = {
   voice?: Voice | null;
   calls?: {
     active(account: string): {
+      id?: string;
       status: string;
       botId: string;
       chatId: string;
       trigger: string;
       reason?: string | null;
     } | null;
+    end?: (account: string, callId: string, reason?: 'completed' | 'failed') => unknown;
+    saveTranscript?: (input: {
+      account: string;
+      callId?: string | null;
+      botId: string;
+      botName: string;
+      chatId: string;
+      engine: string;
+      startedAt: number;
+      endedAt?: number;
+      turns: Array<{ role: 'user' | 'assistant'; text: string; at: number }>;
+    }) => void;
   } | null;
   store: {
     chat: (chatId: string) => { id: string; botId: string; title?: string | null } | undefined;
@@ -156,7 +169,8 @@ export async function buildVoiceSystemPrompt(
   const sections: string[] = [
     `You are ${botName}, speaking on a live phone call inside Botroom.`,
     'Speak naturally, warmly, and concisely — 1 to 3 short spoken sentences per turn unless asked to explain more. Never output markdown, bullet lists, or raw URLs when speaking.',
-    'Whenever the person asks you to check real-time information, email, calendar, Home Assistant, files, web search, remember a fact, or take any action, call the botroom_act tool. Say one brief line such as "Give me a moment while I check that" once, then stay quiet until the tool returns or the caller speaks again. Never repeat filler lines while waiting.',
+    'Whenever the person asks you to check real-time information, email, calendar, Home Assistant, files, web search, remember a fact, or take any action, call the botroom_act tool. For quick requests like sending a short message, noting a fact, or a single simple lookup, call botroom_act right away without saying "hold on" or "one minute". Only when a request clearly needs a slower multi-step lookup, say at most one short waiting line once for that turn, then stay silent until the result comes back or the caller speaks again. Never repeat filler lines like "one minute" or "hang tight" while waiting.',
+    'When the caller says goodbye, asks you to hang up, or says they are done, say a brief friendly goodbye and call the end_call tool to hang up.',
   ];
   if (bot?.instructions?.trim()) {
     sections.push(`Bot instructions:\n${bot.instructions.trim().slice(0, 1500)}`);

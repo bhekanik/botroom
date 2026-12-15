@@ -22,6 +22,7 @@ type Room = { rows: number; chars: number };
 export type RecordRead = {
   sources: DreamSourceText[];
   upper: number;
+  upperCallAt: number;
   rows: number;
   chars: number;
 };
@@ -87,6 +88,84 @@ function recapRow(dream: Dream, chatId: string, after: number): JournalRow | nul
   };
 }
 
+type CallTranscriptRow = {
+  id: string;
+  botName: string;
+  trigger: string;
+  reason: string | null;
+  createdAt: number;
+  answeredAt: number | null;
+  endedAt: number | null;
+  transcriptJson: string;
+};
+
+type ParsedCallTurn = {
+  role?: string;
+  text?: string;
+};
+
+function formatCallDuration(startedAt: number, endedAt: number | null): string {
+  if (!endedAt || endedAt <= startedAt) return '';
+  const totalSeconds = Math.max(1, Math.round((endedAt - startedAt) / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return minutes > 0 ? ` (${minutes}m ${seconds}s)` : ` (${seconds}s)`;
+}
+
+function readCallRows(
+  dream: Dream,
+  chatId: string,
+  afterCallAt: number,
+  limit: number,
+): CallTranscriptRow[] {
+  if (limit <= 0) return [];
+  const exists = dream.db
+    .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='calls'")
+    .get();
+  if (!exists) return [];
+  const cols = (dream.db.prepare('PRAGMA table_info(calls)').all() as { name: string }[]).map(
+    (c) => c.name,
+  );
+  if (!cols.includes('transcriptJson')) return [];
+  return dream.db
+    .prepare(
+      `SELECT id, botName, trigger, reason, createdAt, answeredAt, endedAt, transcriptJson
+       FROM calls
+       WHERE chatId=? AND status='ended' AND transcriptJson IS NOT NULL AND COALESCE(endedAt, createdAt)>?
+       ORDER BY COALESCE(endedAt, createdAt) ASC LIMIT ?`,
+    )
+    .all(chatId, afterCallAt, limit) as CallTranscriptRow[];
+}
+
+function formatCallTranscript(row: CallTranscriptRow): { body: string; said: string } {
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(row.transcriptJson);
+  } catch {
+    return { body: '', said: '' };
+  }
+  if (!Array.isArray(parsed)) return { body: '', said: '' };
+  const botLabel = row.botName.trim() || 'Assistant';
+  const lines: string[] = [];
+  const callerLines: string[] = [];
+  for (const item of parsed as ParsedCallTurn[]) {
+    const text = typeof item?.text === 'string' ? item.text.trim() : '';
+    if (!text) continue;
+    if (item.role === 'user') {
+      lines.push(`Caller: ${text}`);
+      callerLines.push(text);
+    } else {
+      lines.push(`${botLabel}: ${text}`);
+    }
+  }
+  if (lines.length === 0) return { body: '', said: '' };
+  const duration = formatCallDuration(row.answeredAt ?? row.createdAt, row.endedAt);
+  const header = `Phone call transcript${duration}:`;
+  const full = `${header}\n${lines.join('\n')}`.slice(0, BODY_LIMIT);
+  const said = callerLines.join('\n').slice(0, BODY_LIMIT);
+  return { body: full, said };
+}
+
 export function readRecord(
   dream: Dream,
   botId: string,
@@ -94,10 +173,12 @@ export function readRecord(
   after: number,
   room: Room,
   report: Pick<DreamReport, 'covered' | 'skipped'>,
+  afterCallAt = 0,
 ): RecordRead {
   const read: RecordRead = {
     sources: [],
     upper: after,
+    upperCallAt: afterCallAt,
     rows: 0,
     chars: 0,
   };
@@ -138,8 +219,40 @@ export function readRecord(
     read.sources.push({ ...source, body, record: row.kind === 'recap' ? 'recap' : kindOf(row) });
     report.covered.push(key);
   }
+  const calls = readCallRows(dream, chatId, afterCallAt, Math.max(0, room.rows - read.rows));
+  for (const call of calls) {
+    const stamp = call.endedAt ?? call.createdAt;
+    const { body, said } = formatCallTranscript(call);
+    const source = { chatId, entryId: `call:${call.id}`, timestamp: stamp };
+    const key = { ...source, hash: hash({ id: source.entryId, body }) };
+    if (!body) {
+      read.upperCallAt = Math.max(read.upperCallAt, stamp);
+      continue;
+    }
+    if (
+      body.length > BODY_LIMIT ||
+      body.length > room.chars - read.chars ||
+      sensitive(body) ||
+      safeExcerpt(body) === null ||
+      dream.suppressed(botId, source, body)
+    ) {
+      report.skipped.push({ ...key, reason: 'sensitive, suppressed or input bound' });
+      if (body.length <= BODY_LIMIT && body.length > room.chars - read.chars) break;
+      read.upperCallAt = Math.max(read.upperCallAt, stamp);
+      continue;
+    }
+    read.upperCallAt = Math.max(read.upperCallAt, stamp);
+    read.rows++;
+    read.chars += body.length;
+    read.sources.push({ ...source, body, said, record: 'call' });
+    report.covered.push(key);
+  }
   return read;
 }
 
-export const withRecord = (next: object | null, seq: number) =>
-  seq > 0 ? { ...next, _recordSeq: seq } : next;
+export const withRecord = (next: object | null, seq: number, callAt = 0) => {
+  const extra: Record<string, number> = {};
+  if (seq > 0) extra._recordSeq = seq;
+  if (callAt > 0) extra._callAt = callAt;
+  return Object.keys(extra).length > 0 ? { ...next, ...extra } : next;
+};

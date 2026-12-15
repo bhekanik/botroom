@@ -10,6 +10,7 @@ final class RealtimeCallClient: @unchecked Sendable {
     let onUserTranscript: @Sendable (String, Bool) -> Void
     let onAssistantTranscript: @Sendable (String, Bool) -> Void
     let onToolStatus: @Sendable (String?) -> Void
+    let onCallEnd: @Sendable (String?) -> Void
     let onError: @Sendable (String, Bool) -> Void
     let onClosed: @Sendable (String?) -> Void
   }
@@ -165,6 +166,8 @@ final class RealtimeCallClient: @unchecked Sendable {
       }
     case "tool.status":
       handlers.onToolStatus(obj["label"] as? String)
+    case "call.end":
+      handlers.onCallEnd(obj["reason"] as? String)
     case "error":
       let message = obj["message"] as? String ?? "Live voice error."
       let fatal = obj["fatal"] as? Bool ?? false

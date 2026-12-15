@@ -1217,6 +1217,7 @@ test('RealtimeVoiceRelay never writes spoken call turns into chat during fish-re
       },
     },
     {
+      hangupDelayMs: 50,
       createDriver: (_resolved, _cfg, callbacks) => ({
         async connect() {
           callbacks.onReady({
@@ -1277,4 +1278,272 @@ test('RealtimeVoiceRelay never writes spoken call turns into chat during fish-re
   );
   assert.equal(toolResult, 'Your diary is clear today.');
   assert.deepEqual(appended, []);
+});
+
+test('Fish Audio Realtime1-Mini defers tool output until speaking finishes, accumulates user deltas, and supports end_call', async (t) => {
+  const server = http.createServer();
+  const upstream = new WebSocketServer({ noServer: true });
+  t.after(() => server.close());
+  t.after(() => upstream.close());
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = (server.address() as { port: number }).port;
+
+  const received: Array<Record<string, unknown>> = [];
+  let upstreamSocket: WebSocket | null = null;
+  server.on('upgrade', (_req, connection, head) => {
+    upstream.handleUpgrade(_req, connection, head, (socket) => {
+      upstreamSocket = socket;
+      socket.send(JSON.stringify({ type: 'session.created', session: { type: 'realtime' } }));
+      socket.on('message', (raw) => {
+        const msg = JSON.parse(raw.toString('utf8')) as Record<string, unknown>;
+        received.push(msg);
+        if (msg.type === 'session.update') {
+          socket.send(JSON.stringify({ type: 'session.updated', session: msg.session }));
+        }
+      });
+    });
+  });
+
+  const userTranscripts: Array<[string, boolean]> = [];
+  const endReasons: Array<string | undefined> = [];
+
+  const driver = createOpenAiCompatibleRealtimeDriver(
+    'fish-realtime',
+    {
+      engine: 'fish-realtime',
+      model: 'realtime-1-mini',
+      voice: '2321552f1b0d4120b89e59a108bfa9d7',
+      botName: 'PA',
+      systemPrompt: 'Be brief.',
+      language: 'en-GB',
+      apiKey: 'fish-rt-key',
+      providerConfig: {},
+    },
+    {
+      onReady() {},
+      onPhase() {},
+      onAudioOut() {},
+      onAudioClear() {},
+      onAudioDone() {},
+      onUserTranscript(text, final) {
+        userTranscripts.push([text, final]);
+      },
+      onAssistantTranscript() {},
+      onToolStatus() {},
+      async onToolCall() {
+        return 'DevBot acknowledged your message.';
+      },
+      onEndCall(reason) {
+        endReasons.push(reason);
+      },
+      onError() {},
+    },
+    (_url, headers) => new WebSocket(`ws://127.0.0.1:${port}`, { headers }),
+  );
+
+  await driver.connect();
+  const update = received.find((msg) => msg.type === 'session.update') as {
+    session: { tools: Array<{ name: string }> };
+  };
+  assert.deepEqual(
+    update.session.tools.map((tool) => tool.name),
+    ['botroom_act', 'end_call'],
+  );
+
+  upstreamSocket!.send(
+    JSON.stringify({
+      type: 'conversation.item.input_audio_transcription.delta',
+      delta: 'Please message ',
+    }),
+  );
+  upstreamSocket!.send(
+    JSON.stringify({
+      type: 'conversation.item.input_audio_transcription.delta',
+      delta: 'DevBot.',
+    }),
+  );
+  await until(() => userTranscripts.length >= 2);
+  assert.deepEqual(userTranscripts, [
+    ['Please message', false],
+    ['Please message DevBot.', false],
+  ]);
+
+  upstreamSocket!.send(
+    JSON.stringify({
+      type: 'response.output_audio.delta',
+      delta: Buffer.from([1, 2, 3, 4]).toString('base64'),
+    }),
+  );
+  upstreamSocket!.send(
+    JSON.stringify({
+      type: 'response.function_call_arguments.done',
+      call_id: 'call_mid_speech',
+      name: 'botroom_act',
+      arguments: JSON.stringify({ request: 'Message DevBot' }),
+    }),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.equal(
+    received.some(
+      (msg) =>
+        msg.type === 'conversation.item.create' &&
+        (msg.item as { call_id?: string })?.call_id === 'call_mid_speech',
+    ),
+    false,
+    'must not send function_call_output while the bot is still speaking',
+  );
+
+  upstreamSocket!.send(JSON.stringify({ type: 'response.output_audio.done' }));
+  await until(() =>
+    received.some(
+      (msg) =>
+        msg.type === 'conversation.item.create' &&
+        (msg.item as { call_id?: string })?.call_id === 'call_mid_speech',
+    ),
+  );
+
+  upstreamSocket!.send(
+    JSON.stringify({
+      type: 'response.output_audio_transcript.delta',
+      delta: 'Talk soon, bye!',
+    }),
+  );
+  upstreamSocket!.send(
+    JSON.stringify({
+      type: 'response.output_audio.delta',
+      delta: Buffer.from([5, 6, 7, 8]).toString('base64'),
+    }),
+  );
+  upstreamSocket!.send(
+    JSON.stringify({
+      type: 'response.function_call_arguments.done',
+      call_id: 'call_bye',
+      name: 'end_call',
+      arguments: JSON.stringify({ reason: 'Caller said goodbye' }),
+    }),
+  );
+  assert.equal(endReasons.length, 0, 'waits until goodbye audio finishes before hanging up');
+  upstreamSocket!.send(JSON.stringify({ type: 'response.output_audio.done' }));
+  await until(() => endReasons.length === 1);
+  assert.deepEqual(endReasons, ['Caller said goodbye']);
+  driver.close();
+});
+
+test('RealtimeVoiceRelay saves retained call transcript on hangup and handles bot end_call', async (t) => {
+  const keyCheck = http.createServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ items: [] }));
+  });
+  await new Promise<void>((resolve) => keyCheck.listen(0, '127.0.0.1', resolve));
+  t.after(() => keyCheck.close());
+  const keyPort = (keyCheck.address() as { port: number }).port;
+
+  const db = new DatabaseSync(':memory:');
+  const voice = new Voice({
+    db,
+    keys: new ProviderKeys(db, SECRET),
+    costs: new Costs(db),
+    endpoints: { fish: `http://127.0.0.1:${keyPort}` },
+  });
+  await voice.addKey(ACCOUNT, 'fish', 'fish-testKey1234567890abcdefghij');
+  voice.configure(ACCOUNT, { callEngine: 'fish-realtime' });
+
+  const saved: Array<{
+    callId?: string | null;
+    engine: string;
+    turns: Array<{ role: string; text: string }>;
+  }> = [];
+  const endedCalls: Array<[string, string, string | undefined]> = [];
+
+  const relay = new RealtimeVoiceRelay(
+    {
+      voice,
+      calls: {
+        active: () => ({
+          id: 'call-99',
+          status: 'answered',
+          botId: 'bot-1',
+          chatId: 'chat-1',
+          trigger: 'user_call',
+          reason: null,
+        }),
+        end: (account, callId, reason) => {
+          endedCalls.push([account, callId, reason]);
+        },
+        saveTranscript: (input) => {
+          saved.push({
+            callId: input.callId,
+            engine: input.engine,
+            turns: input.turns.map(({ role, text }) => ({ role, text })),
+          });
+        },
+      },
+      store: {
+        chat: (id) => (id === 'chat-1' ? { id: 'chat-1', botId: 'bot-1', title: 'PA' } : undefined),
+        bot: (id) =>
+          id === 'bot-1' ? { id: 'bot-1', name: 'PA', instructions: 'Be brief.' } : undefined,
+      },
+      transcript: async () => ({ entries: [] }),
+      submit: async () => ({ id: 1, wait: async () => ({ status: 'completed' }) }),
+      monitor: async () => ({ docs: {} }),
+    },
+    {
+      hangupDelayMs: 50,
+      createDriver: (_resolved, _cfg, callbacks) => ({
+        async connect() {
+          callbacks.onReady({
+            engine: 'fish-realtime',
+            model: 'realtime-1-mini',
+            voice: '2321552f1b0d4120b89e59a108bfa9d7',
+            inputSampleRate: 16_000,
+            outputSampleRate: 24_000,
+          });
+          callbacks.onUserTranscript('Thanks, bye!', true);
+          callbacks.onAssistantTranscript('Bye for now!', true);
+          callbacks.onEndCall?.('Caller said goodbye');
+        },
+        sendAudio() {},
+        commit() {},
+        bargeIn() {},
+        close() {},
+      }),
+    },
+  );
+
+  const server = http.createServer();
+  server.on('upgrade', (req, socket, head) => {
+    relay.connect(req, socket, head, {
+      account: ACCOUNT,
+      context: 'ctx-end-call',
+      chatId: 'chat-1',
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => {
+    relay.close();
+    server.close();
+  });
+  const port = (server.address() as { port: number }).port;
+
+  const client = new WebSocket(`ws://127.0.0.1:${port}`);
+  t.after(() => client.close());
+  const events: Array<Record<string, unknown>> = [];
+  client.on('message', (data, isBinary) => {
+    if (!isBinary) events.push(JSON.parse(data.toString('utf8')) as Record<string, unknown>);
+  });
+  await new Promise<void>((resolve) => client.on('open', () => resolve()));
+
+  await until(() => events.some((event) => event.type === 'call.end'));
+  await until(() => saved.length === 1 && endedCalls.length === 1);
+  assert.deepEqual(endedCalls, [[ACCOUNT, 'call-99', 'completed']]);
+  assert.deepEqual(saved, [
+    {
+      callId: 'call-99',
+      engine: 'fish-realtime',
+      turns: [
+        { role: 'user', text: 'Thanks, bye!' },
+        { role: 'assistant', text: 'Bye for now!' },
+      ],
+    },
+  ]);
 });

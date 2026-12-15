@@ -22,9 +22,10 @@ import {
   readCallRow,
   recentBotCallRows,
   recentRingCount,
+  saveCallTranscriptRow,
   toCallRecord,
 } from './call-store.ts';
-import type { CallRow } from './call-store.ts';
+import type { CallRow, SaveCallTranscriptInput } from './call-store.ts';
 import type { EventBus } from './events.ts';
 
 export {
@@ -415,6 +416,14 @@ export class Calls {
 
   end(account: string, callId: string, reason: 'completed' | 'failed' = 'completed') {
     return this.transitionEnd(account, callId, reason, false);
+  }
+
+  saveTranscript(input: SaveCallTranscriptInput): void {
+    saveCallTranscriptRow(this.db, {
+      ...input,
+      id: randomUUID(),
+      endedAt: input.endedAt ?? this.now(),
+    });
   }
 
   private transitionEnd(

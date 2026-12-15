@@ -60,13 +60,15 @@ export class RealtimeVoiceRelay {
   private active = new Set<ActiveSession>();
   private runtime: RealtimeVoiceRuntime;
   private createDriverOverride: CreateRealtimeDriver | null;
+  private hangupDelayMs: number;
 
   constructor(
     runtime: RealtimeVoiceRuntime,
-    options: { createDriver?: CreateRealtimeDriver } = {},
+    options: { createDriver?: CreateRealtimeDriver; hangupDelayMs?: number } = {},
   ) {
     this.runtime = runtime;
     this.createDriverOverride = options.createDriver ?? null;
+    this.hangupDelayMs = options.hangupDelayMs ?? 1200;
   }
 
   connect(
@@ -109,9 +111,35 @@ export class RealtimeVoiceRelay {
     let closed = false;
     let muted = false;
     let clientInputRate = CLIENT_INPUT_RATE;
+    let activeEngine = 'call-cascade';
+    let resolvedBotName = 'Assistant';
+    let activeCallId: string | null = null;
+    let transcriptSaved = false;
+    let hangupCloseTimer: ReturnType<typeof setTimeout> | null = null;
+    const startedAt = Date.now();
+    const transcriptTurns: Array<{ role: 'user' | 'assistant'; text: string; at: number }> = [];
     const earlyAudio: Buffer[] = [];
     let earlyAudioBytes = 0;
     const toolCalls = new Set<AbortController>();
+
+    const saveTranscriptOnce = () => {
+      if (transcriptSaved) return;
+      transcriptSaved = true;
+      if (transcriptTurns.length === 0) return;
+      try {
+        this.runtime.calls?.saveTranscript?.({
+          account: params.account,
+          callId: activeCallId,
+          botId,
+          botName: resolvedBotName,
+          chatId: params.chatId,
+          engine: activeEngine,
+          startedAt,
+          endedAt: Date.now(),
+          turns: transcriptTurns,
+        });
+      } catch {}
+    };
 
     const sendJson = (payload: Record<string, unknown>) => {
       if (client.readyState === WebSocket.OPEN) {
@@ -135,6 +163,8 @@ export class RealtimeVoiceRelay {
       close: (code = 1000, reason = 'Voice call ended.') => {
         if (closed) return;
         closed = true;
+        if (hangupCloseTimer) clearTimeout(hangupCloseTimer);
+        hangupCloseTimer = null;
         this.active.delete(session);
         for (const call of toolCalls) call.abort();
         toolCalls.clear();
@@ -143,6 +173,7 @@ export class RealtimeVoiceRelay {
           driver?.close();
         } catch {}
         driver = null;
+        saveTranscriptOnce();
         try {
           if (client.readyState === WebSocket.OPEN || client.readyState === WebSocket.CONNECTING) {
             client.close(code, reason);
@@ -259,9 +290,13 @@ export class RealtimeVoiceRelay {
       params.chatId,
       botId,
     );
+    resolvedBotName = botName;
     if (closed) return;
 
     const call = this.runtime.calls?.active(params.account);
+    if (call && call.chatId === params.chatId && call.botId === botId && call.id) {
+      activeCallId = call.id;
+    }
     const opening =
       call?.status === 'answered' &&
       call.chatId === params.chatId &&
@@ -281,8 +316,15 @@ export class RealtimeVoiceRelay {
       return;
     }
 
+    const recordTurn = (role: 'user' | 'assistant', text: string) => {
+      const clean = text.trim();
+      if (!clean) return;
+      transcriptTurns.push({ role, text: clean, at: Date.now() });
+    };
+
     const makeCallbacks = (): RealtimeCallbacks => ({
       onReady: (info) => {
+        activeEngine = info.engine;
         sendJson({ type: 'session.ready', ...info });
       },
       onPhase: (phase) => sendJson({ type: 'phase', phase }),
@@ -291,9 +333,11 @@ export class RealtimeVoiceRelay {
       onAudioDone: () => sendJson({ type: 'audio.done' }),
       onUserTranscript: (text, final) => {
         sendJson({ type: 'transcript.user', text, final });
+        if (final) recordTurn('user', text);
       },
       onAssistantTranscript: (text, final) => {
         sendJson({ type: 'transcript.assistant', text, final });
+        if (final) recordTurn('assistant', text);
       },
       onToolStatus: (label) => sendJson({ type: 'tool.status', label }),
       onToolCall: async (call) => {
@@ -304,6 +348,20 @@ export class RealtimeVoiceRelay {
         } finally {
           toolCalls.delete(ac);
         }
+      },
+      onEndCall: (reason) => {
+        if (closed || hangupCloseTimer) return;
+        sendJson({ type: 'call.end', ...(reason ? { reason } : {}) });
+        hangupCloseTimer = setTimeout(() => {
+          hangupCloseTimer = null;
+          if (activeCallId) {
+            try {
+              this.runtime.calls?.end?.(params.account, activeCallId, 'completed');
+            } catch {}
+          }
+          session.close(1000, reason?.slice(0, 120) || 'Call ended.');
+        }, this.hangupDelayMs);
+        hangupCloseTimer.unref?.();
       },
       onError: (message, fatal) => {
         sendJson({ type: 'error', message, fatal: Boolean(fatal) });

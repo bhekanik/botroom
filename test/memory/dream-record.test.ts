@@ -266,3 +266,42 @@ test(
     assert.deepEqual(passes.flat(), said);
   },
 );
+
+test('a pass reads retained phone call transcripts once with caller words in said', async (t) => {
+  const h = await lab(t);
+  await h.say('Check my schedule.');
+  const now = Date.now();
+  h.runtime.calls.saveTranscript({
+    account: 'owner',
+    botId: h.bot.id,
+    botName: h.bot.name,
+    chatId: h.chat.id,
+    engine: 'fish-realtime',
+    startedAt: now - 45_000,
+    endedAt: now,
+    turns: [
+      { role: 'user', text: 'I prefer Friday morning meetings.', at: now - 30_000 },
+      { role: 'assistant', text: 'Got it, I will keep Friday mornings in mind.', at: now - 20_000 },
+    ],
+  });
+  let seen: Input['sources'] = [];
+  h.script.answer = (input) => {
+    seen = input.sources;
+    return '{"notes":[],"reason":"Nothing new."}';
+  };
+  await h.dream('call-first');
+  const callSources = seen.filter((s) => s.record === 'call');
+  assert.equal(callSources.length, 1);
+  assert.match(callSources[0]!.body, /Phone call transcript \(45s\):/);
+  assert.match(callSources[0]!.body, /Caller: I prefer Friday morning meetings\./);
+  assert.match(callSources[0]!.body, /Got it, I will keep Friday mornings in mind\./);
+
+  await h.say('Follow up later.');
+  seen = [];
+  await h.dream('call-second');
+  assert.equal(
+    seen.some((s) => s.record === 'call'),
+    false,
+    'a call transcript already dreamed is not read again',
+  );
+});

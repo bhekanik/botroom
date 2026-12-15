@@ -1,0 +1,121 @@
+import {
+  BOTROOM_ACT_TOOL,
+  CLIENT_INPUT_RATE,
+  CLIENT_OUTPUT_RATE,
+  END_CALL_TOOL,
+  type RealtimeSessionConfig,
+} from './protocol.ts';
+
+export type RealtimeProviderVariant = 'openai-live' | 'grok-voice' | 'fish-realtime';
+
+const FISH_REALTIME_VOICE_RE = /^[0-9a-f]{32}$/;
+
+export function fishRealtimeUpgradeProblem(status: number | undefined): string | null {
+  if (status === 401 || status === 403) return 'Fish Audio didn’t accept your key.';
+  if (status === 402) return 'Fish Audio says your account is out of credit.';
+  if (status === 429) return 'Fish Audio is at its session limit. Try again in a moment.';
+  if (status === 503) return 'Fish Audio is temporarily unavailable. Try again in a moment.';
+  return null;
+}
+
+export function fishRealtimeCloseProblem(code: number, reason: string): string {
+  if (code === 1012) return 'Fish Audio is restarting. Reconnect to start a new call.';
+  if (code === 4002) return 'Fish Audio API key reached its spend limit.';
+  if (code === 4008) return 'Fish Audio session reached its time limit.';
+  if (reason.trim()) return `Fish Audio closed: ${reason.trim().slice(0, 140)}`;
+  return 'Live voice session ended.';
+}
+
+export function buildOpenAiCompatibleSessionUpdate(
+  variant: RealtimeProviderVariant,
+  config: RealtimeSessionConfig,
+  model: string,
+): Record<string, unknown> {
+  const tools = [BOTROOM_ACT_TOOL, END_CALL_TOOL].map((spec) => ({
+    type: 'function',
+    name: spec.name,
+    description: spec.description,
+    parameters: spec.parameters,
+  }));
+
+  if (variant === 'fish-realtime') {
+    const rawVoice = (config.providerConfig.voiceId || config.voice || '').trim().toLowerCase();
+    const fishVoice = FISH_REALTIME_VOICE_RE.test(rawVoice) ? rawVoice : '';
+    const rawLang = (config.language || '').trim();
+    const baseLang = rawLang.toLowerCase().split('-')[0] || '';
+    return {
+      type: 'session.update',
+      session: {
+        type: 'realtime',
+        instructions: config.systemPrompt,
+        tools,
+        tool_choice: 'auto',
+        output_modalities: ['audio'],
+        audio: {
+          input: {
+            format: { type: 'audio/pcm', rate: CLIENT_INPUT_RATE },
+            turn_detection: {
+              type: 'semantic_vad',
+              eagerness: 'auto',
+              create_response: true,
+              interrupt_response: true,
+            },
+            transcription: baseLang ? { language: baseLang } : {},
+          },
+          output: {
+            format: { type: 'audio/pcm', rate: CLIENT_OUTPUT_RATE },
+            ...(fishVoice ? { voice: fishVoice } : {}),
+          },
+        },
+        fish: {
+          language: rawLang || 'auto',
+          clock: 'wall',
+          thinking: true,
+          include_reasoning: false,
+          audio_lead_ms: 100,
+          no_backchannel: false,
+        },
+      },
+    };
+  }
+
+  if (variant === 'grok-voice') {
+    return {
+      type: 'session.update',
+      session: {
+        voice: config.voice || 'eve',
+        instructions: config.systemPrompt,
+        turn_detection: { type: 'server_vad' },
+        audio: {
+          input: { format: { type: 'audio/pcm', rate: 24_000 } },
+          output: { format: { type: 'audio/pcm', rate: 24_000 } },
+        },
+        tools,
+      },
+    };
+  }
+
+  return {
+    type: 'session.update',
+    session: {
+      type: 'realtime',
+      model,
+      instructions: config.systemPrompt,
+      voice: config.voice || 'marin',
+      modalities: ['text', 'audio'],
+      input_audio_format: 'pcm16',
+      output_audio_format: 'pcm16',
+      input_audio_transcription: { model: 'gpt-4o-mini-transcribe' },
+      turn_detection: {
+        type: 'server_vad',
+        threshold: 0.5,
+        prefix_padding_ms: 300,
+        silence_duration_ms: 400,
+        create_response: true,
+        interrupt_response: true,
+      },
+      tools,
+      tool_choice: 'auto',
+    },
+  };
+}
