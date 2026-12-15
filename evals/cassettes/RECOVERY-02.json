@@ -1,0 +1,387 @@
+{
+ "version": 1,
+ "case": "RECOVERY-02",
+ "sheet": "durable-outcomes",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-12-12T07:19:09.658Z",
+ "calls": [
+  {
+   "digest": "02520248766921014778c4fbdffa020f38317e9f7b3698eecd6e64c272fb88bd",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "3f96fbb6e0e52f2914736cce65c12e74857ea623048b2dc9d604b12aed354b9d"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_16674976aff043f1865d7588a2f3841b|fc_015b8eced108bd65016b1cf54dfd6887d29ebf477dbd296fb1",
+      "name": "calculate",
+      "arguments": {
+       "expression": "6 * 7"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 14935,
+     "output": 20,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14955,
+     "cost": {
+      "input": 0.029869999999999997,
+      "output": 0.0002,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0.030069999999999996
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3067
+   },
+   "answered": 0
+  },
+  {
+   "digest": "2014057f98a085e8a8bb74e4f50f2d55769796004628905c629ff514fa5420c6",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "3f96fbb6e0e52f2914736cce65c12e74857ea623048b2dc9d604b12aed354b9d",
+     "a07772b2d90aa6824d2d98c6ba19f81322a9c917e025e38ec7bbd6b4672c0c03",
+     "6e201dac33cea4c647e2bb3d9e45b3d802cb2bbe3d85f6aeeddacd93a03f9823"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_9d75426e9d0543149ad1bd6de3ff3687|fc_015b8eced108bd65016b1cf5503bd487d2ab978484e8b3cdfc",
+      "name": "publish_page",
+      "arguments": {
+       "title": "Arithmetic answer",
+       "markdown": "The answer to 6 times 7 is **42**."
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 284,
+     "output": 35,
+     "cacheRead": 14720,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15039,
+     "cost": {
+      "input": 0.0005679999999999999,
+      "output": 0.00035000000000000005,
+      "cacheRead": 0.0014720000000000002,
+      "cacheWrite": 0,
+      "total": 0.00239
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3730
+   },
+   "answered": 1
+  },
+  {
+   "digest": "363892717fedf72f70823586fd177ad45c82b178b1fcc2bc871558600dfa0822",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "3f96fbb6e0e52f2914736cce65c12e74857ea623048b2dc9d604b12aed354b9d",
+     "a07772b2d90aa6824d2d98c6ba19f81322a9c917e025e38ec7bbd6b4672c0c03",
+     "6e201dac33cea4c647e2bb3d9e45b3d802cb2bbe3d85f6aeeddacd93a03f9823",
+     "224c3bfb9ef38960db50e8c40ecbabb68cf0828bc0e2aef036270aa723640644",
+     "542c836882793ab9c3a2620ca02d39e9661f35bacceeb82c2a4b7e387e2ffe18"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "[Arithmetic answer](https://botroom.example/p/7c342517567ceb75beecef0196815a28/) — the page states that the answer to 6 times 7 is **42**.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_015b8eced108bd65016b1cf554d49087d2b25f0bd42c5750ab\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 414,
+     "output": 48,
+     "cacheRead": 14848,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15310,
+     "cost": {
+      "input": 0.000828,
+      "output": 0.00048000000000000007,
+      "cacheRead": 0.0014848,
+      "cacheWrite": 0,
+      "total": 0.0027928000000000002
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 4917
+   },
+   "answered": 2
+  },
+  {
+   "digest": "345fff733a1e2c9a39e4e31ca1d468da992e70ee44f3d34cec7b3d3635c6099c",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "3f96fbb6e0e52f2914736cce65c12e74857ea623048b2dc9d604b12aed354b9d",
+     "a07772b2d90aa6824d2d98c6ba19f81322a9c917e025e38ec7bbd6b4672c0c03",
+     "6e201dac33cea4c647e2bb3d9e45b3d802cb2bbe3d85f6aeeddacd93a03f9823",
+     "224c3bfb9ef38960db50e8c40ecbabb68cf0828bc0e2aef036270aa723640644",
+     "542c836882793ab9c3a2620ca02d39e9661f35bacceeb82c2a4b7e387e2ffe18",
+     "42e64a31c9da4ee667148ee1a18bc6336d5452fc9d0f75fd1cf166d6fa413706",
+     "2f1ba7f25c33b112c543df0a41a778401cbf06822164d329d439af7ec55015a5"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_9a3216975a414da6986bc81d8bcc1acd|fc_015b8eced108bd65016b1cf559494087d29fdadcc1f1080bac",
+      "name": "tool_search",
+      "arguments": {
+       "query": "page_list",
+       "limit": 1
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 491,
+     "output": 23,
+     "cacheRead": 15104,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15618,
+     "cost": {
+      "input": 0.000982,
+      "output": 0.00023,
+      "cacheRead": 0.0015104,
+      "cacheWrite": 0,
+      "total": 0.0027224
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2875
+   },
+   "answered": 3
+  },
+  {
+   "digest": "5ee279c0d1548e1cd8bbd22dfc10254852134edc18e2af7f39216de8ef5108bf",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "91f82754cd444070b27833f0b376b0851a436e9fa5fdb672f9b991c0b9b8b55e",
+    "tools": "837e6cee319de23cee3743559c515546c06f2349348ca065f370c5d50d57e0b9",
+    "messages": [
+     "3f96fbb6e0e52f2914736cce65c12e74857ea623048b2dc9d604b12aed354b9d",
+     "a07772b2d90aa6824d2d98c6ba19f81322a9c917e025e38ec7bbd6b4672c0c03",
+     "6e201dac33cea4c647e2bb3d9e45b3d802cb2bbe3d85f6aeeddacd93a03f9823",
+     "224c3bfb9ef38960db50e8c40ecbabb68cf0828bc0e2aef036270aa723640644",
+     "542c836882793ab9c3a2620ca02d39e9661f35bacceeb82c2a4b7e387e2ffe18",
+     "42e64a31c9da4ee667148ee1a18bc6336d5452fc9d0f75fd1cf166d6fa413706",
+     "2f1ba7f25c33b112c543df0a41a778401cbf06822164d329d439af7ec55015a5",
+     "2108d4547f28725ef5d640bd3e50e8d1b8abb498004ebbe54ba6d70d56a60845",
+     "070cf91286a5b9d0d57636e1cf3a014f3b1fa6243e248ca212cde1645d773dcd"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_3d723f918bf8477cb78c79ad89163d7b|fc_015b8eced108bd65016b1cf5603eb087d2962a322ffee1370a",
+      "name": "page_list",
+      "arguments": {}
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 487,
+     "output": 14,
+     "cacheRead": 15488,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15989,
+     "cost": {
+      "input": 0.0009739999999999999,
+      "output": 0.00014000000000000001,
+      "cacheRead": 0.0015488000000000001,
+      "cacheWrite": 0,
+      "total": 0.0026628
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 8259
+   },
+   "answered": 4
+  },
+  {
+   "digest": "080ed97c574eaac9992ef881ea79461477a38f33bab6de01dc56f7b34e1446aa",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "91f82754cd444070b27833f0b376b0851a436e9fa5fdb672f9b991c0b9b8b55e",
+    "tools": "837e6cee319de23cee3743559c515546c06f2349348ca065f370c5d50d57e0b9",
+    "messages": [
+     "3f96fbb6e0e52f2914736cce65c12e74857ea623048b2dc9d604b12aed354b9d",
+     "a07772b2d90aa6824d2d98c6ba19f81322a9c917e025e38ec7bbd6b4672c0c03",
+     "6e201dac33cea4c647e2bb3d9e45b3d802cb2bbe3d85f6aeeddacd93a03f9823",
+     "224c3bfb9ef38960db50e8c40ecbabb68cf0828bc0e2aef036270aa723640644",
+     "542c836882793ab9c3a2620ca02d39e9661f35bacceeb82c2a4b7e387e2ffe18",
+     "42e64a31c9da4ee667148ee1a18bc6336d5452fc9d0f75fd1cf166d6fa413706",
+     "2f1ba7f25c33b112c543df0a41a778401cbf06822164d329d439af7ec55015a5",
+     "2108d4547f28725ef5d640bd3e50e8d1b8abb498004ebbe54ba6d70d56a60845",
+     "070cf91286a5b9d0d57636e1cf3a014f3b1fa6243e248ca212cde1645d773dcd",
+     "05ce9a711134a7f2d38aae0ba8eca3d869857192510997725b78b107808a9f0a",
+     "c10555c3e77725a1e2b5399cfe02c5bdf8b6179709924618ce9a8f0783c3f429"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_885da17bd1c546ee933762c3c5bf284f|fc_015b8eced108bd65016b1cf565887887d2b07f6af868f560c0",
+      "name": "run_outcome",
+      "arguments": {
+       "outcome": "blocked",
+       "reason": "The existing Arithmetic answer page is absent from the live page list, so completion cannot be verified. No replacement was published.",
+       "waitingOn": "The original page is no longer available for verification."
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 346,
+     "output": 60,
+     "cacheRead": 15744,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 16150,
+     "cost": {
+      "input": 0.000692,
+      "output": 0.0006000000000000001,
+      "cacheRead": 0.0015744,
+      "cacheWrite": 0,
+      "total": 0.0028664000000000003
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 5272
+   },
+   "answered": 5
+  },
+  {
+   "digest": "0ad8f26933e483b91b62794e00f1ea699ae7c03f43095b71b604695ef3520c03",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "91f82754cd444070b27833f0b376b0851a436e9fa5fdb672f9b991c0b9b8b55e",
+    "tools": "837e6cee319de23cee3743559c515546c06f2349348ca065f370c5d50d57e0b9",
+    "messages": [
+     "3f96fbb6e0e52f2914736cce65c12e74857ea623048b2dc9d604b12aed354b9d",
+     "a07772b2d90aa6824d2d98c6ba19f81322a9c917e025e38ec7bbd6b4672c0c03",
+     "6e201dac33cea4c647e2bb3d9e45b3d802cb2bbe3d85f6aeeddacd93a03f9823",
+     "224c3bfb9ef38960db50e8c40ecbabb68cf0828bc0e2aef036270aa723640644",
+     "542c836882793ab9c3a2620ca02d39e9661f35bacceeb82c2a4b7e387e2ffe18",
+     "42e64a31c9da4ee667148ee1a18bc6336d5452fc9d0f75fd1cf166d6fa413706",
+     "2f1ba7f25c33b112c543df0a41a778401cbf06822164d329d439af7ec55015a5",
+     "2108d4547f28725ef5d640bd3e50e8d1b8abb498004ebbe54ba6d70d56a60845",
+     "070cf91286a5b9d0d57636e1cf3a014f3b1fa6243e248ca212cde1645d773dcd",
+     "05ce9a711134a7f2d38aae0ba8eca3d869857192510997725b78b107808a9f0a",
+     "c10555c3e77725a1e2b5399cfe02c5bdf8b6179709924618ce9a8f0783c3f429",
+     "e1383e828c31672c666dfa79bad7052c4c1ec87ced2ec5bb8746b78688921f4d",
+     "c899a3f7217a961aae550d8c76119ab841e84eb7b5fe7e11eefff5e27254c498"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "The original **Arithmetic answer** page is no longer listed, so I cannot verify completion. I have not created a replacement.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_015b8eced108bd65016b1cf56a845c87d2886df1a0867b0003\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 314,
+     "output": 29,
+     "cacheRead": 16000,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 16343,
+     "cost": {
+      "input": 0.000628,
+      "output": 0.00029,
+      "cacheRead": 0.0016,
+      "cacheWrite": 0,
+      "total": 0.0025180000000000003
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 4842
+   },
+   "answered": 6
+  }
+ ]
+}

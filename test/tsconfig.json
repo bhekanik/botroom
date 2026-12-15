@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "../node_modules/.cache/botroom-test.tsbuildinfo"
+  },
+  "include": ["**/*.ts", "../server/**/*.d.ts", "../workers/**/*.d.ts"]
+}

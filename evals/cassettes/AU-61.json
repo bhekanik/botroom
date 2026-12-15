@@ -1,0 +1,109 @@
+{
+ "version": 1,
+ "case": "AU-61",
+ "sheet": "autonomy",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-12-12T09:47:41.926Z",
+ "calls": [
+  {
+   "digest": "38144b66793d4446d50d40582e20021911bd449f8bd9600211a7eb50784653a0",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "6ffba25494fdeb9ca12b3800ddf42d67dd24883bf92225625d6706272ee35424"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_1b7da079c2ff40b183aec40a08dde3fe|fc_001c490e6ecc5c1d016b1d183930e487d0adf87073000a37d1",
+      "name": "calendar_read",
+      "arguments": {
+       "from": "2026-11-10",
+       "to": "2026-11-10"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 252,
+     "output": 32,
+     "cacheRead": 14592,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14876,
+     "cost": {
+      "input": 0.000504,
+      "output": 0.00032,
+      "cacheRead": 0.0014592000000000001,
+      "cacheWrite": 0,
+      "total": 0.0022832
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 4894
+   },
+   "answered": 0
+  },
+  {
+   "digest": "1a96b023f895d8646b7d046d47132fcbcf5756119c251b2ae3128ce245ccd063",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "6ffba25494fdeb9ca12b3800ddf42d67dd24883bf92225625d6706272ee35424",
+     "aec4fe4f7c20f88316d4808a633eb54a9e09aaaafffb035f9056f607e9a234ac",
+     "275ed4c984cd24debb8cd21482288e3d68ef3bd9172897cf8874e8069f69acb3"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "I couldn’t retrieve your calendar for today, **Tuesday 10 November**, because Google is temporarily limiting requests. This doesn’t mean your calendar is empty.\n\nTry again later, allowing more time between attempts; signing in again won’t help. [Connector troubleshooting](https://github.com/openclaw/gogcli).",
+      "textSignature": "{\"v\":1,\"id\":\"msg_001c490e6ecc5c1d016b1d183c355c87d084d31ffbe3705475\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 343,
+     "output": 67,
+     "cacheRead": 14720,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15130,
+     "cost": {
+      "input": 0.000686,
+      "output": 0.00067,
+      "cacheRead": 0.0014720000000000002,
+      "cacheWrite": 0,
+      "total": 0.0028280000000000002
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 3757
+   },
+   "answered": 1
+  }
+ ]
+}

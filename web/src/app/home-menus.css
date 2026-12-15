@@ -1,0 +1,46 @@
+@media (max-width: 767px), (pointer: coarse), (hover: none) {
+  .home-menu {
+    --spacing: 4px;
+    max-width: calc(100vw - 16px);
+    overflow-wrap: anywhere;
+
+    [data-slot='dropdown-menu-item'] {
+      min-height: 48px;
+    }
+  }
+
+  .home-toolbar {
+    --spacing: 4px;
+    padding-inline: 6px;
+    gap: 2px;
+
+    button {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    .home-toolbar-search {
+      padding-inline: 2px;
+      gap: 4px;
+
+      kbd {
+        display: none;
+      }
+    }
+  }
+
+  [data-bot-menu] {
+    position: static;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    opacity: 1;
+  }
+
+  .pin-failure button {
+    display: block;
+    margin-inline: auto;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

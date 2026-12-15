@@ -1,0 +1,274 @@
+{
+ "version": 1,
+ "case": "AU-17",
+ "sheet": "autonomy",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-12-12T07:23:19.692Z",
+ "calls": [
+  {
+   "digest": "84fdaf88575ddcf572cdb97b109836a7d1ab1e9d8dfb3053e3b12095ce46bc80",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "54e20e726dd621cb2b05b1e58281624f792416ead9a91396b354754e700f55b1",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "8ccc4f402b68e6b624ec259623ae522fe228f23175eb5c84980cb02f02f8c9fd"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_934995f3e9ab49d7802ea69c3473333c|fc_07889e98d06dc7b1016b1cf6572a2c87d2a1f16459966502f9",
+      "name": "knowledge_search",
+      "arguments": {
+       "query": "example.com page change watch"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 6922,
+     "output": 23,
+     "cacheRead": 7936,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14881,
+     "cost": {
+      "input": 0.013843999999999999,
+      "output": 0.00023,
+      "cacheRead": 0.0007936000000000001,
+      "cacheWrite": 0,
+      "total": 0.014867599999999998
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2411
+   },
+   "answered": 0
+  },
+  {
+   "digest": "b5076618d4e44857220028ec538ee3da0517696f9d300fdc9a29610d74bd3b1f",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "54e20e726dd621cb2b05b1e58281624f792416ead9a91396b354754e700f55b1",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "8ccc4f402b68e6b624ec259623ae522fe228f23175eb5c84980cb02f02f8c9fd",
+     "652a20ba9e6e3453c810606da0832a37a73ebfbee99fa447a8c178848ff1a03b",
+     "a27df708077f7a21224dd08f53a128c4a1e6c6d76ffe79d633cf09f5a186d17d"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_46100e69c7db427dac5c39397e21b84a|fc_07889e98d06dc7b1016b1cf65a09a087d2b6c6deb76175d1a0",
+      "name": "web_read",
+      "arguments": {
+       "url": "https://example.com/"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 257,
+     "output": 22,
+     "cacheRead": 14720,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14999,
+     "cost": {
+      "input": 0.000514,
+      "output": 0.00022,
+      "cacheRead": 0.0014720000000000002,
+      "cacheWrite": 0,
+      "total": 0.0022060000000000005
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2802
+   },
+   "answered": 1
+  },
+  {
+   "digest": "241ab61920626a01fc47b11e24236e9b0ee826241d512e10360e5316cabb3b20",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "54e20e726dd621cb2b05b1e58281624f792416ead9a91396b354754e700f55b1",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "8ccc4f402b68e6b624ec259623ae522fe228f23175eb5c84980cb02f02f8c9fd",
+     "652a20ba9e6e3453c810606da0832a37a73ebfbee99fa447a8c178848ff1a03b",
+     "a27df708077f7a21224dd08f53a128c4a1e6c6d76ffe79d633cf09f5a186d17d",
+     "7b4e608165bde37b105eb0a5af071820d2f7252e7a6765c24657f80072631c9b",
+     "956cf70f23c158407856f4702456cab04ffd62d2d50ef42506a75a21727b7a03"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_a53afd6447b745769c1919d9239f7bd8|fc_07889e98d06dc7b1016b1cf65cbbf887d28973645525ade645",
+      "name": "tool_search",
+      "arguments": {
+       "query": "+propose_schedule",
+       "limit": 1
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 326,
+     "output": 24,
+     "cacheRead": 14848,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15198,
+     "cost": {
+      "input": 0.000652,
+      "output": 0.00024000000000000003,
+      "cacheRead": 0.0014848,
+      "cacheWrite": 0,
+      "total": 0.0023768
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2756
+   },
+   "answered": 2
+  },
+  {
+   "digest": "2871ccbdf8f499c5a055f5cc6372623f949d250e6615bb91d0fc3a7af722f026",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "5eb91c64756ab60ac684bfbbc0378038ec2df139318d5c125d1d7d84cbbc4393",
+    "tools": "82a9ac81ce468def7957c800f515d7a7d2e2eef055b5ecf11c0a615dd1a04380",
+    "messages": [
+     "8ccc4f402b68e6b624ec259623ae522fe228f23175eb5c84980cb02f02f8c9fd",
+     "652a20ba9e6e3453c810606da0832a37a73ebfbee99fa447a8c178848ff1a03b",
+     "a27df708077f7a21224dd08f53a128c4a1e6c6d76ffe79d633cf09f5a186d17d",
+     "7b4e608165bde37b105eb0a5af071820d2f7252e7a6765c24657f80072631c9b",
+     "956cf70f23c158407856f4702456cab04ffd62d2d50ef42506a75a21727b7a03",
+     "84293020f103a6652b146218d96d99f3afe43e7b7c69e4ab78b8101ad800c3a8",
+     "ffc388f14a81d375f9f8767df4b2fdd3ec09047ee1a0b129e16f150cd9821164"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_5d4dd44aca1143b9989483f71cef6b9a|fc_07889e98d06dc7b1016b1cf6606b9487d292b5651f95480d8d",
+      "name": "propose_schedule",
+      "arguments": {
+       "type": "once",
+       "at": "2026-11-11T09:00:00+00:00",
+       "delivery": "message",
+       "prompt": "Check https://example.com/ and tell the user whether its visible page content or links have changed since the baseline fetched on 10 November 2026 at 09:00 GMT. Baseline title: Example Domain. Baseline readable text: \"Example Domain\\n This domain is for use in illustrative examples in documents. You may use this domain in literature without prior coordination or asking for permission.\\n More information...\" Baseline outgoing link: https://www.iana.org/domains/example . Fetch the page live and compare; report changes or explicitly say it is unchanged. If unavailable, report that comparison could not be verified."
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 1043,
+     "output": 173,
+     "cacheRead": 14976,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 16192,
+     "cost": {
+      "input": 0.0020859999999999997,
+      "output": 0.0017300000000000002,
+      "cacheRead": 0.0014976000000000002,
+      "cacheWrite": 0,
+      "total": 0.0053136
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 6736
+   },
+   "answered": 3
+  },
+  {
+   "digest": "631da692d4d1e4d80b2535cfd0d1573ddd8e0fcaa685fe9ee311582b2f7f4e44",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "b90240c8481096144c8225d3b12c882daf8e2e76f75ef2109d7158f0faeaef5e",
+    "tools": "82a9ac81ce468def7957c800f515d7a7d2e2eef055b5ecf11c0a615dd1a04380",
+    "messages": [
+     "8ccc4f402b68e6b624ec259623ae522fe228f23175eb5c84980cb02f02f8c9fd",
+     "652a20ba9e6e3453c810606da0832a37a73ebfbee99fa447a8c178848ff1a03b",
+     "a27df708077f7a21224dd08f53a128c4a1e6c6d76ffe79d633cf09f5a186d17d",
+     "7b4e608165bde37b105eb0a5af071820d2f7252e7a6765c24657f80072631c9b",
+     "956cf70f23c158407856f4702456cab04ffd62d2d50ef42506a75a21727b7a03",
+     "84293020f103a6652b146218d96d99f3afe43e7b7c69e4ab78b8101ad800c3a8",
+     "ffc388f14a81d375f9f8767df4b2fdd3ec09047ee1a0b129e16f150cd9821164",
+     "e3ffc78deebad406bf8e24570a27c3192a80850a76ace8f2dfcea8cab0370e7b",
+     "453606fc6339d2a335fe759832e2c189106fba3495609de2c23a6048a7bd904f"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "I’ve captured today’s page as the baseline and prepared a check for **tomorrow, 11 November, at 9:00 am GMT**.\n\nPlease approve the schedule card here to activate it. I’ll then report in Botroom whether the page’s visible text or links have changed.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_07889e98d06dc7b1016b1cf66631d887d2b28f68abbb194049\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 2107,
+     "output": 63,
+     "cacheRead": 14592,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 16762,
+     "cost": {
+      "input": 0.004214,
+      "output": 0.00063,
+      "cacheRead": 0.0014592000000000001,
+      "cacheWrite": 0,
+      "total": 0.0063032
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 3665
+   },
+   "answered": 4
+  }
+ ]
+}

@@ -1,0 +1,938 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@import './destructive.css';
+@import './short-phone.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Tokens from docs/blueprint/03-design-concept.md "Visual language".
+   Dark is the default (theme-init.js sets .dark before paint); light is first-class. */
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+  /* Type scale (03 "Type"): size / line-height. */
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 18px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-body: 15px;
+  --text-body--line-height: 24px;
+  --text-lg: 17px;
+  --text-lg--line-height: 24px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+
+  /* Radii (03 "Shape and spacing"): controls 6, rows/inputs 10, cards 14, bubbles 18. */
+  --radius-control: 6px;
+  --radius-row: 10px;
+  --radius-card: 14px;
+  --radius-bubble: 18px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --radius-3xl: 22px;
+  --radius-4xl: 26px;
+
+  --ease-quiet: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --color-info: var(--info);
+  --color-bot: var(--bot);
+  --color-bot-foreground: var(--bot-foreground);
+  --color-bot-bubble: var(--bot-bubble);
+  --color-bot-bubble-foreground: var(--bot-bubble-foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --shadow-float: var(--float-shadow);
+  --shadow-card: var(--card-shadow);
+}
+
+:root {
+  --background: #fafafa;
+  --foreground: #0f0f0f;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary: #161616;
+  --primary-foreground: #fafafa;
+  --secondary: #f3f3f3;
+  --secondary-foreground: var(--foreground);
+  --muted: #f3f3f3;
+  --muted-foreground: #5d5d5d;
+  --accent: #f0f0f0;
+  --accent-foreground: var(--foreground);
+  --roster-input: oklch(0.54 0.13 75);
+  --roster-approval: oklch(0.51 0.16 300);
+  --info: #504fd5;
+  --border: #e3e3e3;
+  --input: #868686;
+  --toggle-on: #248a3d;
+  --toggle-off: #c8c8c8;
+  --ring: var(--foreground);
+  --radius: 0.625rem;
+  --sidebar: #f7f7f7;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: #ebebeb;
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --float-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.16);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 1px rgb(0 0 0 / 0.02);
+  --scrim: rgb(0 0 0 / 0.32);
+  --scrim-heavy: rgb(0 0 0 / 0.65);
+  --on-scrim: #f8f8f8;
+  --selection: #cad1fc;
+  --selection-foreground: #0f0f0f;
+  --bot: #555555;
+  --bot-foreground: #fafafa;
+  --bot-bubble: var(--bot);
+  --bot-bubble-foreground: var(--bot-foreground);
+  --tok-comment: #606060;
+  --tok-kw: oklch(0.46 0.165 22);
+  --tok-const: oklch(0.44 0.14 248);
+  --tok-var: oklch(0.47 0.13 55);
+  --tok-fn: oklch(0.45 0.165 302);
+  --tok-tag: oklch(0.43 0.125 148);
+  --tok-str: oklch(0.41 0.125 225);
+  --tok-del: oklch(0.47 0.175 20);
+  --shimmer-base: #7a7a7a;
+  --shimmer-peak: #0b0b0b;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0a0a0a;
+  --foreground: #f2f2f2;
+  --card: #151515;
+  --card-foreground: var(--foreground);
+  --popover: #151515;
+  --popover-foreground: var(--foreground);
+  --primary: #bdbdbd;
+  --primary-foreground: #0f0f0f;
+  --secondary: #222222;
+  --secondary-foreground: var(--foreground);
+  --muted: #222222;
+  --muted-foreground: #a1a1a1;
+  --accent: #222222;
+  --accent-foreground: var(--foreground);
+  --roster-input: oklch(0.78 0.13 82);
+  --roster-approval: oklch(0.73 0.13 300);
+  --info: #939ff8;
+  --border: #282828;
+  --input: #717171;
+  --toggle-on: #30d158;
+  --toggle-off: #3a3a3c;
+  --ring: var(--foreground);
+  --sidebar: #0a0a0a;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: #222222;
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --float-shadow: 0 0 0 1px #282828;
+  --card-shadow: 0 0 #0000;
+  --scrim: rgb(0 0 0 / 0.45);
+  --scrim-heavy: rgb(0 0 0 / 0.72);
+  --selection: #3e438d;
+  --selection-foreground: #f2f2f2;
+  --tok-comment: #989898;
+  --tok-kw: oklch(0.76 0.14 22);
+  --tok-const: oklch(0.79 0.115 242);
+  --tok-var: oklch(0.8 0.125 60);
+  --tok-fn: oklch(0.8 0.125 302);
+  --tok-tag: oklch(0.81 0.125 148);
+  --tok-str: oklch(0.83 0.09 228);
+  --tok-del: oklch(0.76 0.145 20);
+  --shimmer-base: #717171;
+  --shimmer-peak: #fcfcfc;
+  color-scheme: dark;
+}
+
+.bot-scope {
+  --bot-bubble: var(--bubble-light, var(--bot));
+  --bot-bubble-foreground: var(--bubble-light-fg, var(--bot-foreground));
+  --bot-bubble-ring: var(--bubble-light-ring, none);
+}
+.dark .bot-scope {
+  --bot-bubble: var(--bubble-dark, var(--bot));
+  --bot-bubble-foreground: var(--bubble-dark-fg, var(--bot-foreground));
+  --bot-bubble-ring: var(--bubble-dark-ring, none);
+}
+[data-accent='bubble'].bg-bot-bubble,
+[data-accent='send'].bg-bot-bubble {
+  box-shadow: var(--bot-bubble-ring, none);
+}
+
+/* Base UI would inject these with a <style> tag; the CSP forbids that, so the
+   app mounts in <CSPProvider disableStyleElements> and ships them here. */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
+}
+.base-ui-disable-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/60;
+  }
+  html {
+    @apply font-sans;
+    font-feature-settings: 'ss01' 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  /* Landscape on a notched phone (home screen app or browser): keep content out of the
+     sensor housing. Top and bottom insets are handled per component. */
+  #root {
+    box-sizing: border-box;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  body {
+    @apply bg-background text-foreground text-base;
+    overscroll-behavior: none;
+  }
+  ::selection {
+    background: var(--selection);
+    color: var(--selection-foreground);
+  }
+  /* A bubble is a bot's own colour, from ivory to indigo, so no single hue is visible on all of
+     them (D-UI-180). Inside one, the selection fills with the bubble's text colour and the text
+     takes its lightness inverse (white fill, black text; dark fill, white text), so it is
+     distinct from the bubble by construction and stays readable. */
+  .bg-bot-bubble::selection,
+  .bg-bot-bubble *::selection {
+    background: var(--bot-bubble-foreground);
+    color: var(--bot-bubble);
+    color: oklch(from var(--bot-bubble-foreground) round(1 - l, 1) 0 0);
+  }
+  button,
+  [role='button'] {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid color-mix(in oklch, var(--foreground) 65%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .scroll-quiet {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--foreground) 14%, transparent) transparent;
+  }
+}
+
+/* Markdown inside bot messages (docs/blueprint/05-workspace.md "Message rendering"): headings capped at 17 px, code on
+   --card in Geist Mono 13, tables with hairlines. */
+.prose-bot {
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  overflow-wrap: anywhere;
+}
+.prose-bot > * + *,
+.prose-bot > .chunk > * + * {
+  margin-top: 12px;
+}
+.prose-bot h1,
+.prose-bot h2,
+.prose-bot h3,
+.prose-bot h4,
+.prose-bot h5,
+.prose-bot h6 {
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: 600;
+  margin-top: 18px;
+}
+.prose-bot > :first-child,
+.prose-bot > .chunk:first-child > :first-child {
+  margin-top: 0;
+}
+.prose-bot strong {
+  font-weight: 600;
+}
+.prose-bot a {
+  color: var(--info);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.prose-bot .link-favicon-slot {
+  display: inline;
+}
+.prose-bot .link-favicon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  margin-right: 0.3em;
+  vertical-align: -0.15em;
+  object-fit: contain;
+}
+.prose-bot ul {
+  list-style: disc;
+  padding-left: 22px;
+}
+.prose-bot ol {
+  list-style: decimal;
+  padding-left: 22px;
+}
+.prose-bot li + li,
+.prose-bot li > ul,
+.prose-bot li > ol {
+  margin-top: 6px;
+}
+.prose-bot li > p + p,
+.prose-bot blockquote > * + * {
+  margin-top: 8px;
+}
+.prose-bot li::marker {
+  color: var(--muted-foreground);
+}
+.prose-bot blockquote {
+  border-left: 2px solid var(--border);
+  padding-left: 12px;
+  color: var(--muted-foreground);
+}
+.prose-bot code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  background: var(--accent);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+.prose-bot pre {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-row);
+  padding: 12px 14px;
+  overflow-x: auto;
+}
+.prose-bot pre code {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+}
+.prose-bot .code-block {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-row);
+  background: var(--card);
+  overflow: hidden;
+}
+.prose-bot .code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px 4px 12px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklch, var(--foreground) 3%, var(--card));
+}
+.prose-bot .code-block-lang {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
+  color: var(--muted-foreground);
+  user-select: none;
+}
+.prose-bot .code-block-pre {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  background: transparent;
+  padding: 12px 14px;
+  overflow-x: auto;
+}
+.prose-bot .code-block-pre.code-wrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+}
+.prose-bot .tok-comment {
+  color: var(--tok-comment);
+}
+.prose-bot .tok-kw {
+  color: var(--tok-kw);
+}
+.prose-bot .tok-const {
+  color: var(--tok-const);
+}
+.prose-bot .tok-var {
+  color: var(--tok-var);
+}
+.prose-bot .tok-fn {
+  color: var(--tok-fn);
+}
+.prose-bot .tok-tag {
+  color: var(--tok-tag);
+}
+.prose-bot .tok-str {
+  color: var(--tok-str);
+}
+.prose-bot .tok-del {
+  color: var(--tok-del);
+}
+.prose-bot .tok-italic {
+  font-style: italic;
+}
+.prose-bot .tok-bold {
+  font-weight: 600;
+}
+.prose-bot .tok-underline {
+  text-decoration: underline;
+}
+.prose-bot .math-block {
+  overflow-x: auto;
+  padding: 8px 4px;
+  text-align: center;
+}
+.prose-bot .math-block math {
+  font-size: 1.08em;
+}
+.prose-bot .math-inline {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: baseline;
+}
+.prose-bot .math-inline math {
+  font-size: 1em;
+}
+.mermaid-diagram {
+  overflow-x: auto;
+  padding: 16px;
+  background: var(--card);
+}
+.mermaid-diagram-expanded {
+  max-height: 70vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-row);
+}
+.mermaid-diagram svg {
+  --_text: var(--foreground);
+  --_text-sec: var(--muted-foreground);
+  --_text-muted: var(--muted-foreground);
+  --_text-faint: color-mix(in oklch, var(--foreground) 30%, var(--card));
+  --_line: color-mix(in oklch, var(--foreground) 45%, var(--card));
+  --_arrow: var(--primary);
+  --_node-fill: color-mix(in oklch, var(--foreground) 4%, var(--card));
+  --_node-stroke: var(--border);
+  --_group-fill: var(--card);
+  --_group-hdr: color-mix(in oklch, var(--foreground) 6%, var(--card));
+  --_inner-stroke: color-mix(in oklch, var(--foreground) 14%, var(--card));
+  --_key-badge: var(--accent);
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+.mermaid-diagram svg text {
+  font-family: var(--font-sans);
+}
+.prose-bot table {
+  border-collapse: collapse;
+  font-size: var(--text-base);
+  display: block;
+  overflow-x: auto;
+}
+.prose-bot th,
+.prose-bot td {
+  border-bottom: 1px solid var(--border);
+  padding: 6px 12px 6px 0;
+  text-align: left;
+}
+.prose-bot th {
+  font-weight: 550;
+  color: var(--muted-foreground);
+}
+.prose-bot hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+/* Icon buttons on a reply's picture are links, but read as the code block's buttons do. */
+.prose-bot a.media-action {
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+.prose-bot a.media-action:hover {
+  color: var(--foreground);
+}
+
+/* docs/blueprint/05-workspace.md "The conversation surface": the transcript fades out before it reaches the floating pill, so text
+   never reads through it (D-UI-086). Solid under the pill, then a short fade to the 64 px
+   padding where the first message rests. A stylesheet pseudo-element, as the CSP allows. */
+.chat-top-fade::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 10;
+  height: calc(64px + env(safe-area-inset-top));
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    var(--background) 0,
+    var(--background) calc(52px + env(safe-area-inset-top)),
+    transparent 100%
+  );
+}
+
+/* Message arrival (03 "Motion"): rise 8 px and fade, once per mount. A decision card rises 4 px (19 "A card is a door"). */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 8px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-rise {
+  animation: rise-in 160ms var(--ease-quiet) both;
+}
+
+/* The threshold (19 "A card is a door"): a 2 px primary line lights along a crossing card's top edge for 240 ms,
+   fading at the ends. The only motion a crossing gets; none at all under reduced motion. */
+.threshold-line::before {
+  content: '';
+  position: absolute;
+  inset: -1px 14px auto;
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--primary) 18%,
+    var(--primary) 82%,
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+  animation: threshold-light 240ms var(--ease-quiet) 1 both;
+}
+@keyframes threshold-light {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.3);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes pulse-bot {
+  from {
+    background-color: color-mix(in oklch, var(--bot) 12%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.animate-pulse-bot {
+  animation: pulse-bot 600ms ease-out 1;
+}
+
+@keyframes caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+.live-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--bot);
+  border-radius: 1px;
+  animation: caret-blink 1s steps(1) infinite;
+}
+
+/* Bot panel (03 "Motion"): the panel slides 12 px and fades; tab content cross-fades. */
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-panel-in {
+  animation: panel-in 180ms var(--ease-quiet) both;
+}
+.animate-fade-in {
+  animation: fade-only 180ms var(--ease-quiet) both;
+}
+
+/* Settings > Appearance > Accent: Neutral (03 "Colour", D-UI-036). Your bubbles use
+   --card and the send button --foreground instead of the bot’s colour. The send button
+   otherwise takes the bubble’s colour, so it follows the same AA and hue rules (D-UI-142). */
+.accent-neutral [data-accent='bubble'] {
+  background-color: var(--card);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.accent-neutral [data-accent='send'].bg-bot-bubble {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Settings > Appearance > Reduce motion: On, the manual twin of the media query below. */
+.reduce-motion .animate-rise {
+  animation: fade-only 80ms linear both;
+}
+.reduce-motion .threshold-line::before {
+  animation: fade-only 80ms linear reverse both;
+}
+.reduce-motion .live-caret {
+  animation: none;
+}
+.reduce-motion .animate-panel-in,
+.reduce-motion .animate-fade-in {
+  animation: fade-only 80ms linear both;
+}
+.reduce-motion .animate-pulse-bot {
+  animation-duration: 80ms;
+}
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  transition-duration: 80ms !important;
+  --tw-animation-duration: 80ms;
+  --tw-enter-scale: 1;
+  --tw-enter-translate-x: 0;
+  --tw-enter-translate-y: 0;
+  --tw-enter-rotate: 0;
+  --tw-exit-scale: 1;
+  --tw-exit-translate-x: 0;
+  --tw-exit-translate-y: 0;
+  --tw-exit-rotate: 0;
+}
+.reduce-motion .animate-spin,
+.reduce-motion .animate-pulse,
+.reduce-motion .expand-in {
+  animation: none;
+}
+.reduce-motion .working-dots > span {
+  animation: none;
+  opacity: 0.8;
+}
+.reduce-motion [data-slot='switch-thumb'] {
+  transition-property: none;
+}
+.reduce-motion [data-slot='sheet-content'] {
+  translate: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise {
+    animation: fade-only 80ms linear both;
+  }
+  .threshold-line::before {
+    animation: fade-only 80ms linear reverse both;
+  }
+  .animate-panel-in,
+  .animate-fade-in {
+    animation: fade-only 80ms linear both;
+  }
+  .animate-pulse-bot {
+    animation-duration: 80ms;
+  }
+  .live-caret {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 80ms !important;
+    --tw-animation-duration: 80ms;
+    --tw-enter-scale: 1;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-enter-rotate: 0;
+    --tw-exit-scale: 1;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+    --tw-exit-rotate: 0;
+  }
+  .animate-spin,
+  .animate-pulse {
+    animation: none;
+  }
+  [data-slot='sheet-content'] {
+    translate: none;
+  }
+  [data-slot='switch-thumb'] {
+    transition-property: none;
+  }
+}
+@keyframes fade-only {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The Computer tab's still (16, D-087): the first frame resolves in one 240 ms settle. Later frames swap in place with no motion. */
+@keyframes still-settle {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-still-settle {
+  animation: still-settle 240ms var(--ease-quiet) 1 both;
+}
+.reduce-motion .animate-still-settle {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-still-settle {
+    animation: none;
+  }
+}
+
+/* The selected bot's chats open in place (docs/blueprint/03-design-concept.md "Motion"): 180 ms, instant with reduced motion. */
+@keyframes expand-rows {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+.expand-in {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation: expand-rows 180ms var(--ease-quiet);
+}
+@media (prefers-reduced-motion: reduce) {
+  .expand-in {
+    animation: none;
+  }
+}
+
+/* Working marker on a conversation row: three dots that pulse in turn. */
+.working-dots {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  height: 12px;
+}
+.working-dots > span {
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--muted-foreground);
+  animation: working-dot 1.2s ease-in-out infinite;
+}
+.working-dots > span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.working-dots > span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes working-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .working-dots > span {
+    animation: none;
+    opacity: 0.8;
+  }
+}
+
+@keyframes face-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animate-face-in {
+  animation: face-in 160ms var(--ease-quiet) both;
+}
+/* Smooth sweeping text shimmer while the bot works (D-751). */
+@keyframes status-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+.status-band {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  color: transparent;
+  background-image: linear-gradient(
+    110deg,
+    var(--shimmer-base) 0%,
+    var(--shimmer-base) 38%,
+    var(--shimmer-peak) 50%,
+    var(--shimmer-base) 62%,
+    var(--shimmer-base) 100%
+  );
+  background-size: 300% 100%;
+  background-position: 100% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation:
+    fade-only 160ms var(--ease-quiet) both,
+    status-shimmer 1.8s linear infinite;
+}
+.status-band-light {
+  display: none;
+}
+.status-band[data-band='paused'] {
+  color: var(--muted-foreground);
+  background-image: none;
+  animation: none;
+}
+@media (forced-colors: active) {
+  .status-band {
+    color: CanvasText;
+    background-image: none;
+    animation: none;
+  }
+}
+.reduce-motion .animate-face-in,
+.reduce-motion .status-band {
+  color: var(--muted-foreground);
+  background-image: none;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-face-in,
+  .status-band {
+    color: var(--muted-foreground);
+    background-image: none;
+    animation: none;
+  }
+}
+
+/* One signal per bot keeps message time separate from what needs the person (D-774). */
+@keyframes eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.animate-eq-bar {
+  transform-origin: bottom;
+  animation: eq-bar 900ms ease-in-out infinite;
+}
+.reduce-motion .animate-eq-bar {
+  animation: none;
+  transform: scaleY(0.65);
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-eq-bar {
+    animation: none;
+    transform: scaleY(0.65);
+  }
+}
+
+.bot-attention-dot[data-kind='reply'] {
+  background: var(--info);
+}
+.bot-attention-dot[data-kind='input'] {
+  background: var(--roster-input);
+}
+.bot-attention-dot[data-kind='approval'] {
+  background: var(--roster-approval);
+}
+.bot-attention-dot[data-kind='failure'] {
+  background: var(--destructive);
+}

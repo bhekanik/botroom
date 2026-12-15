@@ -1,0 +1,28 @@
+#!/bin/sh
+# Exit 0 only when the X display, the window manager and the paired browser are all alive.
+# The host runs this at every start, a person's own session included, so it runs nothing from the bot's home: programs
+# come from the image's folders, it starts in /, and browse is the image's (D-849).
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+cd / || exit 1
+xdpyinfo -display :0 >/dev/null 2>&1 || exit 1
+pgrep -x xfwm4 >/dev/null || exit 1
+# Browsing is the point of the desktop; do not report ready before the relay sees the
+# extension and the session every action is sent to exists.
+[ -f /tmp/botroom-session-ready ] || exit 1
+/usr/local/bin/browse status --json 2>/dev/null | grep -q '"connected": *true' || exit 1
+# Whether the browser runs with its own sandbox (D-380), read from the arguments of the browser that runs now, so a step
+# cannot change the answer by rewriting a file. A refusal adds Chrome's own words, which the launcher kept. Nothing is
+# printed when no browser process is found: the worker then reports no state, as for an image from before this check.
+SANDBOX=${BOTROOM_SANDBOX_STATE:-/tmp/botroom-sandbox}
+state=''
+for pid in $(pgrep -f -- "--user-data-dir=$HOME/.config/botroom-chrome"); do
+  args=$(tr '\0' '\n' <"/proc/$pid/cmdline" 2>/dev/null) || continue
+  # Chrome's helpers (renderers, the GPU process, the zygote) carry --type=; the browser itself does not.
+  case "$args" in *--type=*|'') continue ;; esac
+  if printf '%s\n' "$args" | grep -qx -- '--no-sandbox'; then state=refused; break; fi
+  state=on
+done
+[ -n "$state" ] || exit 0
+echo "sandbox: $state"
+[ "$state" = refused ] && [ -f "$SANDBOX" ] && sed -n '2,4p' "$SANDBOX"
+exit 0

@@ -1,0 +1,142 @@
+/* DEV ONLY: the markdown reading template for the pages comps (rung 3b). It reads --br-* only, the variables a page
+   document is given, so the real template can lift this block unchanged. */
+.reading {
+  --br-bg: var(--background);
+  --br-fg: var(--foreground);
+  --br-muted: var(--muted-foreground);
+  --br-border: var(--border);
+  --br-card: var(--card);
+  --br-accent: var(--primary);
+  --br-link: var(--info);
+  background: var(--br-bg);
+  color: var(--br-fg);
+  font-family: var(--font-sans);
+}
+.reading article {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 48px 24px 96px;
+  font-size: 17px;
+  line-height: 28px;
+}
+.reading.phone article {
+  padding: 28px 18px 72px;
+  font-size: 16px;
+  line-height: 26px;
+}
+.reading h1 {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0 0 6px;
+  text-wrap: balance;
+}
+.reading.phone h1 {
+  font-size: 26px;
+  line-height: 32px;
+}
+.reading .byline {
+  color: var(--br-muted);
+  font-size: 14px;
+  line-height: 20px;
+  margin: 0 0 32px;
+}
+.reading h2 {
+  font-size: 21px;
+  line-height: 28px;
+  font-weight: 600;
+  margin: 40px 0 8px;
+}
+.reading h3 {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  margin: 28px 0 4px;
+}
+.reading p {
+  margin: 0 0 16px;
+}
+.reading ul,
+.reading ol {
+  margin: 0 0 16px;
+  padding-left: 22px;
+}
+.reading ul {
+  list-style: disc;
+}
+.reading ol {
+  list-style: decimal;
+}
+.reading li::marker {
+  color: var(--br-muted);
+}
+.reading li {
+  margin: 4px 0;
+}
+.reading a {
+  color: var(--br-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.reading blockquote {
+  margin: 24px 0;
+  padding: 2px 0 2px 18px;
+  border-left: 2px solid var(--br-accent);
+  color: var(--br-fg);
+}
+.reading blockquote p {
+  margin: 0;
+}
+.reading code {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--br-card);
+  border: 1px solid var(--br-border);
+  border-radius: 6px;
+  padding: 1px 5px;
+}
+.reading hr {
+  border: 0;
+  border-top: 1px solid var(--br-border);
+  margin: 40px 0;
+}
+.reading .table-wrap {
+  margin: 20px 0 24px;
+  overflow-x: auto;
+  border: 1px solid var(--br-border);
+  border-radius: 10px;
+  background: var(--br-card);
+}
+.reading table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.reading th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--br-muted);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--br-border);
+  white-space: nowrap;
+}
+.reading td {
+  padding: 10px 14px;
+  border-bottom: 1px solid color-mix(in oklch, var(--br-border) 60%, transparent);
+  white-space: nowrap;
+}
+.reading tr:last-child td {
+  border-bottom: 0;
+}
+.reading .sources {
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--br-muted);
+}
+.reading .sources a {
+  color: inherit;
+}

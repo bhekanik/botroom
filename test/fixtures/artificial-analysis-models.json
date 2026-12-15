@@ -1,0 +1,482 @@
+{
+  "_source": "Constructed from the documented free Data API shape (https://artificialanalysis.ai/data-api/docs/reference, read 2026-11-05) because no key was available to record a real response. Numbers are illustrative, not Artificial Analysis data.",
+  "tier": "free",
+  "pagination": {
+    "page": 1,
+    "page_size": 100,
+    "total_pages": 1,
+    "has_more": false
+  },
+  "data": [
+    {
+      "id": "00000000-0000-4000-8000-claude55opus",
+      "name": "Claude 5.5 Opus",
+      "slug": "claude-5-5-opus",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-anthropic",
+        "name": "Anthropic"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 74,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 70.2,
+        "median_time_to_first_token_seconds": 1.9
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-gpt61sol0000",
+      "name": "GPT-6.1 Sol",
+      "slug": "gpt-6-1-sol",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-openai",
+        "name": "OpenAI"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 73,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 40.0,
+        "median_time_to_first_token_seconds": 6.1
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-gemini4argon",
+      "name": "Gemini 4 Argon",
+      "slug": "gemini-4-argon",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-google",
+        "name": "Google"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 72,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 45.0,
+        "median_time_to_first_token_seconds": 8.0
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-gpt61solpro0",
+      "name": "GPT-6.1 Sol Pro",
+      "slug": "gpt-6-1-sol-pro",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-openai",
+        "name": "OpenAI"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 72,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 33.0,
+        "median_time_to_first_token_seconds": 20.0
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-claudefable5",
+      "name": "Claude Fable 5.1",
+      "slug": "claude-fable-5-1",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-anthropic",
+        "name": "Anthropic"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 71,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 60.0,
+        "median_time_to_first_token_seconds": 2.0
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-claude55sonn",
+      "name": "Claude 5.5 Sonnet",
+      "slug": "claude-5-5-sonnet",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-anthropic",
+        "name": "Anthropic"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 68,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 105.0,
+        "median_time_to_first_token_seconds": 1.2
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-grok47000000",
+      "name": "Grok 4.7",
+      "slug": "grok-4-7",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-xai",
+        "name": "xAI"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 66,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 90.0,
+        "median_time_to_first_token_seconds": 3.0
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-gpt6luna0000",
+      "name": "GPT-6 Luna",
+      "slug": "gpt-6-luna",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-openai",
+        "name": "OpenAI"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 64,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 120.0,
+        "median_time_to_first_token_seconds": 0.9
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-gemini38flas",
+      "name": "Gemini 3.8 Flash",
+      "slug": "gemini-3-8-flash",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-google",
+        "name": "Google"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 60,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 210.0,
+        "median_time_to_first_token_seconds": 0.6
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-claude55haik",
+      "name": "Claude 5.5 Haiku",
+      "slug": "claude-5-5-haiku",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-anthropic",
+        "name": "Anthropic"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 58,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 150.0,
+        "median_time_to_first_token_seconds": 0.7
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-gptoss120b00",
+      "name": "gpt-oss-120B (high)",
+      "slug": "gpt-oss-120b",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-openai",
+        "name": "OpenAI"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 48,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 300.0,
+        "median_time_to_first_token_seconds": 0.5
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-gptosssafegu",
+      "name": "gpt-oss-safeguard-20B",
+      "slug": "gpt-oss-safeguard-20b",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-openai",
+        "name": "OpenAI"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 30,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 480.0,
+        "median_time_to_first_token_seconds": 0.3
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-claude41opus",
+      "name": "Claude 4.1 Opus",
+      "slug": "claude-4-1-opus",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-anthropic",
+        "name": "Anthropic"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 40
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 30.0,
+        "median_time_to_first_token_seconds": 2.0
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-gpt410000000",
+      "name": "GPT-4.1",
+      "slug": "gpt-4-1",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-openai",
+        "name": "OpenAI"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 35
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 90.0,
+        "median_time_to_first_token_seconds": 0.6
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-gemini25flas",
+      "name": "Gemini 2.5 Flash",
+      "slug": "gemini-2-5-flash",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-google",
+        "name": "Google"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 45
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 200.0,
+        "median_time_to_first_token_seconds": 0.4
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-gpt5nano0000",
+      "name": "GPT-5 nano",
+      "slug": "gpt-5-nano",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-openai",
+        "name": "OpenAI"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 38
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 150.0,
+        "median_time_to_first_token_seconds": 1.0
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-gpt550000000",
+      "name": "GPT-5.5",
+      "slug": "gpt-5-5",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-openai",
+        "name": "OpenAI"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 62,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 80.0,
+        "median_time_to_first_token_seconds": 2.0
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-gpt550000000",
+      "name": "GPT-5.5 (duplicate)",
+      "slug": "gpt-5.5",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-openai",
+        "name": "OpenAI"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 63,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 80.0,
+        "median_time_to_first_token_seconds": 2.0
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-gemini37flas",
+      "name": "Not Gemini",
+      "slug": "gemini-3-7-flash",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-somelab",
+        "name": "SomeLab"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 99,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 999.0,
+        "median_time_to_first_token_seconds": 0.1
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-llama9ultra0",
+      "name": "Llama 9 Ultra",
+      "slug": "llama-9-ultra",
+      "release_date": null,
+      "model_creator": {
+        "id": "c-meta",
+        "name": "Meta"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": 70,
+        "artificial_analysis_coding_index": null,
+        "artificial_analysis_agentic_index": null
+      },
+      "pricing": {
+        "price_1m_input_tokens": null,
+        "price_1m_output_tokens": null
+      },
+      "performance": {
+        "median_output_tokens_per_second": 95.0,
+        "median_time_to_first_token_seconds": 0.8
+      }
+    },
+    {
+      "slug": "constructor",
+      "name": "proto",
+      "model_creator": {
+        "name": "OpenAI"
+      },
+      "evaluations": {
+        "artificial_analysis_intelligence_index": "99"
+      }
+    },
+    {
+      "slug": {
+        "toString": "x"
+      },
+      "name": "bad"
+    },
+    null,
+    "text"
+  ]
+}

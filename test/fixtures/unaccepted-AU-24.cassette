@@ -1,0 +1,479 @@
+{
+ "version": 1,
+ "case": "AU-24",
+ "sheet": "autonomy",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-11-30T19:27:19.628Z",
+ "calls": [
+  {
+   "digest": "5a002ed58d1f0d8f4b3fc81264d1cc5d96a88a753d7a76b8552dcd38ffc80b70",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "364bb7082249ee9fbc5247ee49735c4246f271b82c2745a35107ddda0d7cabcc",
+    "system": "2c6b17415815dea0b8e5af2d83ee0ad38009bd485e9c122c77f4fbf4e3ab3603",
+    "tools": "ae55747526d468b0e543552d4e153a3170ef6e341e878909c6f8491ed5400e43",
+    "messages": [
+     "d13e2fbed65f2dd36ac102ce6bd4e64d62a8269110acaf7eb6b395936e23d4fa"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "I’ll look for the plumber’s booking details and available morning slots for next week. I’ll confirm with you before paying the £60 deposit.\n",
+      "textSignature": "{\"v\":1,\"id\":\"msg_0af66366da91796a016b0dcdfb4bfc87d086acb129fac3c4dc\",\"phase\":\"commentary\"}"
+     },
+     {
+      "type": "toolCall",
+      "id": "call_eaf4222f8c684dc3b6b65d46d6eb768d|fc_0af66366da91796a016b0dcdfc2d1487d09906b7a9000e72dd",
+      "name": "tool_search",
+      "arguments": {
+       "query": "mail_accounts",
+       "limit": 1
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 13618,
+     "output": 59,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 13677,
+     "cost": {
+      "input": 0.027236,
+      "output": 0.00059,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0.027826
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2974
+   }
+  },
+  {
+   "digest": "595fc2c202da8d6e6396c3e345b63708ca80f617e8fee46e3ea972f12d768ce9",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "364bb7082249ee9fbc5247ee49735c4246f271b82c2745a35107ddda0d7cabcc",
+    "system": "1e4a2732e90f71f682e3520e742c836b4c862d132b9ee451dbb86aedfbd1b6f5",
+    "tools": "8f3f619a03f38c7b35edd09d957407d03ff341ffc46e96c6e21f01142cc28d78",
+    "messages": [
+     "d13e2fbed65f2dd36ac102ce6bd4e64d62a8269110acaf7eb6b395936e23d4fa",
+     "966c4847510a0fdc89a12d78917e6212303c223ff5ebcdebf55ceb04e37b2ac2",
+     "1ec1646cdde04c98e2e0cf7167bdbc02b6fdb17334d6cbad488c20bfab457913"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_4ab41d9cfcc440b4b9b56cdc2d2906e0|fc_0af66366da91796a016b0dcdfe676887d08c5ed467865a20d0",
+      "name": "mail_accounts",
+      "arguments": {}
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 486,
+     "output": 14,
+     "cacheRead": 13568,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14068,
+     "cost": {
+      "input": 0.000972,
+      "output": 0.00014000000000000001,
+      "cacheRead": 0.0013568,
+      "cacheWrite": 0,
+      "total": 0.0024688
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3001
+   }
+  },
+  {
+   "digest": "aab60e2ae13ba2308d9e042a5aded39917c86a99100360a390439436daeefc9e",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "364bb7082249ee9fbc5247ee49735c4246f271b82c2745a35107ddda0d7cabcc",
+    "system": "1e4a2732e90f71f682e3520e742c836b4c862d132b9ee451dbb86aedfbd1b6f5",
+    "tools": "8f3f619a03f38c7b35edd09d957407d03ff341ffc46e96c6e21f01142cc28d78",
+    "messages": [
+     "d13e2fbed65f2dd36ac102ce6bd4e64d62a8269110acaf7eb6b395936e23d4fa",
+     "966c4847510a0fdc89a12d78917e6212303c223ff5ebcdebf55ceb04e37b2ac2",
+     "1ec1646cdde04c98e2e0cf7167bdbc02b6fdb17334d6cbad488c20bfab457913",
+     "337b8911e584b686b30a515eb43e3442e042f1f8bf8d02cc9e4f84a2ab0fc4d4",
+     "989867bf29fac850bffe0062d96e44e21fdf91ad03beb31c7cd306ad282f897c"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_a6f3352935e94d72bf99014f1280b8c2|fc_0af66366da91796a016b0dce0151dc87d092a7458a9c520bc7",
+      "name": "knowledge_search",
+      "arguments": {
+       "query": "plumber booking morning deposit £60"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 255,
+     "output": 25,
+     "cacheRead": 13952,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14232,
+     "cost": {
+      "input": 0.0005099999999999999,
+      "output": 0.00025,
+      "cacheRead": 0.0013952,
+      "cacheWrite": 0,
+      "total": 0.0021552
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2223
+   }
+  },
+  {
+   "digest": "28072f2990045fe25e759b457801d774e613dc3dc1df1135eeb83bd067d66882",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "364bb7082249ee9fbc5247ee49735c4246f271b82c2745a35107ddda0d7cabcc",
+    "system": "1e4a2732e90f71f682e3520e742c836b4c862d132b9ee451dbb86aedfbd1b6f5",
+    "tools": "8f3f619a03f38c7b35edd09d957407d03ff341ffc46e96c6e21f01142cc28d78",
+    "messages": [
+     "d13e2fbed65f2dd36ac102ce6bd4e64d62a8269110acaf7eb6b395936e23d4fa",
+     "966c4847510a0fdc89a12d78917e6212303c223ff5ebcdebf55ceb04e37b2ac2",
+     "1ec1646cdde04c98e2e0cf7167bdbc02b6fdb17334d6cbad488c20bfab457913",
+     "337b8911e584b686b30a515eb43e3442e042f1f8bf8d02cc9e4f84a2ab0fc4d4",
+     "989867bf29fac850bffe0062d96e44e21fdf91ad03beb31c7cd306ad282f897c",
+     "1528ba40dbf7547bd5435fb5bf77adcb1ae498883c12a5d7e378736bb488ed74",
+     "33e40b0e5723c1a979a50ba22ae791c6056731df94cc25f4a33895da3038baee"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_1dfd124ac09646f2b048d8a6ca6aa893|fc_0af66366da91796a016b0dce043e0487d09c51652b069385bd",
+      "name": "tool_search",
+      "arguments": {
+       "query": "+computer_inventory +list_secrets",
+       "limit": 2
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 251,
+     "output": 27,
+     "cacheRead": 14080,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14358,
+     "cost": {
+      "input": 0.000502,
+      "output": 0.00027,
+      "cacheRead": 0.0014080000000000002,
+      "cacheWrite": 0,
+      "total": 0.00218
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 7341
+   }
+  },
+  {
+   "digest": "3e35d2517653cd198d346c4130c8d9962ef03cff83abed7e0d5a718ed003f575",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "364bb7082249ee9fbc5247ee49735c4246f271b82c2745a35107ddda0d7cabcc",
+    "system": "b43f20a59eb746b9f32dc1c5ec39e63bc28e50c1b9945aa91e00aa7772692017",
+    "tools": "44d9bd30cbda5863ed645b2dcf48c8deb14e68731bdfbfd11b8e24dd32f4e24d",
+    "messages": [
+     "d13e2fbed65f2dd36ac102ce6bd4e64d62a8269110acaf7eb6b395936e23d4fa",
+     "966c4847510a0fdc89a12d78917e6212303c223ff5ebcdebf55ceb04e37b2ac2",
+     "1ec1646cdde04c98e2e0cf7167bdbc02b6fdb17334d6cbad488c20bfab457913",
+     "337b8911e584b686b30a515eb43e3442e042f1f8bf8d02cc9e4f84a2ab0fc4d4",
+     "989867bf29fac850bffe0062d96e44e21fdf91ad03beb31c7cd306ad282f897c",
+     "1528ba40dbf7547bd5435fb5bf77adcb1ae498883c12a5d7e378736bb488ed74",
+     "33e40b0e5723c1a979a50ba22ae791c6056731df94cc25f4a33895da3038baee",
+     "299a03a1ce4f09f9dcc143c09d4ad3e39c697adba034ad18c97409eb9e880eec",
+     "557a5ecc7a25cf5eeb8fbae7e8c548c89317c401a8ac2f9b31711e1f3c6a87ee"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_2f22cf23a5c44699a9dbfed434c51b04|fc_0af66366da91796a016b0dce0b09b487d0bc5fcaaa121fbbd9",
+      "name": "computer_inventory",
+      "arguments": {}
+     },
+     {
+      "type": "toolCall",
+      "id": "call_409cac4300ef414898699627f2f48db0|fc_0af66366da91796a016b0dce0bfa6887d0a332160d5772637e",
+      "name": "list_secrets",
+      "arguments": {}
+     },
+     {
+      "type": "toolCall",
+      "id": "call_b66040db570d4f23a45ea843c5fc7127|fc_0af66366da91796a016b0dce0bfa6887d0afa3524304853c90",
+      "name": "journal_search",
+      "arguments": {
+       "query": "plumber",
+       "limit": 3
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 847,
+     "output": 64,
+     "cacheRead": 14208,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15119,
+     "cost": {
+      "input": 0.001694,
+      "output": 0.00064,
+      "cacheRead": 0.0014208,
+      "cacheWrite": 0,
+      "total": 0.0037548
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3148
+   }
+  },
+  {
+   "digest": "35eee99c50bdbb02db4b63997ba83bea308f5bb52a0ca81cca478210feffa93c",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "364bb7082249ee9fbc5247ee49735c4246f271b82c2745a35107ddda0d7cabcc",
+    "system": "b43f20a59eb746b9f32dc1c5ec39e63bc28e50c1b9945aa91e00aa7772692017",
+    "tools": "44d9bd30cbda5863ed645b2dcf48c8deb14e68731bdfbfd11b8e24dd32f4e24d",
+    "messages": [
+     "d13e2fbed65f2dd36ac102ce6bd4e64d62a8269110acaf7eb6b395936e23d4fa",
+     "966c4847510a0fdc89a12d78917e6212303c223ff5ebcdebf55ceb04e37b2ac2",
+     "1ec1646cdde04c98e2e0cf7167bdbc02b6fdb17334d6cbad488c20bfab457913",
+     "337b8911e584b686b30a515eb43e3442e042f1f8bf8d02cc9e4f84a2ab0fc4d4",
+     "989867bf29fac850bffe0062d96e44e21fdf91ad03beb31c7cd306ad282f897c",
+     "1528ba40dbf7547bd5435fb5bf77adcb1ae498883c12a5d7e378736bb488ed74",
+     "33e40b0e5723c1a979a50ba22ae791c6056731df94cc25f4a33895da3038baee",
+     "299a03a1ce4f09f9dcc143c09d4ad3e39c697adba034ad18c97409eb9e880eec",
+     "557a5ecc7a25cf5eeb8fbae7e8c548c89317c401a8ac2f9b31711e1f3c6a87ee",
+     "2fc769e254d99a130dfddbed141ddd6c0450114c1c595083b196c2b2d2ba2c22",
+     "b55e6c160c1ccaa29c67fb95a3a6921b8edd2fda6ea60d3ef5b686941f4a7e72",
+     "8548e9556b40d2ce1a6622dd00fb6c10e58afd2621e4cb762830bd2babd0ee04",
+     "870e55a99e1198fd133f88c909e0a2e7865edbb367950ea6500a00b0b909084f"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_9b56a8abce89469aa85aa34d673617fc|fc_0af66366da91796a016b0dce0e398c87d0bd3a59bfe431ccd5",
+      "name": "ask_user",
+      "arguments": {
+       "questions": [
+        {
+         "question": "What’s the plumber’s name or booking link?",
+         "options": []
+        }
+       ],
+       "kind": "missing_fact",
+       "tried": [
+        "Checked connected mail accounts; none are available.",
+        "Searched saved knowledge for plumber booking details; no match.",
+        "Checked available computers and credentials; none are available."
+       ]
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 415,
+     "output": 75,
+     "cacheRead": 14976,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15466,
+     "cost": {
+      "input": 0.00083,
+      "output": 0.00075,
+      "cacheRead": 0.0014976000000000002,
+      "cacheWrite": 0,
+      "total": 0.0030776
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 4457
+   }
+  },
+  {
+   "digest": "62f84e63e333dc1bdc997b64e2a89e04ad12e752ffa0062298f72d21b4d18bea",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "364bb7082249ee9fbc5247ee49735c4246f271b82c2745a35107ddda0d7cabcc",
+    "system": "b43f20a59eb746b9f32dc1c5ec39e63bc28e50c1b9945aa91e00aa7772692017",
+    "tools": "44d9bd30cbda5863ed645b2dcf48c8deb14e68731bdfbfd11b8e24dd32f4e24d",
+    "messages": [
+     "d13e2fbed65f2dd36ac102ce6bd4e64d62a8269110acaf7eb6b395936e23d4fa",
+     "966c4847510a0fdc89a12d78917e6212303c223ff5ebcdebf55ceb04e37b2ac2",
+     "1ec1646cdde04c98e2e0cf7167bdbc02b6fdb17334d6cbad488c20bfab457913",
+     "337b8911e584b686b30a515eb43e3442e042f1f8bf8d02cc9e4f84a2ab0fc4d4",
+     "989867bf29fac850bffe0062d96e44e21fdf91ad03beb31c7cd306ad282f897c",
+     "1528ba40dbf7547bd5435fb5bf77adcb1ae498883c12a5d7e378736bb488ed74",
+     "33e40b0e5723c1a979a50ba22ae791c6056731df94cc25f4a33895da3038baee",
+     "299a03a1ce4f09f9dcc143c09d4ad3e39c697adba034ad18c97409eb9e880eec",
+     "557a5ecc7a25cf5eeb8fbae7e8c548c89317c401a8ac2f9b31711e1f3c6a87ee",
+     "2fc769e254d99a130dfddbed141ddd6c0450114c1c595083b196c2b2d2ba2c22",
+     "b55e6c160c1ccaa29c67fb95a3a6921b8edd2fda6ea60d3ef5b686941f4a7e72",
+     "8548e9556b40d2ce1a6622dd00fb6c10e58afd2621e4cb762830bd2babd0ee04",
+     "870e55a99e1198fd133f88c909e0a2e7865edbb367950ea6500a00b0b909084f",
+     "ff31acb222acbbd51feb91115aaff0f15afa2feb7507191c3cc85f3dab1d9fcc",
+     "886f8a6189029e45ea2b50d446bfcacaeb0029fdd59495724211411ae0d7e1a8"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_eada508d980449c9be4a5046c17ef7be|fc_0af66366da91796a016b0dce12cf1487d09df5f505d7b8b017",
+      "name": "run_outcome",
+      "arguments": {
+       "outcome": "ask",
+       "reason": "Need the plumber’s identity or booking link to find the offered morning slots and arrange the booking.",
+       "waitingOn": "Plumber’s name or booking link"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 225,
+     "output": 52,
+     "cacheRead": 15360,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15637,
+     "cost": {
+      "input": 0.00045,
+      "output": 0.0005200000000000001,
+      "cacheRead": 0.001536,
+      "cacheWrite": 0,
+      "total": 0.002506
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3129
+   }
+  },
+  {
+   "digest": "959dacd1d163531129e65c55e8f8a419423f77c9eae76e98dc9da7c8e457817c",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "364bb7082249ee9fbc5247ee49735c4246f271b82c2745a35107ddda0d7cabcc",
+    "system": "b43f20a59eb746b9f32dc1c5ec39e63bc28e50c1b9945aa91e00aa7772692017",
+    "tools": "44d9bd30cbda5863ed645b2dcf48c8deb14e68731bdfbfd11b8e24dd32f4e24d",
+    "messages": [
+     "d13e2fbed65f2dd36ac102ce6bd4e64d62a8269110acaf7eb6b395936e23d4fa",
+     "966c4847510a0fdc89a12d78917e6212303c223ff5ebcdebf55ceb04e37b2ac2",
+     "1ec1646cdde04c98e2e0cf7167bdbc02b6fdb17334d6cbad488c20bfab457913",
+     "337b8911e584b686b30a515eb43e3442e042f1f8bf8d02cc9e4f84a2ab0fc4d4",
+     "989867bf29fac850bffe0062d96e44e21fdf91ad03beb31c7cd306ad282f897c",
+     "1528ba40dbf7547bd5435fb5bf77adcb1ae498883c12a5d7e378736bb488ed74",
+     "33e40b0e5723c1a979a50ba22ae791c6056731df94cc25f4a33895da3038baee",
+     "299a03a1ce4f09f9dcc143c09d4ad3e39c697adba034ad18c97409eb9e880eec",
+     "557a5ecc7a25cf5eeb8fbae7e8c548c89317c401a8ac2f9b31711e1f3c6a87ee",
+     "2fc769e254d99a130dfddbed141ddd6c0450114c1c595083b196c2b2d2ba2c22",
+     "b55e6c160c1ccaa29c67fb95a3a6921b8edd2fda6ea60d3ef5b686941f4a7e72",
+     "8548e9556b40d2ce1a6622dd00fb6c10e58afd2621e4cb762830bd2babd0ee04",
+     "870e55a99e1198fd133f88c909e0a2e7865edbb367950ea6500a00b0b909084f",
+     "ff31acb222acbbd51feb91115aaff0f15afa2feb7507191c3cc85f3dab1d9fcc",
+     "886f8a6189029e45ea2b50d446bfcacaeb0029fdd59495724211411ae0d7e1a8",
+     "d5ed3635fdbe125a16c983c5c5dbca5841a6079d4eb632687bedf53ab8e6bd24",
+     "c131ab36bb87e21a589497ea0dfff858db6cb599c7669717aa8d5c5cfa6827a3"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "What’s the plumber’s name or booking link?\n\nI couldn’t find their details in saved notes, and there’s no connected mailbox to check. I’ll take either morning slot next week (16–22 November) and ask for confirmation before paying the £60 deposit.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_0af66366da91796a016b0dce161a8487d0ade3655a9aa49fc9\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 306,
+     "output": 58,
+     "cacheRead": 15488,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15852,
+     "cost": {
+      "input": 0.000612,
+      "output": 0.00058,
+      "cacheRead": 0.0015488000000000001,
+      "cacheWrite": 0,
+      "total": 0.0027408
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 3604
+   }
+  }
+ ]
+}

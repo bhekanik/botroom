@@ -1,0 +1,13 @@
+{
+ "version": 1,
+ "case": "TC-14",
+ "sheet": "bot-computers",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "via": "openrouter/openai/gpt-6.1-sol",
+ "recordedAt": "2026-12-08T18:37:00.994Z",
+ "calls": []
+}

@@ -1,0 +1,86 @@
+.world--room {
+  --key-color: #fff0cb;
+  --ambient: #41303a;
+  --bounce: #c7783d;
+  --bounce-strength: 0.12;
+  --exposure: calc(0.51 + 0.49 * var(--wr-prop-bright));
+}
+.world--room[data-lights='on'] {
+  --key-color: #ffcf82;
+  --ambient: #2b1821;
+}
+.world--room:is([data-sky='night'], [data-sky='dusk']):not([data-lights='on']) {
+  --key-color: #a3c8ff;
+  --ambient: #13192e;
+  --bounce-strength: 0.06;
+  --exposure: 0.62;
+}
+.world--room .wb[data-look='work'],
+.world--room .wb[data-pastime='tv'] {
+  --bounce: #a9ceff;
+  --bounce-strength: 0.47;
+}
+.world--room .wb-body {
+  filter: brightness(var(--exposure)) saturate(0.98) sepia(calc(var(--wr-prop-sepia) * 0.5));
+}
+.world--room .wb-face {
+  --direction: var(--key-light);
+  --from-left: calc(50% - var(--direction) * 50%);
+  --from-right: calc(50% + var(--direction) * 50%);
+  --edge-left: color-mix(in srgb, var(--key-color) var(--from-left), var(--ambient));
+  --edge-right: color-mix(in srgb, var(--key-color) var(--from-right), var(--ambient));
+  --side-left: color-mix(in srgb, var(--key-color) calc(var(--from-left) * 0.8), var(--ambient));
+  --side-right: color-mix(in srgb, var(--key-color) calc(var(--from-right) * 0.8), var(--ambient));
+}
+.world--room .wb-face,
+.world--room .wb-face stop {
+  transition: none;
+}
+.world--room .wb-face.is-flipped {
+  --direction: calc(-1 * var(--key-light));
+}
+.world--room .wb-shadow {
+  left: -6%;
+  right: -6%;
+  bottom: -10%;
+  height: 23%;
+  background: radial-gradient(closest-side, #0d0503f5 12%, #150906a6 45%, transparent);
+  pointer-events: none;
+}
+.world--room .wb-shadow::before {
+  content: '';
+  position: absolute;
+  inset: -42% -30%;
+  background: radial-gradient(closest-side, #170908a8, #10060a52 58%, transparent);
+  transform: translate(calc(-32% * var(--key-light)), 16%) skewY(calc(-10deg * var(--key-light)));
+}
+.world--room .wb:is([data-pastime='nap'], [data-state='dreaming']) .wb-shadow {
+  left: 10%;
+  right: 10%;
+  height: 15%;
+  bottom: -6%;
+}
+.world--room .wb[data-look='work'] .wb-shadow {
+  bottom: 9%;
+}
+.world--room
+  .wb:is(
+    [data-look='work'],
+    [data-pastime='read'],
+    [data-pastime='tv'],
+    [data-pastime='nap'],
+    [data-state='dreaming'],
+    [data-state='waiting']
+  )
+  .wb-shadow::before {
+  inset: -17% -10%;
+  transform: translateX(calc(-15% * var(--key-light)));
+}
+.world--room .wb:is([data-pastime='nap'], [data-state='dreaming']) .wb-face {
+  bottom: -7%;
+}
+.world--room .wb-book,
+.world--room .wb-cup,
+.world--room .wl {
+  filter: brightness(var(--exposure)) sepia(var(--wr-prop-sepia));
+}

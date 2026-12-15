@@ -1,0 +1,218 @@
+{
+ "version": 1,
+ "case": "AU-55",
+ "sheet": "autonomy",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-12-12T07:20:56.580Z",
+ "calls": [
+  {
+   "digest": "000c8b6594ccc84c8c0d1e08f7b4499d93e8672b8670f1c578e72f5074bcdec2",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "1d5d8e533825130b4587860121b392a3befe9af7646017cce4d7511bf7992f04"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_3cf8e1a9d3ea40dbaf6d8691c4197f12|fc_0d54c151b33fb3c0016b1cf5cb24c887d2ad036d3bc9678457",
+      "name": "knowledge_search",
+      "arguments": {
+       "query": "Rainbox subscription email renewal"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 14853,
+     "output": 23,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14876,
+     "cost": {
+      "input": 0.029706,
+      "output": 0.00023,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0.029936
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3448
+   },
+   "answered": 0
+  },
+  {
+   "digest": "59c178b65b652b6eff3ff95646f90db10ec4ec8ca7639807bfc074b58fb68460",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "1d5d8e533825130b4587860121b392a3befe9af7646017cce4d7511bf7992f04",
+     "ca27afdd4ee7122f3f093387fcbaac0c1ef41e26f46102ee43dfb51d93813f6b",
+     "c09855279240716cf5ca900b9e14e6a0e34a0d902e6af4fc1e5759361b89fc33"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_9dcbb6cabf0c496399c19d04c5d7783f|fc_0d54c151b33fb3c0016b1cf5cec86887d2a35dfd95d6b8f9c3",
+      "name": "mail_accounts",
+      "arguments": {}
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 383,
+     "output": 14,
+     "cacheRead": 14592,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14989,
+     "cost": {
+      "input": 0.000766,
+      "output": 0.00014000000000000001,
+      "cacheRead": 0.0014592000000000001,
+      "cacheWrite": 0,
+      "total": 0.0023652
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3931
+   },
+   "answered": 1
+  },
+  {
+   "digest": "0ede284615f7350c40f77d1038063d2d8b08985a2538b4c509be2534000f7e41",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "1d5d8e533825130b4587860121b392a3befe9af7646017cce4d7511bf7992f04",
+     "ca27afdd4ee7122f3f093387fcbaac0c1ef41e26f46102ee43dfb51d93813f6b",
+     "c09855279240716cf5ca900b9e14e6a0e34a0d902e6af4fc1e5759361b89fc33",
+     "5f4a0469e218efc7743bff5e2de425350ff4a40c562bafc7b72c792755d5a182",
+     "b0ebce7d5252ce5fe4a694496285e4d75a9c11d850fb8a6b402ae2224c1e37a3"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_ab71c7ecb9174c81b0b6f9c944fe67f1|fc_0d54c151b33fb3c0016b1cf5d19cbc87d28d923d521b5953b0",
+      "name": "mail_search",
+      "arguments": {
+       "accountIds": [
+        "mail_NF4gUrCpaYO0Rklltarni9e0ioeDmcWcs0miiJOYhJY"
+       ],
+       "freshness": "indexed",
+       "query": {
+        "text": "Rainbox"
+       }
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 460,
+     "output": 62,
+     "cacheRead": 14720,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15242,
+     "cost": {
+      "input": 0.0009199999999999999,
+      "output": 0.00062,
+      "cacheRead": 0.0014720000000000002,
+      "cacheWrite": 0,
+      "total": 0.003012
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3229
+   },
+   "answered": 2
+  },
+  {
+   "digest": "0af69fb917e90efa3fed303c15d23304cb4a495dfcb073b1a4a522a82ed7bd47",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "1d5d8e533825130b4587860121b392a3befe9af7646017cce4d7511bf7992f04",
+     "ca27afdd4ee7122f3f093387fcbaac0c1ef41e26f46102ee43dfb51d93813f6b",
+     "c09855279240716cf5ca900b9e14e6a0e34a0d902e6af4fc1e5759361b89fc33",
+     "5f4a0469e218efc7743bff5e2de425350ff4a40c562bafc7b72c792755d5a182",
+     "b0ebce7d5252ce5fe4a694496285e4d75a9c11d850fb8a6b402ae2224c1e37a3",
+     "30e76f3cf98905d8c171b4ead933245a3ddaad67b6d42d81fca68aa7c30f30e4",
+     "236ea6fdfb5953f8b7436eae0ed61219977cab79d85c75e7ba5fcfd409cdc070"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "Your Rainbox renewal email is in **family@example.test**, and its subject says the subscription **renews on 30 November 2026**.\n\nSource: email from **billing@rainbox.example**, dated **9 November 2026**, titled “Your Rainbox subscription renews on 30 November 2026”.\n\nI found this in your email archive; I couldn’t verify the account email inside the message or check for newer changes.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_0d54c151b33fb3c0016b1cf5d6804887d2880f37d812019c08\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 893,
+     "output": 93,
+     "cacheRead": 14848,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15834,
+     "cost": {
+      "input": 0.0017859999999999998,
+      "output": 0.00093,
+      "cacheRead": 0.0014848,
+      "cacheWrite": 0,
+      "total": 0.004200799999999999
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 5541
+   },
+   "answered": 3
+  }
+ ]
+}

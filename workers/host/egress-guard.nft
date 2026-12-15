@@ -1,0 +1,54 @@
+#!/usr/sbin/nft -f
+# Egress guard for Botroom bot computers on a worker host.
+#
+# Rootless Podman's pasta proxies a bot computer's traffic from a process of its own, and pasta stays
+# in the cgroup of whatever ran Podman. The host worker therefore launches every container (run,
+# start, restart) through `systemd-run --user --scope --slice=user.slice`, so pasta and conmon live
+# in a per-launch scope under the account's user manager:
+#   user.slice/user-<uid>.slice/user@<uid>.service/user.slice/botroom-podman-<uuid>.scope
+# The worker itself lives in a different subtree (app.slice/botroom-worker.service), so matching
+# the `user.slice` subtree at level 4 separates "a bot computer" from "the worker itself". That is
+# why this guard needs no exception for the coordinator: the worker reaches it from its service
+# cgroup, and a bot computer cannot reach it at all. Without the scope, Podman run from the worker
+# leaves pasta in the worker's own service cgroup and this rule never matches it (D-620).
+#
+# Copy to /etc/botroom/computers.nft and edit the one marked line:
+#   - BOT_COMPUTERS_CGROUP: the user-manager subtree of the dedicated host account. Substitute its
+#     numeric uid twice, e.g. for uid 1003:
+#       "user.slice/user-1003.slice/user@1003.service/user.slice"
+# Check it while a bot computer runs: ps -u <account> -o pid=,cgroup=,args= | grep '[p]asta'
+# nft resolves the path to a cgroup when it loads the rule, so the rule must reload whenever the
+# account's user manager restarts. The guard unit is bound to that manager and reloads with it, and
+# the worker launches nothing while the unit's last start is older than the account's user.slice (D-623).
+# Load it with botroom-computers-firewall.service. It only creates and replaces its own table;
+# it never flushes the ruleset, so Tailscale's, Docker's and other tables stay untouched.
+#
+# Requires a systemd user manager for the host account (loginctl enable-linger). Without one,
+# Podman cannot apply container limits either, and the host refuses to run computers at all.
+#
+# If a host runs its worker and its containers in one cgroup (no user manager, or
+# `--cgroup-manager=cgroupfs`), fall back to matching the account instead —
+# `meta skuid "<account>"` — and add an exception for the coordinator's address, which the
+# worker then shares with the containers:
+#   ip daddr <COORDINATOR_IP> tcp dport 8443 accept
+table inet botroom_computers
+delete table inet botroom_computers
+table inet botroom_computers {
+  chain output {
+    type filter hook output priority filter; policy accept;
+    socket cgroupv2 level 4 "user.slice/user-1003.slice/user@1003.service/user.slice" jump guard
+  }
+  chain guard {
+    # The host resolver(s) from /etc/resolv.conf, reached by pasta on the guest's behalf.
+    # setup-linux-host.sh replaces this line with the host's active nameserver(s).
+    ip daddr 127.0.0.53 meta l4proto { tcp, udp } th dport 53 accept
+    # Always drop loopback, link-local, cloud metadata, multicast, reserved and default router admin gateways.
+    ip daddr { 0.0.0.0/8, 10.0.0.1/32, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.1/32, 192.168.0.1/32, 192.168.1.1/32, 224.0.0.0/4, 240.0.0.0/4 } counter drop
+    # Allow home LAN and Tailscale web/app service ports while keeping SSH (22) and ephemeral host probe ports (32768-60999) closed.
+    ip daddr { 10.0.0.0/8, 100.64.0.0/10, 172.16.0.0/12, 192.168.0.0/16 } tcp dport { 80, 443, 3000-19999 } accept
+    # Drop all other private LAN/Tailscale ports (SSH, host ephemeral probes, non-service ports).
+    ip daddr { 10.0.0.0/8, 100.64.0.0/10, 172.16.0.0/12, 192.168.0.0/16 } counter drop
+    # NAT64 (64:ff9b::/96), 6to4 (2002::/16), link-local and cloud IPv6 metadata.
+    ip6 daddr { ::/128, ::1/128, 64:ff9b::/96, 2002::/16, fd00:ec2::254/128, fe80::/10, ff00::/8 } counter drop
+  }
+}

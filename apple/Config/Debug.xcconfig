@@ -1,0 +1,10 @@
+#include "Base.xcconfig"
+BOTROOM_ALLOWS_LOOPBACK_HTTP = YES
+// Development-signed builds get sandbox APNs tokens (07, S506).
+APS_ENVIRONMENT = development
+BOTROOM_APNS_ENVIRONMENT = sandbox
+// The Mac's Debug build carries no push entitlement: ad-hoc signing refuses it (D-NAT-151).
+BOTROOM_MAC_ENTITLEMENTS = Botroom/Botroom.entitlements
+BOTROOM_MAC_SERVICE_ENTITLEMENTS = BotroomNotificationService/NotificationService-macOS-Debug.entitlements
+BOTROOM_MAC_WIDGETS_ENTITLEMENTS = BotroomWidgets/BotroomWidgets-macOS-Debug.entitlements
+BOTROOM_MAC_SHARE_ENTITLEMENTS = BotroomShare/BotroomShare-macOS-Debug.entitlements

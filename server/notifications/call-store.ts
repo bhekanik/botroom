@@ -1,0 +1,209 @@
+import { timingSafeEqual } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import type {
+  CallEndReasonValue,
+  CallRecordValue,
+  CallStatusValue,
+  CallTriggerValue,
+} from '../../contracts/index.ts';
+
+export const CALL_RINGING_DEADLINE_MS = 20_000;
+export const CALL_RING_TIMEOUT_MS = 45_000;
+export const CALL_FUSE_MAX = 4;
+export const CALL_FUSE_WINDOW_MS = 60 * 60_000;
+export const CALL_RETENTION_MS = 30 * 24 * 60 * 60_000;
+
+export type CallRow = {
+  id: string;
+  account: string;
+  botId: string;
+  botName: string;
+  chatId: string;
+  trigger: CallTriggerValue;
+  target: string;
+  status: CallStatusValue;
+  endReason: CallEndReasonValue | null;
+  answeredDevice: string | null;
+  reason: string | null;
+  createdAt: number;
+  ringingAt: number | null;
+  answeredAt: number | null;
+  endedAt: number | null;
+  ringSecret?: string | null;
+};
+
+export const toCallRecord = (row: CallRow): CallRecordValue => ({
+  id: row.id,
+  botId: row.botId,
+  botName: row.botName,
+  chatId: row.chatId,
+  trigger: row.trigger,
+  target: row.target,
+  status: row.status,
+  endReason: row.endReason,
+  answeredDevice: row.answeredDevice,
+  reason: row.reason,
+  createdAt: row.createdAt,
+  ringingAt: row.ringingAt,
+  answeredAt: row.answeredAt,
+  endedAt: row.endedAt,
+});
+
+export function migrateCallTables(db: DatabaseSync, now: number) {
+  db.exec(`CREATE TABLE IF NOT EXISTS calls (
+    id TEXT PRIMARY KEY,
+    account TEXT NOT NULL,
+    botId TEXT NOT NULL,
+    botName TEXT NOT NULL,
+    chatId TEXT NOT NULL,
+    trigger TEXT NOT NULL CHECK (trigger IN ('request_done','request_needs_you','bot_needs_you','urgent','schedule','user_call')),
+    target TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('queued','ringing','answered','ended')),
+    endReason TEXT CHECK (endReason IN ('declined','no_answer','push_undelivered','answered_elsewhere','completed','failed','server_restart','calls_off','fuse')),
+    answeredDevice TEXT,
+    reason TEXT,
+    createdAt INTEGER NOT NULL,
+    ringingAt INTEGER,
+    answeredAt INTEGER,
+    endedAt INTEGER,
+    UNIQUE (account, trigger, target)
+  );
+  CREATE INDEX IF NOT EXISTS calls_account_status ON calls(account, status);
+  CREATE TABLE IF NOT EXISTS call_accounts (
+    account TEXT PRIMARY KEY,
+    createdAt INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS call_bots (
+    account TEXT NOT NULL,
+    botId TEXT NOT NULL,
+    createdAt INTEGER NOT NULL,
+    PRIMARY KEY (account, botId)
+  );`);
+  const hasBots = db
+    .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bots'")
+    .get();
+  if (hasBots) {
+    db.exec(`CREATE TRIGGER IF NOT EXISTS call_bots_delete AFTER DELETE ON bots
+      BEGIN DELETE FROM call_bots WHERE botId=OLD.id; DELETE FROM calls WHERE botId=OLD.id; END;`);
+  }
+  db.prepare(
+    "UPDATE calls SET status='ended', endReason='server_restart', endedAt=? WHERE status IN ('queued','ringing','answered')",
+  ).run(now);
+  const cols = (db.prepare('PRAGMA table_info(calls)').all() as { name: string }[]).map(
+    (c) => c.name,
+  );
+  if (!cols.includes('ringSecret')) db.exec('ALTER TABLE calls ADD COLUMN ringSecret TEXT');
+  db.prepare("DELETE FROM calls WHERE status='ended' AND endedAt<?").run(now - CALL_RETENTION_MS);
+}
+
+export function readCallById(db: DatabaseSync, callId: string): CallRow | undefined {
+  return db.prepare('SELECT * FROM calls WHERE id=?').get(callId) as CallRow | undefined;
+}
+
+export function finishCallRow(
+  db: DatabaseSync,
+  account: string,
+  callId: string,
+  reason: CallEndReasonValue,
+  now: number,
+): boolean {
+  return (
+    db
+      .prepare(
+        "UPDATE calls SET status='ended', endReason=?, endedAt=? WHERE id=? AND account=? AND status<>'ended'",
+      )
+      .run(reason, now, callId, account).changes === 1
+  );
+}
+
+export function matchesRingSecret(expected: string | null | undefined, actual: string): boolean {
+  if (!expected || !actual) return false;
+  const a = Buffer.from(expected, 'utf8');
+  const b = Buffer.from(actual, 'utf8');
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function recentBotCallRows(
+  db: DatabaseSync,
+  account: string,
+  botId: string,
+  limit = 10,
+): CallRow[] {
+  return db
+    .prepare('SELECT * FROM calls WHERE account=? AND botId=? ORDER BY createdAt DESC LIMIT ?')
+    .all(account, botId, limit) as CallRow[];
+}
+
+export function readCallRow(
+  db: DatabaseSync,
+  account: string,
+  callId: string,
+): CallRow | undefined {
+  return db.prepare('SELECT * FROM calls WHERE id=? AND account=?').get(callId, account) as
+    | CallRow
+    | undefined;
+}
+
+export function activeCallRow(db: DatabaseSync, account: string): CallRow | undefined {
+  return db
+    .prepare(
+      "SELECT * FROM calls WHERE account=? AND status IN ('ringing','answered') ORDER BY createdAt DESC LIMIT 1",
+    )
+    .get(account) as CallRow | undefined;
+}
+
+export function hasLiveCallRow(
+  db: DatabaseSync,
+  account: string,
+  excludeId?: string | null,
+): boolean {
+  const row = excludeId
+    ? db
+        .prepare(
+          "SELECT 1 FROM calls WHERE account=? AND status IN ('ringing','answered') AND id<>? LIMIT 1",
+        )
+        .get(account, excludeId)
+    : db
+        .prepare("SELECT 1 FROM calls WHERE account=? AND status IN ('ringing','answered') LIMIT 1")
+        .get(account);
+  return Boolean(row);
+}
+
+export function recentRingCount(db: DatabaseSync, account: string, since: number): number {
+  const row = db
+    .prepare(
+      "SELECT COUNT(*) AS count FROM calls WHERE account=? AND trigger<>'user_call' AND createdAt>=? AND (status IN ('ringing','answered') OR endReason IN ('declined','no_answer','push_undelivered','answered_elsewhere','completed','failed'))",
+    )
+    .get(account, since) as { count: number };
+  return row.count;
+}
+
+export function insertQueuedCall(
+  db: DatabaseSync,
+  input: {
+    id: string;
+    account: string;
+    botId: string;
+    botName: string;
+    chatId: string;
+    trigger: CallTriggerValue;
+    target: string;
+    reason?: string | null;
+    createdAt: number;
+  },
+) {
+  db.prepare(
+    `INSERT INTO calls (id, account, botId, botName, chatId, trigger, target, status, reason, createdAt)
+     VALUES (?,?,?,?,?,?,?,'queued',?,?)`,
+  ).run(
+    input.id,
+    input.account,
+    input.botId,
+    input.botName.slice(0, 60),
+    input.chatId,
+    input.trigger,
+    input.target,
+    input.reason?.slice(0, 240) ?? null,
+    input.createdAt,
+  );
+}

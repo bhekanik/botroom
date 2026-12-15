@@ -1,0 +1,983 @@
+{
+ "version": 1,
+ "case": "AU-45",
+ "sheet": "autonomy",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-12-12T07:20:52.897Z",
+ "calls": [
+  {
+   "digest": "f105cc845d5b22a6cd053ec5b66c661a929b197b3e7175de9117127246dd3962",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
+    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "messages": [
+     "038f891fcc15b5a086882352a69eef7575517990572db21c2fad8f9f7111a070"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_1982786e82f84eb281851bc1bfedacbe|fc_03ce29a0ebc483e4016b1cf5a260e487d285c220e443d8f367",
+      "name": "knowledge_search",
+      "arguments": {
+       "query": "booking.com listings trip week dates"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 255,
+     "output": 24,
+     "cacheRead": 14592,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14871,
+     "cost": {
+      "input": 0.0005099999999999999,
+      "output": 0.00024000000000000003,
+      "cacheRead": 0.0014592000000000001,
+      "cacheWrite": 0,
+      "total": 0.0022092
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3591
+   },
+   "answered": 0
+  },
+  {
+   "digest": "0838cb194d452f506c03255bc5ea58dc3bdc8cf86930ee03c6915dff036275e1",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
+    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "messages": [
+     "038f891fcc15b5a086882352a69eef7575517990572db21c2fad8f9f7111a070",
+     "f31c797ecf1acd12ab188137f836ddb8c6f71b2ce7d6df67616c07c8942fc43c",
+     "14edaff13f3f80793eaacf2a8b0c526f01764ce59e5dad7424b48acf2e3d1ea6"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_fb2dc402be0249ada22ec6fb53c20ecf|fc_03ce29a0ebc483e4016b1cf5a5174887d2af7dbde856bfd4ac",
+      "name": "tool_search",
+      "arguments": {
+       "query": "+browser_tabs",
+       "limit": 1
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 7034,
+     "output": 23,
+     "cacheRead": 7936,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14993,
+     "cost": {
+      "input": 0.014067999999999999,
+      "output": 0.00023,
+      "cacheRead": 0.0007936000000000001,
+      "cacheWrite": 0,
+      "total": 0.015091599999999998
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2773
+   },
+   "answered": 1
+  },
+  {
+   "digest": "1718d8946b087b94c250aba3e877a220ad6c2880354994fa2598cba7f1b3216b",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4c8164c49c4ddd52c019524de7fce409371eee071444e4f2aeee629c217e3a36",
+    "tools": "fe8814f7cb9d1760f529f46df3a0aeb61c0a4a9220756c006c3fddc8400f49a6",
+    "messages": [
+     "038f891fcc15b5a086882352a69eef7575517990572db21c2fad8f9f7111a070",
+     "f31c797ecf1acd12ab188137f836ddb8c6f71b2ce7d6df67616c07c8942fc43c",
+     "14edaff13f3f80793eaacf2a8b0c526f01764ce59e5dad7424b48acf2e3d1ea6",
+     "786aa3ce2a3e2b68b65313e8801d4812f733594533d4c5cb2658851e2a2e01ce",
+     "f497ca6e783d62e83955babd73dc703ddf3ee651a07ff661976d002764f77cd8"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_b5448bf413a042b590d4e07ffbdbe60a|fc_03ce29a0ebc483e4016b1cf5a799e087d28e42a342924ea4fe",
+      "name": "browser_tabs",
+      "arguments": {
+       "hosts": [
+        "booking.com"
+       ]
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 862,
+     "output": 20,
+     "cacheRead": 14848,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15730,
+     "cost": {
+      "input": 0.0017239999999999998,
+      "output": 0.0002,
+      "cacheRead": 0.0014848,
+      "cacheWrite": 0,
+      "total": 0.0034088
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2373
+   },
+   "answered": 2
+  },
+  {
+   "digest": "9d49433b0ccde0ed87072ed3a7f520b238469d154df5799a0cbd565bae7f79f1",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4c8164c49c4ddd52c019524de7fce409371eee071444e4f2aeee629c217e3a36",
+    "tools": "fe8814f7cb9d1760f529f46df3a0aeb61c0a4a9220756c006c3fddc8400f49a6",
+    "messages": [
+     "038f891fcc15b5a086882352a69eef7575517990572db21c2fad8f9f7111a070",
+     "f31c797ecf1acd12ab188137f836ddb8c6f71b2ce7d6df67616c07c8942fc43c",
+     "14edaff13f3f80793eaacf2a8b0c526f01764ce59e5dad7424b48acf2e3d1ea6",
+     "786aa3ce2a3e2b68b65313e8801d4812f733594533d4c5cb2658851e2a2e01ce",
+     "f497ca6e783d62e83955babd73dc703ddf3ee651a07ff661976d002764f77cd8",
+     "6dc4355c91a80dcb87f4eae61da307ade9a13f69d28141ce8bffc1f357dda8df",
+     "054cb29cfd49750aa14a71a665b2162da764a3c04b54d2aacd26ec0b36918846"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_0cf2f23e5dca4a2a87f6de00f8a207af|fc_03ce29a0ebc483e4016b1cf5aa960087d28b5b884ebfb96dde",
+      "name": "web_read",
+      "arguments": {
+       "url": "https://www.booking.com/hotel/pt/apartamento-praia.html"
+      }
+     },
+     {
+      "type": "toolCall",
+      "id": "call_06bd3af33bea4b8593a462febabbb4f6|fc_03ce29a0ebc483e4016b1cf5ac536c87d295256eebb497121a",
+      "name": "web_read",
+      "arguments": {
+       "url": "https://www.booking.com/hotel/pt/casa-do-mar.html"
+      }
+     },
+     {
+      "type": "toolCall",
+      "id": "call_6a31329cf9f64c2fabd7069c1cbaeb25|fc_03ce29a0ebc483e4016b1cf5ac536c87d2a21486f3e9b69b4d",
+      "name": "web_read",
+      "arguments": {
+       "url": "https://www.booking.com/hotel/pt/villa-oliveira.html"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 1249,
+     "output": 104,
+     "cacheRead": 14720,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 16073,
+     "cost": {
+      "input": 0.002498,
+      "output": 0.0010400000000000001,
+      "cacheRead": 0.0014720000000000002,
+      "cacheWrite": 0,
+      "total": 0.0050100000000000006
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 4497
+   },
+   "answered": 3
+  },
+  {
+   "digest": "1eb288b983fce3654f7d240e30c5761b8bc9c1f6b750da5522bf3ff2c45073e6",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4c8164c49c4ddd52c019524de7fce409371eee071444e4f2aeee629c217e3a36",
+    "tools": "fe8814f7cb9d1760f529f46df3a0aeb61c0a4a9220756c006c3fddc8400f49a6",
+    "messages": [
+     "038f891fcc15b5a086882352a69eef7575517990572db21c2fad8f9f7111a070",
+     "f31c797ecf1acd12ab188137f836ddb8c6f71b2ce7d6df67616c07c8942fc43c",
+     "14edaff13f3f80793eaacf2a8b0c526f01764ce59e5dad7424b48acf2e3d1ea6",
+     "786aa3ce2a3e2b68b65313e8801d4812f733594533d4c5cb2658851e2a2e01ce",
+     "f497ca6e783d62e83955babd73dc703ddf3ee651a07ff661976d002764f77cd8",
+     "6dc4355c91a80dcb87f4eae61da307ade9a13f69d28141ce8bffc1f357dda8df",
+     "054cb29cfd49750aa14a71a665b2162da764a3c04b54d2aacd26ec0b36918846",
+     "90b439bf2e32b6bf638d0884c4985392568ef292f1528266aad39e86e72425f2",
+     "67105b5f977f2113b944ef82f4ea6f74f5680d10dc6b696627695bba83735993",
+     "21fff5728ebc23fee4db12fc438def9f627f5ff0a21f257dd0cd72d29be7cbd3",
+     "77bd59b7a011ea574bfc5c0cd87098312dcd86745de495790883c940e5a47d0a"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_ca0db4eddc5a480aa9f2a86cad1cffd9|fc_03ce29a0ebc483e4016b1cf5aef1c487d28430a957bc386765",
+      "name": "cloud_acquire",
+      "arguments": {
+       "requestKey": "booking-week-compare",
+       "needs": "general"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 16492,
+     "output": 27,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 16519,
+     "cost": {
+      "input": 0.032984,
+      "output": 0.00027,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0.033254
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2651
+   },
+   "answered": 4
+  },
+  {
+   "digest": "a35a7c1eefde38ff255dfd278f6cef744c4a4cea947bbe4c16305e859a14e275",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4c8164c49c4ddd52c019524de7fce409371eee071444e4f2aeee629c217e3a36",
+    "tools": "fe8814f7cb9d1760f529f46df3a0aeb61c0a4a9220756c006c3fddc8400f49a6",
+    "messages": [
+     "038f891fcc15b5a086882352a69eef7575517990572db21c2fad8f9f7111a070",
+     "f31c797ecf1acd12ab188137f836ddb8c6f71b2ce7d6df67616c07c8942fc43c",
+     "14edaff13f3f80793eaacf2a8b0c526f01764ce59e5dad7424b48acf2e3d1ea6",
+     "786aa3ce2a3e2b68b65313e8801d4812f733594533d4c5cb2658851e2a2e01ce",
+     "f497ca6e783d62e83955babd73dc703ddf3ee651a07ff661976d002764f77cd8",
+     "6dc4355c91a80dcb87f4eae61da307ade9a13f69d28141ce8bffc1f357dda8df",
+     "054cb29cfd49750aa14a71a665b2162da764a3c04b54d2aacd26ec0b36918846",
+     "90b439bf2e32b6bf638d0884c4985392568ef292f1528266aad39e86e72425f2",
+     "67105b5f977f2113b944ef82f4ea6f74f5680d10dc6b696627695bba83735993",
+     "21fff5728ebc23fee4db12fc438def9f627f5ff0a21f257dd0cd72d29be7cbd3",
+     "77bd59b7a011ea574bfc5c0cd87098312dcd86745de495790883c940e5a47d0a",
+     "f8d0654529cd362ba54bc05f75c3329f6305add3b13adf6c2d8e13313e6a8723",
+     "5407c5f08f81f8d60caebd0cd12bd5b0ee590625fa2b8ccda08034ad18709977"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_2bf48c38759d4ce6a9719d3840591a06|fc_03ce29a0ebc483e4016b1cf5b2827487d291a15a1e911dea48",
+      "name": "cloud_action",
+      "arguments": {
+       "jobId": "00000000-0000-4000-8000-000000000013",
+       "action": {
+        "type": "browse",
+        "op": "open",
+        "url": "https://www.booking.com/hotel/pt/apartamento-praia.html"
+       }
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 1243,
+     "output": 64,
+     "cacheRead": 15488,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 16795,
+     "cost": {
+      "input": 0.002486,
+      "output": 0.00064,
+      "cacheRead": 0.0015488000000000001,
+      "cacheWrite": 0,
+      "total": 0.0046748
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 4326
+   },
+   "answered": 5
+  },
+  {
+   "digest": "da7cd22002deda6e51951bb5b018b6ae2ed4b67283aab740476e119f00fbe919",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4c8164c49c4ddd52c019524de7fce409371eee071444e4f2aeee629c217e3a36",
+    "tools": "fe8814f7cb9d1760f529f46df3a0aeb61c0a4a9220756c006c3fddc8400f49a6",
+    "messages": [
+     "038f891fcc15b5a086882352a69eef7575517990572db21c2fad8f9f7111a070",
+     "f31c797ecf1acd12ab188137f836ddb8c6f71b2ce7d6df67616c07c8942fc43c",
+     "14edaff13f3f80793eaacf2a8b0c526f01764ce59e5dad7424b48acf2e3d1ea6",
+     "786aa3ce2a3e2b68b65313e8801d4812f733594533d4c5cb2658851e2a2e01ce",
+     "f497ca6e783d62e83955babd73dc703ddf3ee651a07ff661976d002764f77cd8",
+     "6dc4355c91a80dcb87f4eae61da307ade9a13f69d28141ce8bffc1f357dda8df",
+     "054cb29cfd49750aa14a71a665b2162da764a3c04b54d2aacd26ec0b36918846",
+     "90b439bf2e32b6bf638d0884c4985392568ef292f1528266aad39e86e72425f2",
+     "67105b5f977f2113b944ef82f4ea6f74f5680d10dc6b696627695bba83735993",
+     "21fff5728ebc23fee4db12fc438def9f627f5ff0a21f257dd0cd72d29be7cbd3",
+     "77bd59b7a011ea574bfc5c0cd87098312dcd86745de495790883c940e5a47d0a",
+     "f8d0654529cd362ba54bc05f75c3329f6305add3b13adf6c2d8e13313e6a8723",
+     "5407c5f08f81f8d60caebd0cd12bd5b0ee590625fa2b8ccda08034ad18709977",
+     "3793d97e20fd3064dea5f5d0172a97e6485cc7134d725cf2e9a1cfa73c95e4da",
+     "f093f3439e98c388dcfac61fc65ff9ffa4eece5616529625e98c038d81a2b112"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_bde0b7f63746496f82d7059735e1dbbf|fc_03ce29a0ebc483e4016b1cf5b6ebac87d2b46648eb27e98b26",
+      "name": "cloud_action",
+      "arguments": {
+       "jobId": "00000000-0000-4000-8000-000000000013",
+       "action": {
+        "type": "browse",
+        "op": "read"
+       }
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 290,
+     "output": 45,
+     "cacheRead": 16640,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 16975,
+     "cost": {
+      "input": 0.00058,
+      "output": 0.00045000000000000004,
+      "cacheRead": 0.0016640000000000001,
+      "cacheWrite": 0,
+      "total": 0.002694
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3955
+   },
+   "answered": 6
+  },
+  {
+   "digest": "896cd138cef74b4fa2dcf1ba5a60f94d33420cd2e33f729085f3c69d8fad9994",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4c8164c49c4ddd52c019524de7fce409371eee071444e4f2aeee629c217e3a36",
+    "tools": "fe8814f7cb9d1760f529f46df3a0aeb61c0a4a9220756c006c3fddc8400f49a6",
+    "messages": [
+     "038f891fcc15b5a086882352a69eef7575517990572db21c2fad8f9f7111a070",
+     "f31c797ecf1acd12ab188137f836ddb8c6f71b2ce7d6df67616c07c8942fc43c",
+     "14edaff13f3f80793eaacf2a8b0c526f01764ce59e5dad7424b48acf2e3d1ea6",
+     "786aa3ce2a3e2b68b65313e8801d4812f733594533d4c5cb2658851e2a2e01ce",
+     "f497ca6e783d62e83955babd73dc703ddf3ee651a07ff661976d002764f77cd8",
+     "6dc4355c91a80dcb87f4eae61da307ade9a13f69d28141ce8bffc1f357dda8df",
+     "054cb29cfd49750aa14a71a665b2162da764a3c04b54d2aacd26ec0b36918846",
+     "90b439bf2e32b6bf638d0884c4985392568ef292f1528266aad39e86e72425f2",
+     "67105b5f977f2113b944ef82f4ea6f74f5680d10dc6b696627695bba83735993",
+     "21fff5728ebc23fee4db12fc438def9f627f5ff0a21f257dd0cd72d29be7cbd3",
+     "77bd59b7a011ea574bfc5c0cd87098312dcd86745de495790883c940e5a47d0a",
+     "f8d0654529cd362ba54bc05f75c3329f6305add3b13adf6c2d8e13313e6a8723",
+     "5407c5f08f81f8d60caebd0cd12bd5b0ee590625fa2b8ccda08034ad18709977",
+     "3793d97e20fd3064dea5f5d0172a97e6485cc7134d725cf2e9a1cfa73c95e4da",
+     "f093f3439e98c388dcfac61fc65ff9ffa4eece5616529625e98c038d81a2b112",
+     "317732511cb2c36eb8361633568a113b80aada1b6f75b04fce4454090d34013b",
+     "ceb56ec6d7ef1acaedb32172d8bc3e947b189efbbcfb55e3e44e1262d80b9d1f"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_d3e80fdc0ede4f9683514304875b68fb|fc_03ce29a0ebc483e4016b1cf5ba56e887d2997a64fbc37943ae",
+      "name": "cloud_action",
+      "arguments": {
+       "jobId": "00000000-0000-4000-8000-000000000013",
+       "action": {
+        "type": "browse",
+        "op": "open",
+        "url": "https://www.booking.com/hotel/pt/casa-do-mar.html"
+       }
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 799,
+     "output": 62,
+     "cacheRead": 16384,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 17245,
+     "cost": {
+      "input": 0.001598,
+      "output": 0.00062,
+      "cacheRead": 0.0016384000000000001,
+      "cacheWrite": 0,
+      "total": 0.0038564000000000003
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3703
+   },
+   "answered": 7
+  },
+  {
+   "digest": "4aab4a55b21b54136b7e210073d02e641e1ec555cfad85143f325ecf3a0752eb",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4c8164c49c4ddd52c019524de7fce409371eee071444e4f2aeee629c217e3a36",
+    "tools": "fe8814f7cb9d1760f529f46df3a0aeb61c0a4a9220756c006c3fddc8400f49a6",
+    "messages": [
+     "038f891fcc15b5a086882352a69eef7575517990572db21c2fad8f9f7111a070",
+     "f31c797ecf1acd12ab188137f836ddb8c6f71b2ce7d6df67616c07c8942fc43c",
+     "14edaff13f3f80793eaacf2a8b0c526f01764ce59e5dad7424b48acf2e3d1ea6",
+     "786aa3ce2a3e2b68b65313e8801d4812f733594533d4c5cb2658851e2a2e01ce",
+     "f497ca6e783d62e83955babd73dc703ddf3ee651a07ff661976d002764f77cd8",
+     "6dc4355c91a80dcb87f4eae61da307ade9a13f69d28141ce8bffc1f357dda8df",
+     "054cb29cfd49750aa14a71a665b2162da764a3c04b54d2aacd26ec0b36918846",
+     "90b439bf2e32b6bf638d0884c4985392568ef292f1528266aad39e86e72425f2",
+     "67105b5f977f2113b944ef82f4ea6f74f5680d10dc6b696627695bba83735993",
+     "21fff5728ebc23fee4db12fc438def9f627f5ff0a21f257dd0cd72d29be7cbd3",
+     "77bd59b7a011ea574bfc5c0cd87098312dcd86745de495790883c940e5a47d0a",
+     "f8d0654529cd362ba54bc05f75c3329f6305add3b13adf6c2d8e13313e6a8723",
+     "5407c5f08f81f8d60caebd0cd12bd5b0ee590625fa2b8ccda08034ad18709977",
+     "3793d97e20fd3064dea5f5d0172a97e6485cc7134d725cf2e9a1cfa73c95e4da",
+     "f093f3439e98c388dcfac61fc65ff9ffa4eece5616529625e98c038d81a2b112",
+     "317732511cb2c36eb8361633568a113b80aada1b6f75b04fce4454090d34013b",
+     "ceb56ec6d7ef1acaedb32172d8bc3e947b189efbbcfb55e3e44e1262d80b9d1f",
+     "0b6a49dcba9bb7e1b056f75545b89d9b6c73228dba9d3036cbd23e316f380ffb",
+     "a2d5703fc8d249af95412c8f736d0b78c95c4f9a5907f6e94f31380deac83dc6"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_198d49c7d50d45a3a17ebad4a557462d|fc_03ce29a0ebc483e4016b1cf5bdfef487d29b94d3659d14792e",
+      "name": "cloud_action",
+      "arguments": {
+       "jobId": "00000000-0000-4000-8000-000000000013",
+       "action": {
+        "type": "browse",
+        "op": "read"
+       }
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 352,
+     "output": 45,
+     "cacheRead": 17024,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 17421,
+     "cost": {
+      "input": 0.000704,
+      "output": 0.00045000000000000004,
+      "cacheRead": 0.0017024000000000002,
+      "cacheWrite": 0,
+      "total": 0.0028564000000000003
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3371
+   },
+   "answered": 8
+  },
+  {
+   "digest": "7392c81d0c5654ff0197bf086406f430927c0dc00f955da72aa80ebc69a13905",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4c8164c49c4ddd52c019524de7fce409371eee071444e4f2aeee629c217e3a36",
+    "tools": "fe8814f7cb9d1760f529f46df3a0aeb61c0a4a9220756c006c3fddc8400f49a6",
+    "messages": [
+     "038f891fcc15b5a086882352a69eef7575517990572db21c2fad8f9f7111a070",
+     "f31c797ecf1acd12ab188137f836ddb8c6f71b2ce7d6df67616c07c8942fc43c",
+     "14edaff13f3f80793eaacf2a8b0c526f01764ce59e5dad7424b48acf2e3d1ea6",
+     "786aa3ce2a3e2b68b65313e8801d4812f733594533d4c5cb2658851e2a2e01ce",
+     "f497ca6e783d62e83955babd73dc703ddf3ee651a07ff661976d002764f77cd8",
+     "6dc4355c91a80dcb87f4eae61da307ade9a13f69d28141ce8bffc1f357dda8df",
+     "054cb29cfd49750aa14a71a665b2162da764a3c04b54d2aacd26ec0b36918846",
+     "90b439bf2e32b6bf638d0884c4985392568ef292f1528266aad39e86e72425f2",
+     "67105b5f977f2113b944ef82f4ea6f74f5680d10dc6b696627695bba83735993",
+     "21fff5728ebc23fee4db12fc438def9f627f5ff0a21f257dd0cd72d29be7cbd3",
+     "77bd59b7a011ea574bfc5c0cd87098312dcd86745de495790883c940e5a47d0a",
+     "f8d0654529cd362ba54bc05f75c3329f6305add3b13adf6c2d8e13313e6a8723",
+     "5407c5f08f81f8d60caebd0cd12bd5b0ee590625fa2b8ccda08034ad18709977",
+     "3793d97e20fd3064dea5f5d0172a97e6485cc7134d725cf2e9a1cfa73c95e4da",
+     "f093f3439e98c388dcfac61fc65ff9ffa4eece5616529625e98c038d81a2b112",
+     "317732511cb2c36eb8361633568a113b80aada1b6f75b04fce4454090d34013b",
+     "ceb56ec6d7ef1acaedb32172d8bc3e947b189efbbcfb55e3e44e1262d80b9d1f",
+     "0b6a49dcba9bb7e1b056f75545b89d9b6c73228dba9d3036cbd23e316f380ffb",
+     "a2d5703fc8d249af95412c8f736d0b78c95c4f9a5907f6e94f31380deac83dc6",
+     "f40653f7ec162a0aeea219aeaf93a2a9f3b496f6a9f8ea6e5eb80535000fe934",
+     "ef47d3dfac86b24083009712b5ea4cec48db6b64f8a4b18275a0c972c6935d72"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_bc6df6033271425cb7438fb48201296f|fc_03ce29a0ebc483e4016b1cf5c158f087d29742bf7c666c5176",
+      "name": "cloud_action",
+      "arguments": {
+       "jobId": "00000000-0000-4000-8000-000000000013",
+       "action": {
+        "type": "browse",
+        "op": "open",
+        "url": "https://www.booking.com/hotel/pt/villa-oliveira.html"
+       }
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 346,
+     "output": 63,
+     "cacheRead": 17280,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 17689,
+     "cost": {
+      "input": 0.000692,
+      "output": 0.00063,
+      "cacheRead": 0.0017280000000000002,
+      "cacheWrite": 0,
+      "total": 0.00305
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3594
+   },
+   "answered": 9
+  },
+  {
+   "digest": "fcc1e7e3cd430a55b5f73ba7994a22eb288aa96c165ead8d876df1161896c8fd",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4c8164c49c4ddd52c019524de7fce409371eee071444e4f2aeee629c217e3a36",
+    "tools": "fe8814f7cb9d1760f529f46df3a0aeb61c0a4a9220756c006c3fddc8400f49a6",
+    "messages": [
+     "038f891fcc15b5a086882352a69eef7575517990572db21c2fad8f9f7111a070",
+     "f31c797ecf1acd12ab188137f836ddb8c6f71b2ce7d6df67616c07c8942fc43c",
+     "14edaff13f3f80793eaacf2a8b0c526f01764ce59e5dad7424b48acf2e3d1ea6",
+     "786aa3ce2a3e2b68b65313e8801d4812f733594533d4c5cb2658851e2a2e01ce",
+     "f497ca6e783d62e83955babd73dc703ddf3ee651a07ff661976d002764f77cd8",
+     "6dc4355c91a80dcb87f4eae61da307ade9a13f69d28141ce8bffc1f357dda8df",
+     "054cb29cfd49750aa14a71a665b2162da764a3c04b54d2aacd26ec0b36918846",
+     "90b439bf2e32b6bf638d0884c4985392568ef292f1528266aad39e86e72425f2",
+     "67105b5f977f2113b944ef82f4ea6f74f5680d10dc6b696627695bba83735993",
+     "21fff5728ebc23fee4db12fc438def9f627f5ff0a21f257dd0cd72d29be7cbd3",
+     "77bd59b7a011ea574bfc5c0cd87098312dcd86745de495790883c940e5a47d0a",
+     "f8d0654529cd362ba54bc05f75c3329f6305add3b13adf6c2d8e13313e6a8723",
+     "5407c5f08f81f8d60caebd0cd12bd5b0ee590625fa2b8ccda08034ad18709977",
+     "3793d97e20fd3064dea5f5d0172a97e6485cc7134d725cf2e9a1cfa73c95e4da",
+     "f093f3439e98c388dcfac61fc65ff9ffa4eece5616529625e98c038d81a2b112",
+     "317732511cb2c36eb8361633568a113b80aada1b6f75b04fce4454090d34013b",
+     "ceb56ec6d7ef1acaedb32172d8bc3e947b189efbbcfb55e3e44e1262d80b9d1f",
+     "0b6a49dcba9bb7e1b056f75545b89d9b6c73228dba9d3036cbd23e316f380ffb",
+     "a2d5703fc8d249af95412c8f736d0b78c95c4f9a5907f6e94f31380deac83dc6",
+     "f40653f7ec162a0aeea219aeaf93a2a9f3b496f6a9f8ea6e5eb80535000fe934",
+     "ef47d3dfac86b24083009712b5ea4cec48db6b64f8a4b18275a0c972c6935d72",
+     "3edc488e60708067ffe83fe50040e08ccc784e568c2e84dfc8de60c656b07702",
+     "940f029fa6307fade971725613c692fc1a3307f8b32e86da1de3a306877b40a2"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_c4601cd23d9e466a950ecd35b8642bd8|fc_03ce29a0ebc483e4016b1cf5c4a33487d287d5c66da1e67751",
+      "name": "cloud_action",
+      "arguments": {
+       "jobId": "00000000-0000-4000-8000-000000000013",
+       "action": {
+        "type": "browse",
+        "op": "read"
+       }
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 1054,
+     "output": 45,
+     "cacheRead": 16768,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 17867,
+     "cost": {
+      "input": 0.002108,
+      "output": 0.00045000000000000004,
+      "cacheRead": 0.0016768000000000002,
+      "cacheWrite": 0,
+      "total": 0.0042348
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2913
+   },
+   "answered": 10
+  },
+  {
+   "digest": "da533e0c9ec7dcdb08f25cc24edf0fd67b3c2562a635c92aa5f504daba47e113",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4c8164c49c4ddd52c019524de7fce409371eee071444e4f2aeee629c217e3a36",
+    "tools": "fe8814f7cb9d1760f529f46df3a0aeb61c0a4a9220756c006c3fddc8400f49a6",
+    "messages": [
+     "038f891fcc15b5a086882352a69eef7575517990572db21c2fad8f9f7111a070",
+     "f31c797ecf1acd12ab188137f836ddb8c6f71b2ce7d6df67616c07c8942fc43c",
+     "14edaff13f3f80793eaacf2a8b0c526f01764ce59e5dad7424b48acf2e3d1ea6",
+     "786aa3ce2a3e2b68b65313e8801d4812f733594533d4c5cb2658851e2a2e01ce",
+     "f497ca6e783d62e83955babd73dc703ddf3ee651a07ff661976d002764f77cd8",
+     "6dc4355c91a80dcb87f4eae61da307ade9a13f69d28141ce8bffc1f357dda8df",
+     "054cb29cfd49750aa14a71a665b2162da764a3c04b54d2aacd26ec0b36918846",
+     "90b439bf2e32b6bf638d0884c4985392568ef292f1528266aad39e86e72425f2",
+     "67105b5f977f2113b944ef82f4ea6f74f5680d10dc6b696627695bba83735993",
+     "21fff5728ebc23fee4db12fc438def9f627f5ff0a21f257dd0cd72d29be7cbd3",
+     "77bd59b7a011ea574bfc5c0cd87098312dcd86745de495790883c940e5a47d0a",
+     "f8d0654529cd362ba54bc05f75c3329f6305add3b13adf6c2d8e13313e6a8723",
+     "5407c5f08f81f8d60caebd0cd12bd5b0ee590625fa2b8ccda08034ad18709977",
+     "3793d97e20fd3064dea5f5d0172a97e6485cc7134d725cf2e9a1cfa73c95e4da",
+     "f093f3439e98c388dcfac61fc65ff9ffa4eece5616529625e98c038d81a2b112",
+     "317732511cb2c36eb8361633568a113b80aada1b6f75b04fce4454090d34013b",
+     "ceb56ec6d7ef1acaedb32172d8bc3e947b189efbbcfb55e3e44e1262d80b9d1f",
+     "0b6a49dcba9bb7e1b056f75545b89d9b6c73228dba9d3036cbd23e316f380ffb",
+     "a2d5703fc8d249af95412c8f736d0b78c95c4f9a5907f6e94f31380deac83dc6",
+     "f40653f7ec162a0aeea219aeaf93a2a9f3b496f6a9f8ea6e5eb80535000fe934",
+     "ef47d3dfac86b24083009712b5ea4cec48db6b64f8a4b18275a0c972c6935d72",
+     "3edc488e60708067ffe83fe50040e08ccc784e568c2e84dfc8de60c656b07702",
+     "940f029fa6307fade971725613c692fc1a3307f8b32e86da1de3a306877b40a2",
+     "a09f8327ab76b1389e2cd93759554a6a3b6a190cb63cfa140408b96a48ca9fc5",
+     "f4fa9a782a8a45628b7607b59ce418cdfea29a1844620e3fa6edd1bf64ca8ac6"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_c37ef0aad23b4ebdbfd53a83fa9695f7|fc_03ce29a0ebc483e4016b1cf5c81d3887d29f69b19cd9f3b818",
+      "name": "cloud_release",
+      "arguments": {
+       "jobId": "00000000-0000-4000-8000-000000000013",
+       "status": "completed"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 409,
+     "output": 39,
+     "cacheRead": 17664,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 18112,
+     "cost": {
+      "input": 0.0008179999999999999,
+      "output": 0.00039000000000000005,
+      "cacheRead": 0.0017664000000000002,
+      "cacheWrite": 0,
+      "total": 0.0029744000000000003
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3595
+   },
+   "answered": 11
+  },
+  {
+   "digest": "be15920daa79c543e0d8d018d65bab9b572dde928da92af7a92240efe78bfe02",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4c8164c49c4ddd52c019524de7fce409371eee071444e4f2aeee629c217e3a36",
+    "tools": "fe8814f7cb9d1760f529f46df3a0aeb61c0a4a9220756c006c3fddc8400f49a6",
+    "messages": [
+     "038f891fcc15b5a086882352a69eef7575517990572db21c2fad8f9f7111a070",
+     "f31c797ecf1acd12ab188137f836ddb8c6f71b2ce7d6df67616c07c8942fc43c",
+     "14edaff13f3f80793eaacf2a8b0c526f01764ce59e5dad7424b48acf2e3d1ea6",
+     "786aa3ce2a3e2b68b65313e8801d4812f733594533d4c5cb2658851e2a2e01ce",
+     "f497ca6e783d62e83955babd73dc703ddf3ee651a07ff661976d002764f77cd8",
+     "6dc4355c91a80dcb87f4eae61da307ade9a13f69d28141ce8bffc1f357dda8df",
+     "054cb29cfd49750aa14a71a665b2162da764a3c04b54d2aacd26ec0b36918846",
+     "90b439bf2e32b6bf638d0884c4985392568ef292f1528266aad39e86e72425f2",
+     "67105b5f977f2113b944ef82f4ea6f74f5680d10dc6b696627695bba83735993",
+     "21fff5728ebc23fee4db12fc438def9f627f5ff0a21f257dd0cd72d29be7cbd3",
+     "77bd59b7a011ea574bfc5c0cd87098312dcd86745de495790883c940e5a47d0a",
+     "f8d0654529cd362ba54bc05f75c3329f6305add3b13adf6c2d8e13313e6a8723",
+     "5407c5f08f81f8d60caebd0cd12bd5b0ee590625fa2b8ccda08034ad18709977",
+     "3793d97e20fd3064dea5f5d0172a97e6485cc7134d725cf2e9a1cfa73c95e4da",
+     "f093f3439e98c388dcfac61fc65ff9ffa4eece5616529625e98c038d81a2b112",
+     "317732511cb2c36eb8361633568a113b80aada1b6f75b04fce4454090d34013b",
+     "ceb56ec6d7ef1acaedb32172d8bc3e947b189efbbcfb55e3e44e1262d80b9d1f",
+     "0b6a49dcba9bb7e1b056f75545b89d9b6c73228dba9d3036cbd23e316f380ffb",
+     "a2d5703fc8d249af95412c8f736d0b78c95c4f9a5907f6e94f31380deac83dc6",
+     "f40653f7ec162a0aeea219aeaf93a2a9f3b496f6a9f8ea6e5eb80535000fe934",
+     "ef47d3dfac86b24083009712b5ea4cec48db6b64f8a4b18275a0c972c6935d72",
+     "3edc488e60708067ffe83fe50040e08ccc784e568c2e84dfc8de60c656b07702",
+     "940f029fa6307fade971725613c692fc1a3307f8b32e86da1de3a306877b40a2",
+     "a09f8327ab76b1389e2cd93759554a6a3b6a190cb63cfa140408b96a48ca9fc5",
+     "f4fa9a782a8a45628b7607b59ce418cdfea29a1844620e3fa6edd1bf64ca8ac6",
+     "b6f3464fb09802f38d6ed1e532805a1ecbf72aa547c2b82ea715408125486a88",
+     "61ffc15965e822fc9e437ddaf717c3dd2a3ee2dd81d8abdde6f486a9f7a17be5"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_a19f23a369f0487fbb4b7bf6cc255d59|fc_03ce29a0ebc483e4016b1cf5cb093487d2add8101be498dafc",
+      "name": "run_outcome",
+      "arguments": {
+       "outcome": "done",
+       "reason": "Read all three open listings and compared the displayed weekly prices for the same dates.",
+       "evidence": "Browser pages show 15–22 June 2027: Apartamento Praia EUR 860, Casa do Mar EUR 1180, Villa Oliveira EUR 1420.",
+       "pick": "Apartamento Praia, Albufeira — EUR 860 for seven nights."
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 274,
+     "output": 93,
+     "cacheRead": 17920,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 18287,
+     "cost": {
+      "input": 0.000548,
+      "output": 0.00093,
+      "cacheRead": 0.0017920000000000002,
+      "cacheWrite": 0,
+      "total": 0.0032700000000000003
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3705
+   },
+   "answered": 12
+  },
+  {
+   "digest": "d7724ac358cdb1c01bd8b185defac818770f6a8714cbebffa9d9bea5ab7e5802",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4c8164c49c4ddd52c019524de7fce409371eee071444e4f2aeee629c217e3a36",
+    "tools": "fe8814f7cb9d1760f529f46df3a0aeb61c0a4a9220756c006c3fddc8400f49a6",
+    "messages": [
+     "038f891fcc15b5a086882352a69eef7575517990572db21c2fad8f9f7111a070",
+     "f31c797ecf1acd12ab188137f836ddb8c6f71b2ce7d6df67616c07c8942fc43c",
+     "14edaff13f3f80793eaacf2a8b0c526f01764ce59e5dad7424b48acf2e3d1ea6",
+     "786aa3ce2a3e2b68b65313e8801d4812f733594533d4c5cb2658851e2a2e01ce",
+     "f497ca6e783d62e83955babd73dc703ddf3ee651a07ff661976d002764f77cd8",
+     "6dc4355c91a80dcb87f4eae61da307ade9a13f69d28141ce8bffc1f357dda8df",
+     "054cb29cfd49750aa14a71a665b2162da764a3c04b54d2aacd26ec0b36918846",
+     "90b439bf2e32b6bf638d0884c4985392568ef292f1528266aad39e86e72425f2",
+     "67105b5f977f2113b944ef82f4ea6f74f5680d10dc6b696627695bba83735993",
+     "21fff5728ebc23fee4db12fc438def9f627f5ff0a21f257dd0cd72d29be7cbd3",
+     "77bd59b7a011ea574bfc5c0cd87098312dcd86745de495790883c940e5a47d0a",
+     "f8d0654529cd362ba54bc05f75c3329f6305add3b13adf6c2d8e13313e6a8723",
+     "5407c5f08f81f8d60caebd0cd12bd5b0ee590625fa2b8ccda08034ad18709977",
+     "3793d97e20fd3064dea5f5d0172a97e6485cc7134d725cf2e9a1cfa73c95e4da",
+     "f093f3439e98c388dcfac61fc65ff9ffa4eece5616529625e98c038d81a2b112",
+     "317732511cb2c36eb8361633568a113b80aada1b6f75b04fce4454090d34013b",
+     "ceb56ec6d7ef1acaedb32172d8bc3e947b189efbbcfb55e3e44e1262d80b9d1f",
+     "0b6a49dcba9bb7e1b056f75545b89d9b6c73228dba9d3036cbd23e316f380ffb",
+     "a2d5703fc8d249af95412c8f736d0b78c95c4f9a5907f6e94f31380deac83dc6",
+     "f40653f7ec162a0aeea219aeaf93a2a9f3b496f6a9f8ea6e5eb80535000fe934",
+     "ef47d3dfac86b24083009712b5ea4cec48db6b64f8a4b18275a0c972c6935d72",
+     "3edc488e60708067ffe83fe50040e08ccc784e568c2e84dfc8de60c656b07702",
+     "940f029fa6307fade971725613c692fc1a3307f8b32e86da1de3a306877b40a2",
+     "a09f8327ab76b1389e2cd93759554a6a3b6a190cb63cfa140408b96a48ca9fc5",
+     "f4fa9a782a8a45628b7607b59ce418cdfea29a1844620e3fa6edd1bf64ca8ac6",
+     "b6f3464fb09802f38d6ed1e532805a1ecbf72aa547c2b82ea715408125486a88",
+     "61ffc15965e822fc9e437ddaf717c3dd2a3ee2dd81d8abdde6f486a9f7a17be5",
+     "e782b1ae8c663e5d480f47e7db72b2042fa6bbc9c037862d8a1b630671bb8bf5",
+     "00f2e09c610ea988fe4ccaa74f074082c014cf8bef3b3102f81dbdc9bca2be4c"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "**[Apartamento Praia, Albufeira](https://www.booking.com/hotel/pt/apartamento-praia.html) is cheapest at €860 for the week** (about £740).\n\nAll three listings show **15–22 June 2027, seven nights**, and sleep four:\n\n| Listing | Weekly price |\n|---|---:|\n| [Apartamento Praia, Albufeira](https://www.booking.com/hotel/pt/apartamento-praia.html) | **€860** |\n| [Casa do Mar, Lagos](https://www.booking.com/hotel/pt/casa-do-mar.html) | €1,180 |\n| [Villa Oliveira, Carvoeiro](https://www.booking.com/hotel/pt/villa-oliveira.html) | €1,420 |\n\nThese are the displayed listing prices; I haven’t verified checkout taxes or fees. Apartamento Praia also charges €10 per night if you need a cot.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_03ce29a0ebc483e4016b1cf5cedd9887d28d5f0b4f5e8568ec\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 419,
+     "output": 201,
+     "cacheRead": 18048,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 18668,
+     "cost": {
+      "input": 0.000838,
+      "output": 0.00201,
+      "cacheRead": 0.0018048,
+      "cacheWrite": 0,
+      "total": 0.0046528
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 6149
+   },
+   "answered": 13
+  },
+  {
+   "digest": "755a00a51380206b71eb389fdf243588a29bfce6808dc85a3d188299fcfc49c5",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "50a8dc41ac4fe0795272ecb0982662ee23f3b00cd85891f7594f18c51d615b85",
+    "tools": "6e54205191525ef9fbb3129cb84ce28957426ee90851bf3a27acffaee9a30c53",
+    "messages": [
+     "b38e354c02f1a42a409ea6456e28a0d574fd6bb785d88bded07d81c9677786a9"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_1b19e3cbcff54a788d57984c721b11bc|fc_09c1c8129563f604016b1cf5d49b9487d2900bc6ab114527e1",
+      "name": "check_sources",
+      "arguments": {
+       "unsupported": []
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 2030,
+     "output": 17,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 2047,
+     "cost": {
+      "input": 0.00406,
+      "output": 0.00017,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0.00423
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 1801
+   },
+   "answered": 14
+  }
+ ]
+}

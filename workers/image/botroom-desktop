@@ -1,0 +1,325 @@
+#!/bin/bash
+# Starts the 1024x768 desktop: Xvfb on :0, XFCE's xfwm4 window manager and Google Chrome.
+# Podman's --init process reaps children; the container lives as long as Xvfb does.
+#
+# Nothing this script runs comes from the bot's home (D-849). The bot can write every file there, and the home outlives a
+# stop and start, so its files are in place when a person's own session starts this computer again. So every program
+# is found in the image's own folders, every program starts in /, the browse program and its extension are the image's,
+# and the window manager and Chrome each get a home of their own in /tmp, which is new at every start. Chrome's
+# profile, with the bot's sign-ins, is still named by its full path in the bot's home.
+set -u
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+cd /
+rm -f /tmp/.X0-lock
+RUN=/tmp/botroom-desktop
+rm -rf "$RUN"
+mkdir -p -m 700 "$RUN/wm-home" "$RUN/chrome-home"
+# The variables that move a program's config, data or cache away from HOME, so each one is read from the home given here.
+OWN_HOME=(-u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_CACHE_HOME -u XDG_STATE_HOME -u XDG_CONFIG_DIRS -u XDG_DATA_DIRS -u XDG_RUNTIME_DIR)
+Xvfb :0 -screen 0 1024x768x24 -nolisten tcp &
+xvfb=$!
+for _ in $(seq 100); do xdpyinfo -display :0 >/dev/null 2>&1 && break; sleep 0.1; done
+# No compositor: there is no GPU, and every screenshot and viewer frame is cheaper without one (D-497). xfwm4 reads its
+# settings through xfconf, which needs a session bus, so it gets a private one. Chrome is not on that bus.
+# In the bot's home that bus would start any service named in ~/.local/share/dbus-1/services, xfwm4's GTK would load any
+# module named in ~/.config/gtk-3.0/settings.ini, and xfwm4 would read its theme from ~/.themes. With a home of its own,
+# the bus, GTK and xfwm4 read only the image's files (D-849).
+env "${OWN_HOME[@]}" HOME="$RUN/wm-home" dbus-run-session -- xfwm4 --compositor=off --sm-client-disable >/tmp/xfwm4.log 2>&1 &
+
+# Behind the egress proxy, Chrome uses the forwarder's browser door (port 3129), which adds this computer's browser
+# token to each request (D-579). Chrome cannot answer a proxy challenge itself, and the container's own proxy
+# variables carry no token, so without the door every page would be refused.
+PROXY_ARGS=()
+case "${HTTPS_PROXY:-}" in
+  http://*:3128) PROXY_ARGS=(--proxy-server="${HTTPS_PROXY%:3128}:3129") ;;
+esac
+
+# Chrome asks Google for sign-in, sync, component and update data by itself. Behind the proxy each one is a Blocked
+# row in Settings → Trust that no step asked for, burying the refusals a person should read, so it asks for none.
+# The managed policy in /etc/opt/chrome/policies/managed/ turns the same services off again where a flag does not reach.
+# What still asked after those five is turned off by name (D-616):
+# - the on-device AI model's manifest asks the component updater for an on-demand install, which neither
+#   ComponentUpdatesEnabled nor --disable-component-update covers. An override file with no manifest in it means
+#   nothing is registered;
+# - the clock check to clients2.google.com/time (NetworkTimeServiceQuerying);
+# - the address-bar AI Mode check to www.google.com (AimEnabled), which no policy gates;
+# - the Google-account cookie check to accounts.google.com/ListAccounts. SkipListAccountsWithoutGaiaCookies skips it
+#   while the profile holds no Google cookie.
+# And Google's active-user count (D-630): Chrome's activity reporter asks update.googleapis.com each time a desktop
+# session ends, at most once in 5 hours, and a session ends after 5 minutes with no input. No flag, feature or policy
+# turns the reporter off. The 5 minutes is the DesktopSessionDuration trial's inactivity_timeout, so it is forced to 100
+# years: while Chrome's window stays shown, the session never ends and nothing is sent.
+# Chrome honours only the last --enable-features and --disable-features, so each is given once, here.
+QUIET_ARGS=(--disable-background-networking --disable-component-update --disable-sync --no-pings --disable-domain-reliability
+  --optimization-guide-manifest-override=/etc/opt/chrome/botroom-model-manifest.json
+  --disable-features=NetworkTimeServiceQuerying,AimEnabled --enable-features=SkipListAccountsWithoutGaiaCookies
+  --force-fieldtrials=DesktopSessionDuration/Botroom
+  --force-fieldtrial-params=DesktopSessionDuration.Botroom:inactivity_timeout/52560000)
+
+# The image's browse program (/usr/local/bin/browse runs the copy in /usr/local/lib/botroom-browse) and the image's
+# extension. Until D-849 both were in the bot's home, ~/.local/bin/browse and ~/.cache/browse/extension, and ran from
+# there at every start. Homes made before then still have those copies, and nothing here runs them.
+BROWSE=/usr/local/bin/browse
+# The relay `browse pair` starts asks Anomaly's release service for a newer browse once per start and installs it when
+# idle. Nothing in the guest updates itself (D-502), and behind the proxy the request is a refusal no step asked for.
+export OPENCODE_BROWSER_AUTO_UPDATE=off
+# Chrome installs the extension itself, at its start, from the packed copy root put in /usr/local/share/botroom-browse:
+# /usr/share/google-chrome/extensions names it, and the managed policy allows that one extension and no other (D-851).
+# Its id is that of the host's key the image packs it with; the build wrote it beside the extension. Without a valid id
+# nothing is paired, and the computer does not become ready.
+CRX=/usr/local/share/botroom-browse/browse.crx
+EXTENSION=$(cat /usr/local/share/botroom-browse/extension-id 2>/dev/null) || EXTENSION=''
+if [[ ! $EXTENSION =~ ^[a-p]{32}$ ]]; then
+  [ -f "$CRX" ] && echo "botroom-desktop: the image names no browse extension id, so the extension is not paired" >&2
+  EXTENSION=''
+fi
+PROFILE="$HOME/.config/botroom-chrome"
+
+# Until D-497 the browser was Debian's Chromium, with its profile in botroom-browser. The first time this image starts
+# on such a home, the old profile is copied once into Chrome's, so the bot stays signed in where it was: cookies, local
+# storage and site data come along; caches and the old browser's lock files do not. Both browsers keep cookies under
+# the same basic password store, so Chrome reads them. The old profile is kept, so an older image still starts here.
+OLD_PROFILE="$HOME/.config/botroom-browser"
+if [ ! -e "$PROFILE" ] && [ -d "$OLD_PROFILE/Default" ]; then
+  rm -rf "$PROFILE.copying"
+  if mkdir -p "$PROFILE.copying" && (set -o pipefail
+      tar -C "$OLD_PROFILE" --exclude='Singleton*' --exclude='Cache' --exclude='Code Cache' --exclude='GPUCache' \
+        --exclude='GrShaderCache' --exclude='GraphiteDawnCache' --exclude='ShaderCache' --exclude='DawnGraphiteCache' \
+        --exclude='DawnWebGPUCache' -cf - . | tar -C "$PROFILE.copying" -xf -) \
+    && mv "$PROFILE.copying" "$PROFILE"; then
+    echo "botroom-desktop: copied the Chromium profile into $PROFILE" >&2
+  else
+    rm -rf "$PROFILE.copying"
+    echo "botroom-desktop: could not copy the Chromium profile; Chrome starts with a new one" >&2
+  fi
+fi
+
+# Chrome keeps an installed extension's code in the profile, which is in the bot's home: its files under Extensions, its
+# registration, with the folder it loads from, in Preferences and Secure Preferences, its service worker's script under
+# Service Worker (which Chrome ran with the files gone, measured), and scripts it registered under Extension Scripts. Code
+# Cache holds compiled scripts. The bot can rewrite each of them between starts, so before Chrome starts every profile
+# loses them, and Chrome installs the image's extension again from the packed copy, in about a second (measured). The
+# list of external extensions removed in the browser goes too, or one removal would keep the extension out for good. The
+# rest of the profile stays: sign-ins, site data and settings, and the extension's own stored pairing. A site's service
+# worker and its cache are fetched again on the next visit. A Preferences file jq cannot read is removed, because
+# Chrome's own reader may accept it (D-851).
+clean_profile() {
+  for dir in "$PROFILE"/*/; do
+    [ -e "$dir/Preferences" ] || [ -e "$dir/Secure Preferences" ] || continue
+    rm -rf "$dir/Extensions" "$dir/Service Worker" "$dir/Extension Scripts" "$dir/Code Cache"
+    for file in "$dir/Preferences" "$dir/Secure Preferences"; do
+      [ -e "$file" ] || [ -L "$file" ] || continue
+      if [ -f "$file" ] && jq -c 'del(.extensions.settings, .extensions.external_uninstalls)' "$file" >"$file.botroom" 2>/dev/null; then
+        mv -f "$file.botroom" "$file"
+      else
+        rm -f "$file" "$file.botroom"
+        echo "botroom-desktop: removed $file, which jq could not read" >&2
+      fi
+    done
+  done
+}
+
+# Chrome's own sandbox stays on (D-380). It needs user namespaces, and a host may refuse them to the locked-down
+# container. Then, and only then, Chrome exits at once with the namespace error, and the launcher starts it again with
+# --no-sandbox and records that in $SANDBOX: "refused" and Chrome's own words. botroom-ready reports the state from the
+# browser that runs, and Botroom shows it on the computer and writes the audit row. Any other early exit is not a reason
+# to drop the sandbox: Chrome stays down and the computer is not ready. /tmp is new at every start, so nothing is
+# carried over from an earlier one.
+# Chrome reads more than its profile from HOME. In the bot's home it would load any PKCS#11 module listed in
+# ~/.pki/nssdb and any GTK module named in ~/.config/gtk-3.0/settings.ini, so it gets a home of its own (D-849).
+# Downloads still go to the bot's ~/Downloads: the managed policy names that folder (DownloadDirectory, D-800).
+CHROME=(env "${OWN_HOME[@]}" HOME="$RUN/chrome-home" google-chrome-stable --no-first-run --no-default-browser-check --password-store=basic
+  --user-data-dir="$PROFILE" "${PROXY_ARGS[@]}" "${QUIET_ARGS[@]}" --window-position=0,0 --window-size=1024,768)
+SANDBOX=${BOTROOM_SANDBOX_STATE:-/tmp/botroom-sandbox}
+SANDBOX_ARGS=()
+# What Chrome 157 says when Podman's default seccomp profile refuses the clone with namespace flags its sandbox makes,
+# measured in a worker's container on BuildHost and LinuxBox on 12 November 2026. It is one refusal in either of two lines,
+# whichever Chrome notices first: "Zygote process exited prematurely with exit code -1 (namespace sandbox)" or "Failed
+# to receive hello message from zygote". The other two are its words when the host refuses user namespaces outright,
+# as Ubuntu's AppArmor rule does.
+NAMESPACE_ERROR='Zygote process exited prematurely.*namespace sandbox|Failed to receive hello message from zygote|No usable sandbox|Failed to move to new namespace'
+rm -f "$SANDBOX"
+# A refused start aborts Chrome at every start, and a host that hands crashes to systemd-coredump (LinuxBox does) would
+# keep a core file of it each time. Nothing in the desktop needs a core file.
+ulimit -c 0
+# Chrome's errors: the first 200 lines are kept for the sandbox check, the rest is read and dropped, so a long run
+# cannot fill /tmp and Chrome never blocks on a full pipe.
+keep_log() { local n=0 line; while IFS= read -r line; do [ "$n" -lt 200 ] && printf '%s\n' "$line" >>"$1"; n=$((n + 1)); done; }
+# A Chrome that has exited and is not yet reaped is a zombie, and kill -0 still succeeds on it.
+alive() {
+  local state
+  state=$(sed -n 's/^State:[[:space:]]*\(.\).*/\1/p' "/proc/$1/status" 2>/dev/null) || return 1
+  [ -n "$state" ] && [ "$state" != Z ]
+}
+start_log() { CHROME_LOG=$(mktemp /tmp/botroom-chrome.XXXXXX); started=$SECONDS; }
+# After Chrome has exited: true when it exited within 10 seconds of its start with the namespace error. Then the refusal
+# is recorded and the next start has --no-sandbox. Chrome's last lines may still be on their way to the log.
+sandbox_refused() {
+  local message=''
+  [ "${#SANDBOX_ARGS[@]}" -eq 0 ] && [ "$((SECONDS - started))" -le 10 ] || return 1
+  for _ in $(seq 10); do
+    message=$(grep -E "$NAMESPACE_ERROR" "$CHROME_LOG" 2>/dev/null | head -n 3 | cut -c 1-600)
+    [ -n "$message" ] && break
+    sleep 0.1
+  done
+  [ -n "$message" ] || return 1
+  printf 'refused\n%s\n' "$message" >"$SANDBOX"
+  echo "botroom-desktop: Chrome refused its sandbox, so it starts again with --no-sandbox: $message" >&2
+  SANDBOX_ARGS=(--no-sandbox)
+}
+
+start_browser() {
+  local again=${1:-}
+  # Chrome may exit while this function writes to its pipe, in any start; a write must fail, not end this script (D-1090).
+  trap '' PIPE
+  clean_profile
+  if [ -x "$BROWSE" ] && [ -f "$CRX" ] && [ -n "$EXTENSION" ]; then
+    # 1. The relay mints a one-time code and waits for the browser that redeems it. A restarted Chrome keeps the pairing
+    # in its profile and mints none.
+    code=''
+    if [ -z "$again" ]; then
+      "$BROWSE" pair --wait-seconds 60 >/tmp/browse-pair.log 2>&1 &
+      for _ in $(seq 150); do
+        code=$(sed -n 's/^Pairing code: *//p' /tmp/browse-pair.log 2>/dev/null | head -n 1 | tr -d '[:space:]-')
+        [ -n "$code" ] && break
+        sleep 0.2
+      done
+      case "$code" in *[!A-Za-z0-9]*) code='' ;; esac
+    fi
+
+    # 2. Start the browser. Chrome holds a DevTools pipe (file descriptors 3 and 4, no port) to this script, which uses it
+    # to watch tabs and to hand the code to the extension. Chrome quits when that pipe closes, so this script holds it open
+    # for as long as it runs, and reads and discards anything else Chrome writes. Nothing is loaded over it: Chrome refuses
+    # every unpacked extension under the policy's blocklist (D-851).
+    # The extension drives each tab through chrome.debugger, and Chrome shows a bar for that with a Cancel button. A person
+    # watching or taking over would read the bar as a warning, and Cancel detaches the bot from its tab mid-run.
+    # --silent-debugger-extension-api hides the bar; the one extension Chrome runs is the image's (D-628).
+    # A Chrome that refused its sandbox has closed the pipe, so the write must fail rather than end this script.
+    start_piped() {
+      start_log
+      cdp=$(mktemp -d /tmp/botroom-cdp.XXXXXX)
+      mkfifo "$cdp/in" "$cdp/out"
+      "${CHROME[@]}" "${SANDBOX_ARGS[@]}" --remote-debugging-pipe --silent-debugger-extension-api \
+        about:blank 3<"$cdp/in" 4>"$cdp/out" >/dev/null 2> >(keep_log "$CHROME_LOG") &
+      chrome=$!
+      exec 5>"$cdp/in" 6<"$cdp/out"
+      rm -rf "$cdp"
+      printf '{"id":1,"method":"Browser.getVersion"}\0' >&5
+      version=''
+      # 1 is the end of the pipe: Chrome has gone. A timeout (over 128) leaves it running.
+      answer=0
+      IFS= read -r -d '' -t 60 version <&6 || answer=$?
+    }
+    start_piped
+    if [ "$answer" -eq 1 ] && sandbox_refused; then
+      kill "$chrome" 2>/dev/null; wait "$chrome" 2>/dev/null
+      exec 5>&- 6<&-
+      start_piped
+    fi
+    case "$version" in
+      '{"id":1,"result":'*) ;;
+      *) echo "botroom-desktop: Chrome did not answer on its pipe: ${version:-no answer}" >&2 ;;
+    esac
+
+    # 3. Whoever watches this desktop, or takes it over, sees what the bot is doing (17). The extension opens each agent tab
+    # in the background, folds it into a collapsed "Agents" group, and leaves its own "Connected" page in front. The session's
+    # tab is made by the first step, and again whenever that tab is closed, so a one-time switch at start would not
+    # hold. Instead the agent tabs go ungrouped (below), and from here on Chrome reports every tab on the pipe: a new tab is
+    # brought to the front, and the extension's setup page is closed. A tab is not a person's claim on it, so the extension
+    # keeps driving it. Chrome also reports service workers, so this script knows when the extension Chrome installed runs.
+    # Everything else Chrome writes on the pipe is read and dropped, so it never fills.
+    rm -f "$RUN/extension-running" "$RUN/welcome-tabs"
+    printf '{"id":2,"method":"Target.setDiscoverTargets","params":{"discover":true,"filter":[{"type":"page"},{"type":"service_worker"}]}}\0' >&5
+    (n=100
+     while IFS= read -r -d '' event <&6; do
+       case "$event" in '{"method":"Target.targetCreated"'*|'{"method":"Target.targetInfoChanged"'*) ;; *) continue ;; esac
+       # A string in Chrome's JSON escapes its own quotes, so a page title cannot hold "url":" or "type":" and the first
+       # match of each is the target's own.
+       id=$(grep -oE '"targetId":"[0-9A-F]+"' <<<"$event" | head -n 1 | cut -d '"' -f 4)
+       url=$(grep -oE '"url":"[^"]*"' <<<"$event" | head -n 1 | cut -d '"' -f 4)
+       type=$(grep -oE '"type":"[a-z_]+"' <<<"$event" | head -n 1 | cut -d '"' -f 4)
+       [ -n "$id" ] || continue
+       if [ "$type" = service_worker ]; then
+         [[ "$url" == "chrome-extension://$EXTENSION/"* ]] && touch "$RUN/extension-running"
+         continue
+       fi
+       [ "$type" = page ] || continue
+       n=$((n + 1))
+       # The tab this script opens with the code moves itself from welcome.html to the setup page, which redeems the code;
+       # it stays open until the relay has the extension (step 5). Any other setup page is closed.
+       if [[ "$url" == "chrome-extension://$EXTENSION/welcome.html"* ]]; then
+         echo "$id" >>"$RUN/welcome-tabs"
+       elif [[ "$url" == "chrome-extension://$EXTENSION/onboarding.html"* ]]; then
+         grep -qxF "$id" "$RUN/welcome-tabs" 2>/dev/null ||
+           printf '{"id":%s,"method":"Target.closeTarget","params":{"targetId":"%s"}}\0' "$n" "$id" >&5
+       elif [[ "$event" == '{"method":"Target.targetCreated"'* ]]; then
+         printf '{"id":%s,"method":"Target.activateTarget","params":{"targetId":"%s"}}\0' "$n" "$id" >&5
+       fi
+     done) &
+
+    # 4. Chrome installs the extension from the image within seconds of its start. Its welcome page takes the code in its
+    # address, as `browse pair` gives it to a browser it opens itself, and is opened in the background once the extension
+    # runs. On a restart the extension reconnects with the pairing it kept and ignores the code.
+    for _ in $(seq 120); do [ -e "$RUN/extension-running" ] && break; alive "$chrome" || break; sleep 0.5; done
+    [ -e "$RUN/extension-running" ] || echo "botroom-desktop: the browse extension did not start within 60 seconds" >&2
+    if [ -n "$code" ]; then
+      printf '{"id":3,"method":"Target.createTarget","params":{"url":"chrome-extension://%s/welcome.html#code=%s","background":true}}\0' "$EXTENSION" "$code" >&5
+    fi
+
+    # 5. Once the extension is connected, create the named session every action is sent to, in this browser. This waits
+    # for the connection, not for `browse pair` to give up. A session kept in the home is bound to the browser and page of
+    # the last start, so every step sent to it fails ("did not expose session page target", or "belongs to browser …,
+    # which isn't connected"). It is deleted first. The sign-ins live in the profile, not here.
+    connect_by=$((SECONDS + 60))
+    until "$BROWSE" status --json 2>/dev/null 5>&- 6<&- | grep -q '"connected": *true' || [ "$SECONDS" -ge "$connect_by" ] || ! alive "$chrome"; do
+      sleep 0.5
+    done
+    "$BROWSE" session delete botroom >/dev/null 2>&1 5>&- 6<&-
+    # The extension also closes an agent tab nobody touched for 10 minutes, which left the viewer on a blank page until the
+    # next step. The session has one tab, which each step reuses, so it is kept open (idleMinutes=never, D-628).
+    "$BROWSE" settings set grouping=none idleMinutes=never >/dev/null 2>&1 5>&- 6<&-
+    if "$BROWSE" session new botroom >/dev/null 2>&1 5>&- 6<&-; then
+      touch "$SESSION_READY"
+    fi
+    # The tab with the code has done its work; it is closed, and was never in front.
+    if [ -n "$code" ]; then
+      for _ in $(seq 20); do [ -s "$RUN/welcome-tabs" ] && break; sleep 0.25; done
+      n=3
+      while read -r tab; do
+        n=$((n + 1))
+        printf '{"id":%s,"method":"Target.closeTarget","params":{"targetId":"%s"}}\0' "$n" "$tab" >&5
+      done < <(sort -u "$RUN/welcome-tabs" 2>/dev/null)
+    fi
+  else
+    start_plain() { start_log; "${CHROME[@]}" "${SANDBOX_ARGS[@]}" about:blank >/dev/null 2> >(keep_log "$CHROME_LOG") & chrome=$!; }
+    # Without the pipe nothing answers, so the launcher watches the first 10 seconds for an exit.
+    up_for_10s() { for _ in $(seq 100); do kill -0 "$chrome" 2>/dev/null || return 1; sleep 0.1; done; }
+    start_plain
+    if ! up_for_10s && sandbox_refused; then start_plain; fi
+  fi
+  trap - PIPE
+}
+
+# Chrome stays open (D-1090). When it exits, this script starts it again on the same profile after 1 second. While it keeps
+# dying within 20 seconds of each start the wait doubles up to 8 seconds, so a crash loop does not spin and a single
+# crash is back well inside 30 seconds. Each restart is a line in $RESTARTS (the time, in seconds since 1970), which the
+# worker reads to write the action log's restart row. botroom-ready fails until the session exists again.
+RESTARTS=${BOTROOM_RESTARTS:-/tmp/botroom-chrome-restarts}
+SESSION_READY=${BOTROOM_SESSION_READY:-/tmp/botroom-session-ready}
+: >"$RESTARTS"
+start_browser
+quick=0
+while alive "$xvfb"; do
+  if alive "$chrome"; then sleep 1; continue; fi
+  wait "$chrome" 2>/dev/null
+  if [ "$((SECONDS - started))" -lt 20 ]; then quick=$((quick < 4 ? quick + 1 : 4)); else quick=0; fi
+  delay=1
+  [ "$quick" -gt 1 ] && delay=$((1 << (quick - 1)))
+  rm -f "$SESSION_READY"
+  echo "botroom-desktop: Chrome exited, so it starts again in ${delay}s on the same profile" >&2
+  sleep "$delay"
+  alive "$xvfb" || break
+  date +%s >>"$RESTARTS"
+  start_browser again
+done
+wait "$xvfb"

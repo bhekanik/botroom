@@ -1,0 +1,8 @@
+{
+  "surfaces": {
+    "ciFailure": {
+      "includeTags": ["design"],
+      "includeFileContexts": ["test", "story"]
+    }
+  }
+}

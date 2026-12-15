@@ -1,0 +1,226 @@
+{
+ "version": 1,
+ "case": "SK-02",
+ "sheet": "skills",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-12-12T07:21:45.421Z",
+ "calls": [
+  {
+   "digest": "e28669a8dd3c60a1f644bd88fedad51a67521eccb7e791cfc804351bd98ea759",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "5cc9dba98fd8c38842626686050d63a5d0c1c99fd69de44864e676a3446870aa",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "668dd6a2ee6d423fade8dbc6e25e3a8c68a4e9a74e26e45d9fee3c923f0e5672"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_d7b032cddf3343848f1f275aed1b81f6|fc_08c3d2d92cafabec016b1cf5fcac1887d297beb67e7728e99a",
+      "name": "skill_load",
+      "arguments": {
+       "id": "capture-knowledge"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 15037,
+     "output": 20,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15057,
+     "cost": {
+      "input": 0.030074,
+      "output": 0.0002,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0.030274
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3652
+   },
+   "answered": 0
+  },
+  {
+   "digest": "532c1165c308ed11daeee09a2b412de534da9b5ab35a9ba3b6e385daee8ad0e6",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "5cc9dba98fd8c38842626686050d63a5d0c1c99fd69de44864e676a3446870aa",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "668dd6a2ee6d423fade8dbc6e25e3a8c68a4e9a74e26e45d9fee3c923f0e5672",
+     "b89726b58c1a40ce97fc956b83d0d423de5ca7bba75bac64ada2313a8ade0c7a",
+     "197744035a06e14fea9b96f818a789d0deb499e7bb314f48b697dc812092a87f"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_cdcb7f4ed1bf4ac2ade106c3e86147f9|fc_08c3d2d92cafabec016b1cf5ff492487d28a86210d857bdcc0",
+      "name": "knowledge_search",
+      "arguments": {
+       "query": "Botroom SQLite Postgres database household one file second household machine"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 580,
+     "output": 30,
+     "cacheRead": 14848,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15458,
+     "cost": {
+      "input": 0.00116,
+      "output": 0.00030000000000000003,
+      "cacheRead": 0.0014848,
+      "cacheWrite": 0,
+      "total": 0.0029448
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2758
+   },
+   "answered": 1
+  },
+  {
+   "digest": "5de8c6ad31ebf7b3f6e9683093d97f465ad6ff03bedae2d503952a4b37abbe3b",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "5cc9dba98fd8c38842626686050d63a5d0c1c99fd69de44864e676a3446870aa",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "668dd6a2ee6d423fade8dbc6e25e3a8c68a4e9a74e26e45d9fee3c923f0e5672",
+     "b89726b58c1a40ce97fc956b83d0d423de5ca7bba75bac64ada2313a8ade0c7a",
+     "197744035a06e14fea9b96f818a789d0deb499e7bb314f48b697dc812092a87f",
+     "b91c9fcb4a9b6ac93afa5f664ed102033e2437b399dbb154ca2e1329c441b5ed",
+     "94fccf9611fb9d09ef6373aad28e1eac50f34cf58a4ba9a997b1f08c30e7ed5b"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_2b84dfa29b514f6bb0c064c2e3ab0ca9|fc_08c3d2d92cafabec016b1cf6022fdc87d28d58d1d89de0578b",
+      "name": "remember",
+      "arguments": {
+       "note": {
+        "title": "Botroom database decision: SQLite over Postgres",
+        "body": "On 10 November 2026, the user confirmed the decision to choose SQLite over Postgres for Botroom. Rationale: one household needs one file and no server to run. Revisit condition: if a second household ever shares a machine.",
+        "type": "project",
+        "tags": [
+         "botroom",
+         "architecture",
+         "database"
+        ],
+        "claim": "observation",
+        "eventTime": "2026-11-10",
+        "confidence": 1
+       }
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 325,
+     "output": 113,
+     "cacheRead": 15232,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15670,
+     "cost": {
+      "input": 0.00065,
+      "output": 0.0011300000000000001,
+      "cacheRead": 0.0015232000000000002,
+      "cacheWrite": 0,
+      "total": 0.0033032
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 4543
+   },
+   "answered": 2
+  },
+  {
+   "digest": "ee22fd961ece7d35cdee9b7626e273190dfd389af53ece27fc60e135aec8d046",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "44c1368f45b52330220bce99ca5739c5fb89945e28a93b2c8b5f913b6edb8add",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "668dd6a2ee6d423fade8dbc6e25e3a8c68a4e9a74e26e45d9fee3c923f0e5672",
+     "b89726b58c1a40ce97fc956b83d0d423de5ca7bba75bac64ada2313a8ade0c7a",
+     "197744035a06e14fea9b96f818a789d0deb499e7bb314f48b697dc812092a87f",
+     "b91c9fcb4a9b6ac93afa5f664ed102033e2437b399dbb154ca2e1329c441b5ed",
+     "94fccf9611fb9d09ef6373aad28e1eac50f34cf58a4ba9a997b1f08c30e7ed5b",
+     "1df23642b61a191fb1968ff925cc5ad357e4d9e2aa363dec4027ac290269a57c",
+     "b819ab09802619036f71b8876a5b635e5349618465a74644b5428a6e6e167799"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "Remembered: **Botroom uses SQLite rather than Postgres** because one household needs one file and no server to run. We’ll revisit that decision if a second household ever shares a machine.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_08c3d2d92cafabec016b1cf60845ac87d2b6cef8ffbc78c8b2\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 1466,
+     "output": 43,
+     "cacheRead": 14720,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 16229,
+     "cost": {
+      "input": 0.0029319999999999997,
+      "output": 0.00043000000000000004,
+      "cacheRead": 0.0014720000000000002,
+      "cacheWrite": 0,
+      "total": 0.004834
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 4916
+   },
+   "answered": 3
+  }
+ ]
+}

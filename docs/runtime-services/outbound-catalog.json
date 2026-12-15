@@ -1,0 +1,1172 @@
+{
+  "source": {
+    "ref": "origin/main",
+    "commit": "4cfaf2e96d411ab2a3b5e7a01eecff761aae736c",
+    "recapCheckpoint": "8623504deac94d013c91b655c9f9f61130f58f50",
+    "recapBase": "89593870282d4abb7e51cf4aba243295bcf4819b"
+  },
+  "families": [
+    {
+      "id": "starling",
+      "sourceFiles": ["server/connectors/starling/read.ts"],
+      "operations": "GET accounts, balances and settled transactions at api.starlingbank.com",
+      "credentialSource": "Owner-approved starling_read_token or dedicated starling_server_read",
+      "policyOwner": "Private chat, one approved bot and a current vault review",
+      "usageOwner": "Vault usage audit. No automatic retries.",
+      "migrationOwner": "server/connectors/starling",
+      "releaseSlice": "Starling read access",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "chat",
+      "sourceFiles": [
+        "server/runtime/compose.ts",
+        "server/models/metered-models.ts",
+        "server/models/subscriptions.ts",
+        "server/models/title-model.ts",
+        "server/models/request-preparation-model.ts",
+        "server/models/gated-models.ts",
+        "server/memory/dream-generator.ts",
+        "server/memory/recaps.ts",
+        "server/conversation/compaction/compaction-hook.ts",
+        "server/spend/personal-spend-holds.ts",
+        "server/tools/public-research/brief-review.ts",
+        "server/tools/public-research/lookup-review.ts",
+        "server/models/artifact-review.ts",
+        "server/models/research-review.ts",
+        "server/memory/recap-generation.ts",
+        "server/models/subscription-runtime.ts",
+        "server/models/subscription-live-models.ts"
+      ],
+      "operations": "Pi streamSimple; subscription login/refresh/control; existing title/input-enrichment/Dream/recap/acknowledgement/understanding utility helper model calls; isolated public-brief, public-lookup and artifact-completion review, research source checks",
+      "credentialSource": "requester subscription; account keys; local route",
+      "policyOwner": "requesters.ts; model-fallback.ts; metered-models.ts",
+      "usageOwner": "costs.ts; cost-budgets.ts; metered-models.ts",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "9",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "openrouter",
+      "sourceFiles": [
+        "server/models/openrouter.ts"
+      ],
+      "operations": "GET /key, /models/user, /models; Pi chat",
+      "credentialSource": "account encrypted BYOK",
+      "policyOwner": "provider-keys.ts; openrouter.ts",
+      "usageOwner": "openrouter.ts begin/end per-attempt reservations",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "8/9",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "rankings",
+      "sourceFiles": [
+        "server/models/model-rankings.ts"
+      ],
+      "operations": "Artificial Analysis models/free pages; OpenRouter models/:id/endpoints",
+      "credentialSource": "workspace-owner AA key; owner OpenRouter key for endpoint stats",
+      "policyOwner": "server ownershipProblem; model-settings.ts",
+      "usageOwner": "catalog reads; no cost event written by ModelRankings",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "11b",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "ollama",
+      "sourceFiles": [
+        "server/models/ollama.ts",
+        "server/models/own-server.ts"
+      ],
+      "operations": "version/tags/show health/catalog; /v1 chat through pinned transport",
+      "credentialSource": "account endpoint; no managed credential",
+      "policyOwner": "own-server.ts checkBaseUrl/createTransport; private loopback only over http; TLS/reachVia",
+      "usageOwner": "Ollama usage in metered-models; no paid API price fabricated",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "9b",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "custom-providers",
+      "sourceFiles": [
+        "server/models/custom-providers.ts",
+        "server/models/custom-provider-models.ts",
+        "server/models/custom-provider-transport.ts"
+      ],
+      "operations": "GET {base}/models (Test connection and refresh); /chat/completions through Pi's OpenAI-completions adapter over a pinned transport",
+      "credentialSource": "account-added API key in the provider-key store (encrypted, never returned); the household owner's while shared",
+      "policyOwner": "server/models/custom-providers.ts: https anywhere, http only on loopback; model filter checked at catalogue, admission and the call; own-server.ts createTransport/reachVia",
+      "usageOwner": "metered-models recordModelUsage: custom_model rows with tokens and no money amount",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "rung 9",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "speech",
+      "sourceFiles": [
+        "server/voice/voice.ts",
+        "server/voice/provider-calls.ts",
+        "server/voice/speech-adapters.ts",
+        "server/voice/realtime/streaming-tts.ts",
+        "server/spend/personal-spend-holds.ts"
+      ],
+      "operations": "provider CHECKS, STT, TTS and Google OAuth JWT exchange; local health",
+      "credentialSource": "account BYOK or structured service account; optional local token",
+      "policyOwner": "speech-registry.ts privacy; voice.ts eligible/config",
+      "usageOwner": "voice.ts reserve/record and cost-budgets; provider-specific estimates/observations",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "10/10b",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "search",
+      "sourceFiles": [
+        "server/tools/web-search.ts",
+        "server/spend/personal-spend-holds.ts"
+      ],
+      "operations": "Tavily /usage key check; POST /search",
+      "credentialSource": "account encrypted Tavily key",
+      "policyOwner": "search-registry.ts; web-search.ts policy; server account scope",
+      "usageOwner": "web-search.ts caps/reservation/cache/cost record",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "11",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "job-search",
+      "sourceFiles": [
+        "server/tools/job-search.ts"
+      ],
+      "operations": "Firecrawl v2 POST /scrape with Alexandria provider/capability and POST /search for public context",
+      "credentialSource": "account vault secret firecrawl_api_key, or the owner's for a household member with none (D-824); declared host api.firecrawl.dev; bot scope",
+      "policyOwner": "job-search.ts argument/sink/data-class declaration; effects.ts web_read resource firecrawl",
+      "usageOwner": "Firecrawl credits reported per result; no monthly meter in Botroom",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "11f",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "home-assistant",
+      "sourceFiles": [
+        "server/tools/home-assistant.ts"
+      ],
+      "operations": "Home Assistant REST: GET /api/ (token check on save), GET /api/states, GET /api/states/<entity_id>, POST /api/services/<domain>/<service>; redirect: manual",
+      "credentialSource": "account encrypted long-lived access token (provider-keys.ts, provider home_assistant); the account's own https origin",
+      "policyOwner": "home-assistant.mjs argument checks; tool-sinks.ts per-call net.read/net.send crossing on the account's host; effects.ts home_control effect; capability-offers.ts grant offer narrowed by pathPrefix (D-566)",
+      "usageOwner": "none; the account's own server, no metered cost",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "home assistant tool (D-566)",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "fx",
+      "sourceFiles": [
+        "server/spend/currency.ts"
+      ],
+      "operations": "Frankfurter v2 rates; ECB EXR rate data",
+      "credentialSource": "none",
+      "policyOwner": "tool input validation, bounded fetch/redirect:error",
+      "usageOwner": "reference rates returned; no charged invocation event in currency.ts",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "11b",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "weather",
+      "sourceFiles": [
+        "server/tools/weather.ts"
+      ],
+      "operations": "Open-Meteo /v1/search geocode and /v1/forecast; configurable selfhosted",
+      "credentialSource": "none",
+      "policyOwner": "server/tools/tools.ts weather tool; weather.ts validation",
+      "usageOwner": "cached public/selfhosted query; no cost ledger event in weather.ts",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "11c",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "media",
+      "sourceFiles": [
+        "server/tools/media-proxy.ts"
+      ],
+      "operations": "signed image/poster https GET; public DNS pinned; validated redirects",
+      "credentialSource": "none; HMAC signature grants proxy fetch but HTTP still requires session",
+      "policyOwner": "media-proxy.ts public IP/TLS/byte/MIME limits; reply-trust.ts tool-result gate",
+      "usageOwner": "bounded in-memory cache/concurrency, no provider price",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "11d",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "cloud",
+      "sourceFiles": [
+        "server/computers/e2b.ts",
+        "server/computers/cloud.ts",
+        "server/computers/manager.ts",
+        "server/computers/lease-acquire.ts",
+        "server/computers/reconcile.ts",
+        "server/computers/lease-maintenance.ts",
+        "server/computers/lease-control.ts"
+      ],
+      "operations": "E2B create/connect/info/list/pause/timeout/snapshot/listSnapshots/envd actions",
+      "credentialSource": "existing deployment E2B key",
+      "policyOwner": "computer manager operation/generation/lease and cloud policy",
+      "usageOwner": "cloud billing: declared E2B_MICROS_PER_SECOND; costs/cloud limits",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "11e",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "push",
+      "sourceFiles": [
+        "server/notifications/push.ts"
+      ],
+      "operations": "web-push SDK sendNotification to account device endpoint",
+      "credentialSource": "deployment VAPID + account device subscription",
+      "policyOwner": "endpoint host validation; account/audience/attention filtering",
+      "usageOwner": "delivery status; no paid-provider cost inference",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "11f",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "connectors",
+      "sourceFiles": [
+        "server/connectors/connectors.ts",
+        "server/connectors/connector-registry.ts",
+        "workers/protocol/connector-registry.ts",
+        "workers/agent.ts",
+        "workers/agent/connection.ts",
+        "workers/agent/enroll.ts"
+      ],
+      "operations": "gog/gws typed Drive/Calendar/Sheets CLI on enrolled worker",
+      "credentialSource": "worker-local Google OAuth",
+      "policyOwner": "computer grants; typed args; read-only flags; exact-change writes ask",
+      "usageOwner": "execution jobs/events/receipts; uncertain write retained",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "Q7/11g",
+      "status": "inventory; Q7 exceptions unapproved"
+    },
+    {
+      "id": "personal-tools",
+      "sourceFiles": [
+        "server/tools/local-tools.ts",
+        "server/runtime/compose.ts",
+        "server/execution/execution.ts"
+      ],
+      "operations": "Microsoft To Do via authenticated paired-worker command with workspace:personal/tool:ms-todo/auth:ms-todo; suppliedLocalTools is an explicit injected alternative (server/runtime/compose.ts:1273).",
+      "credentialSource": "execution-local sign-in",
+      "policyOwner": "server/connectors/tools.ts ms_todo tool; server/execution/execution.ts:447 exact command/authority; local-tools.ts todoArgs read-only validation",
+      "usageOwner": "execution jobs/receipts; command-level localTools alternative; no inferred provider price",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "Q7/11h",
+      "status": "inventory; Q7 exceptions unapproved"
+    },
+    {
+      "id": "worker-native",
+      "sourceFiles": [
+        "workers/agent.ts",
+        "workers/agent/connection.ts",
+        "workers/agent/enroll.ts",
+        "workers/native.ts",
+        "workers/process.ts",
+        "workers/computer-host.mjs",
+        "server/computers/worker-host.ts",
+        "server/computers/host-placement.ts",
+        "server/computers/host-egress-records.ts",
+        "server/computers/host-actions.ts",
+        "server/computers/host-lifecycle.ts"
+      ],
+      "operations": "outbound enrollment/WS; native CLI protocols; authorized command/container execution",
+      "credentialSource": "worker enrollment token; native credentials local",
+      "policyOwner": "worker token, generations, scoped approvals, no browser identity",
+      "usageOwner": "worker execution receipts/journals; provider accounting may be unavailable",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "Q7",
+      "status": "inventory; Q7 exceptions unapproved"
+    },
+    {
+      "id": "browser",
+      "sourceFiles": [
+        "web/src/transcript/reply-media.ts",
+        "server/conversation/html-cards.ts",
+        "server/http/request-listener.ts",
+        "web/src/voice/use-dictation.ts",
+        "web/src/voice/use-read-aloud.ts"
+      ],
+      "operations": "SpeechRecognition/speechSynthesis; approved YouTube/Vimeo frame embeds; app-origin HTTP/SSE",
+      "credentialSource": "browser session/device permission; no runner credential export",
+      "policyOwner": "CSP and browser voice settings; actual voice may be cloud-backed",
+      "usageOwner": "browser-local transport; do not infer zero external processing/cost",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "Q7",
+      "status": "inventory; Q7 exceptions unapproved"
+    },
+    {
+      "id": "live-evals",
+      "sourceFiles": [
+        "evals/live/run-live-evals.ts"
+      ],
+      "operations": "Evaluation harness calls to a configured Botroom origin; not product runtime egress",
+      "credentialSource": "operator-provided fixture session",
+      "policyOwner": "evals/live/run-live-evals.ts explicit origin and fixture checks",
+      "usageOwner": "none; evaluation harness only",
+      "migrationOwner": "not applicable; test/evaluation harness",
+      "releaseSlice": "not shipped as product",
+      "status": "inventory; evaluation-only exception"
+    },
+    {
+      "id": "watches",
+      "sourceFiles": [
+        "server/work/watches.ts",
+        "server/work/watch-probe.ts"
+      ],
+      "operations": "One declared public https page per open work item, polled without a model",
+      "credentialSource": "none",
+      "policyOwner": "watches.ts public-https validation, DNS pinning and redirect re-check",
+      "usageOwner": "none; no model or paid provider call",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "autonomy/web-read rung",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "web-read",
+      "sourceFiles": [
+        "server/tools/web-read.ts"
+      ],
+      "operations": "One public https page read on the server with bounded text and paging",
+      "credentialSource": "none",
+      "policyOwner": "web-read.ts public-https validation, DNS pinning and redirect re-check",
+      "usageOwner": "none; no model or paid provider call",
+      "migrationOwner": "legacy (not migrated)",
+      "releaseSlice": "autonomy/web-read rung",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "home-firecrawl",
+      "sourceFiles": [
+        "server/tools/home-firecrawl.ts"
+      ],
+      "operations": "POST /v2/scrape and POST /v2/search on the workspace's own Firecrawl (BOTROOM_FIRECRAWL_URL)",
+      "credentialSource": "none",
+      "policyOwner": "server/tools/tools.ts web_read and web_search decisions; web-read.ts hop checks run first; redirects never followed",
+      "usageOwner": "none; free, no cost ledger event",
+      "migrationOwner": "not applicable (new in D-1097)",
+      "releaseSlice": "D-1097",
+      "status": "inventory; not migrated"
+    },
+    {
+      "id": "apns",
+      "sourceFiles": [
+        "server/notifications/apns.ts"
+      ],
+      "operations": "APNs HTTP/2 alert and badge pushes through @parse/node-apn",
+      "credentialSource": "BOTROOM_APNS_KEY_FILE host secret, ES256 token",
+      "policyOwner": "push.ts account visibility; apns.ts session, mute and presence checks",
+      "usageOwner": "apns.ts per-device rate bound",
+      "migrationOwner": "server/notifications/apns.ts",
+      "releaseSlice": "native N5",
+      "status": "implemented; live TestFlight delivery unverified"
+    },
+    {
+      "id": "app-connections",
+      "sourceFiles": [
+        "server/connectors/managed/composio.ts"
+      ],
+      "operations": "Composio REST v3.1: find or create one Composio-managed auth config per toolkit, create Connect Links, read connected-account status, execute catalogued read tools on one exact connected account, send one approved catalogued write once (D-779), delete connected accounts (D-778).",
+      "credentialSource": "BOTROOM_COMPOSIO_API_KEY, server-only project key",
+      "policyOwner": "server/runtime/tool-wrapper.ts canonical tool policy (connection reads are private net.read to backend.composio.dev; writes are private net.send decided by one exact run-once card, Policy.decideConnectionWrite) plus managed-connectors/app-connections.ts owner, own-bot and private-conversation check",
+      "usageOwner": "none yet: no Botroom-side usage counter (known gap, D-778)",
+      "migrationOwner": "managed-connectors/app-connections.ts drops the retired managed_gmail_* tables; server/store/table-classification.ts keeps app_connections",
+      "releaseSlice": "Composio app connections, slices 1 (reads) and 2 (reviewed writes)",
+      "status": "fixture proof only; no live Composio key yet"
+    },
+    {
+      "id": "custom-mcp",
+      "sourceFiles": [
+        "server/connectors/mcp/remote-client.ts"
+      ],
+      "operations": "JSON-RPC 2.0 over Streamable HTTP/SSE (initialize, notifications/initialized, tools/list, tools/call) to owner-configured custom MCP server URLs.",
+      "credentialSource": "Owner-configured HTTP headers encrypted in ProviderKeys vault (mcp_server:<id>), redacted from all tool outputs and logs.",
+      "policyOwner": "server/connectors/mcp/remote-client.ts SSRF guard (blocks metadata and router .1 gateways, allows public HTTPS and home LAN/Tailscale) plus server/connectors/mcp/mcp-servers.ts read-only annotation fast path and Policy.decideToolCall owner approval card gate for mutating or secret-tainted calls.",
+      "usageOwner": "owner-managed custom endpoint; no Botroom-billed provider call",
+      "migrationOwner": "server/connectors/mcp/mcp-servers.ts creates mcp_servers; server/store/table-classification.ts keeps mcp_servers",
+      "releaseSlice": "Governed custom MCP servers",
+      "status": "implemented and verified with mock Streamable HTTP MCP server tests"
+    },
+    {
+      "id": "outbound-phone",
+      "sourceFiles": [
+        "server/voice/outbound-phone-agentphone.ts",
+        "server/voice/outbound-phone-vapi.ts"
+      ],
+      "operations": "AgentPhone signup/verify, Vapi BYOC number listing, live call control (hangup/transfer/steer), approval-gated outbound calls and transcript polling",
+      "credentialSource": "account encrypted BYOK in ProviderKeys (outbound-phone:agentphone, outbound-phone:vapi)",
+      "policyOwner": "outbound-phone-decision.ts; outbound-phone-rules.ts; outbound-phone.ts",
+      "usageOwner": "outbound-phone.ts",
+      "migrationOwner": "outbound-phone-v1",
+      "releaseSlice": "outbound-phone-v1",
+      "status": "implemented with approval gate and mock provider tests"
+    }
+  ],
+  "dispatchSites": [
+    {
+      "family": "chat",
+      "source": "server/models/metered-models.ts",
+      "line": 214,
+      "call": "if (!subscriptionFor) return { stream: models.streamSimple(model, context, rest), model };"
+    },
+    {
+      "family": "chat",
+      "source": "server/models/metered-models.ts",
+      "line": 222,
+      "call": "return { stream: own.streamSimple(model, context, rest), model, via };"
+    },
+    {
+      "family": "chat",
+      "source": "server/models/metered-models.ts",
+      "line": 231,
+      "call": "stream = models.streamSimple(begun.model, context, {"
+    },
+    {
+      "family": "chat",
+      "source": "server/models/metered-models.ts",
+      "line": 235,
+      "call": "fetch: begun.hold.fetch(rest.fetch ?? globalThis.fetch),"
+    },
+    {
+      "family": "chat",
+      "source": "server/models/subscription-runtime.ts",
+      "line": 84,
+      "call": "return models.streamSimple(model, context, options);"
+    },
+    {
+      "family": "chat",
+      "source": "server/models/subscription-live-models.ts",
+      "line": 144,
+      "call": "response = await fetchImpl(OPENAI_MODELS_URL, {"
+    },
+    {
+      "family": "chat",
+      "source": "server/conversation/compaction/compaction-hook.ts",
+      "line": 230,
+      "call": ".streamSimple("
+    },
+    {
+      "family": "chat",
+      "source": "server/models/subscriptions.ts",
+      "line": 284,
+      "call": "const stream = entry.guarded.streamSimple(model, context, options);"
+    },
+    {
+      "family": "chat",
+      "source": "server/models/title-model.ts",
+      "line": 81,
+      "call": ".streamSimple("
+    },
+    {
+      "family": "chat",
+      "source": "server/models/gated-models.ts",
+      "line": 26,
+      "call": "const stream = target.streamSimple(model, request, released);"
+    },
+    {
+      "family": "chat",
+      "source": "server/memory/dream-generator.ts",
+      "line": 44,
+      "call": ".streamSimple("
+    },
+    {
+      "family": "openrouter",
+      "source": "server/models/openrouter.ts",
+      "line": 136,
+      "call": "fetch: fetchImpl = (...args) => globalThis.fetch(...args),"
+    },
+    {
+      "family": "openrouter",
+      "source": "server/models/openrouter.ts",
+      "line": 177,
+      "call": "return this.fetchImpl(`${API}${path}`, {"
+    },
+    {
+      "family": "rankings",
+      "source": "server/models/model-rankings.ts",
+      "line": 111,
+      "call": "fetch: fetchImpl = (...args) => globalThis.fetch(...args),"
+    },
+    {
+      "family": "rankings",
+      "source": "server/models/model-rankings.ts",
+      "line": 195,
+      "call": "response = await this.fetchImpl(`${AA_URL}?page=${page}`, {"
+    },
+    {
+      "family": "rankings",
+      "source": "server/models/model-rankings.ts",
+      "line": 309,
+      "call": "const response = await this.fetchImpl(`${OPENROUTER_API}/models/${path}/endpoints`, {"
+    },
+    {
+      "family": "ollama",
+      "source": "server/models/own-server.ts",
+      "line": 138,
+      "call": "undiciFetch(url, { ...init, dispatcher: agent })) as typeof undiciFetch as unknown as Fetch,"
+    },
+    {
+      "family": "ollama",
+      "source": "server/models/ollama.ts",
+      "line": 192,
+      "call": "return fetch(`${config.baseUrl}${path}`, {"
+    },
+    {
+      "family": "ollama",
+      "source": "server/models/ollama.ts",
+      "line": 201,
+      "call": "try { response = await this.call(config, '/api/tags'); }"
+    },
+    {
+      "family": "ollama",
+      "source": "server/models/ollama.ts",
+      "line": 217,
+      "call": "const show = await this.call(config, '/api/show', { method: 'POST', body: { model: entry.id } });"
+    },
+    {
+      "family": "ollama",
+      "source": "server/models/ollama.ts",
+      "line": 325,
+      "call": "try { const response = await this.call(config, '/api/version', { timeoutMs: this.probeTimeoutMs }); state = response.ok ? 'online' : 'offline'; await response.body?.cancel().catch(() => {}); }"
+    },
+    {
+      "family": "ollama",
+      "source": "server/models/ollama.ts",
+      "line": 435,
+      "call": "try { response = await transport.fetch(url, init); }"
+    },
+    {
+      "family": "ollama",
+      "source": "server/models/ollama.ts",
+      "line": 446,
+      "call": "const inner = openAICompletionsApi().streamSimple(request, input, { ...rest, apiKey: 'ollama', fetch });"
+    },
+    {
+      "family": "custom-providers",
+      "source": "server/models/custom-provider-transport.ts",
+      "line": 54,
+      "call": "response = await transport.fetch(url, {"
+    },
+    {
+      "family": "custom-providers",
+      "source": "server/models/custom-provider-models.ts",
+      "line": 212,
+      "call": "return openAICompletionsApi().streamSimple(request, normalizeContext(context), {"
+    },
+    {
+      "family": "custom-providers",
+      "source": "server/models/custom-provider-models.ts",
+      "line": 215,
+      "call": "fetch: (url, init) => transport.fetch(url, init),"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/voice.ts",
+      "line": 81,
+      "call": "fetch: fetchImpl = (...args) => globalThis.fetch(...args),"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/provider-calls.ts",
+      "line": 65,
+      "call": "const response = await voice.transport(config).fetch(`${config.baseUrl}/health`, {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/provider-calls.ts",
+      "line": 165,
+      "call": "return await fetch(url, request);"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 199,
+      "call": "const response = await ctx.authorize(ctx.base('google-oauth'), {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 233,
+      "call": "groq: (ctx) => ctx.call(`${ctx.base('groq')}/models`, { headers: bearer(ctx.key) }),"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 235,
+      "call": "ctx.call(`${ctx.base('deepgram')}/v1/projects`, {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 238,
+      "call": "openai: (ctx) => ctx.call(`${ctx.base('openai')}/models`, { headers: bearer(ctx.key) }),"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 240,
+      "call": "ctx.call(`${ctx.base('gemini')}/v1beta/models?pageSize=1`, {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 244,
+      "call": "ctx.call(`${ctx.base('elevenlabs')}/v1/models`, { headers: { 'xi-api-key': ctx.key } }),"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 246,
+      "call": "ctx.call(`${ctx.base('cartesia')}/voices?limit=1`, {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 251,
+      "call": "xai: (ctx) => ctx.call(`${ctx.base('xai')}/models`, { headers: bearer(ctx.key) }),"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 253,
+      "call": "fish: (ctx) => ctx.call(`${ctx.base('fish')}/model`, { headers: bearer(ctx.key) }),"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/realtime/streaming-tts.ts",
+      "line": 254,
+      "call": "const response = await fetch('https://api.openai.com/v1/audio/speech', {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 253,
+      "call": "const response = await ctx.call("
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 269,
+      "call": "const response = await ctx.call(`${ctx.base('openai')}/audio/speech`, {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 283,
+      "call": "const response = await ctx.call(`${ctx.base('gemini')}/v1beta/interactions`, {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 308,
+      "call": "const response = await ctx.call(`${ctx.base('google-tts')}/v1/text:synthesize`, {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 322,
+      "call": "const response = await ctx.call("
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 338,
+      "call": "const response = await ctx.call(`${ctx.base('cartesia')}/tts/bytes`, {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 356,
+      "call": "const response = await ctx.call(`${ctx.config.baseUrl}/v1/audio/speech`, {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 377,
+      "call": "const response = await ctx.call(`${ctx.base('groq')}/audio/transcriptions`, {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 390,
+      "call": "const response = await ctx.call(`${ctx.base('openai')}/audio/transcriptions`, {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 403,
+      "call": "const response = await ctx.call(`${ctx.base('deepgram')}/v1/listen?${query}`, {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 421,
+      "call": "const response = await ctx.call("
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/speech-adapters.ts",
+      "line": 443,
+      "call": "const response = await ctx.call(`${ctx.config.baseUrl}/v1/audio/transcriptions`, {"
+    },
+    {
+      "family": "search",
+      "source": "server/tools/web-search.ts",
+      "line": 111,
+      "call": "fetch: fetchImpl = (...args) => globalThis.fetch(...args),"
+    },
+    {
+      "family": "search",
+      "source": "server/tools/web-search.ts",
+      "line": 187,
+      "call": "response = await this.fetchImpl(`${this.base(spec)}/usage`, {"
+    },
+    {
+      "family": "search",
+      "source": "server/tools/web-search.ts",
+      "line": 328,
+      "call": "const outcome = await this.call(spec, key, checked, hold, signal);"
+    },
+    {
+      "family": "search",
+      "source": "server/tools/web-search.ts",
+      "line": 390,
+      "call": "response = await hold.fetch(this.fetchImpl)(`${this.base(spec)}/search`, {"
+    },
+    {
+      "family": "job-search",
+      "source": "server/tools/job-search.ts",
+      "line": 110,
+      "call": "fetch: fetchImpl = (...args) => globalThis.fetch(...args),"
+    },
+    {
+      "family": "job-search",
+      "source": "server/tools/job-search.ts",
+      "line": 292,
+      "call": "response = await this.fetchImpl(`${FIRECRAWL_BASE}${path}`, {"
+    },
+    {
+      "family": "home-assistant",
+      "source": "server/tools/home-assistant.ts",
+      "line": 153,
+      "call": "fetch: fetchImpl = (...args) => globalThis.fetch(...args),"
+    },
+    {
+      "family": "home-assistant",
+      "source": "server/tools/home-assistant.ts",
+      "line": 205,
+      "call": "return await this.fetchImpl(`${origin}${path}`, {"
+    },
+    {
+      "family": "fx",
+      "source": "server/spend/currency.ts",
+      "line": 76,
+      "call": "response = await fetchImpl(url, {"
+    },
+    {
+      "family": "fx",
+      "source": "server/spend/currency.ts",
+      "line": 201,
+      "call": "fetch = (...args) => globalThis.fetch(...args),"
+    },
+    {
+      "family": "weather",
+      "source": "server/tools/weather.ts",
+      "line": 109,
+      "call": "response = await fetchImpl(url, {"
+    },
+    {
+      "family": "weather",
+      "source": "server/tools/weather.ts",
+      "line": 166,
+      "call": "fetch = (...args) => globalThis.fetch(...args),"
+    },
+    {
+      "family": "media",
+      "source": "server/tools/media-proxy.ts",
+      "line": 325,
+      "call": "return await undiciFetch(href, {"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/e2b.ts",
+      "line": 153,
+      "call": "sandbox = await Desktop.create(this.template, options);"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/e2b.ts",
+      "line": 166,
+      "call": "const sandbox = await Desktop.connect(id, {"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/e2b.ts",
+      "line": 183,
+      "call": "return this.info(await Desktop.getInfo(id, this.options()));"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/e2b.ts",
+      "line": 195,
+      "call": "const pages = Desktop.list({"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/e2b.ts",
+      "line": 209,
+      "call": "await Desktop.pause(id, { ...this.options(deadline), mode: 'full' });"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/e2b.ts",
+      "line": 218,
+      "call": "await Desktop.setTimeout(id, Math.max(1000, Math.floor(timeoutMs)), this.options(deadline));"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/e2b.ts",
+      "line": 225,
+      "call": "const result = await Desktop.createSnapshot(id, {"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/e2b.ts",
+      "line": 240,
+      "call": "const pages = Desktop.listSnapshots({ ...this.options(), sandboxId: sourceId, name });"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/e2b.ts",
+      "line": 259,
+      "call": "const sandbox = await Desktop.connect(id, {"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/manager.ts",
+      "line": 234,
+      "call": "return this.call(() => {"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/lease-control.ts",
+      "line": 28,
+      "call": "await manager.call(() => provider.contain!(c.providerId, { deadline }), deadline);"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/lease-maintenance.ts",
+      "line": 106,
+      "call": "await manager.call(() =>"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/lease-maintenance.ts",
+      "line": 109,
+      "call": "const info = await manager.call(() => manager.provider.inspect(c.providerId));"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/lease-maintenance.ts",
+      "line": 134,
+      "call": "const approval = await manager.call(() =>"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/lease-acquire.ts",
+      "line": 214,
+      "call": "placement = await manager.call("
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/reconcile.ts",
+      "line": 218,
+      "call": "await manager.call(() => (manager.provider.removeHome as ProviderRemoveHome)(entry));"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/reconcile.ts",
+      "line": 292,
+      "call": "inventory = await manager.call(() =>"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/reconcile.ts",
+      "line": 320,
+      "call": "const info = await manager.call(() => manager.provider.inspect(providerId));"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/reconcile.ts",
+      "line": 320,
+      "call": "info = await manager.call(() => manager.provider.inspect(c.providerId));"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/reconcile.ts",
+      "line": 443,
+      "call": "const found = await manager.call(() =>"
+    },
+    {
+      "family": "cloud",
+      "source": "server/computers/reconcile.ts",
+      "line": 42,
+      "call": "await manager.call("
+    },
+    {
+      "family": "push",
+      "source": "server/notifications/push.ts",
+      "line": 132,
+      "call": "send = (s, p, o) => webpush.sendNotification(s, p, o),"
+    },
+    {
+      "family": "connectors",
+      "source": "workers/agent/enroll.ts",
+      "line": 19,
+      "call": "const response = await fetchImpl(`${coordinatorUrl}/api/worker/enroll`, {"
+    },
+    {
+      "family": "worker-native",
+      "source": "workers/agent/enroll.ts",
+      "line": 19,
+      "call": "const response = await fetchImpl(`${coordinatorUrl}/api/worker/enroll`, {"
+    },
+    {
+      "family": "worker-native",
+      "source": "server/computers/host-placement.ts",
+      "line": 74,
+      "call": "const capacity = await provider.call("
+    },
+    {
+      "family": "worker-native",
+      "source": "server/computers/host-egress-records.ts",
+      "line": 40,
+      "call": "raw = await provider.call(workerId, op, args, deadline, { input, assertCurrent });"
+    },
+    {
+      "family": "worker-native",
+      "source": "server/computers/host-lifecycle.ts",
+      "line": 138,
+      "call": "await host.call(hostId, 'removeHome', { home, ids });"
+    },
+    {
+      "family": "worker-native",
+      "source": "server/computers/worker-host.ts",
+      "line": 166,
+      "call": "const result = (await this.call(workerId, 'contain', { id: local }, deadline)) as"
+    },
+    {
+      "family": "worker-native",
+      "source": "server/computers/worker-host.ts",
+      "line": 194,
+      "call": "const result = (await this.call(workerId, 'viewAsset', {"
+    },
+    {
+      "family": "worker-native",
+      "source": "server/computers/worker-host.ts",
+      "line": 227,
+      "call": "const result = (await this.call(workerId, 'viewOpen', {"
+    },
+    {
+      "family": "worker-native",
+      "source": "server/computers/host-lifecycle.ts",
+      "line": 209,
+      "call": "await host.call("
+    },
+    {
+      "family": "worker-native",
+      "source": "server/computers/host-lifecycle.ts",
+      "line": 226,
+      "call": "const result = await host.call(workerId, 'validate', { id: local }, deadline);"
+    },
+    {
+      "family": "worker-native",
+      "source": "server/computers/host-lifecycle.ts",
+      "line": 248,
+      "call": "await host.call(workerId, 'pause', { id: local }, deadline);"
+    },
+    {
+      "family": "worker-native",
+      "source": "server/computers/host-lifecycle.ts",
+      "line": 255,
+      "call": "const result = await host.call(workerId, 'inspect', { id: local });"
+    },
+    {
+      "family": "worker-native",
+      "source": "server/computers/host-lifecycle.ts",
+      "line": 266,
+      "call": "const items = await host.call(worker.id, 'list', { labels: { ...labels } });"
+    },
+    {
+      "family": "worker-native",
+      "source": "server/computers/host-lifecycle.ts",
+      "line": 278,
+      "call": "const result = await host.call(workerId, 'snapshot', { id: local, name }, deadline);"
+    },
+    {
+      "family": "worker-native",
+      "source": "server/computers/host-lifecycle.ts",
+      "line": 287,
+      "call": "const items = await host.call(workerId, 'listSnapshots', { sourceId: local, name });"
+    },
+    {
+      "family": "worker-native",
+      "source": "server/computers/host-actions.ts",
+      "line": 50,
+      "call": "const result = await host.call(workerId, 'readFile', { id: local, path: relative }, deadline);"
+    },
+    {
+      "family": "chat",
+      "source": "server/models/request-preparation-model.ts",
+      "line": 20,
+      "call": ".streamSimple("
+    },
+    {
+      "family": "chat",
+      "source": "server/models/request-preparation-model.ts",
+      "line": 37,
+      "call": ".streamSimple("
+    },
+    {
+      "family": "chat",
+      "source": "server/memory/recap-generation.ts",
+      "line": 102,
+      "call": ".streamSimple("
+    },
+    {
+      "family": "live-evals",
+      "source": "evals/live/run-live-evals.ts",
+      "line": 103,
+      "call": "const response = await fetch(path, init);"
+    },
+    {
+      "family": "watches",
+      "source": "server/work/watch-probe.ts",
+      "line": 133,
+      "call": "response = await fetchImpl(current, {"
+    },
+    {
+      "family": "web-read",
+      "source": "server/tools/web-read.ts",
+      "line": 241,
+      "call": "response = await fetchImpl(current, {"
+    },
+    {
+      "source": "server/notifications/apns.ts",
+      "call": "result = await this.provider(row.environment).send(notification, row.token);",
+      "family": "apns",
+      "line": 266
+    },
+    {
+      "family": "chat",
+      "source": "server/spend/personal-spend-holds.ts",
+      "line": 115,
+      "call": "return fetchImpl(url, init);",
+      "scope": "Shared transport wrapper for paid model, speech and search requests. The caller keeps credential, policy and usage ownership."
+    },
+    {
+      "family": "speech",
+      "source": "server/spend/personal-spend-holds.ts",
+      "line": 115,
+      "call": "return fetchImpl(url, init);",
+      "scope": "Shared transport wrapper for paid model, speech and search requests. The caller keeps credential, policy and usage ownership."
+    },
+    {
+      "family": "search",
+      "source": "server/spend/personal-spend-holds.ts",
+      "line": 115,
+      "call": "return fetchImpl(url, init);",
+      "scope": "Shared transport wrapper for paid model, speech and search requests. The caller keeps credential, policy and usage ownership."
+    },
+    {
+      "family": "app-connections",
+      "source": "server/connectors/managed/composio.ts",
+      "line": 114,
+      "call": "response = await this.fetch(`${BASE}${path}`, {",
+      "scope": "Fixed https://backend.composio.dev/api/v3.1 origin. Server selects the toolkit, auth config, connected account and catalogued tool slug. Redirects denied, 1 MiB response cap, 30 s timeout (120 s for an approved write). No retries; a write whose answer is lost is needs_review (D-779)."
+    },
+    {
+      "source": "server/tools/public-research/brief-review.ts",
+      "call": ".streamSimple(",
+      "family": "chat",
+      "line": 106
+    },
+    {
+      "source": "server/tools/public-research/lookup-review.ts",
+      "call": ".streamSimple(",
+      "family": "chat",
+      "line": 173
+    },
+    {
+      "source": "server/models/research-review.ts",
+      "call": ".streamSimple(",
+      "scope": "Check a research draft against observations already in the request. Use the requester’s metered route, a 30-second timeout and a verdict with line numbers only.",
+      "family": "chat",
+      "line": 109
+    },
+    {
+      "source": "server/models/artifact-review.ts",
+      "call": ".streamSimple(",
+      "scope": "D-915. Original admitted request, accepted corrections and bounded artifact contents only. Admitted model through requester-bound metered utility route, existing budgets and fallback, vault redaction, no secret-labeled requests, 15-second ceiling and no executable tools. Recheck original-root source and current authority after awaits.",
+      "family": "chat",
+      "line": 53
+    },
+    {
+      "family": "home-firecrawl",
+      "source": "server/tools/home-firecrawl.ts",
+      "line": 46,
+      "call": "fetch = (...args) => globalThis.fetch(...args),"
+    },
+    {
+      "family": "home-firecrawl",
+      "source": "server/tools/home-firecrawl.ts",
+      "line": 60,
+      "call": "const response = await this.#fetch(`${this.#base}${path}`, {"
+    },
+    {
+      "family": "custom-mcp",
+      "source": "server/connectors/mcp/remote-client.ts",
+      "line": 152,
+      "call": "response = await this.fetchImpl(url, {"
+    },
+    {
+      "family": "outbound-phone",
+      "source": "server/voice/outbound-phone-agentphone.ts",
+      "line": 44,
+      "call": "const response = await fetch(`${AGENTPHONE_BASE}${path}`, {",
+      "scope": "Fixed https://api.agentphone.ai origin. Approval-gated outbound calls, account inspection, and 2-step OTP signup."
+    },
+    {
+      "family": "outbound-phone",
+      "source": "server/voice/outbound-phone-vapi.ts",
+      "line": 31,
+      "call": "const response = await fetch(url, {",
+      "scope": "Fixed https://api.vapi.ai origin and Vapi call monitor.controlUrl. Approval-gated outbound calls, phone number listing, and live call control (hangup/transfer/steer)."
+    }
+  ],
+  "internalDispatchSites": [
+    {
+      "source": "server/http/request-listener.ts",
+      "call": "await httpApp!.fetch(request, {",
+      "owner": "http/app.ts createHttpApp; local immutable Hono application instance",
+      "scope": "In-process HTTP adapter dispatch, not network/provider egress. Existing external families remain legacy/not migrated.",
+      "source_base": "9b41e2bf1c249ff9e23bda3c27f9eabbbe4affdf",
+      "line": 104
+    },
+    {
+      "source": "server/voice/provider-calls.ts",
+      "call": "const fetch = billable && hold ? hold.fetch(fetchVia) : fetchVia;",
+      "owner": "PersonalSpendHolds.reserve fetch factory; voice context selects the existing provider transport",
+      "scope": "Creates a wrapped function without sending a request. The next line dispatches through that function and remains classified as speech.",
+      "source_base": "4cfaf2e96d411ab2a3b5e7a01eecff761aae736c",
+      "line": 164
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+ "version": 1,
+ "case": "TC-01",
+ "sheet": "bot-computers",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-12-12T07:23:00.976Z",
+ "calls": [
+  {
+   "digest": "82d1fe4f3712de012efda74028082b8bb8bbfd1134d1de2d6279b47cdfc67e5f",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "5dc3428ba4edcb768b341177dc3229bd8bc111b6f6ba70abbf636e4cac50044a"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_6badda77cdbc4eb095dd3a2ec9be5677|fc_03e9e8186a183d6b016b1cf651bca087d2848e5dc1333c6053",
+      "name": "web_read",
+      "arguments": {
+       "url": "https://example.com/"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 14848,
+     "output": 22,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14870,
+     "cost": {
+      "input": 0.029696,
+      "output": 0.00022,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0.029916
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2689
+   },
+   "answered": 0
+  },
+  {
+   "digest": "60778bac5b397f376052dff948f07dc53153238eaf3c7e720dfeee092aad5863",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "5dc3428ba4edcb768b341177dc3229bd8bc111b6f6ba70abbf636e4cac50044a",
+     "f107d8b4dab386ade9661e3740b507c95effc8336eac1b4b836d8a454e0ac822",
+     "e03f5d346ecb1db8d9fc25821c58a6068f316993d13f9514c3da70e4912a45c4"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "[Example.com](https://example.com/) is a placeholder domain intended for illustrative examples in documents. The page says you can use it in literature without asking permission and links to IANA for more information.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_03e9e8186a183d6b016b1cf653e5f087d282197ef345677a23\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 328,
+     "output": 45,
+     "cacheRead": 14720,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15093,
+     "cost": {
+      "input": 0.000656,
+      "output": 0.00045000000000000004,
+      "cacheRead": 0.0014720000000000002,
+      "cacheWrite": 0,
+      "total": 0.0025780000000000004
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 2760
+   },
+   "answered": 1
+  }
+ ]
+}

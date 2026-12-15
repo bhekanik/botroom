@@ -1,0 +1,13 @@
+{
+  "fileId": "1FixtureHouseholdBudget2026x",
+  "nextPageToken": "",
+  "permissionCount": 1,
+  "permissions": [
+    {
+      "emailAddress": "owner@example.com",
+      "id": "01711341898382729980",
+      "role": "owner",
+      "type": "user"
+    }
+  ]
+}

@@ -1,0 +1,251 @@
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from '@tanstack/react-router';
+import { LogOut, MoreHorizontal, RefreshCw, RotateCw, Settings } from 'lucide-react';
+import { accessRequest, errorMessage, drafts, accessUnavailable } from '@/data';
+import { useUpdateReady } from '@/pwa';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useSettingsNavigation } from '@/routes';
+import { disablePush } from '@/notifications';
+import { SHORTCUTS, keyText } from '@/shortcuts';
+import { preloadSettings } from '@/settings';
+import { cn } from '@/lib';
+import { useWorkspace } from '@/workspace-context';
+
+type Access = { user: { name: string; email: string } | null };
+
+function initials(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]!.toUpperCase())
+      .join('') || 'B'
+  );
+}
+
+function useAccount() {
+  const access = useQuery({
+    queryKey: ['access'],
+    queryFn: () => accessRequest<Access>('/api/access'),
+    retry: false,
+    staleTime: 60_000,
+  });
+  return {
+    user: access.data?.user ?? null,
+    loadFailed: !!access.error && !accessUnavailable(access.error),
+    reload: () => void access.refetch(),
+  };
+}
+
+function useSignOut() {
+  const navigate = useNavigate();
+  const [problem, setProblem] = useState<string | null>(null);
+  const signOut = async () => {
+    setProblem(null);
+    try {
+      await disablePush();
+      await accessRequest('/api/auth/sign-out', {});
+    } catch (error) {
+      setProblem(`Couldn’t sign out. ${errorMessage(error)}`);
+      return;
+    }
+    drafts.clear();
+    void navigate({ to: '/sign-in' });
+  };
+  return { problem, signOut: () => void signOut() };
+}
+
+export function AccountMenu({
+  rail = false,
+  compact = false,
+  bottom = false,
+}: {
+  rail?: boolean;
+  compact?: boolean;
+  bottom?: boolean;
+}) {
+  const account = useAccount();
+  const update = useUpdateReady();
+  const client = useQueryClient();
+  const { problem, signOut } = useSignOut();
+  const warmSettings = () => preloadSettings(client);
+  const iconOnly = rail || compact || bottom;
+  return (
+    <>
+      {problem && <SignOutProblem problem={problem} retry={signOut} />}
+      <div
+        className={cn(
+          'flex shrink-0 items-center gap-2',
+          compact || bottom
+            ? 'h-11'
+            : 'h-16 border-t border-sidebar-border pb-[env(safe-area-inset-bottom)] md:border-t-0',
+          iconOnly ? 'justify-center' : 'px-3',
+        )}
+      >
+        <DropdownMenu onOpenChange={(open) => open && warmSettings()}>
+          <DropdownMenuTrigger
+            render={
+              <button
+                type="button"
+                aria-label={compact ? `${account.user?.name || 'Account'} menu` : undefined}
+                className={cn(
+                  'flex h-11 min-w-0 items-center gap-2.5 rounded-[10px] text-left transition-colors duration-[120ms] hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent',
+                  iconOnly ? 'w-11 justify-center' : 'flex-1 px-1.5',
+                )}
+              >
+                <TriggerFace
+                  name={account.user?.name || 'Botroom'}
+                  rail={iconOnly}
+                  bottom={bottom}
+                  hasUpdate={!!update}
+                />
+              </button>
+            }
+          />
+          <DropdownMenuContent
+            side={compact ? 'bottom' : rail ? 'right' : 'top'}
+            align={compact ? 'end' : rail ? 'end' : 'start'}
+            sideOffset={6}
+            className="home-menu w-72 p-1.5"
+          >
+            <AccountItems {...account} signOut={signOut} />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </>
+  );
+}
+
+function SignOutProblem({ problem, retry }: { problem: string; retry: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="flex w-full shrink-0 items-center gap-2 border-t border-sidebar-border px-4 py-2 text-sm text-destructive"
+    >
+      <span className="min-w-0 flex-1">{problem}</span>
+      <button
+        type="button"
+        onClick={retry}
+        className="h-7 shrink-0 rounded-[8px] px-2.5 text-sm text-foreground hover:bg-sidebar-accent"
+      >
+        Try again
+      </button>
+    </div>
+  );
+}
+
+function TriggerFace({
+  bottom,
+  name,
+  rail,
+  hasUpdate,
+}: {
+  name: string;
+  rail: boolean;
+  bottom: boolean;
+  hasUpdate: boolean;
+}) {
+  return (
+    <>
+      <span
+        aria-hidden
+        className={cn(
+          'relative flex shrink-0 items-center justify-center rounded-full bg-accent text-xs font-medium tracking-wide text-muted-foreground',
+          bottom ? 'size-[clamp(32px,2.5em,44px)]' : 'size-8',
+        )}
+      >
+        {initials(name)}
+        {hasUpdate && (
+          <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-primary ring-2 ring-sidebar" />
+        )}
+      </span>
+      <span className={cn('min-w-0 flex-1 truncate text-base', rail && 'sr-only')}>
+        <span className="sr-only">Account and more:</span> {name}
+        {hasUpdate && <span className="sr-only"> (update ready)</span>}
+      </span>
+      {!rail && (
+        <MoreHorizontal
+          aria-hidden
+          className="size-4 shrink-0 text-muted-foreground"
+          strokeWidth={1.75}
+        />
+      )}
+    </>
+  );
+}
+
+function AccountItems({
+  user,
+  loadFailed,
+  reload,
+  signOut,
+}: ReturnType<typeof useAccount> & { signOut: () => void }) {
+  const client = useQueryClient();
+  const settings = useSettingsNavigation();
+  const { narrow } = useWorkspace();
+  const update = useUpdateReady();
+  return (
+    <>
+      {user && (
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="px-2 py-1.5">
+            <span className="block truncate text-sm font-medium text-foreground">{user.name}</span>
+            <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+      )}
+      {loadFailed && (
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="px-2 py-1.5 text-sm font-normal text-muted-foreground">
+            Couldn’t load your account
+          </DropdownMenuLabel>
+          <DropdownMenuItem closeOnClick={false} onClick={reload}>
+            <RotateCw strokeWidth={1.75} />
+            Try again
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      )}
+      <DropdownMenuGroup>
+        <DropdownMenuItem
+          onPointerEnter={() => preloadSettings(client)}
+          onFocus={() => preloadSettings(client)}
+          onClick={() => settings.open(narrow ? 'menu' : 'general')}
+        >
+          <Settings strokeWidth={1.75} />
+          Settings
+          {!narrow && (
+            <DropdownMenuShortcut>{keyText(SHORTCUTS.settings.keys[0])}</DropdownMenuShortcut>
+          )}
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+      {update && (
+        <DropdownMenuGroup>
+          <DropdownMenuItem onClick={update}>
+            <RefreshCw strokeWidth={1.75} />
+            Update ready · Reload
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      )}
+      {(user || loadFailed) && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={signOut}>
+            <LogOut strokeWidth={1.75} />
+            Sign out
+          </DropdownMenuItem>
+        </>
+      )}
+    </>
+  );
+}

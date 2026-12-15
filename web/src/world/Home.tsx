@@ -1,0 +1,232 @@
+import { useCallback, useMemo, useState } from 'react';
+import { Armchair, BookOpen, Coffee, Compass, Lamp } from 'lucide-react';
+
+import { useWorkspace } from '@/workspace-context';
+import { readLast } from '@/workspace-context';
+import { useLive } from '@/live';
+import { rosterBots } from '@/sharing';
+import { FaceSchema, seededFace } from '@/faces';
+import { cn } from '@/lib';
+
+import type { SkyPhase } from './daylight';
+import { PHONE_WORLD_MAX, visibleBots } from './home-bots';
+import { ROOM_SCENES, roomById, roomForDay } from './scenes/rooms';
+import { useDaylight } from './use-daylight';
+import { World, type WorldBot } from './World';
+
+export function useWorldBots(): WorldBot[] {
+  const { state, faces, activity } = useWorkspace();
+  return useMemo(
+    () =>
+      rosterBots(state).map((bot) => {
+        const candidate = faces.get(bot.id);
+        const face =
+          candidate && FaceSchema.safeParse(candidate).success ? candidate : seededFace(bot.id);
+        const current = activity(bot.id);
+        const server = bot.activity;
+        const talking =
+          server?.with &&
+          current.state === 'working' &&
+          server.state === 'working' &&
+          server.chatId === current.chatId
+            ? server.with
+            : null;
+        return {
+          id: bot.id,
+          name: bot.name,
+          face,
+          activity: { state: current.state, label: current.label, chatId: current.chatId },
+          with: talking,
+        };
+      }),
+    [state, faces, activity],
+  );
+}
+
+const BUSY_STATES = new Set(['working', 'writing', 'thinking']);
+
+const PHASE_LABEL: Record<SkyPhase, string> = {
+  dawn: 'Dawn',
+  day: 'Day',
+  golden: 'Golden hour',
+  dusk: 'Dusk',
+  night: 'Night',
+};
+
+const ROOM_ICONS: Record<string, typeof Armchair> = {
+  lounge: Armchair,
+  library: BookOpen,
+  kitchen: Coffee,
+  studio: Compass,
+};
+
+const ROOM_STORAGE_KEY = 'botroom.home.room';
+
+function readStoredRoom(): string | null {
+  try {
+    return window.sessionStorage.getItem(ROOM_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredRoom(id: string) {
+  try {
+    window.sessionStorage.setItem(ROOM_STORAGE_KEY, id);
+  } catch {}
+}
+
+function summary(bots: readonly WorldBot[], needs: number): string {
+  const needing = Math.max(needs, bots.filter((bot) => bot.activity.state === 'needs-you').length);
+  const busy = bots.filter((bot) => BUSY_STATES.has(bot.activity.state)).length;
+  const dreaming = bots.filter((bot) => bot.activity.state === 'dreaming').length;
+  const parts: string[] = [];
+  if (needing) parts.push(`${needing} ${needing === 1 ? 'thing needs' : 'things need'} you`);
+  if (busy) parts.push(`${busy} working`);
+  if (dreaming) parts.push(`${dreaming} dreaming`);
+  return parts.join(' · ') || 'Everyone is free';
+}
+
+export function Home({ compact = false, className }: { compact?: boolean; className?: string }) {
+  const { state, openBot } = useWorkspace();
+  const { status, offline } = useLive();
+  const bots = useWorldBots();
+  const { sky, day, clock } = useDaylight(state.settings.timezone);
+  const [selectedRoom, setSelectedRoom] = useState<string | null>(() => readStoredRoom());
+  const [lightsOverride, setLightsOverride] = useState<boolean | null>(null);
+
+  const scene = useMemo(() => roomById(selectedRoom) ?? roomForDay(day), [selectedRoom, day]);
+  const lampsOn = lightsOverride ?? sky.lamps;
+
+  const chooseRoom = useCallback((id: string) => {
+    setSelectedRoom(id);
+    writeStoredRoom(id);
+  }, []);
+
+  const toggleLights = useCallback(() => {
+    setLightsOverride((current) => !(current ?? sky.lamps));
+  }, [sky.lamps]);
+
+  const { shown, hidden } = useMemo(
+    () => visibleBots(bots, compact ? PHONE_WORLD_MAX : Infinity),
+    [bots, compact],
+  );
+  const open = useCallback((bot: WorldBot) => openBot(bot.id), [openBot]);
+
+  return (
+    <section aria-label="Home: your bots" className={cn('relative min-h-0', className)} data-home>
+      {!compact && (
+        <HomeHeader
+          bots={bots}
+          roomDark={scene.variant === 'studio' || sky.light < 0.45}
+          roomName={scene.name}
+          roomId={scene.variant ?? 'lounge'}
+          phase={sky.phase}
+          lampsOn={lampsOn}
+          onChooseRoom={chooseRoom}
+          onToggleLights={toggleLights}
+        />
+      )}
+      <World
+        bots={shown}
+        scene={scene}
+        sky={sky}
+        clockTime={clock}
+        lightsOverride={lightsOverride}
+        onToggleLights={toggleLights}
+        onOpen={open}
+        still={status === 'down' || offline}
+      />
+      {hidden > 0 && (
+        <p className="pointer-events-none absolute bottom-2 right-3 z-[4000] rounded-full bg-background/80 px-2 py-0.5 text-xs text-muted-foreground">
+          +{hidden} more below
+        </p>
+      )}
+    </section>
+  );
+}
+
+function HomeHeader({
+  bots,
+  roomDark,
+  roomName,
+  roomId,
+  phase,
+  lampsOn,
+  onChooseRoom,
+  onToggleLights,
+}: {
+  bots: readonly WorldBot[];
+  roomDark: boolean;
+  roomName: string;
+  roomId: string;
+  phase: SkyPhase;
+  lampsOn: boolean;
+  onChooseRoom: (id: string) => void;
+  onToggleLights: () => void;
+}) {
+  const { state, openBot } = useWorkspace();
+  const last = readLast();
+  const bot = last ? state.bots.find((b) => b.id === last.botId) : undefined;
+  return (
+    <header
+      className="home-head pointer-events-none absolute inset-x-0 top-0 z-[4000] flex items-start justify-between gap-4 px-8 pt-6"
+      data-room-light={roomDark ? 'dark' : 'light'}
+    >
+      <div>
+        <div className="flex items-baseline gap-2.5">
+          <h1 className="home-head-title text-lg font-semibold tracking-tight">Home</h1>
+          <span className="home-head-meta text-xs font-medium">
+            {roomName} · {PHASE_LABEL[phase]}
+          </span>
+        </div>
+        <p className="home-head-summary text-sm" data-home-summary>
+          {summary(bots, state.attention?.count ?? 0)}
+        </p>
+      </div>
+      <div className="pointer-events-auto flex items-center gap-2">
+        <div className="home-room-bar" role="group" aria-label="Room atmosphere">
+          {ROOM_SCENES.map((entry) => {
+            const id = entry.variant ?? entry.name.toLowerCase();
+            const Icon = ROOM_ICONS[id] ?? Armchair;
+            const active = id === roomId;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={active}
+                aria-label={entry.name}
+                title={entry.name}
+                onClick={() => onChooseRoom(id)}
+                className={cn('home-room-pill', active && 'is-active')}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            );
+          })}
+          <span className="home-room-sep" aria-hidden="true" />
+          <button
+            type="button"
+            aria-pressed={lampsOn}
+            aria-label={lampsOn ? 'Turn room lights off' : 'Turn room lights on'}
+            title={lampsOn ? 'Lights on' : 'Lights off'}
+            onClick={onToggleLights}
+            className={cn('home-room-pill home-lamp-pill', lampsOn && 'is-lit')}
+          >
+            <Lamp className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+        {bot && (
+          <button
+            type="button"
+            onClick={() => openBot(bot.id)}
+            className="home-continue-btn flex h-8 max-w-[20rem] items-center gap-1.5 rounded-[10px] px-3 text-sm transition-colors duration-[120ms]"
+          >
+            <span className="home-continue-label">Continue</span>
+            <span className="truncate font-medium">{bot.name}</span>
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}

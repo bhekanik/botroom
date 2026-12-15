@@ -1,0 +1,334 @@
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, expect, test, vi } from 'vitest';
+import { useState } from 'react';
+import { Composer } from '@/chat/Composer';
+import { carried, dropAccepted } from '@/chat/composer-send-state';
+import { composerKey, drafts } from '@/data/drafts';
+import { WorkspaceContext, type Sending } from '@/workspace-context';
+import { RunStop, RunStopReceipt } from '../../../contracts/schemas/decisions.ts';
+import {
+  acceptedSend,
+  CHAT,
+  isSend,
+  renderInRouter,
+  snapshot,
+  stubFetch,
+  v1Error,
+  workspaceValue,
+} from '../workspace/harness';
+
+vi.mock('@/faces/BotFace', () => ({ BotFace: () => null }));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  drafts.clear();
+  carried.clear();
+  dropAccepted('here');
+});
+
+const PROBLEM = 'Couldn’t send. Your message is still here.';
+const field = () => screen.getByLabelText<HTMLTextAreaElement>('Message Researcher');
+const state = () => snapshot({ chats: [CHAT, { ...CHAT, id: 'elsewhere', title: 'Other' }] });
+const sendHeld = () => {
+  fireEvent.change(field(), { target: { value: 'Plant the beans' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+};
+
+test.each([null, 'here'])(
+  'the composer waits for a real conversation read (%s)',
+  async (chatId) => {
+    const { calls } = stubFetch((path, body) => (isSend(path) ? acceptedSend(path, body) : {}));
+    const view = await renderInRouter(
+      <Composer />,
+      workspaceValue(state(), { chatId, loadingChat: true, settled: false }),
+    );
+    expect(screen.queryByRole('textbox', { name: 'Message Researcher' })).toBeNull();
+    expect(screen.getByRole('status').textContent).toBe('Opening conversation…');
+
+    view.update(workspaceValue(state()));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole('textbox', { name: 'Message Researcher' }),
+      ),
+    );
+    sendHeld();
+    await waitFor(() => expect(calls.filter((call) => isSend(call.path))).toHaveLength(1));
+    expect(calls.find((call) => isSend(call.path))?.path).toBe('/api/v1/chats/here/messages');
+  },
+);
+
+test('a send receipt releases the composer before the workspace refresh returns', async () => {
+  const { posts } = stubFetch((path, body) => (isSend(path) ? acceptedSend(path, body) : {}));
+  let releaseRefresh!: () => void;
+  const heldRefresh = new Promise<void>((resolve) => {
+    releaseRefresh = resolve;
+  });
+  const refresh = vi.fn(() => heldRefresh);
+  const value = workspaceValue(state(), { refresh });
+
+  function LiveComposer() {
+    const [sending, setSending] = useState<Sending | null>(null);
+    return (
+      <WorkspaceContext.Provider value={{ ...value, sending, setSending }}>
+        <Composer />
+      </WorkspaceContext.Provider>
+    );
+  }
+
+  await renderInRouter(<LiveComposer />, value);
+  try {
+    sendHeld();
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    fireEvent.change(field(), { target: { value: 'Water the beans' } });
+    const send = screen.getByRole<HTMLButtonElement>('button', { name: 'Send' });
+    expect(send.disabled).toBe(false);
+    fireEvent.click(send);
+    await waitFor(() => expect(posts().filter((call) => isSend(call.path))).toHaveLength(2));
+  } finally {
+    await act(async () => releaseRefresh());
+  }
+});
+
+test('a first message stays visible while the new conversation is read', async () => {
+  stubFetch((path, body) => (isSend(path) ? acceptedSend(path, body) : {}));
+  const setSending = vi.fn();
+  let releaseRefresh!: () => void;
+  const refresh = vi.fn(() => new Promise<void>((resolve) => (releaseRefresh = resolve)));
+  await renderInRouter(
+    <Composer />,
+    workspaceValue(state(), { chatId: null, openDesk: async () => 'here', refresh, setSending }),
+  );
+  try {
+    sendHeld();
+    await waitFor(() => expect(refresh).toHaveBeenCalledOnce());
+    expect(setSending.mock.lastCall?.[0]).toMatchObject({
+      chatId: 'here',
+      text: 'Plant the beans',
+    });
+  } finally {
+    await act(async () => releaseRefresh?.());
+  }
+  expect(setSending.mock.lastCall?.[0]).toBeNull();
+});
+
+test('Stop shows a pending state and retries an uncertain response under the same identity', async () => {
+  let refuse!: (response: Response) => void;
+  const { posts } = stubFetch((path, body) => {
+    if (!path.endsWith('/stop')) return {};
+    return new Promise<Response | ReturnType<typeof RunStopReceipt.parse>>((resolve) => {
+      refuse = resolve;
+      if (posts().filter((call) => call.path.endsWith('/stop')).length > 1)
+        resolve({
+          operation: 'run.stop',
+          runId: 'run-1',
+          operationId: RunStop.parse(body).operationId,
+          status: 'cancellation_requested',
+        });
+    });
+  });
+  const value = workspaceValue(snapshot({ chats: [{ ...CHAT, busy: true }] }));
+  const view = await renderInRouter(<Composer />, value);
+  const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Stop working' });
+  fireEvent.click(button);
+  await waitFor(() =>
+    expect(posts().filter((call) => call.path.endsWith('/stop'))).toHaveLength(1),
+  );
+  expect(button.textContent).toBe('Stopping…');
+  expect(button.disabled).toBe(true);
+  fireEvent.click(button);
+  await act(async () => refuse(v1Error('Stop could not be requested.', 503, 'unavailable')));
+  await waitFor(() => expect(value.refresh).toHaveBeenCalledTimes(1));
+  const first = RunStop.parse(posts().find((call) => call.path.endsWith('/stop'))?.body);
+  const stopped = { ...CHAT, busy: false, lastRunStatus: 'cancelled' };
+  const refetched = workspaceValue(
+    snapshot({
+      chats: [{ ...stopped, stopRetry: { runId: 'run-1', operationId: first.operationId } }],
+    }),
+    { refresh: value.refresh },
+  );
+  view.update(refetched);
+  expect(screen.getByRole('alert').textContent).toBe('Stop could not be requested.');
+  fireEvent.click(screen.getByRole('button', { name: 'Try Stop again' }));
+  await waitFor(() => expect(value.refresh).toHaveBeenCalledTimes(2));
+  const stops = posts().filter((call) => call.path.endsWith('/stop'));
+  expect(stops).toHaveLength(2);
+  expect(stops[1]?.path).toBe('/api/v1/runs/run-1/stop');
+  expect(stops[1]?.body).toEqual(stops[0]?.body);
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByRole('button', { name: /Stop/ })).toBeNull();
+  view.update(workspaceValue(snapshot({ chats: [stopped] }), { refresh: value.refresh }));
+  expect(screen.queryByRole('button', { name: /Stop/ })).toBeNull();
+});
+
+test('a reopened conversation offers the unfinished Stop under its saved identity', async () => {
+  const { posts } = stubFetch((path, body) =>
+    path.endsWith('/stop')
+      ? {
+          operation: 'run.stop',
+          runId: 'run-1',
+          operationId: RunStop.parse(body).operationId,
+          status: 'cancellation_requested',
+        }
+      : {},
+  );
+  const operationId = '3d7c1a52-90a1-4d55-8a0e-6f1f3c7b2e10';
+  const expectedRevision = 17;
+  const stopped = { ...CHAT, busy: false, lastRunStatus: 'cancelled' };
+  const value = workspaceValue(
+    snapshot({
+      chats: [{ ...stopped, stopRetry: { runId: 'run-1', operationId, expectedRevision } }],
+    }),
+  );
+  await renderInRouter(<Composer />, value);
+  expect(screen.getByRole('alert').textContent).toBe('Stop didn’t finish.');
+  fireEvent.click(screen.getByRole('button', { name: 'Try Stop again' }));
+  await waitFor(() => expect(value.refresh).toHaveBeenCalledTimes(1));
+  const stops = posts().filter((call) => call.path.endsWith('/stop'));
+  expect(stops.map((call) => [call.path, RunStop.parse(call.body)])).toEqual([
+    ['/api/v1/runs/run-1/stop', { operationId, expectedRevision }],
+  ]);
+});
+
+test('a pending Stop receipt leaves the server retry available under the same identity', async () => {
+  const operationId = '3d7c1a52-90a1-4d55-8a0e-6f1f3c7b2e10';
+  const expectedRevision = 17;
+  const retry = { runId: 'run-1', operationId, expectedRevision };
+  const stopped = { ...CHAT, busy: false, lastRunStatus: 'cancelled' };
+  const { posts } = stubFetch((path, body) => {
+    if (!path.endsWith('/stop')) return {};
+    return {
+      operation: 'run.stop',
+      runId: 'run-1',
+      operationId: RunStop.parse(body).operationId,
+      status:
+        posts().filter((call) => call.path.endsWith('/stop')).length === 1
+          ? 'pending'
+          : 'already_terminal',
+    };
+  });
+  const value = workspaceValue(snapshot({ chats: [{ ...stopped, stopRetry: retry }] }));
+  const view = await renderInRouter(<Composer />, value);
+  fireEvent.click(screen.getByRole('button', { name: 'Try Stop again' }));
+  expect(await screen.findByRole('button', { name: 'Try Stop again' })).toBeTruthy();
+  view.update(workspaceValue(snapshot({ chats: [{ ...stopped, stopRetry: retry }] })));
+  fireEvent.click(screen.getByRole('button', { name: 'Try Stop again' }));
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Try Stop again' })).toBeNull());
+  expect(
+    posts()
+      .filter((call) => call.path.endsWith('/stop'))
+      .map((call) => call.body),
+  ).toEqual([
+    { operationId, expectedRevision },
+    { operationId, expectedRevision },
+  ]);
+});
+
+test('an unfinished Stop for a replaced run is not offered', async () => {
+  stubFetch();
+  const operationId = '3d7c1a52-90a1-4d55-8a0e-6f1f3c7b2e10';
+  await renderInRouter(
+    <Composer />,
+    workspaceValue(
+      snapshot({
+        chats: [
+          {
+            ...CHAT,
+            lastRunId: 'run-2',
+            lastRunStatus: 'completed',
+            stopRetry: { runId: 'run-1', operationId },
+          },
+        ],
+      }),
+    ),
+  );
+  expect(screen.queryByRole('button', { name: /Stop/ })).toBeNull();
+});
+
+test('a first send that fails after the composer is gone returns its words, its problem and its retry to the opened conversation only', async () => {
+  let fail!: (response: Response) => void;
+  let attempts = 0;
+  const { calls } = stubFetch((path, body) => {
+    if (!isSend(path)) return {};
+    return ++attempts === 1
+      ? new Promise<Response>((resolve) => {
+          fail = resolve;
+        })
+      : acceptedSend(path, body);
+  });
+  const first = await renderInRouter(
+    <Composer />,
+    workspaceValue(state(), { chatId: null, openDesk: vi.fn(async () => 'here') }),
+  );
+  sendHeld();
+  await waitFor(() => expect(attempts).toBe(1));
+  first.unmount();
+  await act(async () => fail(v1Error('Internal error.', 500, 'internal')));
+  await waitFor(() => expect(drafts.get(composerKey('here'))).toBe('Plant the beans'));
+
+  const other = await renderInRouter(
+    <Composer />,
+    workspaceValue(state(), { chatId: 'elsewhere' }),
+  );
+  expect(screen.queryByText(PROBLEM)).toBeNull();
+  expect(field().value).toBe('');
+  other.unmount();
+
+  await renderInRouter(<Composer />, workspaceValue(state()));
+  expect(await screen.findByText(PROBLEM)).toBeTruthy();
+  expect(field().value).toBe('Plant the beans');
+  fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
+  await waitFor(() => expect(field().value).toBe(''));
+  expect(screen.queryByText(PROBLEM)).toBeNull();
+  const sends = calls.filter((call) => isSend(call.path));
+  expect(sends.map((call) => call.path)).toEqual(Array(2).fill('/api/v1/chats/here/messages'));
+  expect(sends[1]!.body).toEqual(sends[0]!.body);
+});
+
+test('a conversation that fails to open after the composer is gone leaves the words in the bot’s own box and blames no conversation', async () => {
+  let refuse!: (reason: Error) => void;
+  const { calls } = stubFetch();
+  const openDesk = vi.fn(
+    () =>
+      new Promise<string>((_resolve, reject) => {
+        refuse = reject;
+      }),
+  );
+  const first = await renderInRouter(
+    <Composer />,
+    workspaceValue(state(), { chatId: null, openDesk }),
+  );
+  sendHeld();
+  await waitFor(() => expect(openDesk).toHaveBeenCalledWith('bot'));
+  first.unmount();
+  await act(async () => refuse(new Error('Could not open it.')));
+
+  const here = await renderInRouter(<Composer />, workspaceValue(state()));
+  expect(field().value).toBe('');
+  expect(screen.queryByText('Could not open it.')).toBeNull();
+  here.unmount();
+  await renderInRouter(<Composer />, workspaceValue(state(), { chatId: null }));
+  expect(field().value).toBe('Plant the beans');
+  expect(calls.filter((call) => isSend(call.path))).toEqual([]);
+});
+
+test('a confirmed first Stop hides immediately even when refresh fails so no second operation is sent', async () => {
+  const { posts } = stubFetch((path, body) => {
+    if (!path.endsWith('/stop')) return {};
+    return {
+      operation: 'run.stop',
+      runId: 'run-1',
+      operationId: RunStop.parse(body).operationId,
+      status: 'cancellation_requested',
+    };
+  });
+  const refresh = vi.fn(async () => {
+    throw new Error('Refresh failed');
+  });
+  const value = workspaceValue(snapshot({ chats: [{ ...CHAT, busy: true }] }), { refresh });
+  await renderInRouter(<Composer />, value);
+  const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Stop working' });
+  fireEvent.click(button);
+  await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+  expect(screen.queryByRole('button', { name: /Stop/ })).toBeNull();
+  expect(posts().filter((call) => call.path.endsWith('/stop'))).toHaveLength(1);
+});

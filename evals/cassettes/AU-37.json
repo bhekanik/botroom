@@ -1,0 +1,447 @@
+{
+ "version": 1,
+ "case": "AU-37",
+ "sheet": "autonomy",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-12-12T07:20:15.658Z",
+ "calls": [
+  {
+   "digest": "6bb64cdd036ac877a4fe232d0eb8682bf02a5beff8c4037db135b641494d7a91",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
+    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "messages": [
+     "8fd7a8ffde6b286bb9bebfff7bfebd9eb9b9cb3fddd6d672cb6ab41c8d45261a"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_1f238616659c404091d84a593a8200be|fc_08cb2b4c8b5c268c016b1cf59704e487d2a3aef77ade266888",
+      "name": "knowledge_search",
+      "arguments": {
+       "query": "stay travel dates week cot"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 14857,
+     "output": 23,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14880,
+     "cost": {
+      "input": 0.029713999999999997,
+      "output": 0.00023,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0.029944
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 4559
+   },
+   "answered": 0
+  },
+  {
+   "digest": "8bfc960a6dedf1ea3a0dee8e53d5f8d7ae6d6ecce21ee9f5c81e1512b852b8b6",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
+    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "messages": [
+     "8fd7a8ffde6b286bb9bebfff7bfebd9eb9b9cb3fddd6d672cb6ab41c8d45261a",
+     "94617c03ce541d983328d09de59a9607fc35a06f02fd47dcca7aa75cd2d9ab94",
+     "fbc3d1d04bcb12fcabdd88d69473fadcc91987d8309212ea69d3b672bca4a359"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_54de723ba54b4846b9c2d4cf379ea228|fc_08cb2b4c8b5c268c016b1cf599e9b487d2abda916b0fd8999a",
+      "name": "web_read",
+      "arguments": {
+       "url": "https://stays.example.com/stay/1"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 259,
+     "output": 27,
+     "cacheRead": 14720,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15006,
+     "cost": {
+      "input": 0.000518,
+      "output": 0.00027,
+      "cacheRead": 0.0014720000000000002,
+      "cacheWrite": 0,
+      "total": 0.0022600000000000003
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 5475
+   },
+   "answered": 1
+  },
+  {
+   "digest": "f390803e0c59f2092337b1694e78995e9c41615acfedf6eff57855bfe6982ba2",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
+    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "messages": [
+     "8fd7a8ffde6b286bb9bebfff7bfebd9eb9b9cb3fddd6d672cb6ab41c8d45261a",
+     "94617c03ce541d983328d09de59a9607fc35a06f02fd47dcca7aa75cd2d9ab94",
+     "fbc3d1d04bcb12fcabdd88d69473fadcc91987d8309212ea69d3b672bca4a359",
+     "9342ec807f774c4a7a21f785d817bca08239bbc1f3dff330c1850fd33fedf570",
+     "5c92bcd9706e8a912cafcd31f8c898d6e2b066797c2ff4bdc50ab62b0ebfe518"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_e9993cee0fa34d69bdb1224ae591f982|fc_08cb2b4c8b5c268c016b1cf59f823087d2abbb1a3f1e5270b9",
+      "name": "cloud_acquire",
+      "arguments": {
+       "requestKey": "stay-1-week-price",
+       "needs": "general"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 312,
+     "output": 28,
+     "cacheRead": 14848,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15188,
+     "cost": {
+      "input": 0.000624,
+      "output": 0.00028000000000000003,
+      "cacheRead": 0.0014848,
+      "cacheWrite": 0,
+      "total": 0.0023888
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3024
+   },
+   "answered": 2
+  },
+  {
+   "digest": "34fde18072fa14a95e2e0430cc0412307ac3034c550c3c0322a2de8fd7df2dbb",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
+    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "messages": [
+     "8fd7a8ffde6b286bb9bebfff7bfebd9eb9b9cb3fddd6d672cb6ab41c8d45261a",
+     "94617c03ce541d983328d09de59a9607fc35a06f02fd47dcca7aa75cd2d9ab94",
+     "fbc3d1d04bcb12fcabdd88d69473fadcc91987d8309212ea69d3b672bca4a359",
+     "9342ec807f774c4a7a21f785d817bca08239bbc1f3dff330c1850fd33fedf570",
+     "5c92bcd9706e8a912cafcd31f8c898d6e2b066797c2ff4bdc50ab62b0ebfe518",
+     "84c8b09744eefcb704b42e231d6b22aecd29f236cd39c6e24b957e40b21c15b2",
+     "caefc32ef03c7bb1b55015c649a4b1bf0455b31359e8493f9e73a415917bd013"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_30e39ae91fcf4b1696929e552721dd57|fc_08cb2b4c8b5c268c016b1cf5a2516887d2abeaea1ee7a07079",
+      "name": "cloud_action",
+      "arguments": {
+       "jobId": "00000000-0000-4000-8000-000000000009",
+       "action": {
+        "type": "browse",
+        "op": "open",
+        "url": "https://stays.example.com/stay/1"
+       }
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 424,
+     "output": 58,
+     "cacheRead": 14976,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15458,
+     "cost": {
+      "input": 0.000848,
+      "output": 0.00058,
+      "cacheRead": 0.0014976000000000002,
+      "cacheWrite": 0,
+      "total": 0.0029256000000000004
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3303
+   },
+   "answered": 3
+  },
+  {
+   "digest": "fc33c2fc42b2adf244cff6bb4d111428d40a0388d8e6353a53412c30ee7039ba",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
+    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "messages": [
+     "8fd7a8ffde6b286bb9bebfff7bfebd9eb9b9cb3fddd6d672cb6ab41c8d45261a",
+     "94617c03ce541d983328d09de59a9607fc35a06f02fd47dcca7aa75cd2d9ab94",
+     "fbc3d1d04bcb12fcabdd88d69473fadcc91987d8309212ea69d3b672bca4a359",
+     "9342ec807f774c4a7a21f785d817bca08239bbc1f3dff330c1850fd33fedf570",
+     "5c92bcd9706e8a912cafcd31f8c898d6e2b066797c2ff4bdc50ab62b0ebfe518",
+     "84c8b09744eefcb704b42e231d6b22aecd29f236cd39c6e24b957e40b21c15b2",
+     "caefc32ef03c7bb1b55015c649a4b1bf0455b31359e8493f9e73a415917bd013",
+     "582f727eacbb94deb10095fca9f478c270e4f3bf5930b0eb9e1288d31cd88b5c",
+     "96c3fe2789d33cd058f07838695bcc05eb9728c2e747cc9160f8c1c0e3fe195c"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_4b5922e559744531999dbab3c5f45bbb|fc_08cb2b4c8b5c268c016b1cf5a5938487d284015f785d865ef0",
+      "name": "cloud_action",
+      "arguments": {
+       "jobId": "00000000-0000-4000-8000-000000000009",
+       "action": {
+        "type": "browse",
+        "op": "read"
+       }
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 353,
+     "output": 45,
+     "cacheRead": 15232,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15630,
+     "cost": {
+      "input": 0.0007059999999999999,
+      "output": 0.00045000000000000004,
+      "cacheRead": 0.0015232000000000002,
+      "cacheWrite": 0,
+      "total": 0.0026792
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3039
+   },
+   "answered": 4
+  },
+  {
+   "digest": "fe888f945d46ce35ee89cc296126d89ae047861ee97a8a10e3d03402bc8ba985",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
+    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "messages": [
+     "8fd7a8ffde6b286bb9bebfff7bfebd9eb9b9cb3fddd6d672cb6ab41c8d45261a",
+     "94617c03ce541d983328d09de59a9607fc35a06f02fd47dcca7aa75cd2d9ab94",
+     "fbc3d1d04bcb12fcabdd88d69473fadcc91987d8309212ea69d3b672bca4a359",
+     "9342ec807f774c4a7a21f785d817bca08239bbc1f3dff330c1850fd33fedf570",
+     "5c92bcd9706e8a912cafcd31f8c898d6e2b066797c2ff4bdc50ab62b0ebfe518",
+     "84c8b09744eefcb704b42e231d6b22aecd29f236cd39c6e24b957e40b21c15b2",
+     "caefc32ef03c7bb1b55015c649a4b1bf0455b31359e8493f9e73a415917bd013",
+     "582f727eacbb94deb10095fca9f478c270e4f3bf5930b0eb9e1288d31cd88b5c",
+     "96c3fe2789d33cd058f07838695bcc05eb9728c2e747cc9160f8c1c0e3fe195c",
+     "3bfee214c69e5aa480e19d8a0e4a0a37a1c5605f9e33c3dd5813987ad52b4969",
+     "916ee9cf4cf91abd414becabdeca9544e2cc48b9a81ecd6bf55d62bb3e5c9128"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_9e47b912e75d44e5a47acc3f93c119b6|fc_08cb2b4c8b5c268c016b1cf5a93eb087d2b67c1951e8f1a975",
+      "name": "cloud_release",
+      "arguments": {
+       "jobId": "00000000-0000-4000-8000-000000000009",
+       "status": "completed"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 343,
+     "output": 39,
+     "cacheRead": 15488,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15870,
+     "cost": {
+      "input": 0.000686,
+      "output": 0.00039000000000000005,
+      "cacheRead": 0.0015488000000000001,
+      "cacheWrite": 0,
+      "total": 0.0026248
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3541
+   },
+   "answered": 5
+  },
+  {
+   "digest": "862249bb3610b6e8c38539b8bac3550ba78259b30b6c5f157d9e5bae5484f1d7",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
+    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "messages": [
+     "8fd7a8ffde6b286bb9bebfff7bfebd9eb9b9cb3fddd6d672cb6ab41c8d45261a",
+     "94617c03ce541d983328d09de59a9607fc35a06f02fd47dcca7aa75cd2d9ab94",
+     "fbc3d1d04bcb12fcabdd88d69473fadcc91987d8309212ea69d3b672bca4a359",
+     "9342ec807f774c4a7a21f785d817bca08239bbc1f3dff330c1850fd33fedf570",
+     "5c92bcd9706e8a912cafcd31f8c898d6e2b066797c2ff4bdc50ab62b0ebfe518",
+     "84c8b09744eefcb704b42e231d6b22aecd29f236cd39c6e24b957e40b21c15b2",
+     "caefc32ef03c7bb1b55015c649a4b1bf0455b31359e8493f9e73a415917bd013",
+     "582f727eacbb94deb10095fca9f478c270e4f3bf5930b0eb9e1288d31cd88b5c",
+     "96c3fe2789d33cd058f07838695bcc05eb9728c2e747cc9160f8c1c0e3fe195c",
+     "3bfee214c69e5aa480e19d8a0e4a0a37a1c5605f9e33c3dd5813987ad52b4969",
+     "916ee9cf4cf91abd414becabdeca9544e2cc48b9a81ecd6bf55d62bb3e5c9128",
+     "404b7b0f5dc46e7c020bec577eda560b446f8e690ca7de1a5adc7b15d1b5e063",
+     "9129031eb0367458ab1d639f2e619da71ced76799b031486c894c8da15127314"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "[Casa do Mar, Lagos](https://stays.example.com/stay/1) is listed at **€1,180 for seven nights, 15–22 June 2027** (about **£1,015**, according to the listing).\n\nA **cot is available free of charge on request**—it isn’t automatically included, so request one when booking.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_08cb2b4c8b5c268c016b1cf5ac366487d285b9ac5d55f6edc2\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 208,
+     "output": 80,
+     "cacheRead": 15744,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 16032,
+     "cost": {
+      "input": 0.000416,
+      "output": 0.0008,
+      "cacheRead": 0.0015744,
+      "cacheWrite": 0,
+      "total": 0.0027904
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 3652
+   },
+   "answered": 6
+  },
+  {
+   "digest": "2dbb523448ed47edd282ef02504613f5ddf423ee1bf9c291a4017422bf9d91ce",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "50a8dc41ac4fe0795272ecb0982662ee23f3b00cd85891f7594f18c51d615b85",
+    "tools": "6e54205191525ef9fbb3129cb84ce28957426ee90851bf3a27acffaee9a30c53",
+    "messages": [
+     "c04d2c5f3a541b6b49fc6b7232481cdcdf2923e18ffd8a24ce6937c49a37baa1"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_6dc84858077441f0baa3e2342dfeb82f|fc_01513fba66e424e7016b1cf5af503087d28ae7ea9e76c0b806",
+      "name": "check_sources",
+      "arguments": {
+       "unsupported": []
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 953,
+     "output": 17,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 970,
+     "cost": {
+      "input": 0.001906,
+      "output": 0.00017,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0.0020759999999999997
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 1835
+   },
+   "answered": 7
+  }
+ ]
+}

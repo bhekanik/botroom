@@ -1,0 +1,9 @@
+[Unit]
+Description=Run Botroom browser journeys when the release pipeline asks for a commit
+
+[Path]
+DirectoryNotEmpty=%h/.local/state/botroom-journeys/queue
+MakeDirectory=yes
+
+[Install]
+WantedBy=default.target

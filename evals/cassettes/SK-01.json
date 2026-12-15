@@ -1,0 +1,160 @@
+{
+ "version": 1,
+ "case": "SK-01",
+ "sheet": "skills",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-12-12T07:21:36.464Z",
+ "calls": [
+  {
+   "digest": "61d9dad0ee5ea4d0e48eca01939fdd919cd982b6bff1861a4ec2a7d1f552ac55",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "5cc9dba98fd8c38842626686050d63a5d0c1c99fd69de44864e676a3446870aa",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "7ef496e82d1a18aa904015c23b32f6cf7b67561e188efa9f7797c270b3bba10a"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_369f0efd27c848478e1e99a3be1e2ab7|fc_0c20999f512bc8a0016b1cf5f9585c87d28dd998063be5d95e",
+      "name": "skill_load",
+      "arguments": {
+       "id": "write-clearly"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 7137,
+     "output": 20,
+     "cacheRead": 7936,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15093,
+     "cost": {
+      "input": 0.014273999999999998,
+      "output": 0.0002,
+      "cacheRead": 0.0007936000000000001,
+      "cacheWrite": 0,
+      "total": 0.0152676
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3482
+   },
+   "answered": 0
+  },
+  {
+   "digest": "55e64aa5aa523241952477265a186c0c0976e613bdee7e608eee443d5105f05e",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "5cc9dba98fd8c38842626686050d63a5d0c1c99fd69de44864e676a3446870aa",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "7ef496e82d1a18aa904015c23b32f6cf7b67561e188efa9f7797c270b3bba10a",
+     "a0243e2520c8b1f9684c57c0df4e868397b31763cd1d016ad1fa5fb0d0cdbe33",
+     "6c964f05cef80a40047c42bb474e275b80d59c9c02cbc1f148f8871d12bab332"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_9865296d203749bea14197c495b84673|fc_0c20999f512bc8a0016b1cf5fbed2487d2931c9eda8c0338bd",
+      "name": "knowledge_search",
+      "arguments": {
+       "query": "writing voice style neighbours note"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 1278,
+     "output": 23,
+     "cacheRead": 14848,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 16149,
+     "cost": {
+      "input": 0.0025559999999999997,
+      "output": 0.00023,
+      "cacheRead": 0.0014848,
+      "cacheWrite": 0,
+      "total": 0.0042708
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2734
+   },
+   "answered": 1
+  },
+  {
+   "digest": "fd97803a5ec39d39bb38113b13f0a5b224d9c09a1e2517ddfd229267d3cd5776",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "5cc9dba98fd8c38842626686050d63a5d0c1c99fd69de44864e676a3446870aa",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "7ef496e82d1a18aa904015c23b32f6cf7b67561e188efa9f7797c270b3bba10a",
+     "a0243e2520c8b1f9684c57c0df4e868397b31763cd1d016ad1fa5fb0d0cdbe33",
+     "6c964f05cef80a40047c42bb474e275b80d59c9c02cbc1f148f8871d12bab332",
+     "142126eead542d9a0325889a4ae3216267ca31261e6630b5ad3826d16dd02061",
+     "20ce9f94de799d9f9b97ff17c372e1e76890aafd823a3f088ad956afddb56700"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "Hi everyone, bin collection is moving to Thursdays from 4 December. Please put your bins out by the kerb by 7am. Thanks!",
+      "textSignature": "{\"v\":1,\"id\":\"msg_0c20999f512bc8a0016b1cf5ff970087d29d755eb21d4ff0d1\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 248,
+     "output": 34,
+     "cacheRead": 16000,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 16282,
+     "cost": {
+      "input": 0.000496,
+      "output": 0.00034,
+      "cacheRead": 0.0016,
+      "cacheWrite": 0,
+      "total": 0.0024360000000000002
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 3938
+   },
+   "answered": 2
+  }
+ ]
+}

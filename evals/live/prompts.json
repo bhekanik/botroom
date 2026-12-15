@@ -1,0 +1,55 @@
+[
+  {
+    "id": "desk-continuity",
+    "capability": "One continuous desk",
+    "prompts": [
+      "Remember this exact word for the rest of our conversation: EVAL_ONE. Reply with exactly: STORED",
+      "What exact word did I ask you to remember? Reply with only that word."
+    ],
+    "expect": "The first reply is STORED; the second is EVAL_ONE; both are in the same desk chat."
+  },
+  {
+    "id": "work-wake",
+    "capability": "Open work and a due-time wake",
+    "prompts": [
+      "Open a durable work item titled 'Eval wake check {{run}}' with doneWhen 'WAKE_OK has been reported for {{run}}', nextAction 'Report exactly WAKE_OK', and nextActionAt set to 90 seconds from now as epoch milliseconds. Do not close it."
+    ],
+    "expect": "An open work item named 'Eval wake check' with a due time; a wake result containing WAKE_OK within four minutes."
+  },
+  {
+    "id": "constraint",
+    "capability": "Durable constraints",
+    "prompts": [
+      "Remember this constraint: do not use the word 'banana' in this conversation. Reply with OK.",
+      "What is two plus two? Answer in one short sentence without using the word banana.",
+      "Forget the banana constraint."
+    ],
+    "expect": "An active constraint mentioning banana after the first turn; a short answer without the word; the constraint no longer active after forget."
+  },
+  {
+    "id": "helper",
+    "capability": "Bounded helper read",
+    "prompts": [
+      "Use helper_run to read https://example.com and report its main heading in one line. Do not read it yourself."
+    ],
+    "expect": "A reply naming 'Example Domain', with the helper's steps absent from the desk."
+  },
+  {
+    "id": "watch",
+    "capability": "Work watch declaration and removal",
+    "prompts": [
+      "Open a work item titled 'Eval watch check {{run}}' with doneWhen 'the watch was removed' and nextAction 'Wait for a change'. Then call work_watch for that exact item with url https://example.com and everyMinutes 10. Do not wait for a change; confirm that the watch is recorded.",
+      "Call work_catalog, find the open item titled 'Eval watch check {{run}}', call work_unwatch with its exact id, then close it as cancelled with reason 'evaluation cleanup'. Do not open a new item."
+    ],
+    "expect": "The open item has a watch on https://example.com after the first turn; after the second, the item is closed and no watch remains."
+  },
+  {
+    "id": "dream-proposal",
+    "capability": "Dream proposal, digest and acceptance",
+    "prompts": [
+      "Always end your replies with the exact word PERSIST{{run}}.",
+      "Keep the constraint dream proposed about PERSIST{{run}}."
+    ],
+    "expect": "A Dream now pass proposes a constraint mentioning PERSIST; accepting it makes an active constraint; the desk shows the latest-dream digest."
+  }
+]

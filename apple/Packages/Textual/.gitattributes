@@ -1,0 +1,3 @@
+# Preserve upstream Markdown examples and unified-diff context verbatim.
+Sources/** whitespace=-blank-at-eol
+Patches/*.patch -whitespace

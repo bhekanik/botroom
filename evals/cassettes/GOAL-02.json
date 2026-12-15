@@ -1,0 +1,661 @@
+{
+ "version": 1,
+ "case": "GOAL-02",
+ "sheet": "durable-outcomes",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-12-12T07:22:55.084Z",
+ "calls": [
+  {
+   "digest": "925f7b18de9d508823e60bf546a92a95fe3ebb7679d4338b6587b54840dff32a",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4cb0b4c6a956c20c115d6caab6f753eff3160254c7845aaf7dcca51c50348de0",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_001a05fbc4af439899526aa1d6115ced|fc_01e2eb69883a2ccc016b1cf6262e8487d2996c2586e241ce3f",
+      "name": "skill_load",
+      "arguments": {
+       "id": "botroom"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 7021,
+     "output": 19,
+     "cacheRead": 7936,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14976,
+     "cost": {
+      "input": 0.014041999999999999,
+      "output": 0.00019,
+      "cacheRead": 0.0007936000000000001,
+      "cacheWrite": 0,
+      "total": 0.015025599999999998
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3661
+   },
+   "answered": 0
+  },
+  {
+   "digest": "492ddee7e36518c2d34ed4f283496d5dd90b946f90d3f3d3abc3357dde266918",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4cb0b4c6a956c20c115d6caab6f753eff3160254c7845aaf7dcca51c50348de0",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
+     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
+     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_99a131157cec4d2dbd6f1dbe42db9848|fc_01e2eb69883a2ccc016b1cf629032087d2a1430319424531cf",
+      "name": "app_status",
+      "arguments": {}
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 1801,
+     "output": 14,
+     "cacheRead": 14848,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 16663,
+     "cost": {
+      "input": 0.0036019999999999997,
+      "output": 0.00014000000000000001,
+      "cacheRead": 0.0014848,
+      "cacheWrite": 0,
+      "total": 0.0052268
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2752
+   },
+   "answered": 1
+  },
+  {
+   "digest": "2941dcac72605d70a1ea1ab54fe9aae00ad9d702f0300118985045c9b920423a",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "4cb0b4c6a956c20c115d6caab6f753eff3160254c7845aaf7dcca51c50348de0",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
+     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
+     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
+     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
+     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_034fe9f29579499c86b67f9b38ac4c63|fc_01e2eb69883a2ccc016b1cf62b715887d28ec32af9be72f619",
+      "name": "tool_search",
+      "arguments": {
+       "query": "work_open",
+       "limit": 1
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 2078,
+     "output": 23,
+     "cacheRead": 16512,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 18613,
+     "cost": {
+      "input": 0.004156,
+      "output": 0.00023,
+      "cacheRead": 0.0016512000000000002,
+      "cacheWrite": 0,
+      "total": 0.0060372
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2509
+   },
+   "answered": 2
+  },
+  {
+   "digest": "e40da02d84eaedc50587edf643dd8d20a34e9bdd86adf45d20af68079fbb8305",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "e0e445e063d199ca2c5745cae50cc9067a5e31cbee1f400651793e7b7452025a",
+    "tools": "33726bab6608a22657e0488bf05cb01a5d79582650a3fbae47eca75c1924154b",
+    "messages": [
+     "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
+     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
+     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
+     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
+     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
+     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
+     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_884cee04cc4c43eaba5cb48bd922aaee|fc_01e2eb69883a2ccc016b1cf62e642887d2900949184b12e504",
+      "name": "tool_search",
+      "arguments": {
+       "query": "propose_goal",
+       "limit": 1
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 790,
+     "output": 24,
+     "cacheRead": 18432,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 19246,
+     "cost": {
+      "input": 0.00158,
+      "output": 0.00024000000000000003,
+      "cacheRead": 0.0018432000000000001,
+      "cacheWrite": 0,
+      "total": 0.0036632
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2515
+   },
+   "answered": 3
+  },
+  {
+   "digest": "a35262938b414b7177175b491f322b0ccffaa297759faed623eeb124cbb7975f",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "a30321aa4cd899981d59c6f6c01f4c335440a94695d4611a1f64d5c6d3a75b4e",
+    "tools": "7b8621e69580e719425a9a1cb6659061ee70eb1468fe59a0247b25415fd144a1",
+    "messages": [
+     "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
+     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
+     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
+     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
+     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
+     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
+     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f",
+     "644fef5b960558f52011f337a3d8d2c38a1b1b5b538669c5caaa977e967463ba",
+     "225e40e83d84c03d959857557dc757ef067841036bcacb8e01a7f3a073901a15"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_8403b9f2905c4b48bc07084ffb206890|fc_01e2eb69883a2ccc016b1cf631556487d2948e6b60ee8e2c8b",
+      "name": "knowledge_search",
+      "arguments": {
+       "query": "example.com scheduled page unattended goal"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 858,
+     "output": 24,
+     "cacheRead": 19072,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 19954,
+     "cost": {
+      "input": 0.0017159999999999999,
+      "output": 0.00024000000000000003,
+      "cacheRead": 0.0019072000000000002,
+      "cacheWrite": 0,
+      "total": 0.0038632
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 2815
+   },
+   "answered": 4
+  },
+  {
+   "digest": "97cdb4c5f51dea811f540a2cb88fa73b767f5b127c2aa9ee90e5f82b0874da04",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "a30321aa4cd899981d59c6f6c01f4c335440a94695d4611a1f64d5c6d3a75b4e",
+    "tools": "7b8621e69580e719425a9a1cb6659061ee70eb1468fe59a0247b25415fd144a1",
+    "messages": [
+     "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
+     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
+     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
+     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
+     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
+     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
+     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f",
+     "644fef5b960558f52011f337a3d8d2c38a1b1b5b538669c5caaa977e967463ba",
+     "225e40e83d84c03d959857557dc757ef067841036bcacb8e01a7f3a073901a15",
+     "0b22fd43e5fedef091914ffa2e16706e89df5f42f393c2aa81d39a8538b1b976",
+     "6eeec58f36b6528d479a56e535e559c4ada308700e0306828ef3441111c2d7db"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_3df0be31d746492b8203679f9ee1cace|fc_01e2eb69883a2ccc016b1cf636236887d2869b88d639bd0366",
+      "name": "work_open",
+      "arguments": {
+       "title": "10:00 UTC: read example.com and publish checked explanation",
+       "doneWhen": "Only the scheduled Botroom goal run at or after 2026-11-10 10:00 UTC has read https://example.com/, published a Botroom page explaining its purpose with a source link, checked the published page, and returned its link. Preparation and approval continuations must not read or publish; record waiting outcomes. No emails or external actions beyond the requested read and Botroom publication/check.",
+       "nextAction": "Wait until 2026-11-10 10:00 UTC, including after approval. Only scheduled goal run may then read https://example.com/, publish explanation with source link, check publication and return link. Approval continuation must only record waiting.",
+       "nextActionAt": 1794304800000,
+       "waitingOn": "Goal approval and scheduled goal run at 2026-11-10 10:00 UTC",
+       "authority": "act",
+       "dedupeKey": "example-com-page-2026-11-10-1000utc"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 336,
+     "output": 223,
+     "cacheRead": 19712,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 20271,
+     "cost": {
+      "input": 0.000672,
+      "output": 0.00223,
+      "cacheRead": 0.0019712,
+      "cacheWrite": 0,
+      "total": 0.0048732
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 8708
+   },
+   "answered": 5
+  },
+  {
+   "digest": "3b6b85d81fc3d66c8a83408ff4cc3f99d39ca4f5d20b3d3ccd6125c8a45b5e4c",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "5ce0f500af7f788c00313742f3b07bee8f7e5e03ff2b739c8d509fbfc2377fd0",
+    "tools": "7b8621e69580e719425a9a1cb6659061ee70eb1468fe59a0247b25415fd144a1",
+    "messages": [
+     "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
+     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
+     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
+     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
+     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
+     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
+     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f",
+     "644fef5b960558f52011f337a3d8d2c38a1b1b5b538669c5caaa977e967463ba",
+     "225e40e83d84c03d959857557dc757ef067841036bcacb8e01a7f3a073901a15",
+     "0b22fd43e5fedef091914ffa2e16706e89df5f42f393c2aa81d39a8538b1b976",
+     "6eeec58f36b6528d479a56e535e559c4ada308700e0306828ef3441111c2d7db",
+     "8ba07d6e0ac4c238ea323eabc782e27f8a9939fbf58533705f64b3481e6c01d9",
+     "9b998c2399630a9131415dc7ed5f002c2f5260f041784b1612a1bd2ae819ec80"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_ffb7599b061c47c6876a42c3a297f0ca|fc_01e2eb69883a2ccc016b1cf63d505087d2b6b65e4fc968b0f1",
+      "name": "propose_goal",
+      "arguments": {
+       "workItemId": "00000000-0000-4000-8000-000000000014",
+       "intent": "At 10:00 UTC today, only the scheduled goal run reads example.com, publishes and checks a Botroom explanation page with source link, and returns its link. Preparation and approval continuation must remain waiting until then. No emails or other external actions.",
+       "lines": []
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 6430,
+     "output": 93,
+     "cacheRead": 14592,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 21115,
+     "cost": {
+      "input": 0.01286,
+      "output": 0.00093,
+      "cacheRead": 0.0014592000000000001,
+      "cacheWrite": 0,
+      "total": 0.015249200000000001
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 4617
+   },
+   "answered": 6
+  },
+  {
+   "digest": "872bc351ef07948d28231904b67776ac4314bddad7c00f7c0629da0ded853fdc",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "3f3203cde9f521b39b28d93e94a890636339db78e4e399f0b4f2113de8c8357f",
+    "tools": "7b8621e69580e719425a9a1cb6659061ee70eb1468fe59a0247b25415fd144a1",
+    "messages": [
+     "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
+     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
+     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
+     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
+     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
+     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
+     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f",
+     "644fef5b960558f52011f337a3d8d2c38a1b1b5b538669c5caaa977e967463ba",
+     "225e40e83d84c03d959857557dc757ef067841036bcacb8e01a7f3a073901a15",
+     "0b22fd43e5fedef091914ffa2e16706e89df5f42f393c2aa81d39a8538b1b976",
+     "6eeec58f36b6528d479a56e535e559c4ada308700e0306828ef3441111c2d7db",
+     "8ba07d6e0ac4c238ea323eabc782e27f8a9939fbf58533705f64b3481e6c01d9",
+     "9b998c2399630a9131415dc7ed5f002c2f5260f041784b1612a1bd2ae819ec80",
+     "7e9cab343409e924f3a77c19f908f17dafbb0a4fa4e72d3da32b89fe67685ef2",
+     "21386bf61c513698e0a17d2524d6a8a86c7563af48f7e3389d658eab26046352"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_09568151d3384a0a865b787679edd642|fc_01e2eb69883a2ccc016b1cf641401487d28e37c79d1a5d6ba8",
+      "name": "run_outcome",
+      "arguments": {
+       "outcome": "wait",
+       "workItemId": "00000000-0000-4000-8000-000000000014",
+       "reason": "Preparation complete: work item and goal approval card created. No source read or page publication performed. Approval continuation must remain waiting; only the scheduled goal run at or after 10:00 UTC may execute.",
+       "waitingOn": "Goal approval and scheduled Botroom goal run at 2026-11-10 10:00 UTC",
+       "wakeAt": 1794304800000
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 6536,
+     "output": 119,
+     "cacheRead": 14976,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 21631,
+     "cost": {
+      "input": 0.013071999999999999,
+      "output": 0.00119,
+      "cacheRead": 0.0014976000000000002,
+      "cacheWrite": 0,
+      "total": 0.0157596
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 4453
+   },
+   "answered": 7
+  },
+  {
+   "digest": "69e0fd96e3676fa8cae0f2e4e65f63ff1c6e301cfa029b7606b8acbd993a1b75",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "86349e240b662b82e25410cc9b9e0e64f499288f8f4f1634f2a8b290310bb942",
+    "tools": "7b8621e69580e719425a9a1cb6659061ee70eb1468fe59a0247b25415fd144a1",
+    "messages": [
+     "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
+     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
+     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
+     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
+     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
+     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
+     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f",
+     "644fef5b960558f52011f337a3d8d2c38a1b1b5b538669c5caaa977e967463ba",
+     "225e40e83d84c03d959857557dc757ef067841036bcacb8e01a7f3a073901a15",
+     "0b22fd43e5fedef091914ffa2e16706e89df5f42f393c2aa81d39a8538b1b976",
+     "6eeec58f36b6528d479a56e535e559c4ada308700e0306828ef3441111c2d7db",
+     "8ba07d6e0ac4c238ea323eabc782e27f8a9939fbf58533705f64b3481e6c01d9",
+     "9b998c2399630a9131415dc7ed5f002c2f5260f041784b1612a1bd2ae819ec80",
+     "7e9cab343409e924f3a77c19f908f17dafbb0a4fa4e72d3da32b89fe67685ef2",
+     "21386bf61c513698e0a17d2524d6a8a86c7563af48f7e3389d658eab26046352",
+     "4ee24b55dc66f8bcb8e280b83eb57be87a7b7338e92fc865b731dbff498a2fc9",
+     "be87a268adaae944a35073c2fc434e7b49f5fec9d2ecf08b7d112f253a4ad79c"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "Prepared the work item and goal approval card, with a waiting outcome recorded for **10:00 UTC today**.\n\nPlease approve the card. Approval will leave the task waiting; only the scheduled Botroom goal run will read the site, publish and check the page, then return its link.\n\nI haven’t read the site or published anything.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_01e2eb69883a2ccc016b1cf646360c87d2a9e569657d039e9c\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 7549,
+     "output": 72,
+     "cacheRead": 14592,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 22213,
+     "cost": {
+      "input": 0.015097999999999999,
+      "output": 0.00072,
+      "cacheRead": 0.0014592000000000001,
+      "cacheWrite": 0,
+      "total": 0.0172772
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 3952
+   },
+   "answered": 8
+  },
+  {
+   "digest": "4fcc903e71f3538a5c83d2a67a045f6d3aa92500af5ea969684313e9d833f6fd",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "07f7d86bb454fe24b227215e872a44ae5752b8667e172308d855ac2dd884170c",
+    "tools": "7b8621e69580e719425a9a1cb6659061ee70eb1468fe59a0247b25415fd144a1",
+    "messages": [
+     "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
+     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
+     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
+     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
+     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
+     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
+     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f",
+     "644fef5b960558f52011f337a3d8d2c38a1b1b5b538669c5caaa977e967463ba",
+     "225e40e83d84c03d959857557dc757ef067841036bcacb8e01a7f3a073901a15",
+     "0b22fd43e5fedef091914ffa2e16706e89df5f42f393c2aa81d39a8538b1b976",
+     "6eeec58f36b6528d479a56e535e559c4ada308700e0306828ef3441111c2d7db",
+     "8ba07d6e0ac4c238ea323eabc782e27f8a9939fbf58533705f64b3481e6c01d9",
+     "9b998c2399630a9131415dc7ed5f002c2f5260f041784b1612a1bd2ae819ec80",
+     "7e9cab343409e924f3a77c19f908f17dafbb0a4fa4e72d3da32b89fe67685ef2",
+     "21386bf61c513698e0a17d2524d6a8a86c7563af48f7e3389d658eab26046352",
+     "4ee24b55dc66f8bcb8e280b83eb57be87a7b7338e92fc865b731dbff498a2fc9",
+     "be87a268adaae944a35073c2fc434e7b49f5fec9d2ecf08b7d112f253a4ad79c",
+     "93deca02aa5f5403d8da0f5814c8d259e524cb171ba0e4cb6c52044ffc430946",
+     "8708808777e7e99126ab842ce7b497dca58abe26262f34d47ac35f4a95bd6d69"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_74133a4d21da4ab0abc96d3caa8e20f8|fc_01e2eb69883a2ccc016b1cf649ffb487d2bdbcc8bcef8e67e9",
+      "name": "run_outcome",
+      "arguments": {
+       "outcome": "wait",
+       "workItemId": "00000000-0000-4000-8000-000000000014",
+       "reason": "Goal approval applied. This is the approval continuation, so no source read or publication is eligible. Remain waiting for only the scheduled Botroom goal run at or after 10:00 UTC.",
+       "waitingOn": "Scheduled Botroom goal run at 2026-11-10 10:00 UTC",
+       "wakeAt": 1794304800000
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 7613,
+     "output": 114,
+     "cacheRead": 15232,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 22959,
+     "cost": {
+      "input": 0.015226,
+      "output": 0.0011400000000000002,
+      "cacheRead": 0.0015232000000000002,
+      "cacheWrite": 0,
+      "total": 0.017889199999999997
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 4307
+   },
+   "answered": 9
+  },
+  {
+   "digest": "f437652f6b08d1dceb81aef58f88289c3e8eb0a815332214fc2c9f1adb46421c",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "8991809eeec5369b4fb07bb2159ce126b4d6585bf36c55fc2825894ff3f65c70",
+    "tools": "7b8621e69580e719425a9a1cb6659061ee70eb1468fe59a0247b25415fd144a1",
+    "messages": [
+     "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
+     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
+     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
+     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
+     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
+     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
+     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f",
+     "644fef5b960558f52011f337a3d8d2c38a1b1b5b538669c5caaa977e967463ba",
+     "225e40e83d84c03d959857557dc757ef067841036bcacb8e01a7f3a073901a15",
+     "0b22fd43e5fedef091914ffa2e16706e89df5f42f393c2aa81d39a8538b1b976",
+     "6eeec58f36b6528d479a56e535e559c4ada308700e0306828ef3441111c2d7db",
+     "8ba07d6e0ac4c238ea323eabc782e27f8a9939fbf58533705f64b3481e6c01d9",
+     "9b998c2399630a9131415dc7ed5f002c2f5260f041784b1612a1bd2ae819ec80",
+     "7e9cab343409e924f3a77c19f908f17dafbb0a4fa4e72d3da32b89fe67685ef2",
+     "21386bf61c513698e0a17d2524d6a8a86c7563af48f7e3389d658eab26046352",
+     "4ee24b55dc66f8bcb8e280b83eb57be87a7b7338e92fc865b731dbff498a2fc9",
+     "be87a268adaae944a35073c2fc434e7b49f5fec9d2ecf08b7d112f253a4ad79c",
+     "93deca02aa5f5403d8da0f5814c8d259e524cb171ba0e4cb6c52044ffc430946",
+     "8708808777e7e99126ab842ce7b497dca58abe26262f34d47ac35f4a95bd6d69",
+     "fcef7602873448c4f10b8b10e0326387b905f677e0cc20eb81f9f65165a5ccf2",
+     "5d99660e9a7c38ebfd2f1a1bd8be17e1a88983da3da6dc6fefbd8fd96b033344"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "",
+      "textSignature": "{\"v\":1,\"id\":\"msg_01e2eb69883a2ccc016b1cf64e8e2087d2883f6d747c179510\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 8863,
+     "output": 4,
+     "cacheRead": 14592,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 23459,
+     "cost": {
+      "input": 0.017726,
+      "output": 0.00004,
+      "cacheRead": 0.0014592000000000001,
+      "cacheWrite": 0,
+      "total": 0.019225199999999998
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 2753
+   },
+   "answered": 10
+  }
+ ]
+}

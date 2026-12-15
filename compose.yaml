@@ -1,0 +1,40 @@
+services:
+  # Botroom binds strictly to loopback (127.0.0.1) and requires first-account
+  # setup requests to arrive over loopback. Sharing the proxy network namespace
+  # keeps Botroom off 0.0.0.0 while exposing it only on host 127.0.0.1:4310.
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command:
+      - caddy
+      - reverse-proxy
+      - --from
+      - :14310
+      - --to
+      - 127.0.0.1:${BOTROOM_PORT:-4310}
+    ports:
+      - '127.0.0.1:${BOTROOM_PORT:-4310}:14310'
+
+  botroom:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    init: true
+    restart: unless-stopped
+    network_mode: service:proxy
+    depends_on:
+      - proxy
+    stop_grace_period: 30s
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: 127.0.0.1
+      PORT: ${BOTROOM_PORT:-4310}
+      DATA_DIR: /data
+      PI_AUTH_PATH: /data/pi-auth.json
+    volumes:
+      - botroom_data:/data
+
+volumes:
+  botroom_data:

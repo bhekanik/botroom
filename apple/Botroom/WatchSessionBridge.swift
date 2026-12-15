@@ -1,0 +1,265 @@
+#if os(iOS)
+@preconcurrency import WatchConnectivity
+import Foundation
+import os
+
+@MainActor
+final class WatchSessionBridge: NSObject, WCSessionDelegate {
+  static let shared = WatchSessionBridge()
+  private nonisolated static let logger = Logger(subsystem: "xyz.planetaryescape.Botroom", category: "watch-bridge")
+
+  private nonisolated struct InboxItem: Codable, Sendable {
+    let id: UUID
+    let startedAt: Date
+    let durationSec: Int
+    let botId: String?
+
+    var audioURL: URL { Self.directory.appendingPathComponent(id.uuidString).appendingPathExtension("m4a") }
+    var metadataURL: URL { Self.directory.appendingPathComponent(id.uuidString).appendingPathExtension("json") }
+
+    static var directory: URL {
+      URL.applicationSupportDirectory.appendingPathComponent("BotroomWatchInbox", isDirectory: true)
+    }
+
+    static func ensureDirectory() throws {
+      var url = Self.directory
+      try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      try url.setResourceValues(values)
+    }
+
+    static func loadAll() -> [Self] {
+      let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+      return files.filter { $0.pathExtension == "json" && !$0.lastPathComponent.hasPrefix("msg-") }.compactMap { url in
+        guard let data = try? Data(contentsOf: url),
+              let item = try? JSONDecoder().decode(Self.self, from: data),
+              FileManager.default.fileExists(atPath: item.audioURL.path) else { return nil }
+        return item
+      }.sorted { $0.startedAt < $1.startedAt }
+    }
+
+    func remove() {
+      try? FileManager.default.removeItem(at: audioURL)
+      try? FileManager.default.removeItem(at: metadataURL)
+    }
+  }
+
+  private nonisolated struct MessageInboxItem: Codable, Sendable {
+    let id: String
+    let botId: String?
+    let text: String
+    let createdAt: Date
+
+    var fileURL: URL {
+      InboxItem.directory.appendingPathComponent("msg-\(id).json")
+    }
+
+    static func save(_ item: Self) throws {
+      try InboxItem.ensureDirectory()
+      let data = try JSONEncoder().encode(item)
+      try data.write(to: item.fileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
+    }
+
+    static func loadAll() -> [Self] {
+      let files = (try? FileManager.default.contentsOfDirectory(at: InboxItem.directory, includingPropertiesForKeys: nil)) ?? []
+      return files.filter { $0.lastPathComponent.hasPrefix("msg-") && $0.pathExtension == "json" }.compactMap { url in
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(Self.self, from: data)
+      }.sorted { $0.createdAt < $1.createdAt }
+    }
+
+    func remove() {
+      try? FileManager.default.removeItem(at: fileURL)
+    }
+  }
+
+  var onSubmitWatchAudio: ((_ botId: String?, _ title: String, _ durationSec: Int, _ data: Data) async -> Bool)?
+  var onSubmitWatchMessage: ((_ botId: String?, _ text: String) async -> Bool)?
+  private var draining = false
+  private var drainingMessages = false
+  private var lastContextDigest: String?
+
+  private override init() {
+    super.init()
+    if WCSession.isSupported() {
+      WCSession.default.delegate = self
+      WCSession.default.activate()
+    }
+  }
+
+  func publishContext(
+    signedIn: Bool,
+    botId: String?,
+    botName: String?,
+    needsYouCount: Int,
+    activeCallBot: String?,
+    bots: [SharedBotSummary] = [],
+    waiting: [SharedWaitingItem] = []
+  ) {
+    guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+    let sortedBots = bots.sorted { a, b in
+      if a.pinned != b.pinned { return a.pinned }
+      return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
+    }
+    let botPayload: [[String: Any]] = sortedBots.prefix(20).map { bot in
+      var entry: [String: Any] = [
+        "id": bot.id,
+        "name": bot.name,
+        "pinned": bot.pinned,
+        "needsYou": bot.needsYou,
+      ]
+      if let label = bot.statusLabel, !label.isEmpty {
+        entry["statusLabel"] = label
+      }
+      return entry
+    }
+    let waitingPayload: [[String: Any]] = waiting.prefix(6).map { item in
+      [
+        "id": item.id,
+        "botId": item.botId,
+        "botName": item.botName,
+        "body": item.body,
+      ]
+    }
+    let botsDigest = sortedBots.prefix(20).map { "\($0.id):\($0.name):\($0.pinned):\($0.needsYou):\($0.statusLabel ?? "")" }.joined(separator: ",")
+    let waitingDigest = waiting.prefix(6).map { "\($0.id):\($0.botName):\($0.body)" }.joined(separator: ",")
+    let digest = "\(signedIn)|\(botId ?? "")|\(botName ?? "")|\(needsYouCount)|\(activeCallBot ?? "")|\(botsDigest)|\(waitingDigest)"
+    guard digest != lastContextDigest else { return }
+    lastContextDigest = digest
+    var context: [String: Any] = [
+      "signedIn": signedIn,
+      "needsYouCount": needsYouCount,
+      "bots": botPayload,
+      "waiting": waitingPayload,
+    ]
+    if let botId { context["botId"] = botId }
+    if let botName { context["botName"] = botName }
+    if let activeCallBot { context["activeCallBot"] = activeCallBot }
+    do {
+      try WCSession.default.updateApplicationContext(context)
+    } catch {
+      Self.logger.error("Couldn't push Watch context: \(String(describing: error), privacy: .public)")
+    }
+  }
+
+  func drainInbox() async {
+    await drainMessages()
+    guard !draining, let submit = onSubmitWatchAudio else { return }
+    draining = true
+    defer { draining = false }
+    let formatter = DateFormatter()
+    formatter.dateFormat = "MMM d, HH:mm"
+    for item in InboxItem.loadAll() {
+      guard let data = try? Data(contentsOf: item.audioURL), !data.isEmpty else {
+        item.remove()
+        continue
+      }
+      let title = "Watch note · \(formatter.string(from: item.startedAt))"
+      let uploaded = await submit(item.botId, title, item.durationSec, data)
+      if uploaded {
+        item.remove()
+      } else {
+        break
+      }
+    }
+  }
+
+  @discardableResult
+  func drainMessages() async -> Bool {
+    guard !drainingMessages, let submit = onSubmitWatchMessage else { return false }
+    drainingMessages = true
+    defer { drainingMessages = false }
+    var allSent = true
+    for item in MessageInboxItem.loadAll() {
+      let ok = await submit(item.botId, item.text)
+      if ok {
+        item.remove()
+      } else {
+        allSent = false
+        break
+      }
+    }
+    return allSent
+  }
+
+  nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
+    Task { @MainActor in
+      if state == .activated {
+        await self.drainInbox()
+      }
+    }
+  }
+
+  nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
+
+  nonisolated func sessionDidDeactivate(_ session: WCSession) {
+    session.activate()
+  }
+
+  nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+    guard (message["kind"] as? String) == "message",
+          let id = message["id"] as? String,
+          let text = message["text"] as? String else {
+      replyHandler(["ok": false])
+      return
+    }
+    let botId = message["botId"] as? String
+    let item = MessageInboxItem(id: id, botId: botId, text: text, createdAt: Date())
+    try? MessageInboxItem.save(item)
+    nonisolated(unsafe) let reply = replyHandler
+    Task { @MainActor in
+      let delivered = await self.drainMessages()
+      reply(["ackMessageId": id, "delivered": delivered])
+    }
+  }
+
+  nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+    guard (userInfo["kind"] as? String) == "message",
+          let id = userInfo["id"] as? String,
+          let text = userInfo["text"] as? String else { return }
+    let botId = userInfo["botId"] as? String
+    let item = MessageInboxItem(id: id, botId: botId, text: text, createdAt: Date())
+    do {
+      try MessageInboxItem.save(item)
+      session.transferUserInfo(["ackMessageId": id])
+      Task { @MainActor in
+        await self.drainMessages()
+      }
+    } catch {
+      Self.logger.error("Couldn't save Watch message: \(String(describing: error), privacy: .public)")
+    }
+  }
+
+  nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+    do {
+      let id = try Self.importFile(file)
+      session.transferUserInfo(["ackRecordingId": id.uuidString])
+      Task { @MainActor in
+        await self.drainInbox()
+      }
+    } catch {
+      Self.logger.error("Couldn't import Watch recording: \(String(describing: error), privacy: .public)")
+    }
+  }
+
+  private nonisolated static func importFile(_ file: WCSessionFile) throws -> UUID {
+    let metadata = file.metadata ?? [:]
+    let id = (metadata["recordingId"] as? String).flatMap(UUID.init(uuidString:)) ?? UUID()
+    let startedAt = (metadata["startedAt"] as? TimeInterval).map(Date.init(timeIntervalSince1970:)) ?? Date()
+    let durationSec = max(0, Int((metadata["duration"] as? TimeInterval ?? 0).rounded()))
+    let botId = metadata["botId"] as? String
+    let item = InboxItem(id: id, startedAt: startedAt, durationSec: durationSec, botId: botId)
+    try InboxItem.ensureDirectory()
+    if !FileManager.default.fileExists(atPath: item.audioURL.path) {
+      try FileManager.default.copyItem(at: file.fileURL, to: item.audioURL)
+      try FileManager.default.setAttributes(
+        [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+        ofItemAtPath: item.audioURL.path
+      )
+    }
+    try JSONEncoder().encode(item).write(to: item.metadataURL, options: [.atomic, .completeFileProtectionUnlessOpen])
+    return id
+  }
+}
+#endif

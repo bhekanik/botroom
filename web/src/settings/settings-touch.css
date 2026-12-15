@@ -1,0 +1,59 @@
+@media (max-width: 767px), (pointer: coarse), (hover: none) {
+  .settings-controls {
+    .settings-search {
+      height: 44px;
+
+      input:has(+ button) {
+        padding-inline-end: 44px;
+      }
+    }
+
+    .settings-close {
+      top: 6px;
+      right: 6px;
+    }
+
+    dt:has(+ dd > a) {
+      align-self: center;
+    }
+
+    :is(button, [role='button'], [role='combobox'], [role='tab'], summary, a[href]):not(
+      [role='switch']
+    ),
+    :is(input:not([type='hidden'], [type='checkbox'], [type='radio']), textarea, select) {
+      min-height: 44px;
+      min-width: 44px;
+    }
+
+    :is(input:not([type='hidden'], [type='checkbox'], [type='radio']), textarea, select) {
+      max-width: 100%;
+      font-size: 16px;
+    }
+
+    label:has(> input:is([type='radio'], [type='checkbox'])) {
+      min-height: 44px;
+    }
+
+    a[href] {
+      display: inline-flex;
+      max-width: 100%;
+      align-items: center;
+      overflow-wrap: anywhere;
+    }
+
+    [data-slot='switch'] {
+      margin: 13px 6px;
+
+      &[data-size='sm'] {
+        margin: 15px 10px;
+      }
+
+      &::after {
+        inset: 50% auto auto 50%;
+        width: 44px;
+        height: 44px;
+        translate: -50% -50%;
+      }
+    }
+  }
+}

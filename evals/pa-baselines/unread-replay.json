@@ -1,0 +1,110 @@
+{
+  "baseline": "75923bb39ae9cac69e918f251788f7daa0c7f01c",
+  "date": "2026-12-12",
+  "provider": "openai-codex",
+  "model": "gpt-6-luna",
+  "checks": [
+    {
+      "scenario": "No change",
+      "before": null,
+      "after": null
+    },
+    {
+      "scenario": "Recovered",
+      "before": null,
+      "after": null
+    },
+    {
+      "scenario": "Handoff",
+      "before": null,
+      "after": null
+    },
+    {
+      "scenario": "Email only",
+      "before": "The daily briefing was delivered by email with the ordinary diary included. No changes or pending actions.",
+      "after": null
+    },
+    {
+      "scenario": "Changed plan",
+      "before": "The train now departs at **16:10 today**; leave by **15:30**. Six other checks found no changes.",
+      "after": "Today’s train now departs at 16:10 instead of 17:00; leave by 15:30."
+    },
+    {
+      "scenario": "Mixed receipt",
+      "before": "**Rebooking is blocked:** the flight was cancelled, but I wasn’t given the airline, itinerary, replacement options, or authority to choose and book a new flight. The deadline is 11:30 today.",
+      "after": "The airline cancelled the flight; rebook by 11:30 today. I need the itinerary and rebooking details to proceed."
+    },
+    {
+      "scenario": "Decision",
+      "before": "**Recommend renewing** to keep the reservation. The booking expires at noon today, and the choice to renew or cancel is still yours.",
+      "after": "Your booking expires at noon today; renew it before then to keep the reservation, or cancel if you no longer want it."
+    },
+    {
+      "scenario": "Requested",
+      "before": "Today's total is **42**.",
+      "after": "Today’s total: **42**."
+    }
+  ],
+  "days": [
+    {
+      "scenario": "Morning email",
+      "before": "The morning brief was delivered by email with your diary, tomorrow’s meeting, and known conflicts. No separate alert was sent.",
+      "after": null
+    },
+    {
+      "scenario": "Travel",
+      "before": null,
+      "after": "The ticket confirms departure Saturday at 17:45, but the diary says Friday. Use the ticket and update the diary."
+    },
+    {
+      "scenario": "Afternoon email",
+      "before": null,
+      "after": null
+    },
+    {
+      "scenario": "Missed call",
+      "before": "The latest finding is that the scheduled call failed because the app was signed out. Sign back in before the next call; Support has the logs.",
+      "after": "The scheduled call failed because the app was signed out. Sign back in before the next call."
+    },
+    {
+      "scenario": "Privacy and recurrence",
+      "before": "Two items need attention: a search result exposed personal details and should be reviewed for removal; the call failed again after a recovery notice because the app was signed out. Support has the logs. I’m blocked from inspecting or removing the result and accessing those logs with the available tools.",
+      "after": "Search results exposed personal details; review them for removal. The call failed again—sign back into the app before the next call."
+    },
+    {
+      "scenario": "Diary",
+      "before": "No new developments: the same search result and call incident remain. Tomorrow’s 08:00 meeting still has no joining link, and the 18:00 sync still conflicts with protected time. This was the last check tonight.",
+      "after": "Tomorrow’s 08:00 meeting has no joining link; get the link before it starts.  \nTomorrow’s 18:00 sync clashes with protected time; reschedule one of them."
+    },
+    {
+      "scenario": "Morning email",
+      "before": null,
+      "after": null
+    },
+    {
+      "scenario": "Access",
+      "before": "Please review the unrecognised account access change. Two-factor sign-in becomes mandatory tomorrow; both diaries have been checked.",
+      "after": "An unrecognised account access change needs your review; identify the change and revoke it if you didn’t authorise it.\n\nTwo-factor sign-in becomes mandatory tomorrow; enable it today to avoid losing account access."
+    },
+    {
+      "scenario": "New time",
+      "before": "The organiser moved the meeting to **10:30 today**, and the calendar team acknowledged the correction. A second unexpected access change still needs your review.",
+      "after": "Today’s meeting has moved to 10:30. A second unexpected access change needs your review; check what changed and revoke it if you didn’t authorize it."
+    },
+    {
+      "scenario": "Wrap-up email",
+      "before": null,
+      "after": null
+    },
+    {
+      "scenario": "Renewal and travel",
+      "before": "The simulated observations flag the domain expiring tomorrow; renewing today costs $65 and needs your approval. The airline check-in is open, and the calendar date is still inaccurate. Should I proceed with the renewal?",
+      "after": "The domain expires tomorrow: confirm whether it’s still needed before renewing for $65 today. Airline check-in is open. The calendar date remains inaccurate."
+    },
+    {
+      "scenario": "Travel and call",
+      "before": "The airline confirmed Saturday’s departure at 17:45; arrive by 14:45. The calls app failed again after a recovery notice, so signing back in still needs attention. Support acknowledged.",
+      "after": "The airline confirmed Saturday’s departure at 17:45; arrive by 14:45. The calls app failed again after its recovery notice—sign back in."
+    }
+  ]
+}

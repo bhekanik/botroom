@@ -1,0 +1,160 @@
+{
+ "version": 1,
+ "case": "SK-03",
+ "sheet": "skills",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-12-12T07:22:03.216Z",
+ "calls": [
+  {
+   "digest": "3b71f94559ebc2e5de7fcba785dd2ec8cae4bdc603ed0debcdad7b4c42f26394",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "5cc9dba98fd8c38842626686050d63a5d0c1c99fd69de44864e676a3446870aa",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "f5fa466bec4646a915acb09c17176ac9fb5b5b08bd0c3aab6d438014860c4720"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_3751fb4a450f49c397a9d139208d40cd|fc_07e92356044109f5016b1cf6082a8c87d2ad678e7dc72dad62",
+      "name": "skill_load",
+      "arguments": {
+       "id": "user:friday-wrap-up"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 7110,
+     "output": 23,
+     "cacheRead": 7936,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15069,
+     "cost": {
+      "input": 0.01422,
+      "output": 0.00023,
+      "cacheRead": 0.0007936000000000001,
+      "cacheWrite": 0,
+      "total": 0.0152436
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 5860
+   },
+   "answered": 0
+  },
+  {
+   "digest": "609e49ea1bb68f817eae1dd8b41ca11b7daa64e898ebd86d910e0eebb4e84a0b",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "5cc9dba98fd8c38842626686050d63a5d0c1c99fd69de44864e676a3446870aa",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "f5fa466bec4646a915acb09c17176ac9fb5b5b08bd0c3aab6d438014860c4720",
+     "830aeaf0ce67fa2f05fe702cfdc63b40430e3d0f808597d328f6b85ac70b4ba7",
+     "89b7450240035a0a3fe8c7bcb99a0987f04c20b6ef16489eeefda6a1e9419af4"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_469945e341c743f084e1680849e970cc|fc_07e92356044109f5016b1cf60f4cc087d2afe48ec607eda554",
+      "name": "knowledge_search",
+      "arguments": {
+       "query": "Friday wrap-up bins letter garage quote passport renewal"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 522,
+     "output": 27,
+     "cacheRead": 14848,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15397,
+     "cost": {
+      "input": 0.001044,
+      "output": 0.00027,
+      "cacheRead": 0.0014848,
+      "cacheWrite": 0,
+      "total": 0.0027988
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 7174
+   },
+   "answered": 1
+  },
+  {
+   "digest": "4b2243b2635dbaad6541ef9f3f39568ab9f92038de019505ca01ce185d0266f4",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "5cc9dba98fd8c38842626686050d63a5d0c1c99fd69de44864e676a3446870aa",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "f5fa466bec4646a915acb09c17176ac9fb5b5b08bd0c3aab6d438014860c4720",
+     "830aeaf0ce67fa2f05fe702cfdc63b40430e3d0f808597d328f6b85ac70b4ba7",
+     "89b7450240035a0a3fe8c7bcb99a0987f04c20b6ef16489eeefda6a1e9419af4",
+     "b62491eeb55554e2b3c1967f97a660cd92e29be43cd64a5f9d04f4cc1a8c3bb1",
+     "0b27bee089c48c435f0450f1b5d7b154abca53c0ecd72e36966bbc0a5a08f4cc"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "## Friday wrap-up\n*Based on your pasted notes.*\n\n### Done this week\n- **Bins letter:** shipped.\n\n### Blocked\n- **Garage:** waiting on the quote. Next action: chase the quote.\n\n### Moving to next week\n- **Passport renewal:** moves to **Monday, 16 November**.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_07e92356044109f5016b1cf6198f7c87d28e60d81457beb42b\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 264,
+     "output": 69,
+     "cacheRead": 15232,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15565,
+     "cost": {
+      "input": 0.0005279999999999999,
+      "output": 0.0006900000000000001,
+      "cacheRead": 0.0015232000000000002,
+      "cacheWrite": 0,
+      "total": 0.0027412
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 11334
+   },
+   "answered": 2
+  }
+ ]
+}

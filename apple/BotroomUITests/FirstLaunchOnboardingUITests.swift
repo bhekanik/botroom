@@ -1,0 +1,102 @@
+#if os(iOS)
+import XCTest
+
+final class FirstLaunchOnboardingUITests: XCTestCase {
+  @MainActor func testFirstLaunchServerOnboardingSetupModesAndServerSwitch() throws {
+    let env = ProcessInfo.processInfo.environment
+    guard let tailscaleOrigin = env["BOTROOM_ONBOARD_TAILSCALE_ORIGIN"],
+          let tokenOrigin = env["BOTROOM_ONBOARD_TOKEN_ORIGIN"],
+          let signInOrigin = env["BOTROOM_ONBOARD_SIGNIN_ORIGIN"] else {
+      throw XCTSkip("Requires local first-launch onboarding fixture origins.")
+    }
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    defer { app.terminate() }
+
+    app.launchArguments = ["--reset-state"]
+    app.launch()
+
+    let addressField = app.textFields["welcome.address"]
+    XCTAssertTrue(addressField.waitForExistence(timeout: 15), "Fresh install must open on the server address screen.")
+    XCTAssertFalse(app.textFields["welcome.email"].exists)
+    XCTAssertTrue(app.buttons["welcome.scanQR"].exists)
+    capture(app, "01-first-launch-address")
+
+    app.buttons["welcome.scanQR"].tap()
+    let cancelQR = app.buttons["welcome.qr.cancel"]
+    XCTAssertTrue(cancelQR.waitForExistence(timeout: 5))
+    capture(app, "02-qr-sheet")
+    cancelQR.tap()
+    XCTAssertTrue(addressField.waitForExistence(timeout: 5))
+
+    replaceText(in: addressField, with: "http://botroom.example.com")
+    app.buttons["welcome.continue"].tap()
+    let problem = app.staticTexts["welcome.problem"]
+    XCTAssertTrue(problem.waitForExistence(timeout: 5))
+    XCTAssertTrue(problem.label.contains("https://"))
+
+    replaceText(in: addressField, with: tailscaleOrigin)
+    app.buttons["welcome.continue"].tap()
+    XCTAssertTrue(app.buttons["welcome.checkAgain"].waitForExistence(timeout: 15))
+    XCTAssertFalse(app.secureTextFields["welcome.setupToken"].exists)
+    XCTAssertTrue(app.staticTexts["Open from the owner’s Tailscale account"].exists)
+    capture(app, "03-setup-tailscale-blocked")
+
+    app.buttons["welcome.change"].tap()
+    XCTAssertTrue(addressField.waitForExistence(timeout: 5))
+
+    replaceText(in: addressField, with: tokenOrigin)
+    app.buttons["welcome.continue"].tap()
+    XCTAssertTrue(app.secureTextFields["welcome.setupToken"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.staticTexts["Unlock your workspace"].exists)
+    capture(app, "04-setup-token")
+
+    app.buttons["welcome.change"].tap()
+    XCTAssertTrue(addressField.waitForExistence(timeout: 5))
+
+    replaceText(in: addressField, with: signInOrigin)
+    app.buttons["welcome.continue"].tap()
+    let emailField = app.textFields["welcome.email"]
+    XCTAssertTrue(emailField.waitForExistence(timeout: 15))
+    XCTAssertTrue(app.buttons["welcome.change"].exists)
+    capture(app, "05-sign-in")
+
+    emailField.tap()
+    emailField.typeText("owner@example.com")
+    let passwordField = app.secureTextFields["welcome.password"]
+    passwordField.tap()
+    passwordField.typeText("correct-horse-battery")
+    app.buttons["welcome.signIn"].tap()
+
+    let accountRow = app.buttons["home.accountRow"]
+    XCTAssertTrue(accountRow.waitForExistence(timeout: 15))
+    accountRow.tap()
+
+    let switchServer = app.buttons["settings.switchServer"]
+    XCTAssertTrue(switchServer.waitForExistence(timeout: 10))
+    capture(app, "06-settings-switch-server")
+    switchServer.tap()
+
+    let confirmSwitch = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Switch server", "settings.switchServer")).firstMatch
+    XCTAssertTrue(confirmSwitch.waitForExistence(timeout: 5))
+    confirmSwitch.tap()
+
+    XCTAssertTrue(addressField.waitForExistence(timeout: 15), "Switch server must return to the server address screen.")
+    XCTAssertFalse(app.textFields["welcome.email"].exists)
+    capture(app, "07-after-switch-server")
+  }
+
+  @MainActor private func replaceText(in field: XCUIElement, with text: String) {
+    field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+    let count = (field.value as? String ?? "").count
+    field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count + 2) + text)
+  }
+
+  @MainActor private func capture(_ app: XCUIApplication, _ name: String) {
+    let attachment = XCTAttachment(screenshot: app.screenshot())
+    attachment.name = name
+    attachment.lifetime = .keepAlways
+    add(attachment)
+  }
+}
+#endif

@@ -1,0 +1,1173 @@
+[
+  {
+    "id": "SM-001",
+    "name": "Request admission and preparation",
+    "domain": "Requests and work cross several owners",
+    "mark": "I",
+    "outcome": "machine",
+    "machines": ["request-admission"]
+  },
+  {
+    "id": "SM-002",
+    "name": "Run slices and root requests",
+    "domain": "Requests and work cross several owners",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/store/store.ts#runSliceTransitions",
+    "evidence": ["test/store/run-slice-lifecycle.test.ts"],
+    "why": "Store is the only writer of runs.status. Each of its four events takes its from-states and targets from one exported table."
+  },
+  {
+    "id": "SM-003",
+    "name": "Stop across a conversation tree",
+    "domain": "Requests and work cross several owners",
+    "mark": "I",
+    "outcome": "table",
+    "owner": "server/conversation/turn/stop-tree.ts#STOP_STEPS",
+    "evidence": ["test/conversation/request-admission.test.ts"],
+    "why": "Stop is a fixed checklist of participants behind the durable epoch fence. STOP_STEPS lists them in order, and runStop refuses a list that is missing, extra or out of order."
+  },
+  {
+    "id": "SM-004",
+    "name": "Native-result continuations",
+    "domain": "Requests and work cross several owners",
+    "mark": "P",
+    "outcome": "machine",
+    "machines": ["continuation.native-result"]
+  },
+  {
+    "id": "SM-005",
+    "name": "Action continuations",
+    "domain": "Requests and work cross several owners",
+    "mark": "P",
+    "outcome": "machine",
+    "machines": ["continuation.action"]
+  },
+  {
+    "id": "SM-006",
+    "name": "Blocked-request recovery",
+    "domain": "Requests and work cross several owners",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/work/blocked-requests.ts#BlockedRequests",
+    "evidence": ["test/work/blocked-requests.test.ts"],
+    "why": "A blocked request owns its metadata and its continuation owns delivery status, which the action-continuation model decides. The exported blockedWaitVerdict and blockedDeliveryRefusal name the eligibility rules."
+  },
+  {
+    "id": "SM-007",
+    "name": "Request-end notification",
+    "domain": "Requests and work cross several owners",
+    "mark": "P",
+    "outcome": "derived",
+    "owner": "server/conversation/turn/request-end.ts#requestEndBlocker",
+    "evidence": ["test/conversation/result-always-comes.test.ts"],
+    "why": "Request ended is a pure projection of the run, the chat, open continuations and pending inputs. The root run id stays the notification identity and no store holds it."
+  },
+  {
+    "id": "SM-008",
+    "name": "Provider dispatch claim and uncertainty",
+    "domain": "Requests and work cross several owners",
+    "mark": "E",
+    "outcome": "table",
+    "owner": "server/application/request-dispatches.ts#requestDispatchClaims",
+    "evidence": [
+      "test/application/request-dispatches.test.ts",
+      "scripts/spikes/request-dispatches.test.ts"
+    ],
+    "why": "The durable claim and uncertainAt protocol was already explicit. Its decisions now come from one exported table."
+  },
+  {
+    "id": "SM-009",
+    "name": "Application effect receipts",
+    "domain": "Requests and work cross several owners",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/application/receipts.ts#applicationReceiptCompletions",
+    "evidence": [
+      "test/application/application-receipts.test.ts",
+      "test/application/runtime-services-decisions.test.ts"
+    ],
+    "why": "The receipt owner enumerates its completion edges in one exported table. Pending and unknown receipts move on, and succeeded and failed ones are final."
+  },
+  {
+    "id": "SM-010",
+    "name": "Work-item lifecycle",
+    "domain": "Requests and work cross several owners",
+    "mark": "P",
+    "outcome": "machine",
+    "machines": ["work-item"]
+  },
+  {
+    "id": "SM-011",
+    "name": "Wake delivery",
+    "domain": "Requests and work cross several owners",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/work/wake.ts#wakeRunTransitions",
+    "evidence": ["test/work/wake.test.ts"],
+    "why": "Wake is the only writer of wake_runs.status. Claiming a wake is the keyed insert, and start, deliver, record, fail and interrupt each move a row from the statuses the exported table lists, so a repeated result delivers nothing twice. Startup recovery fails a row a restart left pending or running, and a hook error after a stored result leaves the row as it is."
+  },
+  {
+    "id": "SM-012",
+    "name": "Work-page watches",
+    "domain": "Requests and work cross several owners",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/work/watches.ts#watchProbeOutcomes",
+    "evidence": ["test/work/watches.test.ts"],
+    "why": "WorkWatches is the only writer of work_watches. Every probe becomes a named outcome from the exported table and decideWatchProbe, and only the changed outcome fires, so the first read of a page is a baseline. Backoff comes from the exported watchBackoffMs."
+  },
+  {
+    "id": "SM-013",
+    "name": "Schedule enablement and revision",
+    "domain": "Schedules contain several separate machines",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/work/schedules/automation.ts#planScheduleWrite",
+    "evidence": ["test/work/automation.test.ts", "test/work/schedule-manage.test.ts"],
+    "why": "Enablement and revision are small, clear rules: one command table (planScheduleWrite, planScheduleEnablement, planScheduleCreate, advanceSchedule) decides every create, edit, pause, resume, remove and Undo, and patchSchedule is the one writer of the lifecycle columns. Occurrence history stays in its own table."
+  },
+  {
+    "id": "SM-014",
+    "name": "Occurrence dispatch",
+    "domain": "Schedules contain several separate machines",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/work/schedules/automation.ts#occurrenceTransitions",
+    "evidence": ["test/work/automation.test.ts", "test/work/schedule-manage.test.ts"],
+    "why": "The statuses are a short table with no waits of their own: moveOccurrences is the one writer of an occurrence status and refuses an event the current status does not accept. Timezone and repeated-day rules stay in nextOccurrence, and authority is checked just before dispatch."
+  },
+  {
+    "id": "SM-015",
+    "name": "Scheduled result delivery",
+    "domain": "Schedules contain several separate machines",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/work/schedules/schedule-runs.ts#scheduleRunTransitions",
+    "evidence": ["test/work/automation.test.ts"],
+    "why": "Two tables (scheduleRunTransitions, scheduleDeliveryTransitions) and ScheduleRuns.move are the one writer of both statuses. scheduleRunEligible holds the ordered guards the runtime rechecks after every await, and a missing or throwing guard refuses the run."
+  },
+  {
+    "id": "SM-016",
+    "name": "Schedule proposals",
+    "domain": "Schedules contain several separate machines",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/work/schedules/automation.ts#answerProposal",
+    "evidence": ["test/work/automation.test.ts"],
+    "why": "A proposal answers once. settleProposal makes the decision and the schedule it creates one transition inside the existing transaction."
+  },
+  {
+    "id": "SM-017",
+    "name": "Schedule-change review",
+    "domain": "Schedules contain several separate machines",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/work/schedules/automation.ts#answerChange",
+    "evidence": ["test/work/automation.test.ts", "test/work/schedule-manage.test.ts"],
+    "why": "A change card is pending, then applied, denied or stale. answerChange names the replay and conflict outcomes, settleChange is the one writer, and the revision checks in applyChanges are unchanged."
+  },
+  {
+    "id": "SM-018",
+    "name": "Schedule watch baseline and backoff",
+    "domain": "Schedules contain several separate machines",
+    "mark": "P",
+    "outcome": "retired",
+    "why": "The schedule page watch was removed (D-857); a page is watched on a work item."
+  },
+  {
+    "id": "SM-019",
+    "name": "Owner reminder and timezone input",
+    "domain": "Schedules contain several separate machines",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/work/reminder-requests.ts#reminderTransitions",
+    "evidence": ["test/work/reminder-requests.test.ts"],
+    "why": "A reminder request is pending, scheduled or cancelled. reminderReadiness holds the missing-timezone input apart from the schedule enabled flag, and moveReminder is the one writer of its status. No new approval."
+  },
+  {
+    "id": "SM-020",
+    "name": "Coordinator worker jobs",
+    "domain": "Execution already contains safeguards worth keeping",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/execution/execution.ts#JOB_EDGES",
+    "evidence": [
+      "test/execution/execution-job-protocol.test.ts",
+      "test/execution/execution.test.ts"
+    ],
+    "why": "Every coordinator job status change is a named edge in JOB_EDGES, written by Execution.move with a from-status guard, or by revoke under the revoke edge's from-statuses; authorization still runs in dispatch and tick, immediately before the send."
+  },
+  {
+    "id": "SM-021",
+    "name": "Worker pairing and revocation",
+    "domain": "Execution already contains safeguards worth keeping",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/execution/execution.ts#enrollmentAdmits",
+    "evidence": [
+      "test/execution/execution-job-protocol.test.ts",
+      "test/execution/execution.test.ts"
+    ],
+    "why": "Pairing is small and clear: enrollmentAdmits and workerAdmits decide one-use codes and revoked workers, and revoke keeps its account and job checks. A table beside the owner states the events."
+  },
+  {
+    "id": "SM-022",
+    "name": "Worker connection ownership",
+    "domain": "Execution already contains safeguards worth keeping",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/execution/execution.ts#connectionEvent",
+    "evidence": ["test/execution/execution-job-protocol.test.ts"],
+    "why": "connectionEvent decides which socket may speak for a worker; attach replaces the old socket explicitly and online state stays out of job status."
+  },
+  {
+    "id": "SM-023",
+    "name": "Worker execution receipt and cancellation",
+    "domain": "Execution already contains safeguards worth keeping",
+    "mark": "E",
+    "outcome": "table",
+    "owner": "workers/agent/receipt-protocol.ts#RECEIPT_PROTOCOL",
+    "evidence": [
+      "test/workers/worker-receipt-protocol.test.ts",
+      "test/workers/worker-agent.test.ts"
+    ],
+    "why": "RECEIPT_PROTOCOL and receiptDecision give each coordinator message one disposition per receipt state; durable receipts and cancel tombstones keep their identities."
+  },
+  {
+    "id": "SM-024",
+    "name": "Worker result compaction",
+    "domain": "Execution already contains safeguards worth keeping",
+    "mark": "E",
+    "outcome": "table",
+    "owner": "workers/journal.ts#RECEIPT_STATES",
+    "evidence": ["test/workers/worker-retention.test.ts"],
+    "why": "RECEIPT_STATES and receiptState separate a compacted tombstone from an unseen ID: missing detail reports needs_review and never allows another run."
+  },
+  {
+    "id": "SM-025",
+    "name": "Native harness startup and control",
+    "domain": "Execution already contains safeguards worth keeping",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "workers/native.ts#approvalGateTransitions",
+    "evidence": [
+      "test/workers/native-approval-gate.test.ts",
+      "test/workers/native-host-phases.test.ts"
+    ],
+    "why": "The approval region and the process region of a native run are separate. approvalGateTransitions gates every owner answer to its request, session and process, claudeHostTransitions orders the Claude handshake, and codexTurnTransitions orders the Codex turn."
+  },
+  {
+    "id": "SM-026",
+    "name": "Native approval review and release",
+    "domain": "Execution already contains safeguards worth keeping",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/execution/execution.ts#APPROVAL_EDGES",
+    "evidence": ["test/execution/execution-job-protocol.test.ts", "test/trust/approvals.test.ts"],
+    "why": "APPROVAL_EDGES guards every approval status write and approvalPhase reads decision, review and delivery apart, so approved never reads as executed."
+  },
+  {
+    "id": "SM-027",
+    "name": "Policy-card decision and consumption",
+    "domain": "Cards and authority need shared rules, not shared permissions",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/policy/policy-card-states.ts#CARD_EVENTS",
+    "evidence": ["test/policy/policy-card-lifecycle.test.ts"],
+    "why": "policy-card-states.ts holds the one table of which event moves a card out of which status. policy.ts and knowledge.mjs move a card only through its moveCards, so the SQL from-lists are the table's."
+  },
+  {
+    "id": "SM-028",
+    "name": "Capability lifetime",
+    "domain": "Cards and authority need shared rules, not shared permissions",
+    "mark": "P",
+    "outcome": "derived",
+    "owner": "server/trust/capability-scope.ts#capabilityLifetime",
+    "evidence": ["test/trust/trust-state-rules.test.ts"],
+    "why": "A capability is live, revoked, expired or invalid as a pure function of its revokedAt, expiresAt and the clock the caller passes. No lifetime state is stored, and the only writer sets revokedAt once."
+  },
+  {
+    "id": "SM-029",
+    "name": "Trust decision projection",
+    "domain": "Cards and authority need shared rules, not shared permissions",
+    "mark": "E",
+    "outcome": "derived",
+    "owner": "server/trust/trust.ts#decideTrust",
+    "evidence": ["test/trust/trust-state-rules.test.ts", "test/trust/trust.test.ts"],
+    "why": "decideTrust is one pure function over the action, labels, grants, rules and environment. It keeps no state, reads no clock but the one it is given, and nothing in it can create authority."
+  },
+  {
+    "id": "SM-030",
+    "name": "Request labels and accumulated provenance",
+    "domain": "Cards and authority need shared rules, not shared permissions",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/trust/trust-labels.ts#accumulateLabels",
+    "evidence": ["test/trust/trust-state-rules.test.ts", "test/trust/trust-local-read.test.ts"],
+    "why": "accumulateLabels is the one rule for how a request's labels and sources accumulate, and Store.markLabels is the only writer of run_labels. Labels only get stricter within a root."
+  },
+  {
+    "id": "SM-031",
+    "name": "Credential request",
+    "domain": "Cards and authority need shared rules, not shared permissions",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/vault/credential-requests.ts#CREDENTIAL_REQUEST_TRANSITIONS",
+    "evidence": [
+      "test/trust/card-lifecycles.test.ts",
+      "test/conversation/user-request-lifetime.test.ts"
+    ],
+    "why": "Three live statuses and one decision: a request closes once as saved or cancelled, and only a saved one releases. The table is small and clear, so no machine is needed."
+  },
+  {
+    "id": "SM-032",
+    "name": "Intent question and answer",
+    "domain": "Cards and authority need shared rules, not shared permissions",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/conversation/interaction-decisions.ts#INTENT_QUESTION_TRANSITIONS",
+    "evidence": ["test/conversation/interactions.test.ts"],
+    "why": "The status table and an answer-step decision cover pending, answered, cancelled and invalidated. Revision and fingerprint stay checks in the owner, so a table is enough."
+  },
+  {
+    "id": "SM-033",
+    "name": "Responsibility setup",
+    "domain": "Cards and authority need shared rules, not shared permissions",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/conversation/interaction-decisions.ts#SETUP_TRANSITIONS",
+    "evidence": ["test/conversation/interactions.test.ts"],
+    "why": "Three setup statuses and eight actions, each with its allowed starting statuses. A pure decision returns the next step and the responsibility effect, and the owner commits it."
+  },
+  {
+    "id": "SM-034",
+    "name": "Setting card",
+    "domain": "Cards and authority need shared rules, not shared permissions",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/conversation/setting-cards.ts#SETTING_CARD_TRANSITIONS",
+    "evidence": ["test/conversation/setting-cards.test.ts"],
+    "why": "A card answers once. A pure decision names replay of the same answer and refusal of a different one, and the existing transaction still commits."
+  },
+  {
+    "id": "SM-035",
+    "name": "Skill proposal",
+    "domain": "Cards and authority need shared rules, not shared permissions",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/skills/skill-proposals.ts#SKILL_PROPOSAL_TRANSITIONS",
+    "evidence": ["test/skills/skill-proposals.test.ts"],
+    "why": "One decision transition from pending, with replay of the same decision and refusal of the opposite. Approval still saves the skill through its owner under a stable action ID."
+  },
+  {
+    "id": "SM-036",
+    "name": "To Do operation and result release",
+    "domain": "Cards and authority need shared rules, not shared permissions",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/policy/todo-operations.ts#TODO_OPERATION_TRANSITIONS",
+    "evidence": ["test/policy/governance.test.ts"],
+    "why": "The status table says whether the read happened, and a separate pure authority check says whether its result may be released. A fence withholds the result."
+  },
+  {
+    "id": "SM-037",
+    "name": "Request ledger adapter",
+    "domain": "Cards and authority need shared rules, not shared permissions",
+    "mark": "D",
+    "outcome": "derived",
+    "owner": "server/conversation/user-requests.ts#projectRequestStatus",
+    "evidence": ["test/conversation/user-requests.test.ts"],
+    "why": "The ledger projects each card owner row at read time. It reads a lapsed deadline as expired and stores nothing, so there is no second lifecycle."
+  },
+  {
+    "id": "SM-038",
+    "name": "Vault and credential-use lifetime",
+    "domain": "Cards and authority need shared rules, not shared permissions",
+    "mark": "C",
+    "outcome": "table",
+    "owner": "server/vault/vault-secret-state.ts#VAULT_SECRET_TRANSITIONS",
+    "evidence": ["test/trust/card-lifecycles.test.ts", "test/vault/vault.test.ts"],
+    "why": "A secret exists or it does not. Save, add, replace, allow, update and remove go through one decision, and every injection carrier reads the row again at use."
+  },
+  {
+    "id": "SM-039",
+    "name": "Physical computer lifecycle",
+    "domain": "Computers need independent state regions",
+    "mark": "P",
+    "outcome": "machine",
+    "machines": ["computer.physical"]
+  },
+  {
+    "id": "SM-040",
+    "name": "Computer lease and placement",
+    "domain": "Computers need independent state regions",
+    "mark": "P",
+    "outcome": "machine",
+    "machines": ["computer.lease"]
+  },
+  {
+    "id": "SM-041",
+    "name": "Computer action uncertainty",
+    "domain": "Computers need independent state regions",
+    "mark": "I",
+    "outcome": "machine",
+    "machines": ["computer.action"]
+  },
+  {
+    "id": "SM-042",
+    "name": "Checkpoint lifecycle",
+    "domain": "Computers need independent state regions",
+    "mark": "P",
+    "outcome": "machine",
+    "machines": ["computer.checkpoint"]
+  },
+  {
+    "id": "SM-043",
+    "name": "Computer recovery and orphan handling",
+    "domain": "Computers need independent state regions",
+    "mark": "I",
+    "outcome": "table",
+    "owner": "server/computers/manager.ts#recoveryCase",
+    "evidence": ["test/application/computers.test.ts"],
+    "why": "Recovery is a closed list of cases, each naming what is recorded and what may happen next, so a table fits better than a machine."
+  },
+  {
+    "id": "SM-044",
+    "name": "Cloud binding and keepalive",
+    "domain": "Computers need independent state regions",
+    "mark": "I",
+    "outcome": "derived",
+    "owner": "server/computers/cloud.ts#computerNeeded",
+    "evidence": ["test/computers/cloud-authorization.test.ts"],
+    "why": "Whether a computer is still needed is a pure read of runs, continuations and work items for its binding. The manager asks it for idle reclaim and keepalive. It has no store, so it cannot drift from the work."
+  },
+  {
+    "id": "SM-045",
+    "name": "Computer home clearing",
+    "domain": "Computers need independent state regions",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/computers/home-clears.ts#HOME_CLEAR_TRANSITIONS",
+    "evidence": ["test/computers/bot-computers.test.ts"],
+    "why": "A clear moves unprepared, prepared, cleared, with followers fixed. Every writer goes through advanceHomeClear. The bot gets no lease until the host confirms and the label resets."
+  },
+  {
+    "id": "SM-046",
+    "name": "Computer file handoff",
+    "domain": "Computers need independent state regions",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/computers/computer-file-handoff.ts#FILE_HANDOFF_STAGES",
+    "evidence": ["test/computers/computer-file-handoff.test.ts"],
+    "why": "A guarded protocol named by FILE_HANDOFF_STAGES: authority before and after each await, the transfer, then one transaction that checks the saved identity again. Every stage runs through stageRunner, so a skipped, repeated or moved stage fails. A replay returns the first result."
+  },
+  {
+    "id": "SM-047",
+    "name": "Legacy computer queue",
+    "domain": "Computers need independent state regions",
+    "mark": "C",
+    "outcome": "retired",
+    "why": "The legacy Docker shell and its shared_shell tool were removed (D-855); the queue no longer exists."
+  },
+  {
+    "id": "SM-048",
+    "name": "Browser takeover and protected login",
+    "domain": "Computers need independent state regions",
+    "mark": "C",
+    "outcome": "table",
+    "owner": "server/computers/cloud.ts#SECRET_FILL_STEPS",
+    "evidence": [
+      "test/computers/secret-fill-card.test.ts",
+      "test/computers/cloud-authorization.test.ts",
+      "test/computers/bot-computers.test.ts"
+    ],
+    "why": "browser-tabs.mjs is a stateless validator. Takeover is the binding controller, checked by controllerMatches on every path. Protected login is the ordered list SECRET_FILL_STEPS: secretFill runs through runSecretFill, which refuses a missing, extra or reordered step, and the host is checked again inside the dispatched step before the value is released."
+  },
+  {
+    "id": "SM-049",
+    "name": "Host container lifecycle and backstop",
+    "domain": "Computers need independent state regions",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "workers/computer-host.ts#deadlineStep",
+    "evidence": [
+      "test/workers/computer-host-lifecycle.test.ts",
+      "test/workers/worker-computers.test.ts"
+    ],
+    "why": "The host maps what it observes to a state with one function, and a stored deadline fires through one decision: wait, pause or stop. A null cutoff disarms the deadline, unchanged."
+  },
+  {
+    "id": "SM-050",
+    "name": "Egress token and tunnel lifetime",
+    "domain": "Computers need independent state regions",
+    "mark": "I",
+    "outcome": "table",
+    "owner": "workers/egress/tunnel-transitions.ts#TUNNEL_TRANSITIONS",
+    "evidence": ["test/workers/computer-egress-proxy.test.ts"],
+    "why": "The tunnel lifetime runs in the proxy script, a plain script because its container imports nothing, and its text is unchanged. TUNNEL_TRANSITIONS lists each phase, event, next phase and refusal reason. Live revocation is checked on every reload and connect, and the audit line is written before the 200."
+  },
+  {
+    "id": "SM-051",
+    "name": "Persistent computer-home labels",
+    "domain": "Computers need independent state regions",
+    "mark": "E",
+    "outcome": "table",
+    "owner": "server/computers/home-labels.ts#ComputerHomeLabels",
+    "evidence": ["test/computers/home-labels.test.ts"],
+    "why": "A label is created once, only rises by join, and falls only through cleared, which the clear command calls after every host confirms removal."
+  },
+  {
+    "id": "SM-052",
+    "name": "Dream per bot",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "P",
+    "outcome": "machine",
+    "machines": ["dream.job"]
+  },
+  {
+    "id": "SM-053",
+    "name": "Dream effect application",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/memory/dream.ts#dreamEffectTransitions",
+    "evidence": ["test/memory/dream.test.ts", "test/memory/dream-staging.test.ts"],
+    "why": "Each saved effect has one row and one receipt. An exported table lists the row writes and decideDreamEffect lists what recovery does with an effect it finds, so a saved note is never saved twice and inference never reruns. A note effect is staged and verified before its row is prepared, and its published hash is kept in dream_receipts; undo restores the preimages only while every receipt still matches the live note (rung 5, D-839)."
+  },
+  {
+    "id": "SM-054",
+    "name": "Dream all aggregation",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/memory/dream-all-state.ts#dreamAllItemTransitions",
+    "evidence": ["test/memory/dream-all.test.ts"],
+    "why": "The run and each bot's item are separate lifecycles with an exported table each. Every write goes through moveRun or moveItem, conditional on the current status."
+  },
+  {
+    "id": "SM-055",
+    "name": "Procedure review and candidate",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "P",
+    "outcome": "retired",
+    "why": "The procedure feature and its four tables were removed (D-856)."
+  },
+  {
+    "id": "SM-056",
+    "name": "Knowledge lifecycle and sharing",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/memory/knowledge-state.ts#knowledgeLifecycle",
+    "evidence": ["test/memory/knowledge.test.ts"],
+    "why": "Knowledge is the only writer of its files. Lifecycle (knowledgeLifecycle) and sharing (knowledgeSharing) are two exported tables, the tombstone and review-receipt invariants are exported, and publish() decodes every record it writes, so no file breaks them."
+  },
+  {
+    "id": "SM-057",
+    "name": "User skill enablement",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "E",
+    "outcome": "table",
+    "owner": "server/skills/user-skills.ts#userSkillTransitions",
+    "evidence": ["test/skills/user-skills.test.ts"],
+    "why": "The four state commands already used a from/to table. It is now exported with restoredSkillState, which keeps archivedFrom."
+  },
+  {
+    "id": "SM-058",
+    "name": "Constraints and About you changes",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "C",
+    "outcome": "table",
+    "owner": "server/memory/constraints.ts#constraintTransitions",
+    "evidence": ["test/memory/constraints.test.ts"],
+    "why": "Each owner is the only writer of its table. Constraint status moves only through constraintTransitions (pending, active, retired, rejected), and About you removal, restore and forget go through aboutYouTransitions in about-you.ts."
+  },
+  {
+    "id": "SM-060",
+    "name": "Conversation life flags",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/conversation/conversation-life.ts#conversationLifeCommands",
+    "evidence": ["test/runtime/runtime.test.ts"],
+    "why": "Resolved, pinned and excluded stay three independent flags. Six named commands each set one flag from one exported table, and canAutoResolve is the guard on the automatic close."
+  },
+  {
+    "id": "SM-061",
+    "name": "Group closing and archive",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/groups/group-closing.ts#GROUP_CLOSING_EVENTS",
+    "evidence": ["test/groups/group-closing.test.ts"],
+    "why": "A group has no stored status. groupPhase derives it from its columns and closeVerdict decides what a close does. Every write of the closing columns is one named event in GROUP_CLOSING_EVENTS, applied by applyGroupClosingEvent from group-closing.ts and groups.mjs."
+  },
+  {
+    "id": "SM-062",
+    "name": "Incognito deletion",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "P",
+    "outcome": "retired",
+    "why": "Incognito chats were removed (D-858), so there is no deletion to model. A discarded desk chat still deletes through removeChatTree."
+  },
+  {
+    "id": "SM-063",
+    "name": "Compaction commit and recovery",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/conversation/compaction/compactions.ts#compactionTransitions",
+    "evidence": ["test/conversation/compactions.test.ts"],
+    "why": "Every status write of a compaction row uses one exported table, and each UPDATE names the states it may move from, so a late result finds no row to change."
+  },
+  {
+    "id": "SM-064",
+    "name": "Context flush and recaps",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "C",
+    "outcome": "table",
+    "owner": "server/memory/recap-generation.ts#recapSourceCurrent",
+    "evidence": ["test/memory/recaps.test.ts"],
+    "why": "Each owner keeps its own cancellation. A result must pass the owner's exported guard before the owner writes it. The guards are recapSourceCurrent (recap-generation.ts), assertRequestCurrent (request-acknowledgements.ts), and flushedSourceUnchanged (context-flush.ts). flushedSourceUnchanged checks the idle cut after a flush. No cancellation code is shared because the owners differ. The flush writes nothing in context-flush.ts. Dream applies its proposals under its own revision checks."
+  },
+  {
+    "id": "SM-065",
+    "name": "Doctor retries",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "E",
+    "outcome": "table",
+    "owner": "server/doctor/doctor.ts#caseTransitions",
+    "evidence": ["test/doctor/doctor.test.ts"],
+    "why": "Doctor is the only writer of doctor_cases.status. open, change and the claim all read one exported event table. A refused event returns false and writes nothing."
+  },
+  {
+    "id": "SM-066",
+    "name": "Doctor nightly and judging",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/doctor/doctor-nightly.ts#decideNightlyTick",
+    "evidence": ["test/doctor/doctor-nightly.test.ts"],
+    "why": "Each look at the clock is one of four named steps (disarm, arrange, wait, sweep) from one pure function that tick follows. Judging stays in doctor-judge.ts and its writes go through the doctor table."
+  },
+  {
+    "id": "SM-067",
+    "name": "Subscription sign-in",
+    "domain": "Providers and connected accounts have recovery rules",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/models/subscription-sign-in.ts#SIGN_IN_FLOW_EDGES",
+    "evidence": ["test/models/subscription-login.test.ts"],
+    "why": "A sign-in flow changes status only through Subscriptions.step along SIGN_IN_FLOW_EDGES. The finishing boundary holds: once the provider saved a credential nothing cancels the flow, and a late save after cancel still reconciles it. Flow identity checks in respond and cancel are unchanged."
+  },
+  {
+    "id": "SM-068",
+    "name": "Provider account readiness",
+    "domain": "Providers and connected accounts have recovery rules",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/models/subscriptions.ts#authFailureVerdict",
+    "evidence": [
+      "test/models/subscription-login.test.ts",
+      "test/models/subscription-expiry.test.ts"
+    ],
+    "why": "Account readiness (generation, signingOut, expired providers) is separate from the sign-in flow. authFailureVerdict and refreshIsCurrent name when an authentication failure or a model refresh counts, so an older generation or a signing-out account cannot expire or restore models."
+  },
+  {
+    "id": "SM-069",
+    "name": "Model fallback and route backoff",
+    "domain": "Providers and connected accounts have recovery rules",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/models/model-failure.ts#FAILURE_CLASSES",
+    "evidence": ["test/models/model-fallback.test.ts", "test/models/same-model-routes.test.ts"],
+    "why": "The failure table stays the one list of classes and which of them may retry. routeBackoff names the three backoff events (struck, coalesced, reset_named) that the route limit uses. The attempt loop in metered-models.ts, outside this slice, still tries the chosen model on every connected route before any fallback model."
+  },
+  {
+    "id": "SM-070",
+    "name": "Spend holds",
+    "domain": "Providers and connected accounts have recovery rules",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/spend/personal-spend-holds.ts#SPEND_HOLD_EDGES",
+    "evidence": ["test/spend/personal-spend-holds.test.ts"],
+    "why": "A hold moves only along the edges in SPEND_HOLD_EDGES: held to dispatched or released, dispatched to settled or unknown. Every change of state goes through one move function, so a released hold cannot be freed again and an unknown one stays reserved. Holds stay in memory on purpose (D-047, D-241)."
+  },
+  {
+    "id": "SM-071",
+    "name": "Cost warning and cap",
+    "domain": "Providers and connected accounts have recovery rules",
+    "mark": "D",
+    "outcome": "derived",
+    "owner": "server/spend/cost-budgets.ts#budgetState",
+    "evidence": ["test/connectors/usage-costs.test.ts", "test/spend/overall-limit.test.ts"],
+    "why": "ok, warning and reached are a pure projection of spending and the limit. The overall check adds the in-flight figures that each paid source registers, so there is no second reservation ledger and nothing to store."
+  },
+  {
+    "id": "SM-072",
+    "name": "Connector failure and recovery",
+    "domain": "Providers and connected accounts have recovery rules",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/connectors/connector-sign-in-state.ts#SIGN_IN_FAILURE_OUTCOMES",
+    "evidence": [
+      "test/connectors/connectors.test.ts",
+      "test/connectors/connector-recovery-runtime.test.ts"
+    ],
+    "why": "A standing sign-in failure clears only on a good read made after it, for the same computer, Google account and service. SIGN_IN_FAILURE_OUTCOMES names each observed outcome, and offline, older, failed and missing reads all leave it standing. The runtime wait check repeats the same rule and is reported, not edited."
+  },
+  {
+    "id": "SM-073",
+    "name": "Connector check coalescing",
+    "domain": "Providers and connected accounts have recovery rules",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/connectors/connector-checks.ts#CHECK_OBSERVATIONS",
+    "evidence": ["test/connectors/connector-checks.test.ts"],
+    "why": "Running a check is transient and the connector_checks row is the standing result. CHECK_OBSERVATIONS says how each observation (good, problem, offline, unasked) treats the standing row, and record() uses it. Offline never replaces a standing failure and is never a good read. Duplicate rechecks share one in-flight read."
+  },
+  {
+    "id": "SM-074",
+    "name": "Managed connector consent and removal",
+    "domain": "Providers and connected accounts have recovery rules",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/connectors/managed/app-connection-state.ts#CONNECTION_EDGES",
+    "evidence": [
+      "test/connectors/app-connections.test.ts",
+      "test/connectors/reconnect-requests.test.ts"
+    ],
+    "why": "The audited accounts.ts is now app-connections.ts. CONNECTION_EDGES enumerates the connection states (pending, ready, needs_reconnect, superseded, removing, gone), and one move function applies an event only while the stored state still permits it. APP_WRITE_EDGES enumerates the app_writes ledger (sending -> done | failed | needs_review), and settle updates only while status is sending. RECONNECT_REQUEST_EDGES enumerates the app_reconnect_requests ledger (pending -> answered | withdrawn); move raises a request on the way into needs_reconnect and settles it on the way out, and a unique index keeps one pending request per connection (D-1146)."
+  },
+  {
+    "id": "SM-075",
+    "name": "Provider probes and readiness",
+    "domain": "Providers and connected accounts have recovery rules",
+    "mark": "C",
+    "outcome": "table",
+    "owner": "server/models/custom-providers.ts#CustomProviders",
+    "evidence": ["test/models/custom-providers.test.ts"],
+    "why": "Probe results are not stored as their own state: a probe only decides whether a model list is written. Custom providers (Ollama is one) number each probe, and refresh in custom-providers.ts ignores a late result for a newer saved list. Search, image and speech setup keep no readiness state on the server."
+  },
+  {
+    "id": "SM-076",
+    "name": "Page publish, version, keep, and removal",
+    "domain": "Published content, sharing, and startup add more protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/pages/page-model.ts#PAGE_COMMANDS",
+    "evidence": ["test/pages/pages-lifetime.test.ts", "test/pages/pages.test.ts"],
+    "why": "A page row is live, kept, due or removed (pageState), and every page command takes its allowed states and its refusal from PAGE_COMMANDS. Files are written before the rows and removed after them, and a failed commit removes the new files."
+  },
+  {
+    "id": "SM-077",
+    "name": "Page access grants and host calls",
+    "domain": "Published content, sharing, and startup add more protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/pages/page-model.ts#grantOpens",
+    "evidence": ["test/pages/pages-lifetime.test.ts", "test/pages/pages.test.ts"],
+    "why": "Each page grant kind has its own lifetime in PAGE_GRANTS. grantOpens checks the grant date, the removal of the page and the present sharing and account standing on every cookie and content use, so a removed page or a narrowed share stops at once."
+  },
+  {
+    "id": "SM-078",
+    "name": "Library save and resource access",
+    "domain": "Published content, sharing, and startup add more protocols",
+    "mark": "C",
+    "outcome": "table",
+    "owner": "server/conversation/saved-files.ts#libraryFileKind",
+    "evidence": ["test/conversation/message-save.test.ts"],
+    "why": "A Library file is written with its record in one transaction, replays by action id, and goes with its record only when it is a message save or a computer handoff. A job output is never removed here."
+  },
+  {
+    "id": "SM-079",
+    "name": "Bot sharing and content deletion",
+    "domain": "Published content, sharing, and startup add more protocols",
+    "mark": "C",
+    "outcome": "table",
+    "owner": "server/access/privacy.ts#SHARE_SUBJECTS",
+    "evidence": ["test/bots/bot-delete-http.test.ts", "test/access/privacy.test.ts"],
+    "why": "Bot and chat sharing is one idempotent command (Privacy.share) whose stores come from SHARE_SUBJECTS and whose effect comes from shareEffect, and a sub-chat takes its root’s audience. Bot deletion derives its cascade from the schema (bot-deletion.ts), so deleting a bot removes its owner, share and chat rows, and the append-only sharing history stays."
+  },
+  {
+    "id": "SM-080",
+    "name": "Helpers and delegated work",
+    "domain": "Published content, sharing, and startup add more protocols",
+    "mark": "C",
+    "outcome": "table",
+    "owner": "server/work/bounded-helpers.ts#Helpers",
+    "evidence": [
+      "test/work/helpers.test.ts",
+      "test/work/helper-runtime.test.ts",
+      "test/work/delegated-tasks-runtime.test.ts",
+      "test/work/helper-worker-runtime.test.ts",
+      "test/runtime/stall-watch.test.ts"
+    ],
+    "why": "Helpers retain their attenuated authority without MAIN_BOT_TOOLS (D-1151), their own root, helper_runs anchor, run-owned settlement, and receipt-fenced report delivery (D-828). Inline teammates retain delegationStillAuthorized and the caller slice clock. Direct-private background teammates use DelegatedRuns as the sole task/result writer (D-795). Its conditional SQL moves pending to running, running to completed or failed, and undelivered work to cancelled. Source identity, requester, private scope, Stop epoch, fixed authority and current grants are rechecked before admission and effects. continuationRunId persists the next-slice obligation. Stable child and delivery request IDs plus delivery_receipts fence restart boundaries. Helpers.resume is the one extra edge of a helper row, blocked to running with round+1, only after its report was delivered, and each round has its own delivery key (D-1152). The stall detector keeps only in-memory counts; a stalled helper moves running to failed with errorCode stalled, and a stalled main thread starts one plain helper row with startedBy stall (D-1153). Helpers started by a helper are plain inline helper rows under the request root (D-1154). No snapshot or separate workflow database is added. The runtime tests cover slices, independent caller work, deferred delivery, restart, pending and active Stop, authority reductions and outstanding-result completion guards."
+  },
+  {
+    "id": "SM-081",
+    "name": "Preference change and Undo",
+    "domain": "Published content, sharing, and startup add more protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/computers/computer-tools.ts#TOOL_COMMAND_RULES",
+    "evidence": ["test/computers/computer-tools.test.ts"],
+    "why": "A computer tool change and an Undo are admitted by one exported rule table, and a preference Undo applies only through one exported currency check and route table. An Undo never removes a later change."
+  },
+  {
+    "id": "SM-082",
+    "name": "Backend speech requests",
+    "domain": "Published content, sharing, and startup add more protocols",
+    "mark": "C",
+    "outcome": "table",
+    "owner": "server/voice/speech-lifecycle.ts#SPEECH_STAGES",
+    "evidence": ["test/voice/voice-providers.test.ts"],
+    "why": "One speech request moves through the stages in SPEECH_STAGES, and voice.ts asks speech-lifecycle.ts at each: SPEECH_FAILURES and chainStep decide which failure codes fall back and that an abort ends the chain, defaultChain the providers to try, speakAdmission cache, join or the parallel limit, needsSpendHold which providers hold an estimate, healthAfter a self-hosted server’s health, and mayCache whether audio is kept. Client recording and playback stay with SM-101."
+  },
+  {
+    "id": "SM-083",
+    "name": "Native media and message interactions",
+    "domain": "Published content, sharing, and startup add more protocols",
+    "mark": "C",
+    "outcome": "table",
+    "owner": "apple/Packages/BotroomKit/Sources/BotroomCore/ReactionOutcome.swift#ReactionOutcome",
+    "evidence": ["apple/Packages/BotroomKit/Tests/BotroomCoreTests/MessageInteractionTests.swift"],
+    "why": "A reaction is the one command here with a receipt. MessageInteractionStore advances its ledger row only through CommandProgress.next, which now lets a reaction post again from any state (the old code did), and ReactionOutcome.classify decides what each answer means. The Listen bar state is ReadAloudState. Image loading has no state of its own and there is no native save."
+  },
+  {
+    "id": "SM-084",
+    "name": "Server startup and shutdown",
+    "domain": "Published content, sharing, and startup add more protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/entry/main.ts#serverPhases",
+    "evidence": ["test/runtime/coordinator-stop.test.ts"],
+    "why": "Startup and shutdown each run a named, ordered list that refuses a missing, extra or misordered step, and the phases starting, serving, draining and closed ignore a repeated stop. A conversation Stop is separate."
+  },
+  {
+    "id": "SM-085",
+    "name": "Runtime completion and quiet result rules",
+    "domain": "Published content, sharing, and startup add more protocols",
+    "mark": "C",
+    "outcome": "derived",
+    "owner": "server/conversation/turn/done-check.ts#doneRefusal",
+    "evidence": ["test/conversation/done-check.test.ts"],
+    "why": "Whether a request may end as done is a pure function of the stored done-when and the outcome (doneRefusal), checked in code before the outcome is recorded. The done-when has one writer (DoneWhen) and quiet-reply hiding is a read-side projection, so no store of their own is added."
+  },
+  {
+    "id": "SM-086",
+    "name": "Web send and draft ownership",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "I",
+    "outcome": "table",
+    "owner": "web/src/chat/composer-send.ts#reduceSendOperation",
+    "evidence": ["web/test/chat/composer-send.test.tsx"],
+    "why": "One send runs at a time across every composer. reduceSendOperation names begin, scoped and settled, and planSendFailure, clearsDraftAfterSend and retryableSend decide what a send may clear, restore or carry, so the draft stays the person's and a failure is never lost."
+  },
+  {
+    "id": "SM-087",
+    "name": "Web attachments and send recovery",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "web/src/data/composer-files.ts#reduceSendReceipt",
+    "evidence": ["web/test/attachments/composer-files.test.ts"],
+    "why": "Upload state and send receipt state are separate. reduceUpload owns each file's upload fields, reduceSendReceipt owns the unsettled, checking, not_landed and unknown states, and the payload signature and the check token stay in ComposerFiles."
+  },
+  {
+    "id": "SM-088",
+    "name": "Server attachment lifecycle",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/conversation/attachments.ts#ATTACHMENT_EVENTS",
+    "evidence": ["test/conversation/attachments-lifecycle.test.ts"],
+    "why": "Attachments is the only writer of attachments.status. ATTACHMENT_EVENTS lists commit, link, remove and purge with their from-states, every SQL write takes its states from it, expired is derived by attachmentStatus."
+  },
+  {
+    "id": "SM-089",
+    "name": "Web retry, reactions, and once-only actions",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "web/src/chat/use-once-action.ts#beginOnceAttempt",
+    "evidence": ["web/test/workspace/retry-failed.test.tsx"],
+    "why": "Retry, library save, regenerate and edit share one small attempt protocol: begin refuses a second click, an uncertain outcome keeps its action id, and a spent id is discarded. Reactions keep their own rules in chooseReaction and reactionKeepsOperation."
+  },
+  {
+    "id": "SM-090",
+    "name": "Optimistic edits and Undo",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "E",
+    "outcome": "table",
+    "owner": "web/src/data/optimistic.ts#OPTIMISTIC_PHASES",
+    "evidence": ["web/test/panel/work-controls.test.tsx"],
+    "why": "WorkControls supplies the real adopter allowed by D-1095. Pending and failed requests survive remounts, and an uncertain retry retains its operation identity. OPTIMISTIC_PHASES preserves delayed versus dispatched Undo rules. Work pause and resume still wait for server confirmation under D-988. Settle and inbox review remain removed."
+  },
+  {
+    "id": "SM-091",
+    "name": "Web stream and snapshot freshness",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "I",
+    "outcome": "table",
+    "owner": "web/src/live/live-stream.ts#reduceLiveStream",
+    "evidence": ["web/test/live/live-provider.test.tsx"],
+    "why": "reduceLiveStream holds the stream rules as one pure reducer. Transport (status, retryAt, offline) and snapshot freshness (catchingUp) are separate fields, events carry a stream generation so a stale one is ignored, and LiveProvider only runs the effects it returns."
+  },
+  {
+    "id": "SM-092",
+    "name": "Decision card and grant sheet interaction",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "web/src/decision-cards/decision-submission.ts#reduceSubmission",
+    "evidence": ["web/test/workspace/bug-classes.test.tsx"],
+    "why": "reduceSubmission keeps what this browser sent (single-flight lock and the accepted grace) apart from the card's server status. use-card-grant.ts exports grantReviewable and reduceGrantSheet, which bind an open sheet to its visit and fingerprint."
+  },
+  {
+    "id": "SM-093",
+    "name": "Transcript window and reading position",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "web/src/transcript/transcript-window.ts#transcriptRunEvents",
+    "evidence": ["web/test/transcript/transcript-window.test.ts"],
+    "why": "Every way a page reaches the held transcript run (earlier page, forward sync, jump, clear) is named in transcriptRunEvents. A page started before a jump or clear is dropped when it lands, and mergePage still places pages by position. Viewport measurements stay in the list component."
+  },
+  {
+    "id": "SM-094",
+    "name": "Group membership, queue, and delivery",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/groups/group-records.ts#GROUP_QUEUE_TRANSITIONS",
+    "evidence": [
+      "test/groups/group-queue-transitions.test.ts",
+      "test/groups/group-escalation.test.ts"
+    ],
+    "why": "Turn delivery has its own table. Every writer of group_queue.status commits through the transition table with a conditional write. Membership stays in group_members. The runner rechecks membership before starting a delivery. group-closing.ts owns the closing columns. An @person escalation is open or cleared. GROUP_ESCALATION_EVENTS in group-records.ts names its three events. raiseEscalation and clearEscalations in group-attention.ts are its only writers (D-841)."
+  },
+  {
+    "id": "SM-095",
+    "name": "Group composer recovery",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "web/src/groups/group-draft-recovery.ts#reduceGroupDraft",
+    "evidence": ["web/test/groups/group-draft-recovery.test.ts"],
+    "why": "A saved group draft is editing or pending. reduceGroupDraft is the only writer, edits are refused while pending, and pendingMatchesDraft ties the operation id to the exact words and quote on both save and read."
+  },
+  {
+    "id": "SM-096",
+    "name": "Native account and session",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "E",
+    "outcome": "table",
+    "owner": "apple/Packages/BotroomKit/Sources/BotroomCore/AccountTransitions.swift#AccountMachine",
+    "evidence": ["apple/Packages/BotroomKit/Tests/BotroomCoreTests/AccountTransitionsTests.swift"],
+    "why": "AccountStore raises five events and commits every phase and generation change through AccountMachine.transition. The enum is unchanged, a late result for another profile is refused."
+  },
+  {
+    "id": "SM-097",
+    "name": "Native room live baseline",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "apple/Packages/BotroomKit/Sources/BotroomCore/RoomLiveState.swift#RoomLiveMachine",
+    "evidence": [
+      "apple/Packages/BotroomKit/Tests/BotroomCoreTests/RoomActivityOrderingTests.swift"
+    ],
+    "why": "RoomStore keeps its lifecycle, stream and baseline in one RoomLiveState that RoomLiveMachine changes. The baseline is its own field, so a snapshot sets it while the stream is down and an opened stream resets it."
+  },
+  {
+    "id": "SM-098",
+    "name": "Native submit, Stop, and command ledger",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "apple/Packages/BotroomKit/Sources/BotroomCore/CommandProgress.swift#CommandProgress",
+    "evidence": ["apple/Packages/BotroomKit/Tests/BotroomCoreTests/ComposerConcurrencyTests.swift"],
+    "why": "Every ledger row state change goes through CommandProgress.next. Send and Stop gates and startup recovery are pure functions beside it. The ledger is written before each POST as before."
+  },
+  {
+    "id": "SM-099",
+    "name": "Native retry recovery",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "apple/Packages/BotroomKit/Sources/BotroomCore/ReplyRetryTransitions.swift#ReplyRetryMachine",
+    "evidence": ["apple/Packages/BotroomKit/Tests/BotroomCoreTests/ReplyRetryTests.swift"],
+    "why": "Retry progress is one union (idle, awaitingRun, posting, unresolved, checking) changed only by ReplyRetryMachine. An uncertain retry is checked by reading the transcript, then posted again under the same operation id with the failed run named, so the server replays it or refuses it."
+  },
+  {
+    "id": "SM-100",
+    "name": "Native direct and group transcript reads",
+    "domain": "Conversation clients encode command and reading protocols",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "apple/Packages/BotroomKit/Sources/BotroomCore/GroupReadIntents.swift#GroupReadIntents",
+    "evidence": [
+      "apple/Packages/BotroomKit/Tests/BotroomCoreTests/GroupPagingTests.swift",
+      "apple/Packages/BotroomKit/Tests/BotroomCoreTests/ConversationRequestTests.swift"
+    ],
+    "why": "Each store keeps one reader and one value of queued reads: TranscriptReadIntents for a direct conversation and GroupReadIntents for a group. The value picks the next cursor in a fixed order and holds the stale cursor, gap and recovery rules; the stores still own the clock, the request and the commit. A group post waiting for its receipt changes state only through GroupPostProgress."
+  },
+  {
+    "id": "SM-101",
+    "name": "Microphone resource lifetime",
+    "domain": "Voice, attention, and delivery have smaller machines too",
+    "mark": "P",
+    "outcome": "machine",
+    "machines": ["voice.recorder"]
+  },
+  {
+    "id": "SM-102",
+    "name": "Dictation operation",
+    "domain": "Voice, attention, and delivery have smaller machines too",
+    "mark": "P",
+    "outcome": "machine",
+    "machines": ["voice.dictation"]
+  },
+  {
+    "id": "SM-103",
+    "name": "Voice conversation session",
+    "domain": "Voice, attention, and delivery have smaller machines too",
+    "mark": "E",
+    "outcome": "table",
+    "owner": "web/src/voice/voice-session.ts#SESSION_TRANSITIONS",
+    "evidence": ["web/test/voice/voice-session.test.ts"],
+    "why": "Every phase change goes through one move that checks SESSION_TRANSITIONS. A seeded test checks the transition sequence, microphone ownership, and when pause and stop reasons appear."
+  },
+  {
+    "id": "SM-104",
+    "name": "Read-aloud playback and silence detection",
+    "domain": "Voice, attention, and delivery have smaller machines too",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "web/src/voice/player.ts#PLAYER_TRANSITIONS",
+    "evidence": ["web/test/voice/player.test.ts"],
+    "why": "Playback status changes only through the exported PLAYER_TRANSITIONS table. Silence is a separate pure reducer, silenceStep in silence.ts; the session guards stay."
+  },
+  {
+    "id": "SM-105",
+    "name": "Activity, faces, and world behavior",
+    "domain": "Voice, attention, and delivery have smaller machines too",
+    "mark": "D/E",
+    "outcome": "derived",
+    "owner": "server/bots/activity.ts#ACTIVITY_PRIORITY",
+    "evidence": ["test/bots/activity.test.ts"],
+    "why": "Canonical activity is a pure projection ranked by one exported priority table. The client done overlay stays the existing finishedRuns function."
+  },
+  {
+    "id": "SM-106",
+    "name": "Unread, attention, and Since away",
+    "domain": "Voice, attention, and delivery have smaller machines too",
+    "mark": "D/P",
+    "outcome": "table",
+    "owner": "server/notifications/attention-model.ts#ATTENTION_CURSOR_EVENTS",
+    "evidence": ["test/notifications/attention.test.ts"],
+    "why": "The counts and lists are pure projections. Every event that moves a reading cursor has a name in ATTENTION_CURSOR_EVENTS and one committing method. Since away has the same for its single seen event."
+  },
+  {
+    "id": "SM-107",
+    "name": "Push and device registration",
+    "domain": "Voice, attention, and delivery have smaller machines too",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/notifications/push.ts#PUSH_DELIVERY_OUTCOMES",
+    "evidence": ["test/notifications/push.test.ts", "test/notifications/apns.test.ts"],
+    "why": "Push is the only writer of push_subscriptions rows after a send. Each way an attempt ends (sent, rate-limited, gone, failed) takes its row change from one exported table, and APNs takes its push_devices change from the same table. A claimed push_sent key is never announced again."
+  },
+  {
+    "id": "SM-108",
+    "name": "Authentication and access screens",
+    "domain": "Voice, attention, and delivery have smaller machines too",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "web/src/auth/access-flow.ts#accessReducer",
+    "evidence": ["web/test/auth/sign-in.test.tsx"],
+    "why": "The sign-in screen, its running request and its problem text now live in one reducer. Each request starts only from its own screen and a late result for another request is ignored. The auth library and the server cookie stay the session authority."
+  },
+  {
+    "id": "SM-109",
+    "name": "Personal token lifetime",
+    "domain": "Voice, attention, and delivery have smaller machines too",
+    "mark": "P",
+    "outcome": "derived",
+    "owner": "server/access/personal-tokens.ts#tokenLifetime",
+    "evidence": ["test/access/personal-tokens.test.ts"],
+    "why": "Live, expired and revoked are a pure projection of revoked, expires and the clock, with revoked winning. No status is stored. Revoking tells the open-stream listeners, and a token that expires mid-stream ends at the next revalidation."
+  },
+  {
+    "id": "SM-110",
+    "name": "PWA install and update",
+    "domain": "Voice, attention, and delivery have smaller machines too",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "web/src/pwa/register.ts#pwaUpdateEvents",
+    "evidence": ["web/test/pwa/register.test.tsx"],
+    "why": "The local browser events of an update (registered, worker installed, controller change, visible again) are one exported table that registerServiceWorker uses for every decision. Update activation stays with the person: the table only announces, and the worker skips waiting when they take Reload."
+  },
+  {
+    "id": "SM-111",
+    "name": "Forms, palette, dialogs, and selection",
+    "domain": "Voice, attention, and delivery have smaller machines too",
+    "mark": "C",
+    "outcome": "table",
+    "owner": "web/src/forms/use-action.ts#formActionReducer",
+    "evidence": ["web/test/settings/openrouter.test.tsx"],
+    "why": "The shared one-action-at-a-time hook now runs on one exported reducer. The palette open flag, the last-selection storage, PushRows and HouseholdKey stay simple: each is one writer with a single pending flag and no result that can land for a different interaction."
+  },
+  {
+    "id": "SM-112",
+    "name": "Release pipeline and rollback",
+    "domain": "Voice, attention, and delivery have smaller machines too",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "ops/release/pipeline.ts#RUN_EVENTS",
+    "evidence": ["test/ops/release-pipeline.test.ts"],
+    "why": "applyRunEvent is the only writer of a release run's state, and RUN_EVENTS lists every event with its from-states and target. A refused event leaves the run as saved. Step marks and the activation boundary are named helpers."
+  },
+  {
+    "id": "SM-113",
+    "name": "Journey queue and result",
+    "domain": "Voice, attention, and delivery have smaller machines too",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "ops/journeys/queue.ts#UNIT_TRANSITIONS",
+    "evidence": ["test/ops/journeys-queue.test.ts"],
+    "why": "The queue, running and result files already decide a unit's state. UNIT_TRANSITIONS names the changes of a unit's run, and each of those writers is a function in queue.ts. Two deletions of a result are outside the table: answer with fresh on a busy machine, and prune in runner.ts."
+  },
+  {
+    "id": "SM-114",
+    "name": "Goal mandate lifecycle",
+    "domain": "Requests and work cross several owners",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/work/mandates.ts#MANDATE_TRANSITIONS",
+    "evidence": ["test/work/mandates.test.ts", "test/work/goal-runs.test.ts"],
+    "why": "MANDATE_TRANSITIONS and mandateState enumerate working, limit, and ended for work_mandates. raise and noteLimit check the table and refuse mandates past endsAt without mutating spendLimitMicros, end retires the root when no live mandate remains, and create retires a replaced live mandate's previous root."
+  },
+  {
+    "id": "SM-115",
+    "name": "Live computer viewer relay",
+    "domain": "Computers need independent state regions",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/computers/view-relay.ts#VIEW_RELAY_TRANSITIONS",
+    "evidence": ["test/computers/computer-view.test.ts"],
+    "why": "VIEW_RELAY_TRANSITIONS and nextViewRelayPhase drive ViewRelay.start through deciding, waiting_worker, piping, and ended. open_failed is legal only in waiting_worker, so a late control RPC rejection after worker_attached cannot close a live piping session."
+  },
+  {
+    "id": "SM-116",
+    "name": "About you proposals",
+    "domain": "Memory and maintenance use durable protocols",
+    "mark": "C",
+    "outcome": "table",
+    "owner": "server/memory/memory-proposals.ts#proposalTransitions",
+    "evidence": ["test/memory/about-you-proposals.test.ts"],
+    "why": "MemoryProposals is the only writer of memory_proposals. Status moves only through proposalTransitions: pending to accepted, rejected or expired. A decided row keeps no words, and a rejected row keeps only a salted hash of the wording so dream cannot propose it again."
+  }
+]

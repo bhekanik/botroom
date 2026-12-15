@@ -1,0 +1,243 @@
+{
+  "capturedAt": "2026-12-10T00:58:16.844Z",
+  "label": "v1-baseline",
+  "overallScore": 6,
+  "dimensions": [
+    {
+      "id": "inference_accuracy",
+      "label": "Name inference breadth & live AI",
+      "score": 5.7,
+      "evidence": "deterministic=26/34 (76%), liveSuggest=false"
+    },
+    {
+      "id": "brief_quality",
+      "label": "Generated brief depth & PA discipline",
+      "score": 6.9,
+      "evidence": "50/72 PA-rubric checks across 12 templates"
+    },
+    {
+      "id": "greeting_safety_and_flow",
+      "label": "Opening greeting craft, race-safety & quick replies",
+      "score": 6,
+      "evidence": "ownerSteerGuard=false, quickReplies=false"
+    },
+    {
+      "id": "creation_ux_craft",
+      "label": "Creation studio & first-run UX craft",
+      "score": 4.5,
+      "evidence": "libraryMatchesWhileTyping=false, liveSuggestUI=false"
+    },
+    {
+      "id": "apple_parity",
+      "label": "Apple iOS/macOS parity",
+      "score": 7,
+      "evidence": "appleTemplates=12/12, expandedDomains=false, liveSuggest=false"
+    }
+  ],
+  "inferenceCases": [
+    {
+      "name": "PA",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "ButlerBot",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "FinanceBot",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "AccountantBot",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "ParentingBot",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "HealthBot",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "CareerBot",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "DevBot",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "BusinessBot",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "Work PA",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "Researcher",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "Writer",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "Travel Planner",
+      "expected": "specific",
+      "actualKind": "domain",
+      "passed": true
+    },
+    {
+      "name": "Meal Planner",
+      "expected": "specific",
+      "actualKind": "domain",
+      "passed": true
+    },
+    {
+      "name": "Fitness Coach",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "Spanish Tutor",
+      "expected": "specific",
+      "actualKind": "domain",
+      "passed": true
+    },
+    {
+      "name": "Contract Reviewer",
+      "expected": "specific",
+      "actualKind": "domain",
+      "passed": true
+    },
+    {
+      "name": "Wedding Planner",
+      "expected": "specific",
+      "actualKind": "vague",
+      "passed": false
+    },
+    {
+      "name": "Dog Trainer",
+      "expected": "specific",
+      "actualKind": "vague",
+      "passed": false
+    },
+    {
+      "name": "Podcast Producer",
+      "expected": "specific",
+      "actualKind": "vague",
+      "passed": false
+    },
+    {
+      "name": "Car Maintenance",
+      "expected": "specific",
+      "actualKind": "vague",
+      "passed": false
+    },
+    {
+      "name": "Garden Planner",
+      "expected": "specific",
+      "actualKind": "vague",
+      "passed": false
+    },
+    {
+      "name": "Deal Hunter",
+      "expected": "specific",
+      "actualKind": "vague",
+      "passed": false
+    },
+    {
+      "name": "Event Planner",
+      "expected": "specific",
+      "actualKind": "vague",
+      "passed": false
+    },
+    {
+      "name": "Journal Coach",
+      "expected": "specific",
+      "actualKind": "domain",
+      "passed": true
+    },
+    {
+      "name": "Meeting Prep",
+      "expected": "specific",
+      "actualKind": "vague",
+      "passed": false
+    },
+    {
+      "name": "Home Renovation",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "Gift Concierge",
+      "expected": "specific",
+      "actualKind": "template",
+      "passed": true
+    },
+    {
+      "name": "Kestrel",
+      "expected": "vague",
+      "actualKind": "vague",
+      "passed": true
+    },
+    {
+      "name": "Milo",
+      "expected": "vague",
+      "actualKind": "vague",
+      "passed": true
+    },
+    {
+      "name": "Nova",
+      "expected": "vague",
+      "actualKind": "vague",
+      "passed": true
+    },
+    {
+      "name": "Atlas",
+      "expected": "vague",
+      "actualKind": "vague",
+      "passed": true
+    },
+    {
+      "name": "Pip",
+      "expected": "vague",
+      "actualKind": "vague",
+      "passed": true
+    },
+    {
+      "name": "Echo",
+      "expected": "vague",
+      "actualKind": "vague",
+      "passed": true
+    }
+  ]
+}

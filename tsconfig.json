@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "checkJs": false,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.cache/botroom.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": [
+    "contracts/**/*.ts",
+    "server/**/*.ts",
+    "workers/**/*.ts",
+    "scripts/**/*.ts",
+    "evals/**/*.ts",
+    "ops/**/*.ts"
+  ],
+  "exclude": ["scripts/check-module-boundaries.ts"]
+}

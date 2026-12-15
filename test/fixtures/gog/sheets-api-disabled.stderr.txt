@@ -1,0 +1,3 @@
+Sheets API is not enabled for this OAuth project.
+Enable it at: https://console.developers.google.com/apis/api/sheets.googleapis.com/overview?project=123456789012
+Then retry the command. If you enabled it on a different OAuth client, re-authenticate with: gog auth add <account> --services sheets

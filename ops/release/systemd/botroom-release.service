@@ -1,0 +1,14 @@
+[Unit]
+Description=Botroom release pipeline (one tick)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Runs the copy of ops/release that the last release shipped (see host.ts record()).
+ExecStart=/usr/local/bin/botroom-release run
+# A whole release (checks, suite, rehearsal, idle wait, health) fits well inside this.
+TimeoutStartSec=4h
+Nice=10
+IOSchedulingClass=idle
+UMask=0022

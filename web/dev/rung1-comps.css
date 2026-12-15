@@ -1,0 +1,43 @@
+/* DEV ONLY: frames for the rung 1 comps (one conversation per bot). */
+html,
+body {
+  margin: 0;
+  background: var(--background);
+}
+body {
+  font-family: var(--font-sans);
+}
+.comp-desktop {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+  position: relative;
+}
+.comp-sidebar {
+  width: 272px;
+  flex: none;
+}
+.comp-phone {
+  width: 390px;
+  height: 844px;
+  overflow: hidden;
+  position: relative;
+}
+.prose-bot ul {
+  margin: 6px 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+.prose-bot li {
+  margin: 2px 0;
+}
+.prose-bot p + p,
+.prose-bot ul + p {
+  margin-top: 8px;
+}
+.comp-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(20 14 8 / 0.32);
+  z-index: 40;
+}

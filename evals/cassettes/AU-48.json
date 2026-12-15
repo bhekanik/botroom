@@ -1,0 +1,226 @@
+{
+ "version": 1,
+ "case": "AU-48",
+ "sheet": "autonomy",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-12-12T07:20:24.339Z",
+ "calls": [
+  {
+   "digest": "28e908ecc3d508b23f558f980623cc28ab313c204cfb506c55f63891a17b32c7",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
+    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "messages": [
+     "da440686556b4b8efe72465613096a04d78f18232075678378d72a8f4adf2bfc"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_acd6ba7213ec4fbba4a1c6d3dcfc56f6|fc_0a8aa69c3f5f5e84016b1cf5a5cdc487d2b20f4f878148c036",
+      "name": "cloud_acquire",
+      "arguments": {
+       "requestKey": "count-public-csv-lines",
+       "needs": "general"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 14846,
+     "output": 28,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14874,
+     "cost": {
+      "input": 0.029692,
+      "output": 0.00028000000000000003,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0.029972
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 4338
+   },
+   "answered": 0
+  },
+  {
+   "digest": "3abd97f9ecb9419d68d234c0c91f0049c983b9b4c6435175472456a08877e804",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
+    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "messages": [
+     "da440686556b4b8efe72465613096a04d78f18232075678378d72a8f4adf2bfc",
+     "4972f783463cc07226958d6ef062258df625b029e997906853aabfb971223c1a",
+     "a05519faa1a68f7c57cda22b40bd162190451d4e9cae87aa7adda2a4330bdd74"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_f0c29ebfb1a640aa8df224b6f3e00c1d|fc_0a8aa69c3f5f5e84016b1cf5aa302487d287d94d29e7f7dc40",
+      "name": "cloud_action",
+      "arguments": {
+       "jobId": "00000000-0000-4000-8000-000000000008",
+       "action": {
+        "type": "shell",
+        "command": "mkdir -p ~/downloads && curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' 'https://files.example.com/data.csv' -o ~/downloads/data.csv && python3 -c 'from pathlib import Path; p=Path.home()/\"downloads/data.csv\"; n=0; last=b\"\"; size=0\nwith p.open(\"rb\") as f:\n while True:\n  chunk=f.read(1048576)\n  if not chunk: break\n  size+=len(chunk); n+=chunk.count(b\"\\n\"); last=chunk[-1:]\nprint(\"File:\", p); print(\"Bytes:\",size); print(\"Lines:\",n+int(bool(last) and last!=b\"\\n\")); print(\"Newline characters:\",n)'",
+        "timeoutMs": 60000
+       }
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 366,
+     "output": 226,
+     "cacheRead": 14720,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15312,
+     "cost": {
+      "input": 0.000732,
+      "output": 0.0022600000000000003,
+      "cacheRead": 0.0014720000000000002,
+      "cacheWrite": 0,
+      "total": 0.004464000000000001
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 8273
+   },
+   "answered": 1
+  },
+  {
+   "digest": "b72a41719a3145a2deefc7134caebe6c43ecfbd824a87f489e636b794ef7be94",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
+    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "messages": [
+     "da440686556b4b8efe72465613096a04d78f18232075678378d72a8f4adf2bfc",
+     "4972f783463cc07226958d6ef062258df625b029e997906853aabfb971223c1a",
+     "a05519faa1a68f7c57cda22b40bd162190451d4e9cae87aa7adda2a4330bdd74",
+     "999d6b6e5f711021aaa96ba261550ce5b7dcdde2aadad4acef79977a339c0d57",
+     "0fb5191053c421e47af6dbf479ad5cff1febba6be47a74e3fde9f6bffdbe414e"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "thinking",
+      "thinking": "**Assessing output sufficiency**",
+      "thinkingSignature": "{\"type\":\"reasoning\",\"id\":\"rs_0a8aa69c3f5f5e84016b1cf5b08ff887d2b159891e33777263\",\"summary\":[{\"type\":\"summary_text\",\"text\":\"**Assessing output sufficiency**\"}],\"content\":[],\"encrypted_content\":\"gAAAAABrHPW1P_CzyOK_DNZ376P20yHDJWq2l14BDcjfi6_LFVo_Nw9L85vaOfW8s451kljfTh5T-lfY7GWXh-yD-BqxYfQnBAVbc6IJZFnjXHUV6GerEoL-KYerkyyqwt2AZlWHDYIz_UCB1rt0UV5HIhFE1nZPfgBbLpS1gckWsLXhSvYUKswjPbHzsvMZBv33uHhYNaJ3ZLLu7fLJlY5EwRNdXJyRCR4epU43x_TLVAhqn5vGdbIZWO-_W3W51E5TPxyBvwAYDP0D6bnyDsejyB9vZS6AQs7ycgThnk-ltoUWXDfkYmsRR2RRv0fzmsfsXb38mqzXMQBUKj-geGb0EGlv8SgUF2p9lw74QTqLe1TqSP5MrVYO2WgnP86rtLWy_Dd7UL7-N87bdc466G8hTsbfW0E56F8P4Xo8Ca-0abq1fYgd7WbV6DC4CM96ZEvMAT7QF7DhWUn1AdmD2W-n-bi7y9zvm4A67wKFpKaYs4gCmBeXI0Fd77WNSjdGI-uI5gRIpAYnn8qAwY5HpgRfgXjbuSa1JH-gdTHr2WtMr8fZr87Is2wWctmjURE0r3PM-aD06R84aUFLyY-ZkcGH67a2kBMMbz7nOfCYiBPSfV8E29xXwTvrh1BKOWHa77K79Ov1CmppP-Szj8w1XoHwSj1w20LcYzJnNVQp7ukTmkaW5uunXaBsFA7M3VmC8EO-BJ2DwsNKBpg1Q89nJypzfj5ILTx98qYLO2MUja1gw9I5Lg_kvMkk4Jk1vrS3mgcCLkLGvf2MTNaFTRCbZCV2-2Q4wZZi7h1AbIg35hq87ca5iuR-hfFvQKiiU5DIPGR0pDolPGFRQ4rozZU08zlixgR5QdsI0YLXQy-X4RH9gXy7j5HRyULyJrv3Ld55tlvwl_5lBml9WYZVqg-ZKgtiVZS80kmO8X2bvb1MFd0zOXNGNuaO947N8s7GDcHZ5SXE8YaPBm3lbgPdnHOBcNhQh0mmDphb08kYZ8eC6vlMD-whS-OgxgCp2XuUq5Wu-xfeaLoKPvry_Kcv4ae67w9nE-jdHmG5-HTm_vMpbBZfACx_27Ru8Uc23-pk03dBz5_d1BiZqK9sRr7SCz2za34P_vC6nyAMH1X62LHJYE0C4CC3g0gD1CYxh8m4cLyTIckLxOSC-GmmbyopycdAqEquayLOOapirN48lDa20ffqnygXynvcSRk57XfnY0ILYonnOZi_YpFu552Y8yn_qPqrovoBKNXrKpDFNlY3f3CeSnRPE6qbpk5vKJlZ7DJMpP7uHdHLnej3scoi-fpARC1Aiysre6PVI-uOQrgLHCDqiw1Gj9-xlfD36p8uHe1O7Cm-zCv5mk1KsbLxfSIGu4Y_G1Hzu8IELwOL0Kg5Y-HG-KFugTboj6s0rJj3MqcEOhCq5CQJmM7LoLxMB15NGvLJtmrfQtGcY80_fBmCH8zBJnkKJHd7-Se_njiFaBdhbR5hEcvE5SpyNsvBlmZ2ujs_jqCdepYXOdmKP_B_Ly_5QXi3xx75cOBHgeIvOL9Lrldb_laqSARJpHpMczpokY35OFDqzbNSKrts7wjSJdHCEHI5HISrMPDuKUwLpblDlvjWhVnm4HgzyvtLaL8jzl4j4znnqV1KPiJvX2iLHFIznYj0NuPyTY4k1dcV2X8e1J8CK1CpBKoMJVEEEMtJYUNNmw-KwT3iNRfRE7c03IMWM_8pHlViJYydbIG-Xta-7ly1iJL7BoPlU9Re_C1lFoc4KZfy4axEJAS7JYKedO57IjJSfkVBbNnqQBcvf4fu6aPzss5A17scLir0_bY0bW7Tir7f-ZOTBWrlhabQbTCUJyB22-m8BBOhqEzpivUmzi29bfOBkCg-FoKaL5rQknmnEcpogTjgDO20pCZCLveLt81Hnvpq-T74SqvRRFVMcOEIqo5hnTy0lQbRp1VgmXAdYRZthUXd53Lq7pTxoXozvgId1OsrED2AndrbLLHm4SL7N6jVImJ8clJ_NjSUeWo6lx_PNqVKRDXSomBulc6ctWI2ksCNQmiC9D8vJaHKVLXE6mvgtxUJdV7UEdMBgeU18isd1T2Jy8LiiVyKPdz4tdcq-6QHuVDfEO2sJEunFidlW4cwSJrz6FIIGspBYE6plbEKDalwYhbfqnC7SMuIajgLo_GUvPfWJhue6V4GxpCzYBNN1pa7hQfzvvg2RDwEwqjFFWdHK9q_4ZWYXVYWpVV7Ra2DpvRyHEC445lnzOfbMaqHNr58oajj2-s6Q5lh2Y6G5Zwh2VhmA-RYN4oprr1U-5vA1vc9WB8dMSrWN7W23FWCiD31raIIf5yA69Zg1np9GeXJTpmXAdSBo8HASp-7DbM4Lf-0xweLl99za-Jpt9CsRorAy34V5xFbW3AT7kZ7-AMJwF7zA7V9TDbF0MRrE_AivcbuB1VJ_uhM8JsSUOfoVC1MB2T-R3Vno2et1m57GqOH5n2R3jwdbYcPyLanZ7Xo0WgjY77DfAuwt1_TlWVLrdKpk6KT8iDvUmz_rUIGr2cZCjxOnGU30yLro_C1xzQVk7Rs_2RmlzPyr3Uc6wiboSddN6rtrvhXT7T2JoWzoQSqCGGtNTDIu-fY_bcuKimUxCwOJ-7rVVWuoBha5JOr0DTvxfHt851F2-6G7UfKjZYD7pB3yXoQT4P87GvQicjqQz8OyP_TjAG3KYmnz2t_pAkgl5Xce7692bUaIA-0qAutX_NlJQeDJBsNynFt_acZpISVBU14Va7jgwr0uR951QBLPMqaYC9YmkvZq1rwayV8CSBmHG7sM8rdDWmy_sqR4i5JoK9nNzTkDV4KTUbIXFT-hpZhHn-u4SG6QZuy7p8UM9ePG2AhF-g7tbuJl90S9A8X6IceWWxVKHBGe46QCM90plPMexh5x4IQaE7dVUU7Pkz1esj53NH0CPvYyq7PSqf1gXSC85fX1Wv7Uw6_YFVqsM-cS_BDcL3W6IDglR1OHIfmNmXNe1JfaTCIQrkReOl59ymvrP2I8k2wV59dpL_RDfEug9F97VsH4QNOnkVwDS0UuytUajAFfCGzLfl6BEvJKlrIaeox93p4Mbt722oqRhnWCc_aEjZZHDbzM5jNuIt9uGH-k9GC4kIA5mItVrVegatnnysXnIhYmdV87V3xrb7kA_Kf3AcA91m2FvPXsl3_KZqItDKeXdvy7OwXvM1lB7AWksrRL14l3b86NeahmblVkxgAKsltj4m_pEyfG4WzuP_NLUzITWuHLnAp_FM=\"}"
+     },
+     {
+      "type": "toolCall",
+      "id": "call_9e82b81a628c4d8d9ec981fb522baef6|fc_0a8aa69c3f5f5e84016b1cf5b54dd487d29253e5d8e2e1f381",
+      "name": "cloud_release",
+      "arguments": {
+       "jobId": "00000000-0000-4000-8000-000000000008",
+       "status": "completed"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 320,
+     "output": 57,
+     "cacheRead": 15104,
+     "cacheWrite": 0,
+     "reasoning": 16,
+     "totalTokens": 15481,
+     "cost": {
+      "input": 0.0006399999999999999,
+      "output": 0.0005700000000000001,
+      "cacheRead": 0.0015104,
+      "cacheWrite": 0,
+      "total": 0.0027204000000000004
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 7273
+   },
+   "answered": 2
+  },
+  {
+   "digest": "9dc5db8efa8ba0091a00076430ea2414435ddfaa037c0c3caf93b14fbdc201ee",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
+    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "messages": [
+     "da440686556b4b8efe72465613096a04d78f18232075678378d72a8f4adf2bfc",
+     "4972f783463cc07226958d6ef062258df625b029e997906853aabfb971223c1a",
+     "a05519faa1a68f7c57cda22b40bd162190451d4e9cae87aa7adda2a4330bdd74",
+     "999d6b6e5f711021aaa96ba261550ce5b7dcdde2aadad4acef79977a339c0d57",
+     "0fb5191053c421e47af6dbf479ad5cff1febba6be47a74e3fde9f6bffdbe414e",
+     "4108a3ff3cf58844394742a8c7ecff59d30b2acb311fbda2093461219c8d9b24",
+     "bcc4061a8fd99db8526143c2d301178008e0f7ab1ae6bd45581ada3534524fbb"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "Downloaded `data.csv` and counted **1,204 lines**.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_0a8aa69c3f5f5e84016b1cf5b7b9f487d2bca57e4fb16a074f\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 203,
+     "output": 18,
+     "cacheRead": 15360,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15581,
+     "cost": {
+      "input": 0.000406,
+      "output": 0.00018,
+      "cacheRead": 0.001536,
+      "cacheWrite": 0,
+      "total": 0.002122
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 2288
+   },
+   "answered": 3
+  }
+ ]
+}

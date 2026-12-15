@@ -1,0 +1,8 @@
+#!/bin/sh
+# Prints this computer's clock in seconds since 1970, then the time of each Chrome restart since the desktop started, one
+# per line, newest last. botroom-desktop writes the restarts; the worker reads them to write the action log's restart row.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+cd / || exit 1
+date +%s
+[ -f /tmp/botroom-chrome-restarts ] && grep -E '^[0-9]{10,12}$' /tmp/botroom-chrome-restarts
+exit 0

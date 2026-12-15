@@ -1,0 +1,75 @@
+Botroom web
+===========
+
+The bot face renderer in src/faces/engine/ adapts code from OpenMausBot,
+https://github.com/milind-soni/OpenMausBot, at commit
+597e70d7930db632747acfb4ea047ca520bd958c.
+Copyright 2026 Milind Soni and OpenMausBot contributors.
+Licensed under the Apache License, Version 2.0; a copy is in
+src/faces/engine/LICENSE-OpenMausBot and at http://www.apache.org/licenses/LICENSE-2.0. Software distributed under the
+License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS
+OF ANY KIND, either express or implied.
+
+Adapted files (the header of each names its source; the changes are listed below):
+  src/components/CursorAvatar.tsx         -> src/faces/engine/BotFaceEngine.tsx,
+                                             src/faces/engine/render-face.ts,
+                                             src/faces/engine/effects.ts
+  src/components/cursor-face-data.ts      -> src/faces/engine/eyes.ts
+  src/components/mascot-motion.ts         -> src/faces/engine/motion.ts
+  src/components/mascot-clock.ts          -> src/faces/engine/clock.ts
+  shared/mascot-bodies.ts                 -> src/faces/engine/bodies.ts (generated)
+  scripts/gen-mascot-bodies.ts            -> scripts/faces/generate-bodies/main.ts
+  scripts/mascot-bodies/builders.ts,
+  scripts/mascot-bodies/draw.ts           -> scripts/faces/generate-bodies/builders.ts
+  scripts/mascot-bodies/geometry.ts       -> scripts/faces/generate-bodies/geometry.ts
+  scripts/mascot-bodies/raster.ts         -> scripts/faces/generate-bodies/raster.ts
+  scripts/mascot-bodies/sdf.ts            -> scripts/faces/generate-bodies/sdf.ts
+  scripts/mascot-bodies/solve.ts          -> scripts/faces/generate-bodies/solve.ts
+
+The Swift ports in apple/Packages/BotroomKit/Sources/BotroomFaces/ (Eyes.swift and
+Motion.swift) follow eyes.ts and motion.ts and carry the same notice line.
+
+Changes from the original:
+  - BotFaceEngine.tsx: renamed from CursorAvatar. The picture mode, the mouth
+    and the product names are removed. Expressions are Botroom's generated
+    eyes (eyes.ts), addressed by name and eye style. State pools, cadences and
+    blinks are re-authored for them. Trails are painted in the body colour.
+    One-off motions (wiggle, hop, greet) are added for transitions. The eyes
+    are projected onto a turned sphere (sphere.ts) with a resting head tilt.
+    Effects move to effects.ts.
+  - effects.ts: trails are painted in the body colour, the glyph token is
+    {{PAINT}}, and the loading state has no trails.
+  - eyes.ts: only the numeric frame survives (FACE_BOX, the Ring type and the
+    48-point convention the spring morph relies on).
+  - motion.ts: per-state strengths are tuned to docs/blueprint/04-bots-and-faces.md,
+    one-off motions are added, the mouth is dropped from the morph travel, and
+    "mascot" is renamed to "face".
+  - clock.ts: "mascot" is renamed to "face", and Settings' manual Reduce motion
+    class is honoured.
+  - generate-bodies/main.ts: the cursor body and the Swift and Kotlin writers
+    are gone. Each body is a soft 3D form baked at several yaws, so its
+    silhouette turns with the face. Two gates run before anything is written:
+    no keyframe has a turn tighter than MIN_RADIUS_RATIO of its width, and no
+    eye touches any body's edge anywhere in the gaze range. All bodies share
+    one face scale.
+  - generate-bodies/builders.ts: every original outline is replaced, and the
+    cursor artwork is gone. Each body is composed from signed-distance
+    primitives with smooth unions.
+  - generate-bodies/geometry.ts, raster.ts, sdf.ts: FACE_BOX comes from
+    Botroom's eyes.ts, and index access is tightened for strict TypeScript.
+  - generate-bodies/solve.ts: the point clouds come from Botroom's generated
+    eyes, projected onto the face sphere at the given gaze as the engine draws
+    them. The mouth is gone.
+
+Not taken from OpenMausBot:
+  - The eye data. OpenMausBot's cursor-face-data.ts encodes 25 expression
+    rings traced from third-party artwork; none of it is included. Botroom's
+    eyes are generated from parameters in src/faces/engine/eyes.ts, and a test
+    (test/faces/originality.test.ts) checks that no ring matches the original
+    data.
+  - The mouth data and the picture mode.
+  - The `cursor` body, which is the MausBot mascot artwork. The OpenMausBot and
+    MausBot names and mascot are trademarks of Supamaus Software Private
+    Limited; the Apache License grants no trademark rights.
+  - The other body outlines. Every Botroom body is newly composed in
+    generate-bodies/builders.ts.

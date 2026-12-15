@@ -1,0 +1,12 @@
+#!/bin/sh
+# Write a PNG of the whole :0 display to stdout. ImageMagick 7 uses `magick import`.
+set -eu
+# ImageMagick reads delegates.xml and policy.xml from ~/.config/ImageMagick and from the folder it starts in, and a
+# delegate is a command it runs. The host runs this for a person's screen too, so it reads neither from the bot's home:
+# programs come from the image's folders, it starts in /, and its HOME is a folder that does not exist (D-849).
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+unset XDG_CONFIG_HOME MAGICK_CONFIGURE_PATH
+export HOME=/nonexistent
+cd /
+if command -v magick >/dev/null 2>&1; then exec magick import -silent -display :0 -window root png:-; fi
+exec import -silent -display :0 -window root png:-

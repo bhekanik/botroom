@@ -1,0 +1,174 @@
+import { z } from './schema.ts';
+import type {
+  ManagedConnections as View,
+  ManagedConnectionReceipt as Receipt,
+} from '../generated/api-types.generated.ts';
+
+export const APP_IDS = [
+  'googlesuper',
+  'github',
+  'notion',
+  'slack',
+  'linear',
+  'todoist',
+  'outlook',
+  'one_drive',
+  'jira',
+  'confluence',
+  'gmail',
+  'googlecalendar',
+  'googledrive',
+  'googlesheets',
+  'googledocs',
+] as const;
+export const GoogleService = z.enum(['gmail', 'calendar', 'drive', 'docs', 'sheets']);
+export const GoogleServices = z
+  .array(GoogleService)
+  .refine(
+    (services) => services.length > 0 && new Set(services).size === services.length,
+    'Choose at least one Google service and choose each service once.',
+  );
+export const GoogleAccess = z.enum([
+  'gmail_read',
+  'gmail_send',
+  'gmail_modify',
+  'calendar_read',
+  'calendar_write',
+  'drive_search',
+  'docs_read',
+  'docs_write',
+  'sheets_read',
+  'sheets_write',
+]);
+const MailAddress = z.email().max(254);
+const GmailFields = z.strictObject({
+  to: z
+    .array(MailAddress)
+    .refine((value) => value.length >= 1 && value.length <= 20, 'Use 1 to 20 To addresses.'),
+  cc: z
+    .array(MailAddress)
+    .refine((value) => value.length <= 20, 'Use at most 20 Cc addresses.')
+    .optional(),
+  bcc: z
+    .array(MailAddress)
+    .refine((value) => value.length <= 20, 'Use at most 20 Bcc addresses.')
+    .optional(),
+  subject: z
+    .string()
+    .min(1)
+    .max(200)
+    .refine(
+      (value) => value === value.trim() && !/[\u0000-\u001F\u007F]/u.test(value),
+      'Use one line of plain text with no spaces at the ends.',
+    ),
+  body: z
+    .string()
+    .min(1)
+    .max(32768)
+    .refine(
+      (value) =>
+        new TextEncoder().encode(value).length <= 32768 &&
+        !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(value),
+      'Use at most 32 KiB of plain text.',
+    )
+    .refine(
+      (value) => !/\r(?!\n)/u.test(value),
+      'Use line breaks, not a carriage return on its own.',
+    ),
+});
+const fitsRecipientLimit = ({ to, cc, bcc }: z.infer<typeof GmailFields>) =>
+  to.length + (cc?.length ?? 0) + (bcc?.length ?? 0) <= 20;
+export const GmailSendEdit = GmailFields.refine(
+  fitsRecipientLimit,
+  'At most 20 recipients in all.',
+);
+export const gmailSendInput = (account: z.ZodOptional<z.ZodString>) =>
+  GmailFields.extend({
+    account,
+    subject: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .refine((value) => !/[\u0000-\u001F\u007F]/u.test(value), 'Use one line of plain text.'),
+    to: z.array(MailAddress).min(1).max(20),
+    cc: z.array(MailAddress).max(20).optional(),
+    bcc: z.array(MailAddress).max(20).optional(),
+  }).refine(fitsRecipientLimit, 'At most 20 recipients in all.');
+const Id = z.string().min(1).max(200);
+export const AppConnectionState = z.enum([
+  'pending',
+  'ready',
+  'needs_reconnect',
+  'removing',
+  'superseded',
+]);
+export const AppPermissions = z.object({
+  mode: z.enum(['provider_oauth']),
+  capabilities: z.string(),
+  note: z.string(),
+  canReauthorize: z.boolean(),
+  manageUrl: z.url().optional(),
+});
+export const ManagedConnections = z.object({
+  available: z.boolean(),
+  notice: z.string(),
+  apps: z.array(
+    z.object({
+      id: z.enum(APP_IDS),
+      name: z.string(),
+      permissions: AppPermissions.optional(),
+      connections: z.array(
+        z.object({
+          id: Id,
+          identity: z.string().nullable(),
+          label: z.string(),
+          state: AppConnectionState,
+          reconnecting: z.boolean(),
+          access: z.array(GoogleAccess).optional(),
+          pendingSignIn: z
+            .object({ startedAt: z.number().int(), services: GoogleServices.optional() })
+            .optional(),
+        }),
+      ),
+    }),
+  ),
+});
+const Target = { connectionId: Id };
+export const ManagedConnectionChange = z.discriminatedUnion('action', [
+  z.discriminatedUnion('app', [
+    z.strictObject({
+      action: z.literal('connect'),
+      app: z.literal('googlesuper'),
+      services: GoogleServices,
+    }),
+    z.strictObject({ action: z.literal('connect'), app: z.literal('github') }),
+    z.strictObject({ action: z.literal('connect'), app: z.literal('notion') }),
+    z.strictObject({ action: z.literal('connect'), app: z.literal('slack') }),
+    z.strictObject({ action: z.literal('connect'), app: z.literal('linear') }),
+    z.strictObject({ action: z.literal('connect'), app: z.literal('todoist') }),
+    z.strictObject({ action: z.literal('connect'), app: z.literal('outlook') }),
+    z.strictObject({ action: z.literal('connect'), app: z.literal('one_drive') }),
+    z.strictObject({ action: z.literal('connect'), app: z.literal('jira') }),
+    z.strictObject({ action: z.literal('connect'), app: z.literal('confluence') }),
+  ]),
+  z.strictObject({ action: z.literal('check') }),
+  z.strictObject({
+    ...Target,
+    action: z.literal('reconnect'),
+    services: GoogleServices.optional(),
+  }),
+  z.strictObject({ ...Target, action: z.literal('cancel') }),
+  z.strictObject({ ...Target, action: z.literal('remove') }),
+]);
+export const ManagedConnectionReceipt = z.object({
+  view: ManagedConnections,
+  connect: z.object({ connectionId: Id, url: z.url() }).optional(),
+  notice: z.string().optional(),
+});
+export function parseManagedConnections(input: unknown): View {
+  return ManagedConnections.parse(input);
+}
+export function parseManagedConnectionReceipt(input: unknown): Receipt {
+  return ManagedConnectionReceipt.parse(input);
+}

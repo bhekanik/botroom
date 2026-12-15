@@ -1,0 +1,122 @@
+export const BLOCK_LIMIT = 100;
+
+type PortEntry = { name: string; offset: number; legacy: number };
+
+export const PORT_TABLE = [
+  { name: 'MAIN', offset: 0, legacy: 4420 },
+  { name: 'PANEL', offset: 1, legacy: 4421 },
+  { name: 'STATUS', offset: 2, legacy: 4422 },
+  { name: 'CONTROL', offset: 3, legacy: 4423 },
+  { name: 'ACCESS', offset: 4, legacy: 4424 },
+  { name: 'MODELS', offset: 5, legacy: 4425 },
+  { name: 'DREAM', offset: 6, legacy: 4426 },
+  { name: 'DREAM_CONTROL', offset: 7, legacy: 4427 },
+  { name: 'OPENROUTER', offset: 8, legacy: 4428 },
+  { name: 'USAGE', offset: 9, legacy: 4429 },
+  { name: 'FALLBACK', offset: 10, legacy: 4430 },
+  { name: 'RENAME', offset: 11, legacy: 4431 },
+  { name: 'RENAME_CONTROL', offset: 12, legacy: 4432 },
+  { name: 'HOUSEHOLD', offset: 13, legacy: 4433 },
+  { name: 'HOUSEHOLD_CONTROL', offset: 14, legacy: 4434 },
+  { name: 'VAULT', offset: 15, legacy: 4435 },
+  { name: 'VAULT_CONTROL', offset: 16, legacy: 4436 },
+  { name: 'PUSH', offset: 17, legacy: 4437 },
+  { name: 'PUSH_CONTROL', offset: 18, legacy: 4438 },
+  { name: 'EMPTY', offset: 19, legacy: 4439 },
+  { name: 'EMPTY_2', offset: 20, legacy: 4440 },
+  { name: 'EMPTY_3', offset: 21, legacy: 4441 },
+  { name: 'EMPTY_4', offset: 22, legacy: 4442 },
+  { name: 'VOICE', offset: 23, legacy: 4443 },
+  { name: 'LONG', offset: 25, legacy: 4445 },
+  { name: 'LONG_CONTROL', offset: 26, legacy: 4446 },
+  { name: 'ROUTES', offset: 27, legacy: 4447 },
+  { name: 'WORLD', offset: 28, legacy: 4480 },
+  { name: 'WORLD_CONTROL', offset: 29, legacy: 4481 },
+  { name: 'SCHEDULES', offset: 30, legacy: 4490 },
+  { name: 'SCHEDULES_CONTROL', offset: 31, legacy: 4491 },
+  { name: 'KEYBOARD', offset: 32, legacy: 4500 },
+  { name: 'KEYBOARD_LIGHT', offset: 33, legacy: 4501 },
+  { name: 'TWOORIGINS', offset: 34, legacy: 4600 },
+  { name: 'PROXY', offset: 36, legacy: 4613 },
+  { name: 'RETRY', offset: 37, legacy: 4620 },
+  { name: 'BOTCOMPUTERS', offset: 38, legacy: 5001 },
+  { name: 'WEBSEARCH', offset: 39, legacy: 5080 },
+  { name: 'DELEGATION', offset: 40, legacy: 5120 },
+  { name: 'EVERYDAY', offset: 41, legacy: 5121 },
+  { name: 'COMBO', offset: 42, legacy: 5160 },
+  { name: 'SETTLE', offset: 43, legacy: 5200 },
+  { name: 'ABOUTYOU', offset: 44, legacy: 5201 },
+  { name: 'RANKINGS', offset: 46, legacy: 5360 },
+  { name: 'DOCTOR', offset: 47, legacy: 5400 },
+  { name: 'DOCTOR_CONTROL', offset: 48, legacy: 5401 },
+  { name: 'OVERALL', offset: 49, legacy: 5300 },
+  { name: 'HTMLCARDS', offset: 50, legacy: 5250 },
+  { name: 'OWNSIGNIN', offset: 51, legacy: 5440 },
+  { name: 'RECAPS', offset: 52, legacy: 5260 },
+  { name: 'GOALS', offset: 53, legacy: 5261 },
+  { name: 'TRUST', offset: 54, legacy: 5461 },
+  { name: 'VOICE_PROVIDERS', offset: 55, legacy: 4448 },
+  { name: 'FRESH', offset: 56, legacy: 5471 },
+  { name: 'FRESH_CONTROL', offset: 57, legacy: 5472 },
+  { name: 'LIVE', offset: 58, legacy: 5473 },
+  { name: 'LIVE_CONTROL', offset: 59, legacy: 5474 },
+  { name: 'FIXTURES_READY', offset: 60, legacy: 5475 },
+  { name: 'DELETEBOT', offset: 61, legacy: 5476 },
+  { name: 'PAGES', offset: 62, legacy: 5477 },
+  { name: 'HOMEASSISTANT', offset: 63, legacy: 5478 },
+  { name: 'BOTNAMES', offset: 64, legacy: 5479 },
+  { name: 'BOTNAMES_CONTROL', offset: 65, legacy: 5480 },
+  { name: 'GENERALSETTINGS', offset: 66, legacy: 5481 },
+  { name: 'CUSTOMPROVIDERS', offset: 67, legacy: 5482 },
+  { name: 'SUBSCRIPTION', offset: 68, legacy: 5483 },
+  { name: 'PROVIDERPREFERENCES', offset: 69, legacy: 5484 },
+  { name: 'SETTINGSINTERACTIONS', offset: 70, legacy: 5485 },
+  { name: 'MANAGEDGMAIL', offset: 71, legacy: 5486 },
+  { name: 'TRUST_2', offset: 72, legacy: 5487 },
+  { name: 'TRUST_3', offset: 73, legacy: 5488 },
+  { name: 'TRUST_4', offset: 74, legacy: 5489 },
+  { name: 'PAGES_2', offset: 75, legacy: 5490 },
+  { name: 'PAGES_3', offset: 76, legacy: 5491 },
+  { name: 'PAGES_4', offset: 77, legacy: 5492 },
+  { name: 'TAKEOVER', offset: 78, legacy: 5493 },
+  { name: 'TAKEOVER_2', offset: 79, legacy: 5494 },
+  { name: 'TAKEOVER_3', offset: 80, legacy: 5495 },
+  { name: 'TAKEOVER_4', offset: 81, legacy: 5496 },
+  { name: 'ESCALATION', offset: 82, legacy: 5497 },
+  { name: 'ESCALATION_2', offset: 83, legacy: 5498 },
+  { name: 'ESCALATION_3', offset: 84, legacy: 5499 },
+  { name: 'ESCALATION_4', offset: 85, legacy: 5500 },
+  { name: 'COMPUTERCOPY', offset: 86, legacy: 5501 },
+  { name: 'HELPERS', offset: 87, legacy: 5502 },
+  { name: 'HELPERS_2', offset: 88, legacy: 5503 },
+  { name: 'HELPERS_3', offset: 89, legacy: 5504 },
+  { name: 'HELPERS_4', offset: 90, legacy: 5505 },
+  { name: 'DREAMPROPOSALS', offset: 91, legacy: 5506 },
+  { name: 'UNATTENDED', offset: 92, legacy: 5507 },
+  { name: 'STANDING', offset: 93, legacy: 5508 },
+  { name: 'RUNG1', offset: 94, legacy: 5509 },
+  { name: 'RUNG1_CONTROL', offset: 95, legacy: 5510 },
+  { name: 'RUNG1_2', offset: 96, legacy: 5511 },
+  { name: 'RUNG1_CONTROL_2', offset: 97, legacy: 5512 },
+  { name: 'REALAUTH', offset: 98, legacy: 5513 },
+  { name: 'PASSKEY_REGISTRATION', offset: 99, legacy: 5514 },
+] as const satisfies readonly PortEntry[];
+
+export type PortName = (typeof PORT_TABLE)[number]['name'];
+
+export const BLOCK_SIZE = Math.max(...PORT_TABLE.map((entry) => entry.offset)) + 1;
+
+export function resolvePort(
+  entry: Pick<PortEntry, 'name' | 'offset' | 'legacy'>,
+  env: Record<string, string | undefined> = process.env,
+): number {
+  const override = env[`E2E_${entry.name}_PORT`];
+  if (override) return Number(override);
+  if (entry.name === 'MAIN' && env.E2E_PORT) return Number(env.E2E_PORT);
+  if (env.E2E_PORT_BASE) return Number(env.E2E_PORT_BASE) + entry.offset;
+  return entry.legacy;
+}
+
+export function port(name: PortName): number {
+  return resolvePort(PORT_TABLE.find((entry) => entry.name === name)!);
+}

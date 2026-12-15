@@ -1,0 +1,25 @@
+[Unit]
+Description=Botroom bot computers egress guard
+# The rule matches a cgroup path inside the host account's user manager, so that manager must
+# exist first; with lingering enabled (loginctl enable-linger <account>) user@<uid>.service
+# starts at boot. Edit the three uids to the account's when installing.
+# nft resolves that path to one cgroup when it loads the rule. A user manager that restarts without
+# a reboot (loginctl terminate-user, a lingering toggle, a crash) makes a new one, and the old rule
+# then matches nothing. BindsTo= stops or restarts this unit with the manager, a crash included, and
+# WantedBy= below starts it again when the manager starts, so the rule reloads at once (D-623).
+After=user@1003.service network-online.target
+BindsTo=user@1003.service
+
+[Service]
+# nft refuses a cgroup path that does not exist yet, and the account's user.slice exists only once
+# something starts it. Start it first, so the guard loads at boot. Edit the account and uid here too.
+ExecStartPre=/usr/bin/runuser -u botcomputers -- env XDG_RUNTIME_DIR=/run/user/1003 systemctl --user start user.slice
+Type=oneshot
+RemainAfterExit=yes
+# The file replaces the table in one transaction. There is no ExecStop: a stop never removes the
+# guard, so a restart never leaves a moment without one. Remove it by hand with
+# `nft delete table inet botroom_computers`.
+ExecStart=/usr/sbin/nft -f /etc/botroom/computers.nft
+
+[Install]
+WantedBy=multi-user.target user@1003.service

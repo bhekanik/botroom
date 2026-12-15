@@ -1,0 +1,94 @@
+#!/bin/bash
+# Containment for an in-place takeover (D-1091). The worker runs it with `podman exec`, as the bot's user.
+#   botroom-contain record   prints the baseline: one "pid start" line per process now running, and nothing else.
+#   botroom-contain run      reads the baseline on its standard input, then
+#     1. stops, then kills, every process that is not in the baseline, not a child of a baseline process other than the
+#        container's init, and not this script or its own children, and repeats until a scan finds none;
+#     2. reloads each web page the browser has open, which removes the code a bot left running in it, and keeps the
+#        address the person is on;
+#     3. scans again.
+#   It prints "contained killed=<n> reloaded=<n>" and exits 0 only when the last scan found nothing outside the baseline
+#   and the reload ran. Exit 2: no usable baseline. Exit 3: a process outside the baseline is still there. Exit 4: the
+#   reload did not run. Nothing is claimed as contained that was not confirmed.
+# The worker records the baseline when the desktop is ready and keeps it outside the computer, because every file in the
+# computer can be written by the bot's user. A process is named by its pid and its start time, which together a new
+# process cannot repeat.
+set -u
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+cd / || exit 1
+
+scan() {
+  local file pid line
+  for file in /proc/[0-9]*/stat; do
+    pid=${file#/proc/}
+    pid=${pid%/stat}
+    line=$(<"$file") 2>/dev/null || continue
+    line=${line##*) }
+    set -- $line
+    [ "$1" = Z ] && continue
+    printf '%s %s %s\n' "$pid" "$2" "${20}"
+  done
+}
+
+if [ "${1:-}" = record ]; then
+  scan | while read -r pid _ start; do printf '%s %s\n' "$pid" "$start"; done
+  exit 0
+fi
+[ "${1:-}" = run ] || { echo "usage: botroom-contain record|run" >&2; exit 64; }
+
+declare -A base=()
+while read -r pid start; do
+  [[ $pid =~ ^[0-9]+$ && $start =~ ^[0-9]+$ ]] && base["$pid:$start"]=1
+done
+have_init=0
+for key in "${!base[@]}"; do [ "${key%%:*}" = 1 ] && have_init=1; done
+[ "$have_init" = 1 ] && [ "${#base[@]}" -ge 3 ] || { echo "botroom-contain: no baseline" >&2; exit 2; }
+
+declare -A parent start
+offenders() {
+  local pid p q keep
+  parent=(); start=()
+  while read -r pid p s; do parent[$pid]=$p; start[$pid]=$s; done < <(scan)
+  for pid in "${!parent[@]}"; do
+    [ "$pid" = "$$" ] && continue
+    [ -n "${base["$pid:${start[$pid]}"]-}" ] && continue
+    keep=0
+    q=${parent[$pid]}
+    while [ "$q" -gt 1 ] 2>/dev/null && [ -n "${parent[$q]-}" ]; do
+      if [ "$q" = "$$" ] || [ -n "${base["$q:${start[$q]}"]-}" ]; then keep=1; break; fi
+      q=${parent[$q]}
+    done
+    [ "$keep" = 1 ] || echo "$pid"
+  done
+}
+
+killed=0
+for _ in 1 2 3 4 5; do
+  mapfile -t found < <(offenders)
+  [ "${#found[@]}" -gt 0 ] || break
+  kill -STOP "${found[@]}" 2>/dev/null
+  kill -KILL "${found[@]}" 2>/dev/null
+  killed=$((killed + ${#found[@]}))
+  sleep 0.2
+done
+mapfile -t left < <(offenders)
+if [ "${#left[@]}" -gt 0 ]; then echo "botroom-contain: ${#left[@]} processes are still running outside the baseline" >&2; exit 3; fi
+
+work=$(mktemp -d /tmp/botroom-contain.XXXXXXXX) || exit 4
+trap 'rm -rf "$work"' EXIT
+cat >"$work/reload.js" <<'JS'
+let reloaded = 0;
+for (const open of page.context().pages()) {
+  if (!/^https?:/.test(open.url())) continue;
+  await open.reload({ waitUntil: 'domcontentloaded', timeout: 10000 });
+  reloaded++;
+}
+return JSON.stringify({ reloaded });
+JS
+out=$(/usr/local/bin/browse execute --json --session botroom --timeout-ms 20000 --file "$work/reload.js" 2>&1) || { echo "botroom-contain: the pages did not reload" >&2; exit 4; }
+reloaded=$(grep -oE 'reloaded[^0-9]{1,6}[0-9]+' <<<"$out" | head -n 1 | grep -oE '[0-9]+$')
+[ -n "$reloaded" ] || { echo "botroom-contain: the pages did not reload" >&2; exit 4; }
+
+mapfile -t left < <(offenders)
+if [ "${#left[@]}" -gt 0 ]; then echo "botroom-contain: ${#left[@]} processes are still running outside the baseline" >&2; exit 3; fi
+echo "contained killed=$killed reloaded=$reloaded"

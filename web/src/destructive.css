@@ -1,0 +1,9 @@
+/* The destructive colour, alone in this file so lib/contrast.ts can read its hue and keep
+   your bubbles out of it (D-UI-142). Both clear 4.5:1 on every surface up to
+   --sidebar-accent (D-UI-089). */
+:root {
+  --destructive: oklch(0.53 0.195 22.7); /* #C32132 */
+}
+.dark {
+  --destructive: oklch(0.705 0.178 21.4); /* #F96A6D, 4.6:1 on --accent */
+}

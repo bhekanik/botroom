@@ -1,0 +1,313 @@
+{
+  "capturedAt": "2026-12-09T15:55:41.517Z",
+  "commit": "71bc50d51",
+  "label": "post-fix",
+  "overallScore": 10,
+  "passedChecks": 33,
+  "totalChecks": 33,
+  "dimensions": [
+    {
+      "id": "spoken-code",
+      "label": "Spoken code readability (zero raw syntax + explanation)",
+      "score": 10,
+      "maxScore": 10,
+      "checks": [
+        {
+          "id": "code-det-rust-fn",
+          "label": "Deterministic code narration: rust-fn",
+          "passed": true,
+          "score": 10,
+          "detail": "rawSyntax=false, skipped=false, concepts=4/4, sample=\"Here is the retry helper: Here is a Rust snippet defining retry delay taking attempt and base ms. It caps the value at an upper bound, and \""
+        },
+        {
+          "id": "code-det-ts-inline-and-block",
+          "label": "Deterministic code narration: ts-inline-and-block",
+          "passed": true,
+          "score": 10,
+          "detail": "rawSyntax=false, skipped=false, concepts=3/3, sample=\"Use a function taking x and number with a default of zero when reading totals. Here is a TypeScript snippet defining summarize Spend taking\""
+        },
+        {
+          "id": "code-det-bash-cli",
+          "label": "Deterministic code narration: bash-cli",
+          "passed": true,
+          "score": 10,
+          "detail": "rawSyntax=false, skipped=false, concepts=2/2, sample=\"Run the verification command: Here is a shell command that calls api.example.com at v1 status with bearer authorization and filters the JSO\""
+        },
+        {
+          "id": "code-llm-adapter",
+          "label": "LLM spoken pseudo-code explanation path",
+          "passed": true,
+          "score": 10,
+          "detail": "llmCalled=1, mode=llm, sample=\"Here is the retry helper: Here is a Rust helper called retry delay. It takes the attempt number and a base delay in milliseconds, caps the \""
+        },
+        {
+          "id": "code-llm-syntax-guard",
+          "label": "Validator rejects raw syntax leakage from LLM and falls back safely",
+          "passed": true,
+          "score": 10,
+          "detail": "sanitized=true, sample=\"Here is the config: Here is a JSON object with fields note.\""
+        }
+      ]
+    },
+    {
+      "id": "spoken-tables",
+      "label": "Spoken table fidelity (orientation + headers + blanks)",
+      "score": 10,
+      "maxScore": 10,
+      "checks": [
+        {
+          "id": "table-det-providers-table",
+          "label": "Deterministic table narration: providers-table",
+          "passed": true,
+          "score": 10,
+          "detail": "headers=3/3, orientation=true, rowLabel=true, blankHandled=true, sample=\"Here is how the three providers compare: Here is a 3-column table with columns Provider, Latency, and Cost. Row 1: Provider is Kokoro, Latency is 0.4\""
+        },
+        {
+          "id": "table-det-budget-table",
+          "label": "Deterministic table narration: budget-table",
+          "passed": true,
+          "score": 10,
+          "detail": "headers=3/3, orientation=true, rowLabel=true, blankHandled=true, sample=\"Here is a 3-column table with columns Category, Actual, and Forecast. Row 1: Category is Voice, Actual is £4.20, Forecast is £6.00. Row 2: Category is\""
+        },
+        {
+          "id": "table-llm-adapter",
+          "label": "LLM conversational table narration path",
+          "passed": true,
+          "score": 10,
+          "detail": "mode=llm, sample=\"Here is how the three providers compare: Here is a 3-column table comparing Provider, Latency, and Cost. Row 1: Kokoro has a latency of 0.4 seconds a\""
+        }
+      ]
+    },
+    {
+      "id": "prose-efficiency",
+      "label": "Ordinary prose fast-path and normalization",
+      "score": 10,
+      "maxScore": 10,
+      "checks": [
+        {
+          "id": "prose-bypass",
+          "label": "Plain prose bypasses LLM with zero extra calls",
+          "passed": true,
+          "score": 10,
+          "detail": "llmCalls=0, specialBlocks=0, mode=passthrough"
+        },
+        {
+          "id": "prose-normalization",
+          "label": "Clean URL domain and unit normalization in prose",
+          "passed": true,
+          "score": 10,
+          "detail": "sample=\"Dr. Smith confirmed the meeting at 14:30. Check link to docs.botroom.app for details. Latency stayed around 100 milliseconds.\""
+        }
+      ]
+    },
+    {
+      "id": "pause-continuity",
+      "label": "Pause, resume, and interruption continuity",
+      "score": 10,
+      "maxScore": 10,
+      "checks": [
+        {
+          "id": "web-external-interrupt",
+          "label": "Web player catches OS/browser interruption and pauses instead of desyncing",
+          "passed": true,
+          "score": 10,
+          "detail": "statusAfterOsPause=paused, currentTime=12"
+        },
+        {
+          "id": "web-resume-exact-offset",
+          "label": "Web resume continues from exact interrupted offset without restart",
+          "passed": true,
+          "score": 10,
+          "detail": "status=playing, currentTime=12"
+        },
+        {
+          "id": "web-bookmark-resume",
+          "label": "Stopping and returning later resumes message where user left off",
+          "passed": true,
+          "score": 10,
+          "detail": "status=playing, resumedCurrentTime=14"
+        },
+        {
+          "id": "web-media-session",
+          "label": "Web wires navigator.mediaSession for lock-screen and media keys",
+          "passed": true,
+          "score": 10,
+          "detail": "mediaSessionWired=true"
+        }
+      ]
+    },
+    {
+      "id": "stable-seeking",
+      "label": "Stable seeking (within-chunk, -30s cross-chunk, stress)",
+      "score": 10,
+      "maxScore": 10,
+      "checks": [
+        {
+          "id": "seek-api",
+          "label": "Player exposes seekBy and seekTo controls",
+          "passed": true,
+          "score": 10,
+          "detail": "Both seekBy and seekTo exist on Player."
+        },
+        {
+          "id": "seek-within-chunk",
+          "label": "Seeking within a chunk updates position without killing audio",
+          "passed": true,
+          "score": 10,
+          "detail": "status=playing, error=null, currentTime=10"
+        },
+        {
+          "id": "seek-cross-chunk-back-30",
+          "label": "Seeking -30s across chunk boundaries reuses cached audio smoothly",
+          "passed": true,
+          "score": 10,
+          "detail": "status=playing, chunk=0, localTime=5, extraFetches=0"
+        },
+        {
+          "id": "seek-rapid-stress",
+          "label": "Rapid repeated seeks keep audio alive with zero leaked URLs or errors",
+          "passed": true,
+          "score": 10,
+          "detail": "status=playing, error=null, activeUrls=1"
+        }
+      ]
+    },
+    {
+      "id": "live-streaming",
+      "label": "Live voice streaming boundaries and accuracy",
+      "score": 10,
+      "maxScore": 10,
+      "checks": [
+        {
+          "id": "stream-numbered-list",
+          "label": "Streaming does not split right after \"1.\" as a standalone utterance",
+          "passed": true,
+          "score": 10,
+          "detail": "partial=\"1. Open\" -> speak=\"\""
+        },
+        {
+          "id": "stream-abbrev-time",
+          "label": "Streaming does not split on Dr. or 14:30 mid-sentence",
+          "passed": true,
+          "score": 10,
+          "detail": "partial=\"Dr. Smith arrives at 14:30\" -> speak=\"\""
+        },
+        {
+          "id": "stream-unclosed-code-fence",
+          "label": "Streaming holds unclosed code fence without offset corruption or syntax leak",
+          "passed": true,
+          "score": 10,
+          "detail": "spoken=\"Look at this helper. Here is a Rust snippet defining add taking a and b. It returns the computed result. It returns the sum cleanly.\""
+        },
+        {
+          "id": "stream-markdown-table",
+          "label": "Streaming holds incomplete table and reads headers + rows cleanly once finished",
+          "passed": true,
+          "score": 10,
+          "detail": "spoken=\"Summary: Here is a 2-column table with columns Name and Score. Row 1: Name is Alpha, Score is 9. Row 2: Name is Beta, Score is 10. All done.\""
+        },
+        {
+          "id": "live-no-double-markdown",
+          "label": "Live voice mode avoids double-parsing prepared speech through speakableText",
+          "passed": true,
+          "score": 10,
+          "detail": "avoidsDoublePass=true"
+        }
+      ]
+    },
+    {
+      "id": "live-controls",
+      "label": "Live voice mode pause, rewind, and responsiveness",
+      "score": 10,
+      "maxScore": 10,
+      "checks": [
+        {
+          "id": "live-manual-pause-resume",
+          "label": "Live voice mode supports manual pause and resume without ending the session",
+          "passed": true,
+          "score": 10,
+          "detail": "hasManualPause=true, manualPauseOk=true"
+        },
+        {
+          "id": "live-rewind-control",
+          "label": "VoiceModeBar offers pause/resume and rewind while speaking",
+          "passed": true,
+          "score": 10,
+          "detail": "hasRewindUi=true"
+        },
+        {
+          "id": "live-ack-fallback",
+          "label": "Live voice mode speaks a short acknowledgement after 900ms when thinking",
+          "passed": true,
+          "score": 10,
+          "detail": "hasAckFallback=true"
+        }
+      ]
+    },
+    {
+      "id": "server-contract",
+      "label": "Server narration API, caching, and contract",
+      "score": 10,
+      "maxScore": 10,
+      "checks": [
+        {
+          "id": "http-prepare-route",
+          "label": "Server exposes authenticated POST /api/v1/voice/prepare endpoint",
+          "passed": true,
+          "score": 10,
+          "detail": "hasPrepareRoute=true"
+        },
+        {
+          "id": "contract-prepare-schema",
+          "label": "Prepare endpoint is in OpenAPI and generated client contracts",
+          "passed": true,
+          "score": 10,
+          "detail": "hasOpenApi=true"
+        },
+        {
+          "id": "narration-cache",
+          "label": "Prepared narration is account-isolated and SHA-256 cached on the server",
+          "passed": true,
+          "score": 10,
+          "detail": "hasNarrationCache=true"
+        }
+      ]
+    },
+    {
+      "id": "apple-parity",
+      "label": "Apple native iOS/macOS voice parity",
+      "score": 10,
+      "maxScore": 10,
+      "checks": [
+        {
+          "id": "apple-interruption-continuity",
+          "label": "Apple MessageReadAloud handles AVAudioSession interruptions without killing/skipping chunks",
+          "passed": true,
+          "score": 10,
+          "detail": "handlesInterruption=true"
+        },
+        {
+          "id": "apple-seek-and-cache",
+          "label": "Apple MessageReadAloud caches chunks and supports stable -30s/+15s/scrubber seeking",
+          "passed": true,
+          "score": 10,
+          "detail": "hasSeekAndCache=true"
+        },
+        {
+          "id": "apple-now-playing",
+          "label": "Apple wires Now Playing / Remote Command Center controls",
+          "passed": true,
+          "score": 10,
+          "detail": "hasNowPlaying=true"
+        },
+        {
+          "id": "apple-narration-parity",
+          "label": "Apple calls /api/v1/voice/prepare and preserves table headers locally",
+          "passed": true,
+          "score": 10,
+          "detail": "applePrepare=true, appleTableHeaders=true"
+        }
+      ]
+    }
+  ]
+}

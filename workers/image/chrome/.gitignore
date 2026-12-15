@@ -1,0 +1,3 @@
+# Botroom's copy of the pinned package is staged here by chrome-deb.sh fetch and never committed (D-629).
+*.deb
+*.deb.part

@@ -1,0 +1,4924 @@
+{
+  "_source": "GET https://openrouter.ai/api/v1/models/{id}/endpoints with an API key, recorded 2026-11-05, trimmed to the fields model-rankings.ts reads",
+  "responses": {
+    "x-ai/grok-4.7": {
+      "data": {
+        "id": "x-ai/grok-4.7",
+        "endpoints": [
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 50, "p75": 37, "p90": 26.8, "p99": 10.68 },
+            "latency_last_30m": {
+              "p50": 8079,
+              "p75": 22769.75,
+              "p90": 52244.40000000001,
+              "p99": 161395.55999999994
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 74, "p75": 63, "p90": 48, "p99": 20 },
+            "latency_last_30m": {
+              "p50": 1806,
+              "p75": 2468.5,
+              "p90": 3945.5999999999995,
+              "p99": 14116.62
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 66, "p75": 54, "p90": 42, "p99": 20 },
+            "latency_last_30m": {
+              "p50": 1771,
+              "p75": 2377.25,
+              "p90": 3440.7000000000016,
+              "p99": 12145.790000000005
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 74.5, "p75": 62.25, "p90": 47, "p99": 40.05 },
+            "latency_last_30m": {
+              "p50": 1968,
+              "p75": 20810.25,
+              "p90": 58834.600000000035,
+              "p99": 90924.39999999997
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 59, "p75": 55, "p90": 50.2, "p99": 47.36 },
+            "latency_last_30m": {
+              "p50": 1656,
+              "p75": 1911,
+              "p90": 2119.4,
+              "p99": 3733.7599999999984
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "google/gemini-3.8-flash": {
+      "data": {
+        "id": "google/gemini-3.8-flash",
+        "endpoints": [
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 68, "p75": 45, "p90": 35, "p99": 18 },
+            "latency_last_30m": {
+              "p50": 2699.5,
+              "p75": 3681,
+              "p90": 4539.900000000001,
+              "p99": 13097.160000000003
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 54, "p75": 27, "p90": 16, "p99": 4.43 },
+            "latency_last_30m": {
+              "p50": 14448,
+              "p75": 17477.5,
+              "p90": 26785.400000000016,
+              "p99": 140563.02000000008
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 73, "p75": 44, "p90": 29, "p99": 11 },
+            "latency_last_30m": {
+              "p50": 2658,
+              "p75": 3818.25,
+              "p90": 5509.400000000003,
+              "p99": 16338.880000000048
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 72, "p75": 46, "p90": 30, "p99": 11 },
+            "latency_last_30m": {
+              "p50": 2523.5,
+              "p75": 3917.5,
+              "p90": 6087.500000000003,
+              "p99": 18573.530000000002
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 83, "p75": 55, "p90": 43, "p99": 13 },
+            "latency_last_30m": {
+              "p50": 3769,
+              "p75": 4822,
+              "p90": 6677.599999999999,
+              "p99": 16352.880000000025
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 37, "p75": 16, "p90": 11, "p99": 7.23 },
+            "latency_last_30m": { "p50": 3828, "p75": 6301, "p90": 7039, "p99": 11559.6 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 77, "p75": 41, "p90": 27, "p99": 13 },
+            "latency_last_30m": { "p50": 2581, "p75": 3790.5, "p90": 5416, "p99": 14803.5 }
+          }
+        ]
+      }
+    },
+    "openai/gpt-6-luna": {
+      "data": {
+        "id": "openai/gpt-6-luna",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": -5,
+            "throughput_last_30m": { "p50": 26, "p75": 15, "p90": 9, "p99": 4.909999999999997 },
+            "latency_last_30m": {
+              "p50": 6058,
+              "p75": 10895,
+              "p90": 15566.7,
+              "p99": 33243.15000000004
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 127, "p75": 107, "p90": 82, "p99": 21 },
+            "latency_last_30m": {
+              "p50": 1229,
+              "p75": 1657,
+              "p90": 2576.800000000001,
+              "p99": 6773.27
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 60, "p75": 42, "p90": 30, "p99": 17 },
+            "latency_last_30m": {
+              "p50": 2551,
+              "p75": 4248.25,
+              "p90": 7047.100000000005,
+              "p99": 22498.18
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 61, "p75": 40, "p90": 27, "p99": 11 },
+            "latency_last_30m": { "p50": 3537, "p75": 6249.75, "p90": 10817.7, "p99": 30334.09 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 68, "p75": 44, "p90": 26, "p99": 8 },
+            "latency_last_30m": {
+              "p50": 2477,
+              "p75": 5444,
+              "p90": 10157.8,
+              "p99": 27464.59999999999
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 67, "p75": 51, "p90": 38, "p99": 18 },
+            "latency_last_30m": {
+              "p50": 1287,
+              "p75": 2378.5,
+              "p90": 4872.900000000001,
+              "p99": 15234.76000000001
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 107, "p75": 91, "p90": 74, "p99": 45.27 },
+            "latency_last_30m": { "p50": 777, "p75": 1374, "p90": 2073.9, "p99": 13307.20999999994 }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 82, "p75": 56, "p90": 44, "p99": 22.909999999999997 },
+            "latency_last_30m": {
+              "p50": 1328.5,
+              "p75": 2202.75,
+              "p90": 3765.7000000000016,
+              "p99": 11201.040000000008
+            }
+          }
+        ]
+      }
+    },
+    "anthropic/claude-haiku-5.5": {
+      "data": {
+        "id": "anthropic/claude-haiku-5.5",
+        "endpoints": [
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 166, "p75": 126, "p90": 94, "p99": 50 },
+            "latency_last_30m": {
+              "p50": 1379.5,
+              "p75": 2558,
+              "p90": 4292.700000000002,
+              "p99": 11035.060000000005
+            }
+          },
+          {
+            "provider_name": "Claude Platform on AWS",
+            "status": 0,
+            "throughput_last_30m": { "p50": 163, "p75": 129, "p90": 92, "p99": 51 },
+            "latency_last_30m": {
+              "p50": 1403,
+              "p75": 2423,
+              "p90": 4026.9000000000005,
+              "p99": 10836.150000000005
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 156, "p75": 122, "p90": 89, "p99": 50 },
+            "latency_last_30m": { "p50": 1333, "p75": 1828.25, "p90": 2784, "p99": 9375.27 }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 154, "p75": 110, "p90": 77, "p99": 40.91 },
+            "latency_last_30m": {
+              "p50": 1547,
+              "p75": 2160.25,
+              "p90": 3290.600000000002,
+              "p99": 13078.170000000002
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": -2,
+            "throughput_last_30m": { "p50": 115, "p75": 64, "p90": 32, "p99": 6 },
+            "latency_last_30m": {
+              "p50": 2344,
+              "p75": 3881,
+              "p90": 8817.500000000004,
+              "p99": 24032.150000000005
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 144, "p75": 105, "p90": 87, "p99": 52 },
+            "latency_last_30m": {
+              "p50": 412,
+              "p75": 719.25,
+              "p90": 1632.9000000000005,
+              "p99": 3728.09
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 159, "p75": 128, "p90": 102, "p99": 68 },
+            "latency_last_30m": {
+              "p50": 1469,
+              "p75": 2350.75,
+              "p90": 4279.9,
+              "p99": 14226.70999999999
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 141, "p75": 97.5, "p90": 73, "p99": 53.7 },
+            "latency_last_30m": {
+              "p50": 1609.5,
+              "p75": 1888.25,
+              "p90": 2127.9,
+              "p99": 9553.509999999995
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": -2,
+            "throughput_last_30m": { "p50": 132, "p75": 84, "p90": 60, "p99": 13 },
+            "latency_last_30m": {
+              "p50": 2384.5,
+              "p75": 3297,
+              "p90": 4662.1,
+              "p99": 14919.790000000017
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 128,
+              "p75": 93,
+              "p90": 62.30000000000001,
+              "p99": 31.73
+            },
+            "latency_last_30m": {
+              "p50": 2029.5,
+              "p75": 3258.25,
+              "p90": 5500.5,
+              "p99": 10887.900000000065
+            }
+          }
+        ]
+      }
+    },
+    "anthropic/claude-opus-5.5": {
+      "data": {
+        "id": "anthropic/claude-opus-5.5",
+        "endpoints": [
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 64, "p75": 44, "p90": 31, "p99": 11 },
+            "latency_last_30m": {
+              "p50": 4198,
+              "p75": 5761,
+              "p90": 9595.700000000008,
+              "p99": 36498.85000000002
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 94, "p75": 82, "p90": 46, "p99": 26 },
+            "latency_last_30m": {
+              "p50": 2979,
+              "p75": 3614,
+              "p90": 4195.2,
+              "p99": 6001.999999999997
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 82, "p75": 66, "p90": 51, "p99": 20 },
+            "latency_last_30m": {
+              "p50": 2958.5,
+              "p75": 4017,
+              "p90": 6248.900000000001,
+              "p99": 24355.76000000001
+            }
+          },
+          {
+            "provider_name": "Claude Platform on AWS",
+            "status": 0,
+            "throughput_last_30m": { "p50": 76, "p75": 58, "p90": 43, "p99": 24 },
+            "latency_last_30m": {
+              "p50": 3196,
+              "p75": 3816,
+              "p90": 4675.900000000001,
+              "p99": 11198.250000000004
+            }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 77, "p75": 57, "p90": 38, "p99": 18 },
+            "latency_last_30m": {
+              "p50": 3057.5,
+              "p75": 4090.25,
+              "p90": 5574.900000000001,
+              "p99": 12457
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 64, "p75": 47, "p90": 37, "p99": 23 },
+            "latency_last_30m": {
+              "p50": 3893,
+              "p75": 5028.75,
+              "p90": 6995.1,
+              "p99": 14479.630000000005
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 59, "p75": 45, "p90": 34, "p99": 17.1 },
+            "latency_last_30m": {
+              "p50": 3483,
+              "p75": 4295,
+              "p90": 5226.6,
+              "p99": 11454.999999999996
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 72, "p75": 51.25, "p90": 34, "p99": 7.7 },
+            "latency_last_30m": {
+              "p50": 2909,
+              "p75": 3475,
+              "p90": 5277.800000000002,
+              "p99": 11285.559999999987
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 92, "p75": 73, "p90": 61, "p99": 44 },
+            "latency_last_30m": { "p50": 2571, "p75": 3268, "p90": 4084, "p99": 9318.5 }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 126, "p75": 109, "p90": 85, "p99": 36 },
+            "latency_last_30m": {
+              "p50": 867,
+              "p75": 1412,
+              "p90": 2256.800000000001,
+              "p99": 4589.09
+            }
+          }
+        ]
+      }
+    },
+    "anthropic/claude-sonnet-5.5": {
+      "data": {
+        "id": "anthropic/claude-sonnet-5.5",
+        "endpoints": [
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 121, "p75": 98, "p90": 76, "p99": 38.91 },
+            "latency_last_30m": { "p50": 2567, "p75": 3809, "p90": 4796, "p99": 11415.18 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 83, "p75": 54, "p90": 37, "p99": 16 },
+            "latency_last_30m": {
+              "p50": 2768.5,
+              "p75": 4276,
+              "p90": 6468.700000000002,
+              "p99": 14867.690000000006
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 130, "p75": 110, "p90": 91, "p99": 38.91 },
+            "latency_last_30m": {
+              "p50": 845.5,
+              "p75": 1083,
+              "p90": 2269,
+              "p99": 3151.9900000000016
+            }
+          },
+          {
+            "provider_name": "Claude Platform on AWS",
+            "status": 0,
+            "throughput_last_30m": { "p50": 112, "p75": 87, "p90": 64, "p99": 29.909999999999997 },
+            "latency_last_30m": {
+              "p50": 1441.5,
+              "p75": 2523,
+              "p90": 3499,
+              "p99": 10167.500000000022
+            }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 100, "p75": 71, "p90": 48, "p99": 23 },
+            "latency_last_30m": {
+              "p50": 1703.5,
+              "p75": 2890,
+              "p90": 4202,
+              "p99": 10577.440000000002
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 99, "p75": 64, "p90": 41, "p99": 19 },
+            "latency_last_30m": {
+              "p50": 2966,
+              "p75": 4673.5,
+              "p90": 7737.200000000001,
+              "p99": 24311.800000000017
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 83, "p75": 47.5, "p90": 26.8, "p99": 9.46 },
+            "latency_last_30m": {
+              "p50": 3144,
+              "p75": 3943,
+              "p90": 6621.200000000001,
+              "p99": 16527.32000000005
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 125, "p75": 94, "p90": 75.6, "p99": 63.32 },
+            "latency_last_30m": {
+              "p50": 1235,
+              "p75": 2533,
+              "p90": 2963.7999999999997,
+              "p99": 4624.280000000001
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 111, "p75": 93, "p90": 53.2, "p99": 47.92 },
+            "latency_last_30m": { "p50": 977, "p75": 1934, "p90": 2835, "p99": 6012.2 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 116, "p75": 90, "p90": 72, "p99": 48 },
+            "latency_last_30m": { "p50": 941, "p75": 2260, "p90": 3068, "p99": 7210.719999999972 }
+          }
+        ]
+      }
+    },
+    "google/gemini-4-argon": {
+      "data": {
+        "id": "google/gemini-4-argon",
+        "endpoints": [
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 46, "p75": 19, "p90": 12, "p99": 3 },
+            "latency_last_30m": {
+              "p50": 6301.5,
+              "p75": 10277.25,
+              "p90": 19186.600000000006,
+              "p99": 59135.41000000008
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": -2,
+            "throughput_last_30m": { "p50": 32, "p75": 18, "p90": 10, "p99": 3 },
+            "latency_last_30m": {
+              "p50": 5846,
+              "p75": 8717.25,
+              "p90": 15524.700000000008,
+              "p99": 53729.82000000003
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 41, "p75": 19, "p90": 10, "p99": 4 },
+            "latency_last_30m": {
+              "p50": 5517.5,
+              "p75": 8581.75,
+              "p90": 13627,
+              "p99": 49498.47000000006
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": -2,
+            "throughput_last_30m": {
+              "p50": 33,
+              "p75": 16,
+              "p90": 9.600000000000001,
+              "p99": 2.7600000000000002
+            },
+            "latency_last_30m": { "p50": 6657, "p75": 8597, "p90": 14914, "p99": 52252 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 55.5, "p75": 40.5, "p90": 23, "p99": 12.5 },
+            "latency_last_30m": {
+              "p50": 5917,
+              "p75": 8885.5,
+              "p90": 10826.200000000004,
+              "p99": 18625.219999999987
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 20, "p75": 12, "p90": 11, "p99": 7.4 },
+            "latency_last_30m": { "p50": 4191, "p75": 4893, "p90": 9006.3, "p99": 9240.88 }
+          }
+        ]
+      }
+    },
+    "openai/gpt-6.1-sol": {
+      "data": {
+        "id": "openai/gpt-6.1-sol",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": -2,
+            "throughput_last_30m": { "p50": 39, "p75": 22, "p90": 9, "p99": 4 },
+            "latency_last_30m": {
+              "p50": 11061.5,
+              "p75": 18229.25,
+              "p90": 28848.100000000006,
+              "p99": 52657.48000000001
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 41, "p75": 31, "p90": 22, "p99": 7 },
+            "latency_last_30m": {
+              "p50": 6261.5,
+              "p75": 12232.25,
+              "p90": 19652.600000000002,
+              "p99": 47533.57000000001
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 32, "p75": 24, "p90": 17, "p99": 8 },
+            "latency_last_30m": {
+              "p50": 5149.5,
+              "p75": 11830,
+              "p90": 22650.800000000014,
+              "p99": 96418.34000000021
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 50, "p75": 38, "p90": 28, "p99": 14 },
+            "latency_last_30m": {
+              "p50": 5995,
+              "p75": 10934.25,
+              "p90": 16182.900000000005,
+              "p99": 62412.78000000003
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 16, "p75": 10.5, "p90": 7.8, "p99": 7 },
+            "latency_last_30m": { "p50": 7620, "p75": 9735.5, "p90": 12103, "p99": 14018.26 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 34, "p75": 27, "p90": 19, "p99": 8.79 },
+            "latency_last_30m": { "p50": 3858, "p75": 6974, "p90": 12867, "p99": 69284.40000000002 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 31, "p75": 23, "p90": 17, "p99": 7 },
+            "latency_last_30m": { "p50": 4937, "p75": 11912.25, "p90": 38700.3, "p99": 177004.86 }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 59, "p75": 43, "p90": 31, "p99": 15 },
+            "latency_last_30m": {
+              "p50": 2356,
+              "p75": 4385,
+              "p90": 7051.4000000000015,
+              "p99": 16142.359999999959
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 50, "p75": 23, "p90": 11, "p99": 4 },
+            "latency_last_30m": { "p50": 3765, "p75": 10049, "p90": 15099, "p99": 26617 }
+          }
+        ]
+      }
+    },
+    "google/gemini-nano-banana-2.1": {
+      "data": {
+        "id": "google/gemini-nano-banana-2.1",
+        "endpoints": [
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 0, "p75": 0, "p90": 0, "p99": 0 },
+            "latency_last_30m": {
+              "p50": 17833.5,
+              "p75": 22632,
+              "p90": 31351.100000000006,
+              "p99": 49632.17000000007
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-6.1-sol-pro": {
+      "data": {
+        "id": "openai/gpt-6.1-sol-pro",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 78, "p75": 78, "p90": 78, "p99": 78 },
+            "latency_last_30m": { "p50": 15275.5, "p75": 20230.25, "p90": 23203.1, "p99": 24986.81 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 26.5, "p75": 18, "p90": 13, "p99": 9.33 },
+            "latency_last_30m": {
+              "p50": 7521,
+              "p75": 12576,
+              "p90": 44989.00000000007,
+              "p99": 185054.24000000005
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 50, "p75": 39, "p90": 27, "p99": 13 },
+            "latency_last_30m": {
+              "p50": 14134.5,
+              "p75": 32668.25,
+              "p90": 58413.8,
+              "p99": 200892.20999999944
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 34, "p75": 20, "p90": 17, "p99": 13.32 },
+            "latency_last_30m": {
+              "p50": 8233.5,
+              "p75": 22591.75,
+              "p90": 24720.2,
+              "p99": 27430.869999999984
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 22, "p75": 21, "p90": 19.8, "p99": 19.08 },
+            "latency_last_30m": { "p50": 3197.5, "p75": 3304.5, "p90": 3395.7, "p99": 3734.42 }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "openai/gpt-6-luna-pro": {
+      "data": {
+        "id": "openai/gpt-6-luna-pro",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": -5,
+            "throughput_last_30m": { "p50": 34, "p75": 22, "p90": 16, "p99": 13.190000000000001 },
+            "latency_last_30m": {
+              "p50": 25105,
+              "p75": 35165.25,
+              "p90": 42298.40000000001,
+              "p99": 54186.680000000015
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 102, "p75": 77, "p90": 46, "p99": 18 },
+            "latency_last_30m": {
+              "p50": 12325,
+              "p75": 26326,
+              "p90": 32937,
+              "p99": 75074.74000000012
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 60, "p75": 45, "p90": 33, "p99": 11.44 },
+            "latency_last_30m": {
+              "p50": 5404,
+              "p75": 10672,
+              "p90": 20320.4,
+              "p99": 90837.72000000004
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 54.5, "p75": 39, "p90": 27.7, "p99": 7.01 },
+            "latency_last_30m": { "p50": 2875.5, "p75": 6012.5, "p90": 88225, "p99": 111266.55 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 98, "p75": 78, "p90": 55, "p99": 20.18 },
+            "latency_last_30m": {
+              "p50": 8088,
+              "p75": 11814,
+              "p90": 18705.7,
+              "p99": 48113.09999999999
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 117,
+              "p75": 90,
+              "p90": 73.2,
+              "p99": 39.839999999999996
+            },
+            "latency_last_30m": {
+              "p50": 5825,
+              "p75": 9117,
+              "p90": 15157.199999999999,
+              "p99": 23537.08000000001
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-6-sol-pro": {
+      "data": {
+        "id": "openai/gpt-6-sol-pro",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 70, "p75": 47, "p90": 32, "p99": 20.4 },
+            "latency_last_30m": {
+              "p50": 6899,
+              "p75": 10921,
+              "p90": 26986.000000000007,
+              "p99": 55627.579999999885
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 52, "p75": 36, "p90": 22.6, "p99": 17 },
+            "latency_last_30m": {
+              "p50": 7760.5,
+              "p75": 10423,
+              "p90": 13240.1,
+              "p99": 23761.92999999998
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "openai/gpt-6-sol": {
+      "data": {
+        "id": "openai/gpt-6-sol",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 75, "p75": 55, "p90": 43, "p99": 26.970000000000002 },
+            "latency_last_30m": { "p50": 1133, "p75": 1500, "p90": 2863.6, "p99": 13094.88 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 68, "p75": 50, "p90": 36, "p99": 20 },
+            "latency_last_30m": {
+              "p50": 2060,
+              "p75": 3013,
+              "p90": 4225.6,
+              "p99": 11952.40000000002
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 69, "p75": 46, "p90": 33, "p99": 18 },
+            "latency_last_30m": {
+              "p50": 2625,
+              "p75": 4291.5,
+              "p90": 7989.800000000001,
+              "p99": 25337.920000000013
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 40, "p75": 26, "p90": 19, "p99": 9.719999999999999 },
+            "latency_last_30m": {
+              "p50": 2912,
+              "p75": 3775,
+              "p90": 5358.6,
+              "p99": 14990.690000000006
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 70, "p75": 51, "p90": 37, "p99": 20.48 },
+            "latency_last_30m": { "p50": 3044.5, "p75": 4761, "p90": 7407.5, "p99": 16143.5 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 68, "p75": 41, "p90": 28, "p99": 18 },
+            "latency_last_30m": {
+              "p50": 2168,
+              "p75": 2994,
+              "p90": 4161.6,
+              "p99": 10606.179999999995
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-6-astra": {
+      "data": {
+        "id": "openai/gpt-6-astra",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 43, "p75": 30, "p90": 18, "p99": 7 },
+            "latency_last_30m": {
+              "p50": 3859,
+              "p75": 8268,
+              "p90": 14423.799999999996,
+              "p99": 60878.319999999956
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 59, "p75": 50, "p90": 39, "p99": 15.31 },
+            "latency_last_30m": {
+              "p50": 4172.5,
+              "p75": 7046.25,
+              "p90": 10741.5,
+              "p99": 22789.700000000008
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 35, "p75": 29, "p90": 20, "p99": 8 },
+            "latency_last_30m": {
+              "p50": 8336,
+              "p75": 13181,
+              "p90": 21170.6,
+              "p99": 77155.04000000004
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 42, "p75": 36, "p90": 30, "p99": 16 },
+            "latency_last_30m": {
+              "p50": 7053,
+              "p75": 8457,
+              "p90": 10309.900000000001,
+              "p99": 36083.900000000016
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 32, "p75": 19, "p90": 13, "p99": 6 },
+            "latency_last_30m": { "p50": 7685, "p75": 9423, "p90": 11755, "p99": 15983 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 38, "p75": 31, "p90": 28, "p99": 21.8 },
+            "latency_last_30m": {
+              "p50": 9912,
+              "p75": 16069.75,
+              "p90": 23550,
+              "p99": 32369.849999999984
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 49, "p75": 34, "p90": 12, "p99": 6.7 },
+            "latency_last_30m": { "p50": 2223, "p75": 6142, "p90": 8082, "p99": 10297.7 }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 91, "p75": 36, "p90": 21, "p99": 15 },
+            "latency_last_30m": {
+              "p50": 2759.5,
+              "p75": 4084.75,
+              "p90": 5712,
+              "p99": 10934.849999999991
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-6-astra-pro": {
+      "data": {
+        "id": "openai/gpt-6-astra-pro",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 36, "p75": 31.75, "p90": 20, "p99": 8.819999999999999 },
+            "latency_last_30m": {
+              "p50": 13033.5,
+              "p75": 14402,
+              "p90": 16222.3,
+              "p99": 50161.72999999797
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 45, "p75": 28.5, "p90": 15, "p99": 10.12 },
+            "latency_last_30m": {
+              "p50": 9324.5,
+              "p75": 41522.25,
+              "p90": 107121.7,
+              "p99": 368564.90000000026
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 65.5,
+              "p75": 48.25,
+              "p90": 37.900000000000006,
+              "p99": 31.69
+            },
+            "latency_last_30m": { "p50": 44898.5, "p75": 63597.75, "p90": 74817.3, "p99": 81549.03 }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 34, "p75": 22, "p90": 19.8, "p99": 10.96 },
+            "latency_last_30m": {
+              "p50": 3817.5,
+              "p75": 4268.75,
+              "p90": 5491.500000000002,
+              "p99": 18484.620000000014
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "anthropic/claude-fable-5.1": {
+      "data": {
+        "id": "anthropic/claude-fable-5.1",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 61, "p75": 46, "p90": 30, "p99": 11.280000000000001 },
+            "latency_last_30m": { "p50": 4508, "p75": 6068, "p90": 8507, "p99": 17952.5 }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 66, "p75": 51, "p90": 36, "p99": 12 },
+            "latency_last_30m": {
+              "p50": 4023,
+              "p75": 5670.5,
+              "p90": 8844,
+              "p99": 46243.90000000012
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 50, "p75": 45, "p90": 43.2, "p99": 42.12 },
+            "latency_last_30m": { "p50": 7655, "p75": 8385, "p90": 15274.8, "p99": 19408.68 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 66, "p75": 49, "p90": 33, "p99": 18 },
+            "latency_last_30m": {
+              "p50": 2747,
+              "p75": 4075,
+              "p90": 11017,
+              "p99": 25794.399999999958
+            }
+          }
+        ]
+      }
+    },
+    "google/gemini-3.7-flash": {
+      "data": {
+        "id": "google/gemini-3.7-flash",
+        "endpoints": [
+          {
+            "provider_name": "Google",
+            "status": -5,
+            "throughput_last_30m": { "p50": 51, "p75": 42, "p90": 22, "p99": 6 },
+            "latency_last_30m": {
+              "p50": 12496,
+              "p75": 13786.5,
+              "p90": 21984.6,
+              "p99": 106128.02000000127
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 63, "p75": 39, "p90": 29, "p99": 19 },
+            "latency_last_30m": { "p50": 1928, "p75": 2946, "p90": 3986, "p99": 11433.45 }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 68, "p75": 37, "p90": 18, "p99": 12 },
+            "latency_last_30m": {
+              "p50": 2120,
+              "p75": 3419.25,
+              "p90": 6249.700000000007,
+              "p99": 10436.520000000004
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 86, "p75": 57, "p90": 37, "p99": 14 },
+            "latency_last_30m": {
+              "p50": 2248.5,
+              "p75": 3132.25,
+              "p90": 4665.900000000001,
+              "p99": 12966.440000000002
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 119, "p75": 113, "p90": 71.6, "p99": 46.76 },
+            "latency_last_30m": { "p50": 2222, "p75": 2383, "p90": 2533, "p99": 2623 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 72, "p75": 59, "p90": 51, "p99": 37.84 },
+            "latency_last_30m": {
+              "p50": 2762,
+              "p75": 4790,
+              "p90": 5259.299999999999,
+              "p99": 6485.690000000001
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 65, "p75": 41, "p90": 27.4, "p99": 19.08 },
+            "latency_last_30m": {
+              "p50": 1975,
+              "p75": 2202,
+              "p90": 3672.2000000000016,
+              "p99": 5998.759999999999
+            }
+          }
+        ]
+      }
+    },
+    "x-ai/grok-4.6": {
+      "data": {
+        "id": "x-ai/grok-4.6",
+        "endpoints": [
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 64, "p75": 49, "p90": 37, "p99": 13.68 },
+            "latency_last_30m": {
+              "p50": 2254,
+              "p75": 3246,
+              "p90": 4966.2,
+              "p99": 18195.760000000002
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 70, "p75": 58, "p90": 48, "p99": 20 },
+            "latency_last_30m": {
+              "p50": 2038,
+              "p75": 2727,
+              "p90": 3933.7,
+              "p99": 11513.03999999999
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 59, "p75": 56, "p90": 54.2, "p99": 53.12 },
+            "latency_last_30m": { "p50": 1227.5, "p75": 1232.75, "p90": 1235.9, "p99": 1237.79 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 79.5, "p75": 54, "p90": 38.1, "p99": 13.82 },
+            "latency_last_30m": {
+              "p50": 2898,
+              "p75": 5116.25,
+              "p90": 9897.700000000004,
+              "p99": 24344.230000000014
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "anthropic/claude-opus-5": {
+      "data": {
+        "id": "anthropic/claude-opus-5",
+        "endpoints": [
+          {
+            "provider_name": "Claude Platform on AWS",
+            "status": 0,
+            "throughput_last_30m": { "p50": 71, "p75": 58, "p90": 45, "p99": 28 },
+            "latency_last_30m": { "p50": 3011, "p75": 3695, "p90": 4253, "p99": 9143.000000000004 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 58, "p75": 45, "p90": 40, "p99": 22.09 },
+            "latency_last_30m": {
+              "p50": 2714.5,
+              "p75": 3822.25,
+              "p90": 4979.9000000000015,
+              "p99": 14183.649999999998
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 65,
+              "p75": 54,
+              "p90": 39.900000000000006,
+              "p99": 17.89
+            },
+            "latency_last_30m": {
+              "p50": 4437,
+              "p75": 5690,
+              "p90": 9236.5,
+              "p99": 39472.74999999995
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 66, "p75": 60.5, "p90": 56, "p99": 54 },
+            "latency_last_30m": {
+              "p50": 2917,
+              "p75": 3579,
+              "p90": 3746.8,
+              "p99": 4229.539999999999
+            }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 70, "p75": 60, "p90": 50, "p99": 27 },
+            "latency_last_30m": {
+              "p50": 1987,
+              "p75": 2854.5,
+              "p90": 3561.4000000000015,
+              "p99": 9733.379999999986
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 59, "p75": 48.75, "p90": 36.1, "p99": 18.04 },
+            "latency_last_30m": {
+              "p50": 4033.5,
+              "p75": 4545,
+              "p90": 5788.1,
+              "p99": 11077.240000000013
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 78, "p75": 70, "p90": 62, "p99": 40.52 },
+            "latency_last_30m": {
+              "p50": 1965,
+              "p75": 3426.5,
+              "p90": 3892.3999999999996,
+              "p99": 4653.619999999997
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 92.5, "p75": 71.5, "p90": 60.3, "p99": 43.79 },
+            "latency_last_30m": { "p50": 1343, "p75": 1749.25, "p90": 2095.5, "p99": 2990.45 }
+          }
+        ]
+      }
+    },
+    "google/gemini-3.6-flash": {
+      "data": {
+        "id": "google/gemini-3.6-flash",
+        "endpoints": [
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 52.5,
+              "p75": 46,
+              "p90": 37.7,
+              "p99": 9.379999999999999
+            },
+            "latency_last_30m": {
+              "p50": 8469,
+              "p75": 8992.25,
+              "p90": 9633.800000000001,
+              "p99": 20390.08000000001
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 147, "p75": 93, "p90": 68.5, "p99": 33.75 },
+            "latency_last_30m": {
+              "p50": 1830,
+              "p75": 2517,
+              "p90": 2868.400000000001,
+              "p99": 6822.94
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 112, "p75": 66, "p90": 42, "p99": 19.580000000000002 },
+            "latency_last_30m": {
+              "p50": 1938,
+              "p75": 2638,
+              "p90": 3504.2000000000016,
+              "p99": 10402.170000000062
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 91, "p75": 70, "p90": 53, "p99": 30 },
+            "latency_last_30m": {
+              "p50": 1215,
+              "p75": 1635.25,
+              "p90": 2376.9000000000005,
+              "p99": 5147.720000000001
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 91, "p75": 59, "p90": 46, "p99": 25 },
+            "latency_last_30m": {
+              "p50": 1552,
+              "p75": 1731.5,
+              "p90": 1885.5,
+              "p99": 3959.3799999999774
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 122,
+              "p75": 86.5,
+              "p90": 49.60000000000001,
+              "p99": 20.3
+            },
+            "latency_last_30m": {
+              "p50": 2019,
+              "p75": 3207,
+              "p90": 5379.4,
+              "p99": 19047.24000000005
+            }
+          }
+        ]
+      }
+    },
+    "google/gemini-3.5-flash-lite": {
+      "data": {
+        "id": "google/gemini-3.5-flash-lite",
+        "endpoints": [
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 17, "p75": 11, "p90": 8, "p99": 7 },
+            "latency_last_30m": {
+              "p50": 6790,
+              "p75": 7265,
+              "p90": 7807.400000000005,
+              "p99": 23488.06999999981
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 188, "p75": 137, "p90": 75, "p99": 20 },
+            "latency_last_30m": { "p50": 1104, "p75": 1445, "p90": 2058, "p99": 4409.9000000000015 }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 142, "p75": 105, "p90": 77, "p99": 34 },
+            "latency_last_30m": {
+              "p50": 694,
+              "p75": 973,
+              "p90": 1470.800000000001,
+              "p99": 3995.2700000000004
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 149, "p75": 92, "p90": 65, "p99": 30 },
+            "latency_last_30m": {
+              "p50": 708,
+              "p75": 1064,
+              "p90": 1335.9000000000005,
+              "p99": 3631.3100000000086
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 144, "p75": 123, "p90": 104, "p99": 59 },
+            "latency_last_30m": { "p50": 611, "p75": 698, "p90": 789.1000000000004, "p99": 2278 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 95, "p75": 83, "p90": 72, "p99": 49 },
+            "latency_last_30m": {
+              "p50": 429,
+              "p75": 516,
+              "p90": 866.4000000000001,
+              "p99": 1473.3999999999987
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 132.5,
+              "p75": 86,
+              "p90": 66,
+              "p99": 46.629999999999995
+            },
+            "latency_last_30m": { "p50": 870, "p75": 1020, "p90": 1136, "p99": 2328.2300000000732 }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 126, "p75": 105, "p90": 80.3, "p99": 50.78 },
+            "latency_last_30m": {
+              "p50": 962.5,
+              "p75": 1066.75,
+              "p90": 1234.3,
+              "p99": 2732.869999999997
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.6-luna-pro": {
+      "data": {
+        "id": "openai/gpt-5.6-luna-pro",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 83, "p75": 58, "p90": 37.6, "p99": 32.56 },
+            "latency_last_30m": { "p50": 7169, "p75": 16475, "p90": 51187, "p99": 57721 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 93,
+              "p75": 67.25,
+              "p90": 46,
+              "p99": 22.369999999999997
+            },
+            "latency_last_30m": {
+              "p50": 10311,
+              "p75": 20391,
+              "p90": 44509.40000000001,
+              "p99": 58969.23999999998
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 101, "p75": 72, "p90": 49, "p99": 22 },
+            "latency_last_30m": { "p50": 7833, "p75": 11658, "p90": 21877.4, "p99": 86881.84 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 172,
+              "p75": 161.75,
+              "p90": 108.19999999999999,
+              "p99": 84.07999999999998
+            },
+            "latency_last_30m": {
+              "p50": 7202.5,
+              "p75": 9436.5,
+              "p90": 11592.100000000004,
+              "p99": 16119.049999999997
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 136.5, "p75": 134.75, "p90": 133.7, "p99": 133.07 },
+            "latency_last_30m": {
+              "p50": 5322.5,
+              "p75": 5443.25,
+              "p90": 5515.700000000001,
+              "p99": 5559.17
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.6-luna": {
+      "data": {
+        "id": "openai/gpt-5.6-luna",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 75, "p75": 64, "p90": 47, "p99": 21 },
+            "latency_last_30m": {
+              "p50": 3864.5,
+              "p75": 6209,
+              "p90": 8475.500000000004,
+              "p99": 14819.630000000001
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 132, "p75": 95, "p90": 72, "p99": 42 },
+            "latency_last_30m": {
+              "p50": 1467,
+              "p75": 2359.25,
+              "p90": 3481.800000000001,
+              "p99": 6365.630000000001
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 65, "p75": 42, "p90": 28, "p99": 12 },
+            "latency_last_30m": {
+              "p50": 4244,
+              "p75": 6704,
+              "p90": 11266.300000000003,
+              "p99": 27897.040000000008
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 59, "p75": 44, "p90": 32, "p99": 19 },
+            "latency_last_30m": {
+              "p50": 2133,
+              "p75": 3177.75,
+              "p90": 4928.900000000001,
+              "p99": 13482.260000000002
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 81,
+              "p75": 63.75,
+              "p90": 59.1,
+              "p99": 53.660000000000004
+            },
+            "latency_last_30m": { "p50": 930.5, "p75": 1272.75, "p90": 3565.5, "p99": 6716 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 158, "p75": 134, "p90": 113, "p99": 60.21 },
+            "latency_last_30m": { "p50": 372.5, "p75": 529, "p90": 1080, "p99": 3951.990000000001 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 93, "p75": 60, "p90": 40, "p99": 19 },
+            "latency_last_30m": {
+              "p50": 1685.5,
+              "p75": 2745.5,
+              "p90": 4331.3,
+              "p99": 9997.210000000003
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 104, "p75": 60, "p90": 42, "p99": 22 },
+            "latency_last_30m": {
+              "p50": 1923,
+              "p75": 2627.75,
+              "p90": 3427,
+              "p99": 5849.499999999984
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.6-terra-pro": {
+      "data": {
+        "id": "openai/gpt-5.6-terra-pro",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 28, "p75": 28, "p90": 28, "p99": 28 },
+            "latency_last_30m": { "p50": 2600, "p75": 2600, "p90": 2600, "p99": 2600 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 38, "p75": 24.75, "p90": 21.7, "p99": 19.27 },
+            "latency_last_30m": {
+              "p50": 2581,
+              "p75": 4930,
+              "p90": 6533.600000000001,
+              "p99": 7692.119999999999
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 131, "p75": 75.5, "p90": 49, "p99": 22.6 },
+            "latency_last_30m": {
+              "p50": 10822,
+              "p75": 23276,
+              "p90": 35635.39999999999,
+              "p99": 55957.06000000006
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.6-terra": {
+      "data": {
+        "id": "openai/gpt-5.6-terra",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 73, "p75": 53, "p90": 42, "p99": 27.1 },
+            "latency_last_30m": {
+              "p50": 2463,
+              "p75": 3450,
+              "p90": 5581.800000000007,
+              "p99": 16583.759999999995
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 65, "p75": 39, "p90": 25, "p99": 12 },
+            "latency_last_30m": {
+              "p50": 2522,
+              "p75": 3830,
+              "p90": 5811.6,
+              "p99": 14533.799999999977
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 70, "p75": 50, "p90": 35, "p99": 21 },
+            "latency_last_30m": {
+              "p50": 2510,
+              "p75": 4134,
+              "p90": 7570.500000000003,
+              "p99": 37204.84000000001
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 28, "p75": 19, "p90": 17.2, "p99": 16.12 },
+            "latency_last_30m": { "p50": 2878, "p75": 3391, "p90": 3640.6, "p99": 3796.66 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 102, "p75": 85, "p90": 65, "p99": 36 },
+            "latency_last_30m": { "p50": 1712, "p75": 2735, "p90": 3379, "p99": 5376.240000000003 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 75, "p75": 45, "p90": 32.2, "p99": 16 },
+            "latency_last_30m": {
+              "p50": 1253.5,
+              "p75": 2562.75,
+              "p90": 4114.100000000001,
+              "p99": 8437.34000000002
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 71, "p75": 43.25, "p90": 34, "p99": 28.82 },
+            "latency_last_30m": {
+              "p50": 1273,
+              "p75": 1589.5,
+              "p90": 2335.6,
+              "p99": 4620.1200000000035
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.6-sol-pro": {
+      "data": {
+        "id": "openai/gpt-5.6-sol-pro",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 15, "p75": 15, "p90": 15, "p99": 15 },
+            "latency_last_30m": { "p50": 20826, "p75": 22111, "p90": 22882, "p99": 23344.6 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 82,
+              "p75": 54.5,
+              "p90": 47.6,
+              "p99": 36.980000000000004
+            },
+            "latency_last_30m": {
+              "p50": 7380,
+              "p75": 14991,
+              "p90": 20947.499999999996,
+              "p99": 56987.28
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 94.5, "p75": 55.5, "p90": 29, "p99": 14.75 },
+            "latency_last_30m": {
+              "p50": 8658,
+              "p75": 17787.5,
+              "p90": 38397,
+              "p99": 110899.71999999814
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 40, "p75": 30, "p90": 28.2, "p99": 27.119999999999997 },
+            "latency_last_30m": {
+              "p50": 2103,
+              "p75": 2873,
+              "p90": 3361.2000000000003,
+              "p99": 4319.5199999999995
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.6-sol": {
+      "data": {
+        "id": "openai/gpt-5.6-sol",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": -5,
+            "throughput_last_30m": { "p50": 73, "p75": 27, "p90": 13, "p99": 5 },
+            "latency_last_30m": {
+              "p50": 8521,
+              "p75": 12078,
+              "p90": 16475.200000000004,
+              "p99": 28208.6
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 67, "p75": 58, "p90": 50.10000000000002, "p99": 24 },
+            "latency_last_30m": {
+              "p50": 1547.5,
+              "p75": 2940,
+              "p90": 4540.200000000001,
+              "p99": 8982.62000000003
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 54, "p75": 34, "p90": 20, "p99": 6 },
+            "latency_last_30m": {
+              "p50": 3723,
+              "p75": 7037.5,
+              "p90": 12156.6,
+              "p99": 30555.65999999994
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 73, "p75": 47, "p90": 29, "p99": 14 },
+            "latency_last_30m": { "p50": 8091, "p75": 18366, "p90": 23561.9, "p99": 34047.18 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 72, "p75": 39, "p90": 26, "p99": 7.8999999999999995 },
+            "latency_last_30m": {
+              "p50": 6142,
+              "p75": 12799,
+              "p90": 18294,
+              "p99": 38260.67999999998
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 171.5,
+              "p75": 169.75,
+              "p90": 168.70000000000002,
+              "p99": 168.07
+            },
+            "latency_last_30m": { "p50": 552, "p75": 603, "p90": 633.6, "p99": 651.96 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 76, "p75": 56, "p90": 38, "p99": 21.4 },
+            "latency_last_30m": {
+              "p50": 3932.5,
+              "p75": 4924.5,
+              "p90": 7994.600000000004,
+              "p99": 14384.07
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 82, "p75": 48, "p90": 27.4, "p99": 19.4 },
+            "latency_last_30m": { "p50": 2391.5, "p75": 3024.5, "p90": 4000, "p99": 4743.65 }
+          }
+        ]
+      }
+    },
+    "x-ai/grok-4.5": {
+      "data": {
+        "id": "x-ai/grok-4.5",
+        "endpoints": [
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 77, "p75": 63, "p90": 50, "p99": 24.050000000000004 },
+            "latency_last_30m": {
+              "p50": 1500,
+              "p75": 1910.75,
+              "p90": 2644.5,
+              "p99": 6271.800000000003
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 58, "p75": 46, "p90": 39, "p99": 25 },
+            "latency_last_30m": {
+              "p50": 1506,
+              "p75": 1995.25,
+              "p90": 3220.800000000001,
+              "p99": 9023.470000000012
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "anthropic/claude-sonnet-5": {
+      "data": {
+        "id": "anthropic/claude-sonnet-5",
+        "endpoints": [
+          {
+            "provider_name": "Claude Platform on AWS",
+            "status": 0,
+            "throughput_last_30m": { "p50": 80, "p75": 63, "p90": 47, "p99": 24 },
+            "latency_last_30m": {
+              "p50": 1835,
+              "p75": 3043,
+              "p90": 3550.9000000000005,
+              "p99": 5404.450000000001
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 87.5, "p75": 53.25, "p90": 40.8, "p99": 29.28 },
+            "latency_last_30m": { "p50": 1981.5, "p75": 3088.75, "p90": 3389, "p99": 24325.25 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 83, "p75": 68, "p90": 57, "p99": 40 },
+            "latency_last_30m": {
+              "p50": 1232.5,
+              "p75": 2702.75,
+              "p90": 3588.5000000000005,
+              "p99": 17102.420000000024
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 63, "p75": 48, "p90": 34, "p99": 17 },
+            "latency_last_30m": { "p50": 1885.5, "p75": 4118, "p90": 5443.5, "p99": 13921.5 }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 85, "p75": 65, "p90": 51, "p99": 28 },
+            "latency_last_30m": {
+              "p50": 1289,
+              "p75": 2410.5,
+              "p90": 3042.2,
+              "p99": 5178.640000000003
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 63, "p75": 44.75, "p90": 19, "p99": 15 },
+            "latency_last_30m": { "p50": 2684, "p75": 4009, "p90": 5044.2, "p99": 16682.64 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 95, "p75": 90.25, "p90": 89, "p99": 88.1 },
+            "latency_last_30m": { "p50": 729.5, "p75": 2293, "p90": 2720.5, "p99": 2886.38 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 92, "p75": 78, "p90": 62, "p99": 25.68 },
+            "latency_last_30m": {
+              "p50": 1416.5,
+              "p75": 2670.25,
+              "p90": 3388,
+              "p99": 5579.549999999996
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 76, "p75": 72, "p90": 51.8, "p99": 33.08 },
+            "latency_last_30m": {
+              "p50": 885.5,
+              "p75": 1744.25,
+              "p90": 2479.9000000000005,
+              "p99": 3890.45
+            }
+          }
+        ]
+      }
+    },
+    "google/gemini-3-pro-image": {
+      "data": {
+        "id": "google/gemini-3-pro-image",
+        "endpoints": [
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 0, "p75": 0, "p90": 0, "p99": 0 },
+            "latency_last_30m": {
+              "p50": 25816.5,
+              "p75": 34909.25,
+              "p90": 39135,
+              "p99": 49675.979999999996
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 0, "p75": 0, "p90": 0, "p99": 0 },
+            "latency_last_30m": { "p50": 25601, "p75": 30232.5, "p90": 33669.2, "p99": 43550.6 }
+          }
+        ]
+      }
+    },
+    "anthropic/claude-fable-5": {
+      "data": {
+        "id": "anthropic/claude-fable-5",
+        "endpoints": [
+          {
+            "provider_name": "Claude Platform on AWS",
+            "status": 0,
+            "throughput_last_30m": { "p50": 50, "p75": 44, "p90": 35, "p99": 18.38 },
+            "latency_last_30m": {
+              "p50": 4272,
+              "p75": 5258.75,
+              "p90": 6450.800000000001,
+              "p99": 30919.90999999999
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 62,
+              "p75": 50,
+              "p90": 45.199999999999996,
+              "p99": 38.72
+            },
+            "latency_last_30m": { "p50": 4793.5, "p75": 5147.25, "p90": 5298.8, "p99": 5394.38 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 74, "p75": 67, "p90": 62.8, "p99": 60.28 },
+            "latency_last_30m": {
+              "p50": 964,
+              "p75": 1954,
+              "p90": 13874.200000000003,
+              "p99": 21026.32
+            }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 54, "p75": 39, "p90": 33, "p99": 23.39 },
+            "latency_last_30m": {
+              "p50": 2938,
+              "p75": 6997,
+              "p90": 13829.400000000001,
+              "p99": 68159.12
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "anthropic/claude-opus-4.8": {
+      "data": {
+        "id": "anthropic/claude-opus-4.8",
+        "endpoints": [
+          {
+            "provider_name": "Claude Platform on AWS",
+            "status": 0,
+            "throughput_last_30m": { "p50": 69, "p75": 54, "p90": 44, "p99": 30 },
+            "latency_last_30m": {
+              "p50": 782,
+              "p75": 1042.5,
+              "p90": 1621.4000000000005,
+              "p99": 4670.16
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 62,
+              "p75": 59.75,
+              "p90": 55.699999999999996,
+              "p99": 53.269999999999996
+            },
+            "latency_last_30m": { "p50": 2252, "p75": 2420, "p90": 2670.2, "p99": 2820.32 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 67, "p75": 57, "p90": 44, "p99": 23.15 },
+            "latency_last_30m": {
+              "p50": 1887.5,
+              "p75": 3001.25,
+              "p90": 6813,
+              "p99": 34233.14999999996
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 69, "p75": 63, "p90": 54.1, "p99": 34.629999999999995 },
+            "latency_last_30m": {
+              "p50": 3184,
+              "p75": 7683,
+              "p90": 10177.200000000004,
+              "p99": 56964.320000000065
+            }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 45, "p75": 34, "p90": 29, "p99": 21 },
+            "latency_last_30m": {
+              "p50": 1079,
+              "p75": 1265,
+              "p90": 2681.4,
+              "p99": 5364.8399999999965
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 27, "p75": 27, "p90": 27, "p99": 27 },
+            "latency_last_30m": { "p50": 1258, "p75": 1258, "p90": 1258, "p99": 1258 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 77.5, "p75": 64.75, "p90": 58, "p99": 40.45 },
+            "latency_last_30m": {
+              "p50": 4419,
+              "p75": 5416,
+              "p90": 7200.400000000002,
+              "p99": 12028.799999999996
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 101.5,
+              "p75": 100,
+              "p90": 98.80000000000001,
+              "p99": 97.17999999999999
+            },
+            "latency_last_30m": {
+              "p50": 407.5,
+              "p75": 430,
+              "p90": 471.09999999999997,
+              "p99": 496.21000000000004
+            }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 137, "p75": 118, "p90": 99, "p99": 78.39999999999999 },
+            "latency_last_30m": {
+              "p50": 649,
+              "p75": 812,
+              "p90": 2075.600000000001,
+              "p99": 2972.400000000001
+            }
+          }
+        ]
+      }
+    },
+    "x-ai/grok-build-0.1": {
+      "data": {
+        "id": "x-ai/grok-build-0.1",
+        "endpoints": [
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 135,
+              "p75": 106.5,
+              "p90": 78.6,
+              "p99": 16.380000000000003
+            },
+            "latency_last_30m": {
+              "p50": 1329,
+              "p75": 2066,
+              "p90": 3487.600000000015,
+              "p99": 8158.960000000001
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 196.5, "p75": 154, "p90": 108.2, "p99": 40.15 },
+            "latency_last_30m": { "p50": 1744, "p75": 3013, "p90": 4946, "p99": 7494.680000000002 }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "google/gemini-3.5-flash": {
+      "data": {
+        "id": "google/gemini-3.5-flash",
+        "endpoints": [
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 7, "p75": 5.5, "p90": 4.5, "p99": 4.05 },
+            "latency_last_30m": {
+              "p50": 12894,
+              "p75": 12922,
+              "p90": 12960,
+              "p99": 13082.400000000001
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 109,
+              "p75": 84.75,
+              "p90": 61.60000000000001,
+              "p99": 41.25
+            },
+            "latency_last_30m": {
+              "p50": 1216,
+              "p75": 1797.75,
+              "p90": 1944.5,
+              "p99": 3077.699999999997
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 152, "p75": 105, "p90": 62, "p99": 32 },
+            "latency_last_30m": {
+              "p50": 1484,
+              "p75": 1820,
+              "p90": 2495.7000000000016,
+              "p99": 6559.4200000000055
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 149, "p75": 96, "p90": 48, "p99": 18 },
+            "latency_last_30m": {
+              "p50": 2053,
+              "p75": 2551,
+              "p90": 3231.999999999999,
+              "p99": 11107.960000000001
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 94, "p75": 92.25, "p90": 90.9, "p99": 90.09 },
+            "latency_last_30m": {
+              "p50": 2181,
+              "p75": 2280.5,
+              "p90": 2447,
+              "p99": 2546.8999999999996
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 129, "p75": 109, "p90": 55, "p99": 43.99 },
+            "latency_last_30m": { "p50": 1242, "p75": 1715, "p90": 1904, "p99": 2164.4000000000005 }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "google/gemini-3.1-flash-lite": {
+      "data": {
+        "id": "google/gemini-3.1-flash-lite",
+        "endpoints": [
+          {
+            "provider_name": "Google",
+            "status": -5,
+            "throughput_last_30m": { "p50": 7, "p75": 4, "p90": 2, "p99": 0 },
+            "latency_last_30m": {
+              "p50": 72470.5,
+              "p75": 120629,
+              "p90": 157657,
+              "p99": 260983.5900000001
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 155, "p75": 94, "p90": 57, "p99": 27.909999999999997 },
+            "latency_last_30m": { "p50": 714, "p75": 1307.25, "p90": 1832, "p99": 3672.09 }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 182, "p75": 109, "p90": 73.10000000000002, "p99": 29 },
+            "latency_last_30m": { "p50": 710, "p75": 974.25, "p90": 1418, "p99": 3821.09 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 114, "p75": 72, "p90": 52, "p99": 26 },
+            "latency_last_30m": {
+              "p50": 923,
+              "p75": 1364.25,
+              "p90": 1885,
+              "p99": 5514.280000000013
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 91, "p75": 74, "p90": 60, "p99": 34 },
+            "latency_last_30m": { "p50": 956, "p75": 1256, "p90": 1670, "p99": 3100.7999999999984 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 52, "p75": 42, "p90": 36, "p99": 24.67 },
+            "latency_last_30m": {
+              "p50": 1042,
+              "p75": 1287.75,
+              "p90": 1635.1999999999998,
+              "p99": 2163.24
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 114, "p75": 98, "p90": 78, "p99": 47 },
+            "latency_last_30m": {
+              "p50": 1034.5,
+              "p75": 1116,
+              "p90": 1230,
+              "p99": 1818.9300000000017
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 113, "p75": 84, "p90": 70, "p99": 46.599999999999994 },
+            "latency_last_30m": {
+              "p50": 646,
+              "p75": 782,
+              "p90": 929.7000000000003,
+              "p99": 1485.100000000005
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-chat-latest": {
+      "data": {
+        "id": "openai/gpt-chat-latest",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 92, "p75": 64, "p90": 46.3, "p99": 28.990000000000002 },
+            "latency_last_30m": {
+              "p50": 1113,
+              "p75": 1285.25,
+              "p90": 1547.6000000000001,
+              "p99": 6548.45
+            }
+          }
+        ]
+      }
+    },
+    "x-ai/grok-4.3": {
+      "data": {
+        "id": "x-ai/grok-4.3",
+        "endpoints": [
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 61, "p75": 50, "p90": 38, "p99": 17 },
+            "latency_last_30m": { "p50": 1620, "p75": 2170, "p90": 3052, "p99": 12193.439999999997 }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 56, "p75": 46, "p90": 38, "p99": 17 },
+            "latency_last_30m": {
+              "p50": 1492,
+              "p75": 1825,
+              "p90": 2427.9000000000005,
+              "p99": 11262.18
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 33, "p75": 20.5, "p90": 13, "p99": 8.5 },
+            "latency_last_30m": {
+              "p50": 701,
+              "p75": 3970,
+              "p90": 5931.400000000001,
+              "p99": 7108.240000000001
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.5-pro": {
+      "data": {
+        "id": "openai/gpt-5.5-pro",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 16.5, "p75": 11, "p90": 7.7, "p99": 7.07 },
+            "latency_last_30m": {
+              "p50": 5308.5,
+              "p75": 8562.75,
+              "p90": 67199.8,
+              "p99": 92245.43999999999
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.5": {
+      "data": {
+        "id": "openai/gpt-5.5",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 84, "p75": 53.5, "p90": 45, "p99": 34.2 },
+            "latency_last_30m": {
+              "p50": 1693,
+              "p75": 3115.5,
+              "p90": 4866,
+              "p99": 6204.300000000001
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 70, "p75": 49, "p90": 31, "p99": 15 },
+            "latency_last_30m": {
+              "p50": 5723.5,
+              "p75": 9844.75,
+              "p90": 19811.8,
+              "p99": 44363.76000000004
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 58, "p75": 46, "p90": 34, "p99": 19 },
+            "latency_last_30m": {
+              "p50": 2589,
+              "p75": 5281.25,
+              "p90": 8720,
+              "p99": 22311.310000000023
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 63, "p75": 56, "p90": 37, "p99": 32.21 },
+            "latency_last_30m": {
+              "p50": 2066,
+              "p75": 3108.5,
+              "p90": 6304.800000000002,
+              "p99": 9926.660000000002
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 63, "p75": 46, "p90": 38.8, "p99": 25.240000000000002 },
+            "latency_last_30m": {
+              "p50": 2386.5,
+              "p75": 3210,
+              "p90": 5614.300000000004,
+              "p99": 10576.899999999996
+            }
+          }
+        ]
+      }
+    },
+    "anthropic/claude-opus-4.7": {
+      "data": {
+        "id": "anthropic/claude-opus-4.7",
+        "endpoints": [
+          {
+            "provider_name": "Claude Platform on AWS",
+            "status": 0,
+            "throughput_last_30m": { "p50": 47, "p75": 43, "p90": 33, "p99": 21.78 },
+            "latency_last_30m": { "p50": 1108, "p75": 2918, "p90": 4374, "p99": 5469.61999999999 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 33, "p75": 33, "p90": 33, "p99": 33 },
+            "latency_last_30m": { "p50": 684, "p75": 684, "p90": 684, "p99": 684 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 70, "p75": 61, "p90": 54, "p99": 41 },
+            "latency_last_30m": { "p50": 1403, "p75": 2643.5, "p90": 6320.5, "p99": 6796.35 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 57.5, "p75": 50, "p90": 44, "p99": 17.240000000000002 },
+            "latency_last_30m": {
+              "p50": 1173,
+              "p75": 1535,
+              "p90": 7774.999999999999,
+              "p99": 9392.039999999997
+            }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 55, "p75": 48, "p90": 31, "p99": 22.689999999999998 },
+            "latency_last_30m": { "p50": 827, "p75": 1193.75, "p90": 2118, "p99": 5008.5 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 54,
+              "p75": 51,
+              "p90": 50.099999999999994,
+              "p99": 49.11
+            },
+            "latency_last_30m": {
+              "p50": 1375,
+              "p75": 1896,
+              "p90": 4168.500000000001,
+              "p99": 5542.070000000001
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "google/gemma-4-26b-a4b-it": {
+      "data": {
+        "id": "google/gemma-4-26b-a4b-it",
+        "endpoints": [
+          {
+            "provider_name": "PrimeIntellect",
+            "status": 0,
+            "throughput_last_30m": { "p50": 40, "p75": 22, "p90": 11, "p99": 5 },
+            "latency_last_30m": {
+              "p50": 659,
+              "p75": 3203,
+              "p90": 7674.600000000002,
+              "p99": 13902.070000000003
+            }
+          },
+          {
+            "provider_name": "Darkbloom",
+            "status": 0,
+            "throughput_last_30m": { "p50": 40, "p75": 30, "p90": 22, "p99": 10 },
+            "latency_last_30m": {
+              "p50": 983,
+              "p75": 1365,
+              "p90": 2043.800000000001,
+              "p99": 6173.720000000001
+            }
+          },
+          {
+            "provider_name": "DekaLLM",
+            "status": 0,
+            "throughput_last_30m": { "p50": 55, "p75": 33, "p90": 18, "p99": 5 },
+            "latency_last_30m": {
+              "p50": 972.5,
+              "p75": 1914.75,
+              "p90": 5176,
+              "p99": 16813.639999999992
+            }
+          },
+          {
+            "provider_name": "AkashML",
+            "status": 0,
+            "throughput_last_30m": { "p50": 38, "p75": 25, "p90": 19, "p99": 11 },
+            "latency_last_30m": {
+              "p50": 752,
+              "p75": 1150.25,
+              "p90": 1610,
+              "p99": 4740.810000000001
+            }
+          },
+          {
+            "provider_name": "DeepInfra",
+            "status": 0,
+            "throughput_last_30m": { "p50": 61, "p75": 50, "p90": 40, "p99": 21 },
+            "latency_last_30m": { "p50": 332, "p75": 549, "p90": 887, "p99": 1784.2700000000004 }
+          },
+          {
+            "provider_name": "Makora",
+            "status": 0,
+            "throughput_last_30m": { "p50": 79, "p75": 50, "p90": 31, "p99": 10 },
+            "latency_last_30m": {
+              "p50": 490,
+              "p75": 952,
+              "p90": 2325.5000000000027,
+              "p99": 9640.710000000003
+            }
+          },
+          {
+            "provider_name": "NextBit",
+            "status": 0,
+            "throughput_last_30m": { "p50": 50, "p75": 42, "p90": 32, "p99": 16 },
+            "latency_last_30m": { "p50": 273, "p75": 398, "p90": 604, "p99": 1876.2700000000004 }
+          },
+          {
+            "provider_name": "Io Net",
+            "status": 0,
+            "throughput_last_30m": { "p50": 48, "p75": 23, "p90": 15, "p99": 8 },
+            "latency_last_30m": { "p50": 644, "p75": 919, "p90": 1426, "p99": 4864.720000000001 }
+          },
+          {
+            "provider_name": "CoreWeave",
+            "status": 0,
+            "throughput_last_30m": { "p50": 55, "p75": 22, "p90": 15, "p99": 7 },
+            "latency_last_30m": {
+              "p50": 245,
+              "p75": 375,
+              "p90": 742.9000000000005,
+              "p99": 4208.620000000003
+            }
+          },
+          {
+            "provider_name": "Cloudflare",
+            "status": 0,
+            "throughput_last_30m": { "p50": 42, "p75": 28, "p90": 22, "p99": 17 },
+            "latency_last_30m": { "p50": 1205, "p75": 4512, "p90": 7287.700000000002, "p99": 9924 }
+          },
+          {
+            "provider_name": "Venice",
+            "status": 0,
+            "throughput_last_30m": { "p50": 62, "p75": 52, "p90": 43.10000000000002, "p99": 22 },
+            "latency_last_30m": { "p50": 754, "p75": 885, "p90": 1065.4, "p99": 2382.4599999999828 }
+          },
+          {
+            "provider_name": "Parasail",
+            "status": 0,
+            "throughput_last_30m": { "p50": 64, "p75": 47, "p90": 35, "p99": 20 },
+            "latency_last_30m": { "p50": 523, "p75": 785, "p90": 1302, "p99": 2659.3600000000006 }
+          },
+          {
+            "provider_name": "Novita",
+            "status": -5,
+            "throughput_last_30m": { "p50": 33, "p75": 28, "p90": 20, "p99": 8 },
+            "latency_last_30m": {
+              "p50": 10160,
+              "p75": 15332,
+              "p90": 20959.6,
+              "p99": 27381.519999999997
+            }
+          },
+          {
+            "provider_name": "SiliconFlow",
+            "status": 0,
+            "throughput_last_30m": { "p50": 41, "p75": 29, "p90": 21, "p99": 11 },
+            "latency_last_30m": {
+              "p50": 1084.5,
+              "p75": 1609.75,
+              "p90": 2185.6000000000004,
+              "p99": 3878.3799999999883
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 36, "p75": 25, "p90": 18, "p99": 9 },
+            "latency_last_30m": {
+              "p50": 845,
+              "p75": 2782.5,
+              "p90": 3884.7000000000016,
+              "p99": 8768.27
+            }
+          }
+        ]
+      }
+    },
+    "google/gemma-4-31b-it": {
+      "data": {
+        "id": "google/gemma-4-31b-it",
+        "endpoints": [
+          {
+            "provider_name": "PrimeIntellect",
+            "status": 0,
+            "throughput_last_30m": { "p50": 26, "p75": 19, "p90": 14, "p99": 7 },
+            "latency_last_30m": {
+              "p50": 527.5,
+              "p75": 1278.25,
+              "p90": 3129.1000000000063,
+              "p99": 10467.55999999999
+            }
+          },
+          {
+            "provider_name": "CoreWeave",
+            "status": 0,
+            "throughput_last_30m": { "p50": 39, "p75": 27, "p90": 19, "p99": 8 },
+            "latency_last_30m": { "p50": 721, "p75": 1780, "p90": 3651, "p99": 10659.970000000005 }
+          },
+          {
+            "provider_name": "Venice",
+            "status": 0,
+            "throughput_last_30m": { "p50": 39, "p75": 32, "p90": 25, "p99": 15 },
+            "latency_last_30m": { "p50": 622, "p75": 847.25, "p90": 1455, "p99": 3777.689999999992 }
+          },
+          {
+            "provider_name": "Chutes",
+            "status": 0,
+            "throughput_last_30m": { "p50": 26, "p75": 23, "p90": 20, "p99": 9 },
+            "latency_last_30m": {
+              "p50": 2951,
+              "p75": 4222,
+              "p90": 5685.6,
+              "p99": 11079.280000000004
+            }
+          },
+          {
+            "provider_name": "DeepInfra",
+            "status": 0,
+            "throughput_last_30m": { "p50": 48, "p75": 40, "p90": 33, "p99": 19 },
+            "latency_last_30m": {
+              "p50": 479,
+              "p75": 827,
+              "p90": 1222.9000000000005,
+              "p99": 2724.720000000001
+            }
+          },
+          {
+            "provider_name": "Crusoe",
+            "status": 0,
+            "throughput_last_30m": { "p50": 63, "p75": 46, "p90": 35, "p99": 15 },
+            "latency_last_30m": {
+              "p50": 485,
+              "p75": 684,
+              "p90": 1072.1000000000004,
+              "p99": 4892.219999999999
+            }
+          },
+          {
+            "provider_name": "Friendli",
+            "status": 0,
+            "throughput_last_30m": { "p50": 90, "p75": 67, "p90": 51, "p99": 27 },
+            "latency_last_30m": {
+              "p50": 889,
+              "p75": 1719.25,
+              "p90": 2655.800000000001,
+              "p99": 5519.440000000002
+            }
+          },
+          {
+            "provider_name": "Novita",
+            "status": -5,
+            "throughput_last_30m": { "p50": 14, "p75": 11, "p90": 9, "p99": 6 },
+            "latency_last_30m": {
+              "p50": 1488,
+              "p75": 5126,
+              "p90": 8963.800000000003,
+              "p99": 17996.639999999996
+            }
+          },
+          {
+            "provider_name": "NextBit",
+            "status": 0,
+            "throughput_last_30m": { "p50": 29, "p75": 21, "p90": 15, "p99": 4 },
+            "latency_last_30m": {
+              "p50": 811,
+              "p75": 1217.5,
+              "p90": 2573,
+              "p99": 12797.240000000005
+            }
+          },
+          {
+            "provider_name": "Parasail",
+            "status": 0,
+            "throughput_last_30m": { "p50": 25, "p75": 19, "p90": 14.700000000000045, "p99": 8 },
+            "latency_last_30m": {
+              "p50": 1063,
+              "p75": 1765,
+              "p90": 2781.800000000001,
+              "p99": 6472.150000000005
+            }
+          },
+          {
+            "provider_name": "DeepInfra",
+            "status": 0,
+            "throughput_last_30m": { "p50": 29, "p75": 23, "p90": 19, "p99": 10 },
+            "latency_last_30m": { "p50": 2286, "p75": 3297.25, "p90": 4362.5, "p99": 7238.25 }
+          },
+          {
+            "provider_name": "DeepInfra",
+            "status": 0,
+            "throughput_last_30m": { "p50": 27, "p75": 20, "p90": 11, "p99": 7 },
+            "latency_last_30m": {
+              "p50": 671,
+              "p75": 1389.25,
+              "p90": 2582.7000000000016,
+              "p99": 7188.250000000004
+            }
+          },
+          {
+            "provider_name": "DeepInfra",
+            "status": 0,
+            "throughput_last_30m": { "p50": 26, "p75": 18.25, "p90": 11, "p99": 6 },
+            "latency_last_30m": {
+              "p50": 743,
+              "p75": 1471.5,
+              "p90": 2721.2000000000003,
+              "p99": 16002.990000000002
+            }
+          },
+          {
+            "provider_name": "Modal",
+            "status": 0,
+            "throughput_last_30m": { "p50": 181.5, "p75": 107, "p90": 75, "p99": 40 },
+            "latency_last_30m": {
+              "p50": 342,
+              "p75": 486,
+              "p90": 826.5999999999999,
+              "p99": 3097.0399999999754
+            }
+          },
+          {
+            "provider_name": "Io Net",
+            "status": 0,
+            "throughput_last_30m": { "p50": 10.5, "p75": 9, "p90": 7, "p99": 5.59 },
+            "latency_last_30m": {
+              "p50": 1205,
+              "p75": 1743.5,
+              "p90": 11532.600000000006,
+              "p99": 26940.17
+            }
+          },
+          {
+            "provider_name": "SambaNova",
+            "status": -2,
+            "throughput_last_30m": { "p50": 159, "p75": 98.25, "p90": 61, "p99": 17.79 },
+            "latency_last_30m": {
+              "p50": 1951,
+              "p75": 3893.5,
+              "p90": 6947.5,
+              "p99": 11727.600000000006
+            }
+          },
+          {
+            "provider_name": "ModelRun",
+            "status": 0,
+            "throughput_last_30m": { "p50": 220, "p75": 185, "p90": 145, "p99": 72 },
+            "latency_last_30m": { "p50": 140, "p75": 225, "p90": 346, "p99": 1405.170000000002 }
+          },
+          {
+            "provider_name": "SiliconFlow",
+            "status": 0,
+            "throughput_last_30m": { "p50": 46, "p75": 38, "p90": 23, "p99": 5 },
+            "latency_last_30m": {
+              "p50": 1236.5,
+              "p75": 2132,
+              "p90": 3666.8,
+              "p99": 12376.94000000004
+            }
+          }
+        ]
+      }
+    },
+    "x-ai/grok-4.20": {
+      "data": {
+        "id": "x-ai/grok-4.20",
+        "endpoints": [
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 56, "p75": 49, "p90": 43, "p99": 18.9 },
+            "latency_last_30m": {
+              "p50": 1283,
+              "p75": 1882,
+              "p90": 3156.7999999999984,
+              "p99": 7673.880000000005
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 52, "p75": 45, "p90": 38, "p99": 12.310000000000002 },
+            "latency_last_30m": {
+              "p50": 684,
+              "p75": 946,
+              "p90": 1709.9000000000005,
+              "p99": 6101.7900000000045
+            }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 68, "p75": 68, "p90": 68, "p99": 68 },
+            "latency_last_30m": { "p50": 1157, "p75": 1157, "p90": 1157, "p99": 1157 }
+          },
+          {
+            "provider_name": "xAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.4-nano": {
+      "data": {
+        "id": "openai/gpt-5.4-nano",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 98, "p75": 77.5, "p90": 69.2, "p99": 46 },
+            "latency_last_30m": { "p50": 910, "p75": 1203, "p90": 1734.4, "p99": 5030.320000000005 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 74, "p75": 56, "p90": 39, "p99": 21 },
+            "latency_last_30m": {
+              "p50": 2798.5,
+              "p75": 3399,
+              "p90": 3919,
+              "p99": 6646.540000000001
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 89, "p75": 73, "p90": 60, "p99": 40 },
+            "latency_last_30m": {
+              "p50": 982,
+              "p75": 1150,
+              "p90": 1423.9000000000005,
+              "p99": 3191.2700000000004
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.4-mini": {
+      "data": {
+        "id": "openai/gpt-5.4-mini",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 98, "p75": 83, "p90": 65.2, "p99": 38.59 },
+            "latency_last_30m": {
+              "p50": 804.5,
+              "p75": 1052.5,
+              "p90": 1347.1000000000004,
+              "p99": 2092.4800000000005
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 87, "p75": 51, "p90": 33, "p99": 16 },
+            "latency_last_30m": { "p50": 1740, "p75": 2703, "p90": 3931, "p99": 10765.200000000003 }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 92, "p75": 62, "p90": 40, "p99": 21 },
+            "latency_last_30m": { "p50": 1097, "p75": 1585, "p90": 2254, "p99": 5407.360000000001 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 110, "p75": 81, "p90": 56.6, "p99": 37.68 },
+            "latency_last_30m": {
+              "p50": 1145.5,
+              "p75": 2149.25,
+              "p90": 2598.2000000000003,
+              "p99": 3480.819999999997
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.4-pro": {
+      "data": {
+        "id": "openai/gpt-5.4-pro",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 5.5, "p75": 4.75, "p90": 4.3, "p99": 4.03 },
+            "latency_last_30m": {
+              "p50": 8151,
+              "p75": 9747.25,
+              "p90": 17958.899999999994,
+              "p99": 34473.99
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.4": {
+      "data": {
+        "id": "openai/gpt-5.4",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 37, "p75": 31, "p90": 27.5, "p99": 9.35 },
+            "latency_last_30m": {
+              "p50": 1284.5,
+              "p75": 1511.75,
+              "p90": 2070.400000000003,
+              "p99": 6846.120000000018
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 85, "p75": 66.75, "p90": 46, "p99": 20 },
+            "latency_last_30m": { "p50": 2929, "p75": 3634, "p90": 5431, "p99": 10806 }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 39, "p75": 32, "p90": 25, "p99": 17 },
+            "latency_last_30m": { "p50": 1347, "p75": 2207, "p90": 3497, "p99": 7758.950000000008 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 77, "p75": 56, "p90": 37, "p99": 24 },
+            "latency_last_30m": {
+              "p50": 722,
+              "p75": 1105,
+              "p90": 3064.8000000000015,
+              "p99": 17795.519999999986
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 79, "p75": 47, "p90": 36, "p99": 24 },
+            "latency_last_30m": {
+              "p50": 1520.5,
+              "p75": 1798,
+              "p90": 2398.4999999999977,
+              "p99": 4746.749999999998
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 84, "p75": 83, "p90": 80.9, "p99": 80.09 },
+            "latency_last_30m": { "p50": 1385.5, "p75": 1420.25, "p90": 1465, "p99": 1513.6 }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.3-codex": {
+      "data": {
+        "id": "openai/gpt-5.3-codex",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 41, "p75": 28, "p90": 20, "p99": 10 },
+            "latency_last_30m": { "p50": 4176, "p75": 6115, "p90": 9001, "p99": 21583.499999999956 }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 54, "p75": 43, "p90": 35, "p99": 24.240000000000002 },
+            "latency_last_30m": { "p50": 2348, "p75": 4217, "p90": 9367, "p99": 40885.20000000012 }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "anthropic/claude-sonnet-4.6": {
+      "data": {
+        "id": "anthropic/claude-sonnet-4.6",
+        "endpoints": [
+          {
+            "provider_name": "Claude Platform on AWS",
+            "status": 0,
+            "throughput_last_30m": { "p50": 44, "p75": 37, "p90": 34, "p99": 26 },
+            "latency_last_30m": {
+              "p50": 652,
+              "p75": 803,
+              "p90": 1137.800000000001,
+              "p99": 10489.18
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 74, "p75": 30, "p90": 26, "p99": 21.8 },
+            "latency_last_30m": { "p50": 1440, "p75": 1801, "p90": 2471, "p99": 3948.2000000000007 }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 39, "p75": 31, "p90": 25, "p99": 13 },
+            "latency_last_30m": {
+              "p50": 1101.5,
+              "p75": 1620.25,
+              "p90": 2582.800000000001,
+              "p99": 8341.54
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 58, "p75": 49, "p90": 43, "p99": 29 },
+            "latency_last_30m": { "p50": 895, "p75": 1051, "p90": 1311, "p99": 3394.2700000000004 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 49,
+              "p75": 40.5,
+              "p90": 32.400000000000006,
+              "p99": 25.14
+            },
+            "latency_last_30m": { "p50": 1325, "p75": 1702, "p90": 4561, "p99": 8644.699999999999 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 98.5,
+              "p75": 97.25,
+              "p90": 95.9,
+              "p99": 95.08999999999999
+            },
+            "latency_last_30m": { "p50": 662.5, "p75": 681.5, "p90": 704, "p99": 717.5 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 87.5, "p75": 76, "p90": 54.7, "p99": 36.88 },
+            "latency_last_30m": {
+              "p50": 688.5,
+              "p75": 1057.5,
+              "p90": 2715.2,
+              "p99": 9141.169999999991
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 60,
+              "p75": 55,
+              "p90": 46.00000000000001,
+              "p99": 29.060000000000002
+            },
+            "latency_last_30m": { "p50": 845, "p75": 1107, "p90": 1899, "p99": 17544.599999999995 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "anthropic/claude-opus-4.6": {
+      "data": {
+        "id": "anthropic/claude-opus-4.6",
+        "endpoints": [
+          {
+            "provider_name": "Claude Platform on AWS",
+            "status": 0,
+            "throughput_last_30m": { "p50": 43, "p75": 35, "p90": 31, "p99": 21 },
+            "latency_last_30m": {
+              "p50": 1132,
+              "p75": 1477.5,
+              "p90": 1859.6000000000004,
+              "p99": 3350.9999999999873
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 24, "p75": 20, "p90": 17.7, "p99": 15.27 },
+            "latency_last_30m": { "p50": 2325, "p75": 2523.25, "p90": 2620.6, "p99": 2652.92 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 35, "p75": 28, "p90": 24.700000000000003, "p99": 21 },
+            "latency_last_30m": {
+              "p50": 1947.5,
+              "p75": 2871.75,
+              "p90": 4995.500000000004,
+              "p99": 8537.99
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 41, "p75": 35, "p90": 31, "p99": 20 },
+            "latency_last_30m": {
+              "p50": 1830,
+              "p75": 2252.75,
+              "p90": 2917.4000000000005,
+              "p99": 5146.93
+            }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 32, "p75": 28, "p90": 23, "p99": 11 },
+            "latency_last_30m": {
+              "p50": 2209.5,
+              "p75": 2754.25,
+              "p90": 3769,
+              "p99": 9697.150000000038
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 53.5,
+              "p75": 42.5,
+              "p90": 40.9,
+              "p99": 39.190000000000005
+            },
+            "latency_last_30m": {
+              "p50": 1468.5,
+              "p75": 2790.75,
+              "p90": 6182.900000000013,
+              "p99": 25454.59999999998
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-audio": {
+      "data": {
+        "id": "openai/gpt-audio",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 82, "p75": 69, "p90": 50.5, "p99": 34.7 },
+            "latency_last_30m": {
+              "p50": 543,
+              "p75": 709.25,
+              "p90": 1096.7,
+              "p99": 2729.0200000000023
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-audio-mini": {
+      "data": {
+        "id": "openai/gpt-audio-mini",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 104, "p75": 84, "p90": 70, "p99": 45 },
+            "latency_last_30m": {
+              "p50": 561,
+              "p75": 772,
+              "p90": 2991.7000000000003,
+              "p99": 4146.509999999998
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.2-codex": {
+      "data": {
+        "id": "openai/gpt-5.2-codex",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 32, "p75": 28, "p90": 25, "p99": 21.4 },
+            "latency_last_30m": {
+              "p50": 3124,
+              "p75": 3947.25,
+              "p90": 6661.7000000000035,
+              "p99": 48439.69999999994
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.2-pro": {
+      "data": {
+        "id": "openai/gpt-5.2-pro",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 8, "p75": 7.75, "p90": 7.3, "p99": 7.03 },
+            "latency_last_30m": {
+              "p50": 7628,
+              "p75": 10425.5,
+              "p90": 11870,
+              "p99": 19306.700000000004
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.2": {
+      "data": {
+        "id": "openai/gpt-5.2",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 50, "p75": 46.25, "p90": 44, "p99": 29 },
+            "latency_last_30m": {
+              "p50": 4672,
+              "p75": 5441.25,
+              "p90": 7665.5,
+              "p99": 9420.900000000003
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 68, "p75": 38, "p90": 29, "p99": 17.08 },
+            "latency_last_30m": {
+              "p50": 7239.5,
+              "p75": 15768.5,
+              "p90": 25937.2,
+              "p99": 43725.85999999995
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 50, "p75": 40, "p90": 31, "p99": 19 },
+            "latency_last_30m": {
+              "p50": 3028,
+              "p75": 5240,
+              "p90": 8202.900000000001,
+              "p99": 20138.450000000015
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.1-codex-max": {
+      "data": {
+        "id": "openai/gpt-5.1-codex-max",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 67, "p75": 54, "p90": 37.1, "p99": 19.22 },
+            "latency_last_30m": {
+              "p50": 5720,
+              "p75": 6788.5,
+              "p90": 8839.500000000002,
+              "p99": 14876.740000000002
+            }
+          }
+        ]
+      }
+    },
+    "anthropic/claude-opus-4.5": {
+      "data": {
+        "id": "anthropic/claude-opus-4.5",
+        "endpoints": [
+          {
+            "provider_name": "Claude Platform on AWS",
+            "status": 0,
+            "throughput_last_30m": { "p50": 43, "p75": 37, "p90": 33, "p99": 25 },
+            "latency_last_30m": {
+              "p50": 1046,
+              "p75": 1241.5,
+              "p90": 1726.2,
+              "p99": 3869.0800000000017
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 23, "p75": 23, "p90": 23, "p99": 23 },
+            "latency_last_30m": { "p50": 1153, "p75": 1153, "p90": 1153, "p99": 1153 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 52, "p75": 48, "p90": 43, "p99": 32 },
+            "latency_last_30m": {
+              "p50": 7110.5,
+              "p75": 7266.75,
+              "p90": 7401,
+              "p99": 7601.949999999999
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 56, "p75": 44, "p90": 35, "p99": 25.87 },
+            "latency_last_30m": { "p50": 1362, "p75": 1923, "p90": 3105, "p99": 4787.9 }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 43, "p75": 39, "p90": 37, "p99": 31.64 },
+            "latency_last_30m": {
+              "p50": 1080,
+              "p75": 1456,
+              "p90": 1883.6,
+              "p99": 2710.159999999995
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 50, "p75": 44, "p90": 37.6, "p99": 25.520000000000003 },
+            "latency_last_30m": {
+              "p50": 1918,
+              "p75": 2079,
+              "p90": 2509.5000000000005,
+              "p99": 3158.8900000000003
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.1": {
+      "data": {
+        "id": "openai/gpt-5.1",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 98.5,
+              "p75": 78.25,
+              "p90": 59.599999999999994,
+              "p99": 42
+            },
+            "latency_last_30m": { "p50": 814, "p75": 940.5, "p90": 1366, "p99": 2856.9400000000005 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 59, "p75": 42, "p90": 31, "p99": 12.02 },
+            "latency_last_30m": {
+              "p50": 1509.5,
+              "p75": 2890.25,
+              "p90": 4369.900000000001,
+              "p99": 11114.979999999994
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 56, "p75": 42, "p90": 32, "p99": 15 },
+            "latency_last_30m": {
+              "p50": 1477,
+              "p75": 2064,
+              "p90": 5857.700000000002,
+              "p99": 46008.21000000001
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 104, "p75": 86.75, "p90": 81.3, "p99": 57.51 },
+            "latency_last_30m": {
+              "p50": 3182,
+              "p75": 3745,
+              "p90": 3996.1,
+              "p99": 5480.289999999999
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.1-codex": {
+      "data": {
+        "id": "openai/gpt-5.1-codex",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 54, "p75": 29, "p90": 14.100000000000001, "p99": 7.41 },
+            "latency_last_30m": {
+              "p50": 4153,
+              "p75": 7002,
+              "p90": 11895.8,
+              "p99": 23896.019999999997
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5.1-codex-mini": {
+      "data": {
+        "id": "openai/gpt-5.1-codex-mini",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 102, "p75": 66, "p90": 30, "p99": 15.99 },
+            "latency_last_30m": {
+              "p50": 3821,
+              "p75": 5131,
+              "p90": 7397.4000000000015,
+              "p99": 22122.20000000001
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-oss-safeguard-20b": {
+      "data": {
+        "id": "openai/gpt-oss-safeguard-20b",
+        "endpoints": [
+          {
+            "provider_name": "Groq",
+            "status": 0,
+            "throughput_last_30m": { "p50": 498.5, "p75": 353, "p90": 252, "p99": 113.82 },
+            "latency_last_30m": { "p50": 180, "p75": 272, "p90": 455, "p99": 1129.5400000000009 }
+          }
+        ]
+      }
+    },
+    "anthropic/claude-haiku-4.5": {
+      "data": {
+        "id": "anthropic/claude-haiku-4.5",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 68, "p75": 60, "p90": 52, "p99": 29 },
+            "latency_last_30m": {
+              "p50": 441,
+              "p75": 617.5,
+              "p90": 816.2000000000003,
+              "p99": 2026.5999999999995
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 95, "p75": 76, "p90": 56, "p99": 24 },
+            "latency_last_30m": {
+              "p50": 719,
+              "p75": 944,
+              "p90": 1471.9000000000005,
+              "p99": 4231.430000000004
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 89, "p75": 74, "p90": 64, "p99": 42.55 },
+            "latency_last_30m": {
+              "p50": 595.5,
+              "p75": 861,
+              "p90": 1651.3,
+              "p99": 3858.8099999999995
+            }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 81, "p75": 66, "p90": 55, "p99": 29 },
+            "latency_last_30m": { "p50": 476, "p75": 613, "p90": 828, "p99": 2585.7700000000077 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 122, "p75": 86.75, "p90": 71.5, "p99": 48.55 },
+            "latency_last_30m": { "p50": 568, "p75": 684, "p90": 778, "p99": 1678.399999999993 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 192, "p75": 191, "p90": 189, "p99": 156 },
+            "latency_last_30m": {
+              "p50": 2592.5,
+              "p75": 2611.75,
+              "p90": 2635,
+              "p99": 2743.6999999999994
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 146, "p75": 106, "p90": 90, "p99": 58.239999999999995 },
+            "latency_last_30m": {
+              "p50": 458,
+              "p75": 555,
+              "p90": 810.6000000000001,
+              "p99": 2492.980000000006
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 97, "p75": 92, "p90": 88, "p99": 66.01 },
+            "latency_last_30m": { "p50": 256, "p75": 294, "p90": 483.4, "p99": 825.4000000000001 }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5-pro": {
+      "data": {
+        "id": "openai/gpt-5-pro",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 4, "p75": 3.5, "p90": 3.2, "p99": 3.0199999999999996 },
+            "latency_last_30m": { "p50": 631, "p75": 662.5, "p90": 681.4, "p99": 692.7399999999999 }
+          }
+        ]
+      }
+    },
+    "anthropic/claude-sonnet-4.5": {
+      "data": {
+        "id": "anthropic/claude-sonnet-4.5",
+        "endpoints": [
+          {
+            "provider_name": "Claude Platform on AWS",
+            "status": 0,
+            "throughput_last_30m": { "p50": 41, "p75": 37, "p90": 32, "p99": 23 },
+            "latency_last_30m": { "p50": 994, "p75": 1131, "p90": 1379, "p99": 5876.810000000001 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 38, "p75": 34, "p90": 30, "p99": 21 },
+            "latency_last_30m": { "p50": 1610, "p75": 1871, "p90": 2327, "p99": 5357.810000000001 }
+          },
+          {
+            "provider_name": "Anthropic",
+            "status": 0,
+            "throughput_last_30m": { "p50": 43, "p75": 34, "p90": 27, "p99": 21 },
+            "latency_last_30m": { "p50": 1052, "p75": 1263, "p90": 1633, "p99": 3512.800000000002 }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": { "p50": 37, "p75": 33, "p90": 29.8, "p99": 25.36 },
+            "latency_last_30m": {
+              "p50": 4747,
+              "p75": 5770.25,
+              "p90": 6565.5,
+              "p99": 11339.450000000059
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 89, "p75": 55, "p90": 43.2, "p99": 31.16 },
+            "latency_last_30m": {
+              "p50": 1418.5,
+              "p75": 1545,
+              "p90": 1905.1000000000001,
+              "p99": 3716.6999999999966
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "openai/gpt-5": {
+      "data": {
+        "id": "openai/gpt-5",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 69, "p75": 54.25, "p90": 17.5, "p99": 9.15 },
+            "latency_last_30m": {
+              "p50": 5650,
+              "p75": 9736,
+              "p90": 16353,
+              "p99": 26936.149999999947
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 68, "p75": 51, "p90": 39, "p99": 22 },
+            "latency_last_30m": {
+              "p50": 4167,
+              "p75": 7694.25,
+              "p90": 14036.700000000003,
+              "p99": 36233.92000000001
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 36, "p75": 30, "p90": 24, "p99": 3.74 },
+            "latency_last_30m": { "p50": 4325, "p75": 5034, "p90": 9563, "p99": 63029.9 }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5-mini": {
+      "data": {
+        "id": "openai/gpt-5-mini",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 65, "p75": 41.25, "p90": 23.3, "p99": 15 },
+            "latency_last_30m": {
+              "p50": 2083,
+              "p75": 2721.25,
+              "p90": 3439.8,
+              "p99": 6753.909999999998
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 97, "p75": 68, "p90": 45, "p99": 20 },
+            "latency_last_30m": {
+              "p50": 7655.5,
+              "p75": 11374.75,
+              "p90": 15456.3,
+              "p99": 25334.079999999998
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 75, "p75": 61, "p90": 49, "p99": 29.909999999999997 },
+            "latency_last_30m": {
+              "p50": 3833,
+              "p75": 6021.75,
+              "p90": 10250.7,
+              "p99": 25300.26000000003
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 98, "p75": 76, "p90": 60, "p99": 32 },
+            "latency_last_30m": {
+              "p50": 2379,
+              "p75": 3817.5,
+              "p90": 5119,
+              "p99": 9438.400000000021
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-5-nano": {
+      "data": {
+        "id": "openai/gpt-5-nano",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 93, "p75": 60, "p90": 54, "p99": 52 },
+            "latency_last_30m": {
+              "p50": 1679,
+              "p75": 2301.25,
+              "p90": 5373.799999999999,
+              "p99": 47116.89999999998
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 41, "p75": 35, "p90": 29, "p99": 11 },
+            "latency_last_30m": {
+              "p50": 1639,
+              "p75": 1902,
+              "p90": 3237.9000000000005,
+              "p99": 10350.790000000005
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 83, "p75": 53, "p90": 35, "p99": 22 },
+            "latency_last_30m": {
+              "p50": 2228.5,
+              "p75": 3343,
+              "p90": 5750.300000000004,
+              "p99": 15658.460000000043
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 92, "p75": 78, "p90": 64, "p99": 36.37 },
+            "latency_last_30m": {
+              "p50": 2729.5,
+              "p75": 3231,
+              "p90": 4085.1000000000004,
+              "p99": 6279.959999999999
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-oss-120b": {
+      "data": {
+        "id": "openai/gpt-oss-120b",
+        "endpoints": [
+          {
+            "provider_name": "Near AI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 49, "p75": 39, "p90": 31, "p99": 20 },
+            "latency_last_30m": { "p50": 658, "p75": 826, "p90": 1238.800000000001, "p99": 2296 }
+          },
+          {
+            "provider_name": "Venice",
+            "status": 0,
+            "throughput_last_30m": { "p50": 52, "p75": 42, "p90": 30, "p99": 15.629999999999999 },
+            "latency_last_30m": { "p50": 752, "p75": 1177, "p90": 1838, "p99": 7448.920000000001 }
+          },
+          {
+            "provider_name": "CoreWeave",
+            "status": 0,
+            "throughput_last_30m": { "p50": 85, "p75": 68, "p90": 57, "p99": 40 },
+            "latency_last_30m": {
+              "p50": 244,
+              "p75": 297,
+              "p90": 385.6999999999998,
+              "p99": 912.9400000000005
+            }
+          },
+          {
+            "provider_name": "DekaLLM",
+            "status": 0,
+            "throughput_last_30m": { "p50": 62, "p75": 50, "p90": 40, "p99": 25 },
+            "latency_last_30m": {
+              "p50": 426,
+              "p75": 590,
+              "p90": 977.8000000000011,
+              "p99": 3648.3600000000006
+            }
+          },
+          {
+            "provider_name": "AkashML",
+            "status": 0,
+            "throughput_last_30m": { "p50": 66, "p75": 48, "p90": 39, "p99": 29 },
+            "latency_last_30m": { "p50": 423, "p75": 547, "p90": 748, "p99": 1519.630000000001 }
+          },
+          {
+            "provider_name": "DeepInfra",
+            "status": 0,
+            "throughput_last_30m": { "p50": 28, "p75": 23, "p90": 18, "p99": 11 },
+            "latency_last_30m": { "p50": 473, "p75": 704, "p90": 1011, "p99": 1979.170000000002 }
+          },
+          {
+            "provider_name": "PrimeIntellect",
+            "status": 0,
+            "throughput_last_30m": { "p50": 73, "p75": 57, "p90": 39, "p99": 15 },
+            "latency_last_30m": { "p50": 724, "p75": 1278, "p90": 2387, "p99": 6157.9000000000015 }
+          },
+          {
+            "provider_name": "Crusoe",
+            "status": 0,
+            "throughput_last_30m": { "p50": 164, "p75": 129.75, "p90": 105, "p99": 62 },
+            "latency_last_30m": { "p50": 233, "p75": 318.25, "p90": 426, "p99": 765.2700000000004 }
+          },
+          {
+            "provider_name": "Mancer 2",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 117.5,
+              "p75": 77,
+              "p90": 68,
+              "p99": 51.870000000000005
+            },
+            "latency_last_30m": {
+              "p50": 939,
+              "p75": 1409.25,
+              "p90": 1754.2,
+              "p99": 1937.4599999999987
+            }
+          },
+          {
+            "provider_name": "Sail Research",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 104,
+              "p75": 79,
+              "p90": 63.400000000000006,
+              "p99": 27.740000000000002
+            },
+            "latency_last_30m": {
+              "p50": 1129,
+              "p75": 1333.5,
+              "p90": 1458.6,
+              "p99": 1919.2199999999991
+            }
+          },
+          {
+            "provider_name": "DigitalOcean",
+            "status": 0,
+            "throughput_last_30m": { "p50": 48, "p75": 44, "p90": 39, "p99": 29 },
+            "latency_last_30m": {
+              "p50": 708,
+              "p75": 1034,
+              "p90": 1482.2000000000003,
+              "p99": 2694.74
+            }
+          },
+          {
+            "provider_name": "Google",
+            "status": -5,
+            "throughput_last_30m": { "p50": 56, "p75": 14, "p90": 8, "p99": 2 },
+            "latency_last_30m": {
+              "p50": 338,
+              "p75": 648,
+              "p90": 1487.4000000000005,
+              "p99": 11252.119999999999
+            }
+          },
+          {
+            "provider_name": "BaseTen",
+            "status": 0,
+            "throughput_last_30m": { "p50": 125, "p75": 106, "p90": 92, "p99": 61.14 },
+            "latency_last_30m": {
+              "p50": 208,
+              "p75": 272,
+              "p90": 369.4000000000001,
+              "p99": 1229.659999999999
+            }
+          },
+          {
+            "provider_name": "BaseTen",
+            "status": 0,
+            "throughput_last_30m": { "p50": 115, "p75": 96, "p90": 82, "p99": 51.39 },
+            "latency_last_30m": { "p50": 175, "p75": 245, "p90": 343, "p99": 1416.7999999999993 }
+          },
+          {
+            "provider_name": "Parasail",
+            "status": 0,
+            "throughput_last_30m": { "p50": 156, "p75": 115, "p90": 88, "p99": 62 },
+            "latency_last_30m": { "p50": 508, "p75": 647, "p90": 895.4, "p99": 1501.8799999999992 }
+          },
+          {
+            "provider_name": "SambaNova",
+            "status": 0,
+            "throughput_last_30m": { "p50": 346.5, "p75": 226.75, "p90": 110, "p99": 25.95 },
+            "latency_last_30m": {
+              "p50": 1547,
+              "p75": 2880,
+              "p90": 6342.400000000005,
+              "p99": 12391.35999999999
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 133, "p75": 109, "p90": 87, "p99": 46 },
+            "latency_last_30m": {
+              "p50": 441,
+              "p75": 663.5,
+              "p90": 1107.1999999999998,
+              "p99": 7271.3999999999705
+            }
+          },
+          {
+            "provider_name": "Nebius",
+            "status": 0,
+            "throughput_last_30m": { "p50": 320, "p75": 272, "p90": 196, "p99": 92.23 },
+            "latency_last_30m": { "p50": 236, "p75": 310, "p90": 384, "p99": 936.9499999999994 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 268, "p75": 207, "p90": 159, "p99": 88 },
+            "latency_last_30m": { "p50": 441, "p75": 546, "p90": 880, "p99": 4034.720000000001 }
+          },
+          {
+            "provider_name": "SiliconFlow",
+            "status": 0,
+            "throughput_last_30m": { "p50": 48, "p75": 37.75, "p90": 30, "p99": 27 },
+            "latency_last_30m": { "p50": 1091, "p75": 1153, "p90": 1490, "p99": 1910.2 }
+          },
+          {
+            "provider_name": "Phala",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 158,
+              "p75": 137.5,
+              "p90": 111.69999999999999,
+              "p99": 84.52000000000001
+            },
+            "latency_last_30m": {
+              "p50": 965.5,
+              "p75": 1111,
+              "p90": 1246.2,
+              "p99": 1349.4299999999998
+            }
+          },
+          {
+            "provider_name": "Together",
+            "status": 0,
+            "throughput_last_30m": { "p50": 61, "p75": 49, "p90": 38.9, "p99": 26.01 },
+            "latency_last_30m": {
+              "p50": 339.5,
+              "p75": 776,
+              "p90": 1477.7000000000003,
+              "p99": 5076.719999999998
+            }
+          },
+          {
+            "provider_name": "Groq",
+            "status": 0,
+            "throughput_last_30m": { "p50": 327, "p75": 243, "p90": 155, "p99": 53.91 },
+            "latency_last_30m": { "p50": 236, "p75": 468, "p90": 925, "p99": 2562.630000000001 }
+          },
+          {
+            "provider_name": "Parasail",
+            "status": 0,
+            "throughput_last_30m": { "p50": 225, "p75": 180, "p90": 139, "p99": 95.48 },
+            "latency_last_30m": {
+              "p50": 324,
+              "p75": 391,
+              "p90": 499.8000000000002,
+              "p99": 888.1199999999981
+            }
+          },
+          {
+            "provider_name": "Mara",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 177.5,
+              "p75": 104.75,
+              "p90": 55.900000000000006,
+              "p99": 34.95
+            },
+            "latency_last_30m": {
+              "p50": 1254.5,
+              "p75": 2075.25,
+              "p90": 3444.3999999999987,
+              "p99": 11190.47
+            }
+          },
+          {
+            "provider_name": "DeepInfra",
+            "status": 0,
+            "throughput_last_30m": { "p50": 59, "p75": 45, "p90": 31, "p99": 13 },
+            "latency_last_30m": {
+              "p50": 1448,
+              "p75": 1905,
+              "p90": 2937.8,
+              "p99": 7811.600000000005
+            }
+          },
+          {
+            "provider_name": "Cerebras",
+            "status": 0,
+            "throughput_last_30m": { "p50": 742, "p75": 462, "p90": 253, "p99": 73 },
+            "latency_last_30m": { "p50": 211, "p75": 356.25, "p90": 646, "p99": 2236.6200000000026 }
+          }
+        ]
+      }
+    },
+    "openai/gpt-oss-20b": {
+      "data": {
+        "id": "openai/gpt-oss-20b",
+        "endpoints": [
+          {
+            "provider_name": "PrimeIntellect",
+            "status": 0,
+            "throughput_last_30m": { "p50": 137, "p75": 96, "p90": 62, "p99": 16 },
+            "latency_last_30m": {
+              "p50": 522,
+              "p75": 799,
+              "p90": 2910.5000000000027,
+              "p99": 8299.620000000003
+            }
+          },
+          {
+            "provider_name": "Darkbloom",
+            "status": 0,
+            "throughput_last_30m": { "p50": 49, "p75": 34, "p90": 26, "p99": 14 },
+            "latency_last_30m": {
+              "p50": 4774.5,
+              "p75": 7125,
+              "p90": 10947.999999999998,
+              "p99": 20693.15999999997
+            }
+          },
+          {
+            "provider_name": "AkashML",
+            "status": 0,
+            "throughput_last_30m": { "p50": 58, "p75": 45, "p90": 34, "p99": 18 },
+            "latency_last_30m": { "p50": 561, "p75": 822, "p90": 1147, "p99": 2786.09 }
+          },
+          {
+            "provider_name": "DekaLLM",
+            "status": 0,
+            "throughput_last_30m": { "p50": 39, "p75": 35, "p90": 33, "p99": 21 },
+            "latency_last_30m": {
+              "p50": 695,
+              "p75": 1246.25,
+              "p90": 1857.5,
+              "p99": 3312.480000000005
+            }
+          },
+          {
+            "provider_name": "CoreWeave",
+            "status": 0,
+            "throughput_last_30m": { "p50": 101, "p75": 79, "p90": 61, "p99": 40.91 },
+            "latency_last_30m": { "p50": 181, "p75": 245, "p90": 327, "p99": 804.4500000000007 }
+          },
+          {
+            "provider_name": "DeepInfra",
+            "status": 0,
+            "throughput_last_30m": { "p50": 110, "p75": 89.5, "p90": 72, "p99": 38.86 },
+            "latency_last_30m": { "p50": 277, "p75": 473, "p90": 723, "p99": 1726.08 }
+          },
+          {
+            "provider_name": "Parasail",
+            "status": 0,
+            "throughput_last_30m": { "p50": 73, "p75": 55, "p90": 36, "p99": 17 },
+            "latency_last_30m": {
+              "p50": 2375.5,
+              "p75": 3221.75,
+              "p90": 4120.3,
+              "p99": 6215.989999999994
+            }
+          },
+          {
+            "provider_name": "SiliconFlow",
+            "status": 0,
+            "throughput_last_30m": { "p50": 40, "p75": 30, "p90": 17, "p99": 13 },
+            "latency_last_30m": { "p50": 1091, "p75": 1188, "p90": 1367, "p99": 3110.6000000000113 }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 85.5, "p75": 71, "p90": 62, "p99": 42 },
+            "latency_last_30m": {
+              "p50": 714,
+              "p75": 1093,
+              "p90": 1454.9999999999998,
+              "p99": 3394.1000000000004
+            }
+          },
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 195, "p75": 160, "p90": 141, "p99": 98 },
+            "latency_last_30m": { "p50": 442, "p75": 494, "p90": 664, "p99": 9615.09 }
+          },
+          {
+            "provider_name": "Groq",
+            "status": 0,
+            "throughput_last_30m": { "p50": 413, "p75": 233, "p90": 106, "p99": 39 },
+            "latency_last_30m": {
+              "p50": 994,
+              "p75": 1773.25,
+              "p90": 2610.9000000000005,
+              "p99": 5148.27
+            }
+          }
+        ]
+      }
+    },
+    "anthropic/claude-opus-4.1": {
+      "data": {
+        "id": "anthropic/claude-opus-4.1",
+        "endpoints": [
+          {
+            "provider_name": "Amazon Bedrock",
+            "status": 0,
+            "throughput_last_30m": { "p50": 14, "p75": 11, "p90": 9, "p99": 5.49 },
+            "latency_last_30m": {
+              "p50": 3959,
+              "p75": 4992,
+              "p90": 6463.000000000002,
+              "p99": 10849.88000000001
+            }
+          }
+        ]
+      }
+    },
+    "google/gemini-2.5-flash-lite": {
+      "data": {
+        "id": "google/gemini-2.5-flash-lite",
+        "endpoints": [
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 208, "p75": 124, "p90": 75, "p99": 51 },
+            "latency_last_30m": { "p50": 619, "p75": 754, "p90": 928, "p99": 2958.9900000000016 }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 170, "p75": 114, "p90": 87, "p99": 43 },
+            "latency_last_30m": {
+              "p50": 495,
+              "p75": 760.25,
+              "p90": 1065.9000000000005,
+              "p99": 3128.6200000000026
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 196, "p75": 169, "p90": 141, "p99": 77.46000000000001 },
+            "latency_last_30m": {
+              "p50": 338.5,
+              "p75": 404,
+              "p90": 657.6000000000001,
+              "p99": 1304.2299999999873
+            }
+          }
+        ]
+      }
+    },
+    "google/gemini-2.5-flash": {
+      "data": {
+        "id": "google/gemini-2.5-flash",
+        "endpoints": [
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 71, "p75": 64, "p90": 57, "p99": 27 },
+            "latency_last_30m": {
+              "p50": 850,
+              "p75": 1001,
+              "p90": 1262.7999999999997,
+              "p99": 2907.24
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 115, "p75": 83, "p90": 64, "p99": 27 },
+            "latency_last_30m": { "p50": 573, "p75": 884, "p90": 1434, "p99": 3452.800000000003 }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 123, "p75": 81.75, "p90": 68, "p99": 44.78 },
+            "latency_last_30m": {
+              "p50": 576,
+              "p75": 938,
+              "p90": 1633.4000000000003,
+              "p99": 2822.919999999999
+            }
+          }
+        ]
+      }
+    },
+    "google/gemini-2.5-pro": {
+      "data": {
+        "id": "google/gemini-2.5-pro",
+        "endpoints": [
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 73, "p75": 67, "p90": 61, "p99": 53 },
+            "latency_last_30m": { "p50": 3254, "p75": 4121.75, "p90": 5145.1, "p99": 6226.08 }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 87, "p75": 68, "p90": 47, "p99": 20 },
+            "latency_last_30m": {
+              "p50": 2803,
+              "p75": 3442.25,
+              "p90": 5019.900000000001,
+              "p99": 21686.52000000002
+            }
+          },
+          {
+            "provider_name": "Google AI Studio",
+            "status": 0,
+            "throughput_last_30m": { "p50": 75, "p75": 61, "p90": 52.4, "p99": 34.72 },
+            "latency_last_30m": {
+              "p50": 2840,
+              "p75": 3089,
+              "p90": 3174.8,
+              "p99": 3559.239999999999
+            }
+          }
+        ]
+      }
+    },
+    "openai/o3-pro": {
+      "data": {
+        "id": "openai/o3-pro",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          }
+        ]
+      }
+    },
+    "openai/o3": {
+      "data": {
+        "id": "openai/o3",
+        "endpoints": [
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 103, "p75": 58.25, "p90": 37.5, "p99": 24.65 },
+            "latency_last_30m": {
+              "p50": 3249,
+              "p75": 5812,
+              "p90": 8448.6,
+              "p99": 13539.600000000002
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-4.1": {
+      "data": {
+        "id": "openai/gpt-4.1",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 45, "p75": 28, "p90": 19, "p99": 10 },
+            "latency_last_30m": {
+              "p50": 1100.5,
+              "p75": 1403,
+              "p90": 1787,
+              "p99": 4556.590000000007
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 90, "p75": 67, "p90": 52, "p99": 31 },
+            "latency_last_30m": { "p50": 874, "p75": 1064, "p90": 1330, "p99": 2553 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 83, "p75": 65, "p90": 51, "p99": 22.92 },
+            "latency_last_30m": {
+              "p50": 1296,
+              "p75": 1854,
+              "p90": 2663.0000000000005,
+              "p99": 6400.519999999994
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-4.1-mini": {
+      "data": {
+        "id": "openai/gpt-4.1-mini",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 66, "p75": 51, "p90": 40, "p99": 19 },
+            "latency_last_30m": {
+              "p50": 1477.5,
+              "p75": 2594,
+              "p90": 3499.800000000001,
+              "p99": 6159.540000000001
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 81, "p75": 62, "p90": 50, "p99": 28 },
+            "latency_last_30m": { "p50": 958, "p75": 1119, "p90": 1351, "p99": 2602.1800000000003 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 90, "p75": 78, "p90": 68, "p99": 36 },
+            "latency_last_30m": {
+              "p50": 821.5,
+              "p75": 1445,
+              "p90": 2726.7000000000007,
+              "p99": 5133.3600000000015
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-4.1-nano": {
+      "data": {
+        "id": "openai/gpt-4.1-nano",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 99, "p75": 62, "p90": 41, "p99": 17.909999999999997 },
+            "latency_last_30m": {
+              "p50": 1169.5,
+              "p75": 1668.25,
+              "p90": 2236,
+              "p99": 6178.340000000004
+            }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 130, "p75": 97, "p90": 77.2, "p99": 65.32 },
+            "latency_last_30m": {
+              "p50": 588,
+              "p75": 759,
+              "p90": 916.4000000000001,
+              "p99": 3182.9600000000028
+            }
+          }
+        ]
+      }
+    },
+    "google/gemma-3-12b-it": {
+      "data": {
+        "id": "google/gemma-3-12b-it",
+        "endpoints": [
+          {
+            "provider_name": "DeepInfra",
+            "status": 0,
+            "throughput_last_30m": null,
+            "latency_last_30m": null
+          },
+          {
+            "provider_name": "DeepInfra",
+            "status": 0,
+            "throughput_last_30m": { "p50": 22, "p75": 20, "p90": 18, "p99": 14 },
+            "latency_last_30m": { "p50": 1229, "p75": 2239, "p90": 3002, "p99": 4390.550000000001 }
+          },
+          {
+            "provider_name": "NextBit",
+            "status": 0,
+            "throughput_last_30m": { "p50": 62, "p75": 49, "p90": 39, "p99": 23 },
+            "latency_last_30m": {
+              "p50": 881,
+              "p75": 1372,
+              "p90": 1696.9000000000005,
+              "p99": 4179.710000000003
+            }
+          },
+          {
+            "provider_name": "DeepInfra",
+            "status": 0,
+            "throughput_last_30m": { "p50": 22, "p75": 20, "p90": 18, "p99": 15 },
+            "latency_last_30m": {
+              "p50": 1056.5,
+              "p75": 1898,
+              "p90": 2514.9000000000005,
+              "p99": 4133.620000000003
+            }
+          }
+        ]
+      }
+    },
+    "google/gemma-3-27b-it": {
+      "data": {
+        "id": "google/gemma-3-27b-it",
+        "endpoints": [
+          {
+            "provider_name": "DeepInfra",
+            "status": 0,
+            "throughput_last_30m": { "p50": 34, "p75": 29, "p90": 24, "p99": 14 },
+            "latency_last_30m": {
+              "p50": 1266,
+              "p75": 1695,
+              "p90": 2371.9000000000005,
+              "p99": 4529.170000000002
+            }
+          },
+          {
+            "provider_name": "NextBit",
+            "status": -2,
+            "throughput_last_30m": { "p50": 42, "p75": 33, "p90": 26, "p99": 8.48 },
+            "latency_last_30m": {
+              "p50": 423,
+              "p75": 711,
+              "p90": 1647.9999999999995,
+              "p99": 5255.319999999992
+            }
+          },
+          {
+            "provider_name": "Parasail",
+            "status": 0,
+            "throughput_last_30m": { "p50": 28, "p75": 20, "p90": 13, "p99": 6 },
+            "latency_last_30m": {
+              "p50": 786,
+              "p75": 1223,
+              "p90": 2194.9000000000005,
+              "p99": 6168.070000000003
+            }
+          },
+          {
+            "provider_name": "Nebius",
+            "status": 0,
+            "throughput_last_30m": { "p50": 38, "p75": 24, "p90": 17, "p99": 7 },
+            "latency_last_30m": {
+              "p50": 1190,
+              "p75": 1817,
+              "p90": 2944.6000000000004,
+              "p99": 6098.720000000005
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-4o-mini": {
+      "data": {
+        "id": "openai/gpt-4o-mini",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 55, "p75": 42, "p90": 32, "p99": 12 },
+            "latency_last_30m": {
+              "p50": 1257.5,
+              "p75": 1542,
+              "p90": 2034,
+              "p99": 7134.810000000001
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 58, "p75": 48, "p90": 39, "p99": 17 },
+            "latency_last_30m": { "p50": 608, "p75": 742, "p90": 965, "p99": 2729.260000000002 }
+          },
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 66, "p75": 55, "p90": 47, "p99": 23 },
+            "latency_last_30m": {
+              "p50": 1056.5,
+              "p75": 1274.75,
+              "p90": 1693.1999999999998,
+              "p99": 2652.9299999999994
+            }
+          }
+        ]
+      }
+    },
+    "openai/gpt-4o": {
+      "data": {
+        "id": "openai/gpt-4o",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 71, "p75": 56, "p90": 49, "p99": 30.8 },
+            "latency_last_30m": {
+              "p50": 979,
+              "p75": 1115,
+              "p90": 1416.8000000000002,
+              "p99": 3447.860000000001
+            }
+          },
+          {
+            "provider_name": "OpenAI",
+            "status": 0,
+            "throughput_last_30m": { "p50": 52, "p75": 42, "p90": 33, "p99": 16 },
+            "latency_last_30m": { "p50": 649, "p75": 856, "p90": 1285, "p99": 3641.1600000000035 }
+          }
+        ]
+      }
+    },
+    "openai/gpt-3.5-turbo-16k": {
+      "data": {
+        "id": "openai/gpt-3.5-turbo-16k",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": {
+              "p50": 95,
+              "p75": 90.5,
+              "p90": 83.4,
+              "p99": 78.53999999999999
+            },
+            "latency_last_30m": { "p50": 635, "p75": 942.75, "p90": 1254.2, "p99": 1442.12 }
+          }
+        ]
+      }
+    },
+    "openai/gpt-4": {
+      "data": {
+        "id": "openai/gpt-4",
+        "endpoints": [
+          {
+            "provider_name": "Azure",
+            "status": 0,
+            "throughput_last_30m": { "p50": 71, "p75": 58, "p90": 50.2, "p99": 40.440000000000005 },
+            "latency_last_30m": {
+              "p50": 910,
+              "p75": 1302.75,
+              "p90": 1618.5000000000002,
+              "p99": 1851.6299999999997
+            }
+          }
+        ]
+      }
+    }
+  }
+}

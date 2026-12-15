@@ -1,0 +1,54 @@
+/* DEV ONLY: frames for the group chat comps, sized like the canvas artboards. */
+html,
+body {
+  margin: 0;
+  background: var(--background);
+}
+body {
+  font-family: var(--font-sans);
+}
+.comp-desktop {
+  width: 1440px;
+  height: 900px;
+  overflow: hidden;
+}
+.comp-sidebar {
+  width: 272px;
+  flex: none;
+}
+.comp-panel {
+  width: 380px;
+  flex: none;
+}
+.comp-phone {
+  width: 390px;
+  height: 844px;
+  overflow: hidden;
+}
+.comp-sidebar-sheet {
+  width: 680px;
+  height: 900px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.comp-sidebar-frame {
+  height: 760px;
+}
+.mention {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--bot) 18%, transparent);
+  border-radius: 6px;
+  padding: 0 3px;
+}
+.prose-bot ul {
+  margin: 6px 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+.prose-bot li {
+  margin: 2px 0;
+}
+.prose-bot p + p,
+.prose-bot ul + p {
+  margin-top: 8px;
+}

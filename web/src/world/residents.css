@@ -1,0 +1,130 @@
+.wb-body {
+  --shade: color-mix(in srgb, var(--coat), #23161a 40%);
+}
+.wb-arms {
+  position: absolute;
+  width: calc(55% + var(--breadth) * 0.25);
+  left: calc(22.5% - var(--breadth) * 0.125);
+  height: calc(var(--rise) + 12%);
+  bottom: 11%;
+}
+.wb-feet::before,
+.wb-feet::after,
+.wb-hand {
+  position: absolute;
+  background: radial-gradient(ellipse at 38% 32%, var(--coat), var(--shade) 72%);
+  box-shadow: 0 2px 3px rgb(27 9 10 / 28%);
+}
+.wb-feet::before,
+.wb-feet::after {
+  content: '';
+  width: calc(var(--breadth) * 0.41);
+  height: 18%;
+  bottom: 1%;
+  border-radius: 55% 55% 38% 38%;
+}
+.wb-feet::before {
+  left: calc(50% - var(--breadth) * 0.47);
+  transform: rotate(-7deg);
+}
+.wb-feet::after {
+  right: calc(50% - var(--breadth) * 0.47);
+  transform: rotate(7deg);
+}
+.wb-hand {
+  width: 27%;
+  height: 55%;
+  bottom: 10%;
+  border-radius: 55% 55% 46% 46%;
+  background: linear-gradient(115deg, var(--shade), var(--coat) 58%, var(--shade));
+  transform-origin: 50% 18%;
+}
+.wb-hand-left {
+  left: -5%;
+  transform: rotate(14deg);
+}
+.wb-hand-right {
+  right: -5%;
+  transform: rotate(-14deg);
+}
+.wb[data-pastime='read'] .wb-hand {
+  bottom: 0%;
+  transform: rotate(0deg);
+}
+.wb:is([data-pastime='nap'], [data-state='dreaming']) :is(.wb-arms, .wb-feet),
+.wb[data-look='work'] .wb-feet {
+  display: none;
+}
+.wb[data-look='work'] .wb-hand {
+  bottom: 0%;
+}
+.wb .wb-shadow {
+  left: 6%;
+  right: 6%;
+  height: 19%;
+  bottom: -6%;
+  background: radial-gradient(closest-side, #1c0d0aca, #200e0c66 55%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .world:not([data-still]) .wb[data-look='work'] .wb-hand {
+    animation: wb-type 480ms ease-in-out var(--beat) infinite alternate;
+  }
+  .world:not([data-still]) .wb[data-look='work'] .wb-hand-right {
+    animation-direction: alternate-reverse;
+  }
+  .world:not([data-still]) .wb[data-pastime='tea'] .wb-cup {
+    animation: wb-sip 7s ease-in-out var(--beat) infinite;
+  }
+  .world:not([data-still]) .wb[data-pastime='read'] .wb-book {
+    animation: wb-read 5s ease-in-out var(--beat) infinite;
+  }
+  .world:not([data-still]) .wb[data-state='needs-you'] .wb-hand-right,
+  .world:not([data-still])
+    .wb[data-state='idle'][data-pastime='']:is(:hover, :focus-visible)
+    .wb-hand-right {
+    animation: wb-wave 2.8s ease-in-out 2;
+  }
+}
+
+@keyframes wb-wave {
+  12%,
+  32% {
+    transform: rotate(-135deg);
+  }
+  22%,
+  42% {
+    transform: rotate(-100deg);
+  }
+  55%,
+  100% {
+    transform: rotate(-14deg);
+  }
+}
+@keyframes wb-type {
+  0%,
+  65% {
+    translate: 0 12%;
+  }
+  85% {
+    translate: 0 -24%;
+  }
+}
+@keyframes wb-sip {
+  66%,
+  91% {
+    translate: 0;
+  }
+  75%,
+  84% {
+    translate: var(--sip-x, -63%) -96%;
+  }
+}
+.wb-prop[data-side='left'] {
+  --sip-x: 63%;
+}
+@keyframes wb-read {
+  50% {
+    transform: translateY(-12%) rotate(5deg);
+  }
+}

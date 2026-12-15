@@ -1,0 +1,79 @@
+/* The offline page lives outside the app bundle, so it carries its own copy of the
+   theme tokens it needs (--background, --foreground, --muted-foreground, --accent in
+   src/index.css). */
+:root {
+  --bg: #fafafa;
+  --fg: #0f0f0f;
+  --muted: #5d5d5d;
+  --accent: #f0f0f0;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0a0a0a;
+    --fg: #f2f2f2;
+    --muted: #a1a1a1;
+    --accent: #222222;
+  }
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    14px/20px 'Geist Variable',
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+main {
+  box-sizing: border-box;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+  text-align: center;
+}
+img {
+  margin-bottom: 16px;
+}
+h1 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 24px;
+}
+a {
+  margin-top: 20px;
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--fg);
+  text-decoration: none;
+  font-weight: 500;
+}
+a:hover {
+  filter: brightness(1.1);
+}
+a:focus-visible {
+  outline: 2px solid var(--muted);
+  outline-offset: 2px;
+}

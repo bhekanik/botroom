@@ -1,0 +1,131 @@
+{
+  "colors": [
+    {
+      "id": "ivory",
+      "dark": "#F4F4F2",
+      "light": "#F4F4F2",
+      "bubbleDark": "#E8E6E0",
+      "bubbleDarkForeground": "#0F0F0F",
+      "bubbleDarkBorder": null,
+      "bubbleLight": "#ECEAE4",
+      "bubbleLightForeground": "#0F0F0F",
+      "bubbleLightBorder": "#8E8B84"
+    },
+    {
+      "id": "graphite",
+      "dark": "#7A7A80",
+      "light": "#7A7A80",
+      "bubbleDark": "#66666C",
+      "bubbleDarkForeground": "#FAFAFA",
+      "bubbleDarkBorder": null,
+      "bubbleLight": "#66666C",
+      "bubbleLightForeground": "#FAFAFA",
+      "bubbleLightBorder": null
+    },
+    {
+      "id": "red",
+      "dark": "#E14E5E",
+      "light": "#E14E5E",
+      "bubbleDark": "#BB2E69",
+      "bubbleDarkForeground": "#FAFAFA",
+      "bubbleDarkBorder": null,
+      "bubbleLight": "#BC2E67",
+      "bubbleLightForeground": "#FAFAFA",
+      "bubbleLightBorder": null
+    },
+    {
+      "id": "tangerine",
+      "dark": "#DD7230",
+      "light": "#D06A2A",
+      "bubbleDark": "#A84C03",
+      "bubbleDarkForeground": "#FAFAFA",
+      "bubbleDarkBorder": null,
+      "bubbleLight": "#A84C01",
+      "bubbleLightForeground": "#FAFAFA",
+      "bubbleLightBorder": null
+    },
+    {
+      "id": "amber",
+      "dark": "#E39B36",
+      "light": "#B97212",
+      "bubbleDark": "#FFC068",
+      "bubbleDarkForeground": "#0F0F0F",
+      "bubbleDarkBorder": null,
+      "bubbleLight": "#FFC068",
+      "bubbleLightForeground": "#0F0F0F",
+      "bubbleLightBorder": "#9A6500"
+    },
+    {
+      "id": "green",
+      "dark": "#38A969",
+      "light": "#2F9158",
+      "bubbleDark": "#047741",
+      "bubbleDarkForeground": "#FAFAFA",
+      "bubbleDarkBorder": null,
+      "bubbleLight": "#037740",
+      "bubbleLightForeground": "#FAFAFA",
+      "bubbleLightBorder": null
+    },
+    {
+      "id": "teal",
+      "dark": "#5DB8A3",
+      "light": "#3E8F7B",
+      "bubbleDark": "#087462",
+      "bubbleDarkForeground": "#FAFAFA",
+      "bubbleDarkBorder": null,
+      "bubbleLight": "#1D7361",
+      "bubbleLightForeground": "#FAFAFA",
+      "bubbleLightBorder": null
+    },
+    {
+      "id": "sky",
+      "dark": "#5B7FF0",
+      "light": "#5B7FF0",
+      "bubbleDark": "#1864CA",
+      "bubbleDarkForeground": "#FAFAFA",
+      "bubbleDarkBorder": null,
+      "bubbleLight": "#1864CA",
+      "bubbleLightForeground": "#FAFAFA",
+      "bubbleLightBorder": null
+    },
+    {
+      "id": "indigo",
+      "dark": "#716EE4",
+      "light": "#716EE4",
+      "bubbleDark": "#5C56CA",
+      "bubbleDarkForeground": "#FAFAFA",
+      "bubbleDarkBorder": null,
+      "bubbleLight": "#5C56CA",
+      "bubbleLightForeground": "#FAFAFA",
+      "bubbleLightBorder": null
+    },
+    {
+      "id": "violet",
+      "dark": "#A161E1",
+      "light": "#A161E1",
+      "bubbleDark": "#8645C3",
+      "bubbleDarkForeground": "#FAFAFA",
+      "bubbleDarkBorder": null,
+      "bubbleLight": "#8645C3",
+      "bubbleLightForeground": "#FAFAFA",
+      "bubbleLightBorder": null
+    },
+    {
+      "id": "magenta",
+      "dark": "#D9549A",
+      "light": "#D9549A",
+      "bubbleDark": "#AA3794",
+      "bubbleDarkForeground": "#FAFAFA",
+      "bubbleDarkBorder": null,
+      "bubbleLight": "#AA3794",
+      "bubbleLightForeground": "#FAFAFA",
+      "bubbleLightBorder": null
+    }
+  ],
+  "eye": "#1A1510",
+  "ivoryEdge": "rgba(30,22,14,0.16)",
+  "lightColors": [
+    "ivory",
+    "amber"
+  ]
+}

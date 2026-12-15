@@ -1,0 +1,38 @@
+@media (320px <= width < 640px) and (height < 768px) {
+  [data-compact-pair] {
+    flex-flow: row wrap-reverse;
+  }
+
+  [data-compact-pair] > button {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    overflow-wrap: anywhere;
+  }
+
+  [data-composer-add] {
+    width: 44px;
+    height: 44px;
+  }
+
+  [data-compact-composer='true']:has(> textarea + [data-composer-actions]) {
+    display: flex;
+    align-items: center;
+
+    > textarea {
+      min-width: 0;
+      padding-inline: 10px 0;
+    }
+
+    > [data-composer-actions] {
+      flex: none;
+      padding: 0 4px;
+      gap: 2px;
+    }
+
+    [data-composer-tools] {
+      flex: none;
+    }
+  }
+}

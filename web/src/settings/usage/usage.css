@@ -1,0 +1,111 @@
+/* Source colours for Usage & limits (dataviz reference palette, validated per chart view
+   with validate_palette.js against the Settings card surface: light #f6f6f4, dark #222227).
+   Fixed per source so a source keeps its colour in every view; never the bot colours.
+     Money:  OpenRouter, Voice (teal, validated with the other three: light and dark all pass), Cloud computers, Fixed costs
+     Tokens: Subscription, OpenRouter, Coding agents, Local models (slot 8, red: magenta fails CVD beside aqua in dark; red is 6.5–6.9, legal with the legend and table)
+     Time:   Cloud computers, Your computers */
+:root {
+  --viz-subscription_model: #2a78d6;
+  --viz-openrouter: #eb6834;
+  --viz-native_agent: #1baf7a;
+  --viz-cloud_computer: #6250d6;
+  --viz-worker_computer: #008300;
+  --viz-manual: #eda100;
+  --viz-local_model: #e34948;
+  --viz-custom_model: #6b7a99;
+  --viz-speech: #00a5b5;
+  --viz-web_search: #c4459a;
+  --viz-grid: color-mix(in oklch, var(--foreground) 9%, transparent);
+  --viz-axis: color-mix(in oklch, var(--foreground) 22%, transparent);
+}
+.dark {
+  --viz-subscription_model: #3987e5;
+  --viz-openrouter: #d95926;
+  --viz-native_agent: #199e70;
+  --viz-cloud_computer: #9085e9;
+  --viz-worker_computer: #008300;
+  --viz-manual: #c98500;
+  --viz-local_model: #e66767;
+  --viz-custom_model: #8e9cc0;
+  --viz-speech: #14a3a8;
+  --viz-web_search: #d673b4;
+}
+
+.viz-fill-subscription_model {
+  fill: var(--viz-subscription_model);
+}
+.viz-fill-openrouter {
+  fill: var(--viz-openrouter);
+}
+.viz-fill-native_agent {
+  fill: var(--viz-native_agent);
+}
+.viz-fill-cloud_computer {
+  fill: var(--viz-cloud_computer);
+}
+.viz-fill-worker_computer {
+  fill: var(--viz-worker_computer);
+}
+.viz-fill-manual {
+  fill: var(--viz-manual);
+}
+.viz-fill-local_model {
+  fill: var(--viz-local_model);
+}
+.viz-fill-custom_model {
+  fill: var(--viz-custom_model);
+}
+.viz-fill-speech {
+  fill: var(--viz-speech);
+}
+.viz-fill-web_search {
+  fill: var(--viz-web_search);
+}
+
+.viz-bg-subscription_model {
+  background-color: var(--viz-subscription_model);
+}
+.viz-bg-openrouter {
+  background-color: var(--viz-openrouter);
+}
+.viz-bg-native_agent {
+  background-color: var(--viz-native_agent);
+}
+.viz-bg-cloud_computer {
+  background-color: var(--viz-cloud_computer);
+}
+.viz-bg-worker_computer {
+  background-color: var(--viz-worker_computer);
+}
+.viz-bg-manual {
+  background-color: var(--viz-manual);
+}
+.viz-bg-local_model {
+  background-color: var(--viz-local_model);
+}
+.viz-bg-custom_model {
+  background-color: var(--viz-custom_model);
+}
+.viz-bg-speech {
+  background-color: var(--viz-speech);
+}
+.viz-bg-web_search {
+  background-color: var(--viz-web_search);
+}
+
+.viz-grid {
+  stroke: var(--viz-grid);
+}
+.viz-axis {
+  stroke: var(--viz-axis);
+}
+
+/* Forced colours: identity falls back to the legend and table, never colour alone. */
+@media (forced-colors: active) {
+  [class*='viz-fill-'] {
+    fill: CanvasText;
+  }
+  [class*='viz-bg-'] {
+    background-color: CanvasText;
+  }
+}

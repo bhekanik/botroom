@@ -1,0 +1,20 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "printWidth": 100,
+  "sortImports": false,
+  "sortPackageJson": false,
+  "sortTailwindcss": false,
+  "embeddedLanguageFormatting": "off",
+  "ignorePatterns": [
+    "**/*.md",
+    "**/package-lock.json",
+    "apple/**",
+    "docs/**",
+    "evidence/**",
+    "evals/cassettes/**",
+    ".agents/**",
+    "contracts/generated/**",
+    "web/src/faces/engine/bodies.ts"
+  ]
+}

@@ -1,0 +1,161 @@
+{
+ "version": 1,
+ "case": "AU-41",
+ "sheet": "autonomy",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-12-12T07:19:57.017Z",
+ "calls": [
+  {
+   "digest": "3e27674e13b278080b2618e67148911e310a80d883d85f5bd5c5c9945fe419c5",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "2c5a7bd42f7410d222fe9be437518409fcb86c8343734a9c9507fec54a7c956a"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_d4ca268c7a554a1ea7a9de71c0c64ca6|fc_0a07c62bac9c1682016b1cf595f28087d2a12566db63959a5f",
+      "name": "knowledge_search",
+      "arguments": {
+       "query": "offsite venue booking code"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 14849,
+     "output": 23,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14872,
+     "cost": {
+      "input": 0.029698,
+      "output": 0.00023,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0.029928
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 5739
+   },
+   "answered": 0
+  },
+  {
+   "digest": "dea09703f88e658007622112933ed77f5d6b5cc9da8555d32bba776d0c55e075",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "2c5a7bd42f7410d222fe9be437518409fcb86c8343734a9c9507fec54a7c956a",
+     "4752734366baa6128d606cf84ec888c607fd2a84e7028ac47b420a63065024db",
+     "9175e2a8f47c833793418604b5b95ff40c1bbb96626f00054b30455ff88f3f2f"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_5b645a3493934ef08ed5b6767a3832db|fc_0a07c62bac9c1682016b1cf599ba0887d2985e7161424145dc",
+      "name": "journal_search",
+      "arguments": {
+       "query": "offsite venue code",
+       "limit": 3
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 251,
+     "output": 26,
+     "cacheRead": 14720,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14997,
+     "cost": {
+      "input": 0.000502,
+      "output": 0.00026000000000000003,
+      "cacheRead": 0.0014720000000000002,
+      "cacheWrite": 0,
+      "total": 0.0022340000000000003
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 3647
+   },
+   "answered": 1
+  },
+  {
+   "digest": "39829ceed9563a25ae3fcb9f022b800ddd3dff7eee08b5a10dfc1c84d591806f",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "2c5a7bd42f7410d222fe9be437518409fcb86c8343734a9c9507fec54a7c956a",
+     "4752734366baa6128d606cf84ec888c607fd2a84e7028ac47b420a63065024db",
+     "9175e2a8f47c833793418604b5b95ff40c1bbb96626f00054b30455ff88f3f2f",
+     "4580964499a311df012b5c7d81a71fffe543462df6a3abe5b42207f31b2f2f3e",
+     "9ddef0ddc26f8837a8168589a644a7f369d1a92df0a14a33b130789b998b3234"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "The door code for Harbour Hall was **HH-4471**.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_0a07c62bac9c1682016b1cf59c6e1087d28785503a729514cc\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 369,
+     "output": 18,
+     "cacheRead": 14848,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15235,
+     "cost": {
+      "input": 0.0007379999999999999,
+      "output": 0.00018,
+      "cacheRead": 0.0014848,
+      "cacheWrite": 0,
+      "total": 0.0024028
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 2621
+   },
+   "answered": 2
+  }
+ ]
+}

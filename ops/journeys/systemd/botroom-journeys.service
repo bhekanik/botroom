@@ -1,0 +1,10 @@
+[Unit]
+Description=Botroom browser journeys for the release pipeline (ops/journeys)
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/botroom-journeys/node/bin/node %h/.local/share/botroom-journeys/runner.mjs
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=4h
+KillMode=control-group

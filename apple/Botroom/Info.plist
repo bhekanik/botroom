@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>BotroomAPNsEnvironment</key>
+	<string>$(BOTROOM_APNS_ENVIRONMENT)</string>
+	<key>BotroomAllowsLoopbackHTTP</key>
+	<string>$(BOTROOM_ALLOWS_LOOPBACK_HTTP)</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>Botroom</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>xyz.planetaryescape.Botroom</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>botroom</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Botroom uses the camera to scan a server QR code or take a photo to send to a bot.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Botroom uses Face ID to unlock your workspace when app lock is turned on.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Botroom reads your Apple Health sleep, heart rate, HRV, and workout history so your own bots can give morning readiness and exercise guidance.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Botroom reads your Apple Health sleep, heart rate, HRV, and workout history to generate private readiness briefings and does not write new health records.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Botroom listens only while the strip says Listening, and sends what you say to your Botroom server.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Botroom reads the photos you choose, so you can send them to a bot.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Send to Botroom</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>sendSelectionToBotroom</string>
+			<key>NSPortName</key>
+			<string>Botroom</string>
+			<key>NSSendTypes</key>
+			<array>
+				<string>public.utf8-plain-text</string>
+				<string>public.url</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INSendMessageIntent</string>
+		<string>xyz.planetaryescape.Botroom.conversation</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+		<string>voip</string>
+		<string>remote-notification</string>
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>xyz.planetaryescape.Botroom.refresh</string>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>

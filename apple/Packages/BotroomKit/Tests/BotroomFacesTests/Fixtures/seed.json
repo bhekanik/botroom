@@ -1,0 +1,366 @@
+{
+  "ids": [
+    {
+      "id": "",
+      "hash": 2166136261,
+      "body": "pebble",
+      "color": "green"
+    },
+    {
+      "id": "a",
+      "hash": 3826002220,
+      "body": "drop",
+      "color": "teal"
+    },
+    {
+      "id": "b",
+      "hash": 3876335077,
+      "body": "pebble",
+      "color": "amber"
+    },
+    {
+      "id": "your first bot",
+      "hash": 2405668057,
+      "body": "pebble",
+      "color": "green"
+    },
+    {
+      "id": "Émile",
+      "hash": 2655638721,
+      "body": "cloud",
+      "color": "green"
+    },
+    {
+      "id": "Zoë",
+      "hash": 2030543767,
+      "body": "diamond",
+      "color": "indigo"
+    },
+    {
+      "id": "🤖",
+      "hash": 1395338133,
+      "body": "cloud",
+      "color": "teal"
+    },
+    {
+      "id": "bot 🤖 two",
+      "hash": 600856168,
+      "body": "drop",
+      "color": "red"
+    },
+    {
+      "id": "ü",
+      "hash": 2030796987,
+      "body": "capsule",
+      "color": "sky"
+    },
+    {
+      "id": "ß",
+      "hash": 1510690798,
+      "body": "heart",
+      "color": "violet"
+    },
+    {
+      "id": "naïve café",
+      "hash": 1987337365,
+      "body": "pebble",
+      "color": "teal"
+    },
+    {
+      "id": "日本語のボット",
+      "hash": 861749351,
+      "body": "clover",
+      "color": "magenta"
+    },
+    {
+      "id": "Research",
+      "hash": 1554954732,
+      "body": "blob",
+      "color": "teal"
+    },
+    {
+      "id": "research",
+      "hash": 1658572492,
+      "body": "drop",
+      "color": "sky"
+    },
+    {
+      "id": " research",
+      "hash": 3816313366,
+      "body": "heart",
+      "color": "magenta"
+    },
+    {
+      "id": "Inbox helper",
+      "hash": 1865084785,
+      "body": "pebble",
+      "color": "ivory"
+    },
+    {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "hash": 3647934341,
+      "body": "shield",
+      "color": "red"
+    },
+    {
+      "id": "bot-0001",
+      "hash": 3762239430,
+      "body": "hexagon",
+      "color": "green"
+    },
+    {
+      "id": "a08ff49b-6f77-4263-8716-c43069c43a8c",
+      "hash": 1556927921,
+      "body": "shield",
+      "color": "tangerine"
+    },
+    {
+      "id": "3b7cf3c2-5632-4b92-909d-3fb64afebede",
+      "hash": 946399054,
+      "body": "heart",
+      "color": "red"
+    },
+    {
+      "id": "10d4e8eb-2af2-4f26-865a-881cd424e42a",
+      "hash": 2648283885,
+      "body": "cloud",
+      "color": "sky"
+    },
+    {
+      "id": "851214aa-1883-4c4f-bd02-0f5bd14dcc31",
+      "hash": 922151465,
+      "body": "shield",
+      "color": "teal"
+    },
+    {
+      "id": "2684e4ed-aa36-4434-bf25-10c632d4e86a",
+      "hash": 101379937,
+      "body": "pebble",
+      "color": "amber"
+    },
+    {
+      "id": "538cc03a-a056-4da5-990e-89a11d2b4a48",
+      "hash": 2640976083,
+      "body": "capsule",
+      "color": "teal"
+    },
+    {
+      "id": "e112a086-c41f-4f0d-8698-6b24f9802932",
+      "hash": 3494000343,
+      "body": "capsule",
+      "color": "graphite"
+    },
+    {
+      "id": "a90106aa-caaf-40de-8d89-511a6088ad7c",
+      "hash": 857057094,
+      "body": "hexagon",
+      "color": "sky"
+    },
+    {
+      "id": "16b3dc12-b0cf-45ed-a796-32fa09922f40",
+      "hash": 3785247285,
+      "body": "cloud",
+      "color": "magenta"
+    },
+    {
+      "id": "75fa70a0-cf2a-4e99-999c-d6cb32e6f8a6",
+      "hash": 1822727569,
+      "body": "pebble",
+      "color": "amber"
+    },
+    {
+      "id": "1cac10cc-35b0-4304-b56a-2aca716e7ef9",
+      "hash": 3688336016,
+      "body": "star",
+      "color": "amber"
+    },
+    {
+      "id": "3a99e5e0-7308-47c4-be62-885fa8706380",
+      "hash": 279976297,
+      "body": "pebble",
+      "color": "amber"
+    },
+    {
+      "id": "85832444-a916-42c8-8702-59f6986619a8",
+      "hash": 1695120838,
+      "body": "heart",
+      "color": "green"
+    },
+    {
+      "id": "051afe7c-704e-405d-b6cd-9202a7875acd",
+      "hash": 1170561358,
+      "body": "heart",
+      "color": "tangerine"
+    },
+    {
+      "id": "1e85d855-d9d3-4e6b-845b-5875bbf1f416",
+      "hash": 974731351,
+      "body": "diamond",
+      "color": "amber"
+    },
+    {
+      "id": "a685beb1-5428-4015-94a3-0a8fc679a1a5",
+      "hash": 3616122481,
+      "body": "pebble",
+      "color": "amber"
+    },
+    {
+      "id": "4ce5cefd-d763-4eb0-8dac-0a9030b1e360",
+      "hash": 3764627261,
+      "body": "shield",
+      "color": "green"
+    },
+    {
+      "id": "aade1ea9-50c3-4ae4-9fd2-c185213682f5",
+      "hash": 1034396544,
+      "body": "blob",
+      "color": "tangerine"
+    },
+    {
+      "id": "07350aff-3c83-4e01-86da-457697bbb076",
+      "hash": 411117620,
+      "body": "star",
+      "color": "green"
+    },
+    {
+      "id": "6db3fbe2-f072-4919-8157-49124bd77fc1",
+      "hash": 75723604,
+      "body": "drop",
+      "color": "green"
+    },
+    {
+      "id": "f1389915-ab58-4bfa-bcb5-ec75cfe1d762",
+      "hash": 1150135266,
+      "body": "hexagon",
+      "color": "sky"
+    },
+    {
+      "id": "6738f80f-8a0c-4cce-ba0a-7f892b284361",
+      "hash": 2147692876,
+      "body": "drop",
+      "color": "ivory"
+    },
+    {
+      "id": "060a247d-8f55-4846-a771-49023950e01d",
+      "hash": 1391450795,
+      "body": "clover",
+      "color": "graphite"
+    },
+    {
+      "id": "22b9b3a5-fc34-454a-84f6-4ab4bfb1a476",
+      "hash": 346048793,
+      "body": "shield",
+      "color": "sky"
+    },
+    {
+      "id": "f86f16cf-1a4f-4219-8a40-55bc8bf4f6a4",
+      "hash": 1037442060,
+      "body": "blob",
+      "color": "violet"
+    },
+    {
+      "id": "c7b9ac45-4ba6-4ca0-afb6-2c5d3c2a0546",
+      "hash": 2194064083,
+      "body": "diamond",
+      "color": "ivory"
+    },
+    {
+      "id": "b1773b3f-2eac-4552-9da3-a95f7ce9bade",
+      "hash": 2940803393,
+      "body": "shield",
+      "color": "amber"
+    },
+    {
+      "id": "eda733d2-390e-4cd9-9e3a-1bb4b8e445ba",
+      "hash": 1931166457,
+      "body": "pebble",
+      "color": "green"
+    },
+    {
+      "id": "a0ed3932-5129-446a-b5e7-7f6e86057589",
+      "hash": 1106242281,
+      "body": "cloud",
+      "color": "sky"
+    },
+    {
+      "id": "f50b02de-caf0-4b02-a39d-5f108aa509dd",
+      "hash": 3925044602,
+      "body": "squircle",
+      "color": "violet"
+    },
+    {
+      "id": "71218188-c3c5-4866-b567-ddbd4dd910d9",
+      "hash": 4158569576,
+      "body": "star",
+      "color": "indigo"
+    },
+    {
+      "id": "db79e572-6883-467e-99a1-de7e05fd3c79",
+      "hash": 459286035,
+      "body": "capsule",
+      "color": "indigo"
+    }
+  ],
+  "roster": [
+    {
+      "id": "a08ff49b-6f77-4263-8716-c43069c43a8c",
+      "body": "shield",
+      "color": "tangerine"
+    },
+    {
+      "id": "3b7cf3c2-5632-4b92-909d-3fb64afebede",
+      "body": "heart",
+      "color": "red"
+    },
+    {
+      "id": "10d4e8eb-2af2-4f26-865a-881cd424e42a",
+      "body": "cloud",
+      "color": "sky"
+    },
+    {
+      "id": "851214aa-1883-4c4f-bd02-0f5bd14dcc31",
+      "body": "shield",
+      "color": "teal"
+    },
+    {
+      "id": "2684e4ed-aa36-4434-bf25-10c632d4e86a",
+      "body": "pebble",
+      "color": "amber"
+    },
+    {
+      "id": "538cc03a-a056-4da5-990e-89a11d2b4a48",
+      "body": "capsule",
+      "color": "teal"
+    },
+    {
+      "id": "e112a086-c41f-4f0d-8698-6b24f9802932",
+      "body": "capsule",
+      "color": "graphite"
+    },
+    {
+      "id": "a90106aa-caaf-40de-8d89-511a6088ad7c",
+      "body": "hexagon",
+      "color": "sky"
+    },
+    {
+      "id": "16b3dc12-b0cf-45ed-a796-32fa09922f40",
+      "body": "cloud",
+      "color": "magenta"
+    },
+    {
+      "id": "75fa70a0-cf2a-4e99-999c-d6cb32e6f8a6",
+      "body": "pebble",
+      "color": "amber"
+    },
+    {
+      "id": "1cac10cc-35b0-4304-b56a-2aca716e7ef9",
+      "body": "star",
+      "color": "green"
+    },
+    {
+      "id": "3a99e5e0-7308-47c4-be62-885fa8706380",
+      "body": "pebble",
+      "color": "amber"
+    }
+  ]
+}

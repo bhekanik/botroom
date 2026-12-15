@@ -1,0 +1,143 @@
+import { BASES as SPEECH_BASES } from '../voice/index.ts';
+import type { DocumentLink, OutsideService } from './outside-services-contracts.ts';
+
+const link = (url: string): DocumentLink => ({ url, note: null, infoUrl: null });
+const noLink = (note: string, infoUrl: string | null = null): DocumentLink => ({
+  url: null,
+  note,
+  infoUrl,
+});
+const hostOf = (url: string): string => new URL(url).host;
+
+const GOOGLE_PRIVACY = link('https://policies.google.com/privacy');
+const OPENAI_DPA = link('https://openai.com/policies/data-processing-addendum/');
+const OPENAI_PRIVACY = link('https://openai.com/policies/privacy-policy/');
+const SPOKEN = 'The text of the replies you ask to hear.';
+const DICTATED = 'The audio you record while dictating.';
+
+export const VOICE_OUTSIDE_SERVICES: readonly OutsideService[] = Object.freeze([
+  {
+    id: 'groq',
+    group: 'voice',
+    name: 'Groq',
+    state: 'voice',
+    credential: 'groq',
+    accounts: 'everyone',
+    purpose: 'Turns what you say into text.',
+    receives: DICTATED,
+    hosts: [hostOf(SPEECH_BASES.groq)],
+    dpa: link('https://console.groq.com/docs/legal/customer-data-processing-addendum'),
+    privacy: link('https://groq.com/privacy-policy'),
+  },
+  {
+    id: 'deepgram',
+    group: 'voice',
+    name: 'Deepgram',
+    state: 'voice',
+    credential: 'deepgram',
+    accounts: 'everyone',
+    purpose: 'Reads replies aloud and turns what you say into text.',
+    receives: `${SPOKEN} ${DICTATED}`,
+    hosts: [hostOf(SPEECH_BASES.deepgram)],
+    dpa: noLink(
+      'No public document. Deepgram signs one on request.',
+      'https://deepgram.com/privacy/subprocessors',
+    ),
+    privacy: link('https://deepgram.com/privacy'),
+  },
+  {
+    id: 'openai-speech',
+    group: 'voice',
+    name: 'OpenAI speech',
+    state: 'voice',
+    credential: 'openai',
+    accounts: 'everyone',
+    purpose: 'Live voice calls, read-aloud, and dictation on your OpenAI API key.',
+    receives: `${SPOKEN} ${DICTATED}`,
+    hosts: [hostOf(SPEECH_BASES.openai)],
+    dpa: OPENAI_DPA,
+    privacy: OPENAI_PRIVACY,
+  },
+  {
+    id: 'gemini',
+    group: 'voice',
+    name: 'Google Gemini',
+    state: 'voice',
+    credential: 'gemini',
+    accounts: 'everyone',
+    purpose: 'Live voice calls and read-aloud on your Gemini API key.',
+    receives: `${SPOKEN} ${DICTATED}`,
+    hosts: [hostOf(SPEECH_BASES.gemini)],
+    dpa: link('https://business.safety.google/processorterms/'),
+    privacy: GOOGLE_PRIVACY,
+  },
+  {
+    id: 'xai',
+    group: 'voice',
+    name: 'xAI Grok Voice',
+    state: 'voice',
+    credential: 'xai',
+    accounts: 'everyone',
+    purpose: 'Live bidirectional voice calls on your xAI API key.',
+    receives: `${SPOKEN} ${DICTATED}`,
+    hosts: [hostOf(SPEECH_BASES.xai)],
+    dpa: noLink('No public DPA document.', 'https://x.ai/legal/privacy-policy'),
+    privacy: link('https://x.ai/legal/privacy-policy'),
+  },
+  {
+    id: 'fish',
+    group: 'voice',
+    name: 'Fish Audio',
+    state: 'voice',
+    credential: 'fish',
+    accounts: 'everyone',
+    purpose: 'Live speech-to-speech and full-duplex voice calls on your Fish Audio key.',
+    receives: `${SPOKEN} ${DICTATED}`,
+    hosts: [hostOf(SPEECH_BASES.fish)],
+    dpa: noLink('No public document found.', 'https://fish.audio/privacy/'),
+    privacy: link('https://fish.audio/privacy/'),
+  },
+  {
+    id: 'google-cloud',
+    group: 'voice',
+    name: 'Google Cloud speech',
+    state: 'voice',
+    credential: 'google-cloud',
+    accounts: 'everyone',
+    purpose: 'Reads replies aloud and turns what you say into text.',
+    receives: `${SPOKEN} ${DICTATED}`,
+    hosts: [
+      hostOf(SPEECH_BASES['google-tts']),
+      hostOf(SPEECH_BASES['google-oauth']),
+      'speech.googleapis.com',
+    ],
+    dpa: link('https://cloud.google.com/terms/data-processing-addendum'),
+    privacy: GOOGLE_PRIVACY,
+  },
+  {
+    id: 'elevenlabs',
+    group: 'voice',
+    name: 'ElevenLabs',
+    state: 'voice',
+    credential: 'elevenlabs',
+    accounts: 'everyone',
+    purpose: 'Reads replies aloud.',
+    receives: SPOKEN,
+    hosts: [hostOf(SPEECH_BASES.elevenlabs)],
+    dpa: link('https://elevenlabs.io/dpa'),
+    privacy: link('https://elevenlabs.io/privacy-policy'),
+  },
+  {
+    id: 'cartesia',
+    group: 'voice',
+    name: 'Cartesia',
+    state: 'voice',
+    credential: 'cartesia',
+    accounts: 'everyone',
+    purpose: 'Reads replies aloud.',
+    receives: SPOKEN,
+    hosts: [hostOf(SPEECH_BASES.cartesia)],
+    dpa: link('https://www.cartesia.ai/legal/dpa'),
+    privacy: link('https://www.cartesia.ai/legal/privacy'),
+  },
+]);

@@ -1,0 +1,115 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { useKeyboardViewport } from '@/lib';
+import { Command, CommandInput } from '@/components/ui/command';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import type { Bot } from '@/data';
+import { requestSearchFocus, useOpenResult } from '@/search';
+import { useWorkspace } from '@/workspace-context';
+import { askBot } from './ask';
+import { setPaletteOpen, usePaletteOpen } from './open';
+import { PaletteList } from './PaletteList';
+import { terms } from './search';
+import { usePaletteActions } from './use-palette-actions';
+import { usePaletteResults } from './use-palette-results';
+import { usePaletteRun } from './use-palette-run';
+
+const close = () => setPaletteOpen(false);
+
+export function PaletteDialog() {
+  const { state, openChat, refresh, narrow } = useWorkspace();
+  const navigate = useNavigate();
+  const open = usePaletteOpen();
+  const field = useRef<HTMLInputElement>(null);
+  const viewport = useKeyboardViewport(open && narrow);
+  const [query, setQuery] = useState('');
+  const { busy, problem, setProblem, runAsync } = usePaletteRun(close);
+  const leaving = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      setQuery('');
+      setProblem('');
+    } else leaving.current = false;
+  }, [open, setProblem]);
+
+  const results = usePaletteResults(query, open);
+  const actions = usePaletteActions(terms(query), runAsync);
+  const openResult = useOpenResult(results.session);
+
+  const sendAsk = (bot: Bot, message: string) =>
+    void runAsync(async () => {
+      const chatId = await askBot(state, bot.id, message);
+      openChat(bot.id, chatId);
+      void refresh();
+    });
+  const leave = () => {
+    leaving.current = true;
+    close();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setPaletteOpen}>
+      <DialogContent
+        showCloseButton={false}
+        initialFocus={field}
+        style={
+          viewport
+            ? {
+                top: `calc(${viewport.top}px + max(8px, env(safe-area-inset-top)))`,
+                maxHeight: `calc(${viewport.height}px - max(8px, env(safe-area-inset-top)) - 8px)`,
+              }
+            : undefined
+        }
+        finalFocus={() => !leaving.current}
+        className="top-[18dvh] translate-y-0 gap-0 overflow-hidden p-0 max-md:flex max-md:max-h-[80dvh] max-md:flex-col sm:max-w-[560px]"
+      >
+        <DialogTitle className="sr-only">Search Botroom</DialogTitle>
+        <DialogDescription className="sr-only">
+          Search what you and your bots said and decided, find a bot or an action, or type @ and a
+          bot’s name to ask it directly.
+        </DialogDescription>
+        <Command
+          shouldFilter={false}
+          loop
+          label="Search Botroom"
+          className="rounded-[14px]! max-md:h-auto max-md:[&_[data-slot=command-input-wrapper]]:shrink-0 max-md:[&_[data-slot=input-group]]:h-auto!"
+        >
+          <CommandInput
+            ref={field}
+            className="max-md:h-11 max-md:min-w-0 max-md:text-[16px]"
+            value={query}
+            onValueChange={(value) => {
+              setQuery(value);
+              setProblem('');
+            }}
+            placeholder="Search everything… or @bot to ask"
+          />
+          <PaletteList
+            query={query}
+            results={results}
+            actions={actions}
+            busy={busy}
+            onQuery={setQuery}
+            onSend={sendAsk}
+            onOpen={(result) => {
+              if (openResult(result)) leave();
+            }}
+            onSeeAll={(q) => {
+              leave();
+              requestSearchFocus();
+              void navigate({ to: '/search', search: { q } });
+            }}
+          />
+          {problem && (
+            <p
+              role="alert"
+              className="border-t border-border px-3 py-2 text-sm text-destructive max-md:overflow-y-auto"
+            >
+              {problem}
+            </p>
+          )}
+        </Command>
+      </DialogContent>
+    </Dialog>
+  );
+}

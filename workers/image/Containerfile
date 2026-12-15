@@ -1,0 +1,205 @@
+# Bot computer desktop for worker-hosted cloud computers (see docs/computers.md).
+# Build on the worker: npm run build:computer-image
+
+# The browser is Google Chrome stable at one version, checked against Google's signed apt index, on amd64 and arm64
+# (D-497, D-629). chrome/ holds that index as it was when the version was pinned, so the build does not depend on what
+# Google's live index lists that day. To raise the version: workers/image/chrome/chrome-deb.sh pin <version>, then a PR.
+ARG CHROME_VERSION=157.0.8103.78-1
+# The primary key of Google's Linux package signing authority. Its subkeys sign the index and are renewed under it.
+ARG CHROME_KEY=EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796
+
+# The pinned package, from Botroom's copy when the release carries one (chrome-deb.sh fetch) or else from Google's pool,
+# installed only if Google's signature on the kept index names its SHA-256. sqv and curl stay in this stage.
+FROM docker.io/library/debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS chrome-deb
+ARG CHROME_VERSION
+ARG CHROME_KEY
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl sqv \
+ && rm -rf /var/lib/apt/lists/*
+COPY chrome/ /chrome/
+RUN bash /chrome/verified-deb.sh /chrome "$CHROME_VERSION" "$CHROME_KEY" "$(dpkg --print-architecture)" /google-chrome.deb
+
+# voxl, the live viewer of a person's own session (17, S31), built from one commit with its own lock file and without its
+# default features (audio and the microphone), on the same base as the image, so it links the libraries installed below.
+# The Rust toolchain is one version, from a rustup-init whose SHA-256 is pinned here. To raise voxl, set VOXL_SHA and the
+# label org.botroom.viewer together; the worker offers the viewer only for the label it knows.
+FROM docker.io/library/debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS voxl
+ARG VOXL_SHA=21f194f9e446e7073abd7bbd52e0b397c3800b42
+ARG RUST_VERSION=1.99.1
+ARG RUSTUP_VERSION=1.29.3
+ARG RUSTUP_SHA256_AMD64=b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55
+ARG RUSTUP_SHA256_ARM64=9f608c142e0e38a78957d0661ba1dfaf0b6fb37184cfaa4b9a0aa57af6184282
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl git pkg-config clang libclang-dev build-essential esbuild \
+      libx264-dev libyuv-dev libopus-dev libx11-dev libxext-dev libxcb1-dev libxcb-shm0-dev libxcb-damage0-dev \
+      libxcb-xfixes0-dev libxcb-xtest0-dev libxcb-randr0-dev libxdamage-dev libxfixes-dev libxtst-dev libxrandr-dev \
+ && rm -rf /var/lib/apt/lists/*
+RUN case "$(dpkg --print-architecture)" in \
+      amd64) target=x86_64-unknown-linux-gnu sum=$RUSTUP_SHA256_AMD64 ;; \
+      arm64) target=aarch64-unknown-linux-gnu sum=$RUSTUP_SHA256_ARM64 ;; \
+      *) echo "no pinned rustup-init for $(dpkg --print-architecture)" >&2; exit 1 ;; \
+    esac \
+ && curl -fsSL -o /tmp/rustup-init "https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/$target/rustup-init" \
+ && echo "$sum  /tmp/rustup-init" | sha256sum -c --quiet - \
+ && chmod 0755 /tmp/rustup-init \
+ && /tmp/rustup-init -y --no-modify-path --profile minimal --default-toolchain "$RUST_VERSION" \
+ && rm /tmp/rustup-init
+ENV PATH=/root/.cargo/bin:$PATH
+RUN git init -q /src \
+ && git -C /src fetch -q --depth 1 https://github.com/tembo/voxl.git "$VOXL_SHA" \
+ && git -C /src checkout -q FETCH_HEAD \
+ && test "$(git -C /src rev-parse HEAD)" = "$VOXL_SHA" \
+ && cd /src && cargo build --release --locked --no-default-features \
+ && install -m 0755 /src/target/release/voxl /voxl
+
+FROM docker.io/library/debian:trixie-slim@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2 AS base
+ARG CHROME_VERSION
+ENV DEBIAN_FRONTEND=noninteractive
+# Google's package adds its own apt source on install unless its defaults file says it was added once; older packages
+# also installed a daily cron job that added it back. The defaults file stops the first, and any source, key and cron
+# job are deleted after the install. The package is held. Nothing in the guest updates Chrome (D-502): a newer Chrome
+# arrives only with a rebuilt image. The checked package is mounted for this step only, so it is in no layer.
+RUN --mount=type=bind,from=chrome-deb,source=/google-chrome.deb,target=/tmp/google-chrome.deb \
+    apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates \
+ && printf 'repo_add_once="false"\nrepo_reenable_on_distupgrade="false"\n' > /etc/default/google-chrome \
+ && apt-get install -y --no-install-recommends \
+      xvfb x11-utils xfwm4 dbus-bin xdotool imagemagick /tmp/google-chrome.deb \
+      fonts-dejavu-core fonts-liberation fonts-noto-color-emoji fonts-noto-cjk \
+      ca-certificates procps coreutils curl tzdata jq \
+      socat libx264-164 libyuv0 libopus0 \
+ && apt-mark hold google-chrome-stable \
+ && rm -f /etc/apt/sources.list.d/google-chrome.list /etc/apt/sources.list.d/google-chrome.sources \
+      /etc/apt/trusted.gpg.d/google-chrome.gpg /usr/share/keyrings/google-chrome.gpg /etc/cron.daily/google-chrome \
+ && rm -rf /opt/google/chrome/cron /var/lib/apt/lists/* \
+ && test "$(dpkg-query -W -f='${Version}' google-chrome-stable)" = "$CHROME_VERSION" \
+ && ! grep -rqs google /etc/apt/sources.list.d/ \
+ && (command -v magick || command -v import) >/dev/null
+
+# The worker runs the container as 1000:1000; no process in the desktop has root.
+RUN useradd --create-home --uid 1000 --user-group --shell /bin/bash botroom
+# voxl listens only on the container's loopback, and only botroom-viewer starts it. The worker reaches it through
+# `podman exec ... socat`, so nothing is published and nothing is fetched while it runs.
+COPY --from=voxl /voxl /usr/local/bin/voxl
+RUN chmod 0755 /usr/local/bin/voxl && ! ldd /usr/local/bin/voxl | grep -q 'not found'
+
+FROM base AS final
+
+COPY botroom-desktop botroom-ready botroom-screenshot botroom-viewer botroom-contain botroom-restarts /usr/local/bin/
+RUN chmod 0755 /usr/local/bin/botroom-desktop /usr/local/bin/botroom-ready /usr/local/bin/botroom-screenshot /usr/local/bin/botroom-viewer /usr/local/bin/botroom-contain /usr/local/bin/botroom-restarts
+COPY chromium-policy.json /etc/opt/chrome/policies/managed/botroom.json
+RUN chmod 0644 /etc/opt/chrome/policies/managed/botroom.json
+COPY chromium-model-manifest.json /etc/opt/chrome/botroom-model-manifest.json
+RUN chmod 0644 /etc/opt/chrome/botroom-model-manifest.json
+
+# The browse CLI at one version, and its extension, installed by root outside the bot's home (D-849). The desktop's start
+# runs the CLI every time the computer starts, a person's own session included, so it must be a file the bot's user
+# cannot write. Until D-849 both were baked into the image's home, and Podman copied them into each new bot's home
+# volume; homes made before then keep those copies, which nothing of Botroom's runs. /usr/local/bin/browse is a short
+# wrapper that runs /usr/local/lib/botroom-browse/browse and keeps browse from looking in the home for a copy of itself.
+# The dev build is the one that carries its extension unpacked (the stable build expects the Chrome Web Store copy,
+# D-621). The tarball comes from npm and must match the SHA-512 pinned here; the extension it downloads is pinned by a
+# hash inside the binary. To raise it, set all three from
+# https://registry.npmjs.org/@opencode/browse-linux-<x64|arm64>/<version> (dist.integrity, base64 decoded to hex).
+ARG BROWSE_VERSION=0.0.17-dev.175
+ARG BROWSE_SHA512_AMD64=89ee39bbd5d1baf80dbe0ab79f5bef8c50ee0daf03ef8295f74d402f767a533dc0b80643e47e584458bea6a1f0fb5414ec5d04bc4089ade18be53705705450c1
+ARG BROWSE_SHA512_ARM64=185f29fa188327c040cf90f3088106fe819bd2311f09888db0507e7b60f0a7a94fb45fc2621f859a900e1bc6c510b893b88ad2487e263a3e09ff3447b7eeab23
+# Chrome refuses every unpacked extension once the policy blocks all others, so the extension is packed here and Chrome
+# installs it as an external extension (D-851): /usr/share/google-chrome/extensions/<id>.json names
+# /usr/local/share/botroom-browse/browse.crx, and the policy allows that id and no other. Chrome reads that folder at
+# each start and installs from the local file; a policy force-install would need its extension updater, which
+# --disable-background-networking turns off (measured). The key that signs it, and so fixes its id, is the host's own:
+# workers/host/build-computer-image.sh makes it once outside the repository and passes it as the build secret
+# browse-extension-key, so it is in no layer, and passes the id it computed as BROWSE_EXTENSION_ID. This step computes
+# the id again from the secret and fails if they differ. The id is written where the image names it: the policy's
+# allowlist, the external-extension file, and /usr/local/share/botroom-browse/extension-id, which the browse wrapper and
+# the desktop's start read. The manifest's own key, browse's, is removed before packing: the id is the host's. So is
+# the pairing file `browse extension` leaves beside it: its code is spent, the extension tries it first, and the relay
+# then refuses the code the start hands over (measured).
+ARG BROWSE_EXTENSION_ID
+COPY browse /usr/local/bin/browse
+RUN --mount=type=secret,id=browse-extension-key,required=true,target=/run/secrets/browse-extension.pem \
+    case "$(dpkg --print-architecture)" in \
+      amd64) target=x64 sum=$BROWSE_SHA512_AMD64 ;; \
+      arm64) target=arm64 sum=$BROWSE_SHA512_ARM64 ;; \
+      *) echo "no pinned browse build for $(dpkg --print-architecture)" >&2; exit 1 ;; \
+    esac \
+ && tmp=$(mktemp -d) \
+ && curl -fsSL -o "$tmp/browse.tgz" "https://registry.npmjs.org/@opencode/browse-linux-$target/-/browse-linux-$target-$BROWSE_VERSION.tgz" \
+ && echo "$sum  $tmp/browse.tgz" | sha512sum -c --quiet - \
+ && tar -xzf "$tmp/browse.tgz" -C "$tmp" \
+ && grep -q "\"version\": \"$BROWSE_VERSION\"" "$tmp/package/package.json" \
+ && install -D -m 0755 "$tmp/package/bin/browse" /usr/local/lib/botroom-browse/browse \
+ && mkdir "$tmp/home" \
+ && { (cd "$tmp/home" && env -u OPENCODE_BROWSER_HOME HOME="$tmp/home" XDG_BIN_HOME=/usr/local/lib/botroom-browse \
+      /usr/local/lib/botroom-browse/browse extension) >/dev/null 2>&1 || true; } \
+ && test -f "$tmp/home/.cache/browse/extension/manifest.json" \
+ && id=$(openssl pkey -in /run/secrets/browse-extension.pem -pubout -outform DER | sha256sum | head -c 32 | tr 0-9a-f a-p) \
+ && test -n "$BROWSE_EXTENSION_ID" && test "$id" = "$BROWSE_EXTENSION_ID" \
+ && policy=/etc/opt/chrome/policies/managed/botroom.json \
+ && test "$(jq -c .ExtensionInstallAllowlist "$policy")" = "[]" \
+ && jq --arg id "$id" '.ExtensionInstallAllowlist = [$id]' "$policy" > "$tmp/policy.json" \
+ && install -m 0644 "$tmp/policy.json" "$policy" \
+ && mv "$tmp/home/.cache/browse/extension" "$tmp/browse" \
+ && rm -f "$tmp/browse/relay-pairing.json" \
+ && jq 'del(.key)' "$tmp/browse/manifest.json" > "$tmp/manifest.json" && mv "$tmp/manifest.json" "$tmp/browse/manifest.json" \
+ && version=$(jq -r .version "$tmp/browse/manifest.json") \
+ && (cd / && env HOME="$tmp/home" google-chrome-stable --headless --no-sandbox --user-data-dir="$tmp/pack" \
+      --pack-extension="$tmp/browse" --pack-extension-key=/run/secrets/browse-extension.pem) >/dev/null 2>&1 \
+ && test "$(head -c 4 "$tmp/browse.crx")" = Cr24 \
+ && install -D -m 0644 "$tmp/browse.crx" /usr/local/share/botroom-browse/browse.crx \
+ && printf '%s\n' "$id" > /usr/local/share/botroom-browse/extension-id \
+ && mkdir -p /usr/share/google-chrome/extensions \
+ && printf '{"external_crx":"/usr/local/share/botroom-browse/browse.crx","external_version":"%s"}\n' "$version" \
+      > "/usr/share/google-chrome/extensions/$id.json" \
+ && rm -rf "$tmp" \
+ && chown -R root:root /usr/local/lib/botroom-browse /usr/local/share/botroom-browse /usr/local/bin/browse /usr/share/google-chrome \
+ && chmod -R u=rwX,go=rX /usr/local/lib/botroom-browse /usr/local/share/botroom-browse /usr/share/google-chrome \
+ && chmod 0755 /usr/local/bin/browse \
+ && test -x /usr/local/lib/botroom-browse/browse \
+ && test ! -e /home/botroom/.local/bin/browse && test ! -e /home/botroom/.cache/browse
+
+# A host's worker starts a person's own session on a computer only when its image says the desktop's start runs nothing
+# from the bot's home (D-849). The worker reads this label from the image the container runs. Version 2: Chrome installs
+# the browse extension from the image and the start clears what Chrome keeps of extensions in the profile (D-851).
+LABEL org.botroom.person-desktop="2"
+# The browse extension's id on this host, for whoever inspects the image; nothing outside the image needs it.
+LABEL org.botroom.browse-extension="$BROWSE_EXTENSION_ID"
+# The voxl build this image carries. A worker offers the live viewer (computer:view) only while its image has this value.
+LABEL org.botroom.viewer="voxl-21f194f9"
+# This image restarts Chrome when it exits (D-1090) and carries the takeover containment (D-1091). A worker offers
+# computer:contain, and so an in-place takeover, only while its image has this value.
+LABEL org.botroom.contain="1"
+
+ARG BOTROOM_NODE_VERSION=24.22.2
+RUN set -eu; case "$(dpkg --print-architecture)" in \
+      amd64) arch=x64; sum=361718c444e49af2ca5a110c83ba6a8901143f23ab285ebbef0341f391f482a9 ;; \
+      arm64) arch=arm64; sum=95c264150aceb7f3437a29fd6984924f5f8d1511ea3cbd6c508b83f6c555dae2 ;; \
+      *) exit 1 ;; \
+    esac; \
+    name=node-v$BOTROOM_NODE_VERSION-linux-$arch; \
+    curl -fsSL --retry 3 "https://nodejs.org/dist/v$BOTROOM_NODE_VERSION/$name.tar.gz" -o /tmp/node.tar.gz; \
+    echo "$sum  /tmp/node.tar.gz" | sha256sum -c -; \
+    tar -xzf /tmp/node.tar.gz -C /usr/local/bin --strip-components=2 "$name/bin/node"; \
+    rm /tmp/node.tar.gz; node --version
+COPY botroom-cli.tgz /tmp/botroom-cli.tgz
+RUN mkdir -p /usr/local/lib/botroom-cli \
+ && tar -xzf /tmp/botroom-cli.tgz -C /usr/local/lib/botroom-cli --strip-components=1 --no-same-owner \
+ && rm /tmp/botroom-cli.tgz \
+ && chmod 0755 /usr/local/lib/botroom-cli/botroom.mjs \
+ && chmod 0644 /usr/local/lib/botroom-cli/SKILL.md \
+ && ln -s /usr/local/lib/botroom-cli/botroom.mjs /usr/local/bin/botroom \
+ && /usr/local/bin/botroom guide >/dev/null
+LABEL org.botroom.cli="1"
+
+USER 1000:1000
+WORKDIR /home/botroom
+# Programs are found in the image's folders only; a step's login shell may add others for the bot's own commands.
+ENV DISPLAY=:0 HOME=/home/botroom PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# The browse CLI never checks for or installs its own update (D-502). Each step reaches the guest through `podman exec`,
+# not through the launcher, and a step that finds no relay starts one, so the switch is in the image's environment.
+ENV OPENCODE_BROWSER_AUTO_UPDATE=off
+
+ENTRYPOINT ["/usr/local/bin/botroom-desktop"]

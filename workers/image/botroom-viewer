@@ -1,0 +1,37 @@
+#!/bin/bash
+# Starts voxl, the live viewer of a bot's computer, on the desktop's display. The worker runs it with
+# `podman exec --detach --env=VOXL_PASSWORD --env=VOXL_PORT --env=VOXL_MODE`, so the password, the port and the mode are
+# in this process's environment and in no argv, and the worker reaches voxl through `podman exec ... socat` on the
+# container's loopback: nothing is published.
+#
+# The worker picks the port at random for each start and proves the listener is this voxl before it forwards anything, so
+# a program in the computer cannot wait on a known port. In watch mode voxl refuses input, clipboard writes, uploads and
+# resizing for every viewer (--read-only): the person sees the bot work and nothing they do reaches the computer.
+#
+# voxl listens on 127.0.0.1 only, answers only to Host localhost, and has its clipboard, file transfers, audio,
+# microphone and resizing off: the person sees and drives the screen, and nothing else crosses. Like the window manager in
+# botroom-desktop (D-849), it starts in / with a new empty home in /tmp, so nothing from the bot's home is read.
+set -u
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+if [ -z "${VOXL_PASSWORD:-}" ]; then
+  echo "botroom-viewer: VOXL_PASSWORD is not set, so the viewer does not start" >&2
+  exit 64
+fi
+# 20000-29999: clear of common dev ports, Chrome's 9222 and Linux's ephemeral range (32768-60999).
+port=${VOXL_PORT:-}
+if ! [[ "$port" =~ ^[0-9]{5}$ ]] || [ "$port" -lt 20000 ] || [ "$port" -gt 29999 ]; then
+  echo "botroom-viewer: VOXL_PORT must be a port from 20000 to 29999, so the viewer does not start" >&2
+  exit 64
+fi
+# The positional parameters hold the mode's flags: "$@" is safe when empty under set -u on every bash.
+case "${VOXL_MODE:-}" in
+  watch) set -- --read-only=true ;;
+  control) set -- ;;
+  *) echo "botroom-viewer: VOXL_MODE must be watch or control, so the viewer does not start" >&2; exit 64 ;;
+esac
+cd / || exit 1
+home=$(mktemp -d /tmp/botroom-viewer.XXXXXXXX) || exit 1
+exec env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_CACHE_HOME -u XDG_STATE_HOME -u XDG_CONFIG_DIRS -u XDG_DATA_DIRS -u XDG_RUNTIME_DIR \
+  -u VOXL_PORT -u VOXL_MODE HOME="$home" DISPLAY=:0 /usr/local/bin/voxl \
+  --addr=127.0.0.1 --port="$port" --enable-clipboard=false --file-transfers=none --audio-enabled=false \
+  --microphone-enabled=false --enable-resize=false --allowed-hosts=localhost "$@"

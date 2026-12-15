@@ -1,0 +1,10 @@
+#include "Base.xcconfig"
+BOTROOM_ALLOWS_LOOPBACK_HTTP = NO
+BOTROOM_ALLOWS_LOOPBACK_HTTP[sdk=macosx*] = YES
+// TestFlight and App Store builds get production APNs tokens (07, S506).
+APS_ENVIRONMENT = production
+BOTROOM_APNS_ENVIRONMENT = production
+BOTROOM_MAC_ENTITLEMENTS = Botroom/Botroom-Release.entitlements
+BOTROOM_MAC_SERVICE_ENTITLEMENTS = BotroomNotificationService/NotificationService-macOS.entitlements
+BOTROOM_MAC_WIDGETS_ENTITLEMENTS = BotroomWidgets/BotroomWidgets-macOS.entitlements
+BOTROOM_MAC_SHARE_ENTITLEMENTS = BotroomShare/BotroomShare-macOS.entitlements

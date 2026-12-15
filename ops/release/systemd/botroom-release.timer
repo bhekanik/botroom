@@ -1,0 +1,10 @@
+[Unit]
+Description=Check main for a new Botroom release every five minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=5min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

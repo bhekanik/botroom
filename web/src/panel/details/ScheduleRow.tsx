@@ -1,0 +1,157 @@
+import { useEffect, useRef } from 'react';
+import { scheduleDescription, scheduleTitle, specZone, type Schedule } from '@/data';
+import { Switch } from '@/components/ui/switch';
+import { TextAction } from '../rows';
+import { EndingNote } from '../EndingNote';
+import { useScheduleSwitch, type ScheduleFailure } from './use-schedule-switch';
+
+function nextRunLabel(schedule: Schedule): string {
+  if (!schedule.nextDue) return '';
+  return new Date(schedule.nextDue).toLocaleString(undefined, {
+    timeZone: specZone(schedule.spec) ?? undefined,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function scheduleStatus(schedule: Schedule, enabled: boolean): string {
+  if (!enabled) return ' · Paused';
+  if (schedule.suppressedBy) return ' · Stopped';
+  const next = nextRunLabel(schedule);
+  return next ? ` · Next ${next}` : '';
+}
+
+export function ScheduleRow({
+  schedule,
+  zone,
+  botName,
+  onEdit,
+}: {
+  schedule: Schedule;
+  zone: string | null;
+  botName: string;
+  onEdit: () => void;
+}) {
+  const control = useScheduleSwitch(schedule);
+  const busy = control.toggling || control.running || control.rescheduling;
+  const label = scheduleTitle(schedule.prompt).slice(0, 60);
+  const canReschedule =
+    schedule.runsAsYou && control.enabled && schedule.spec.type !== 'arrival_watch';
+  return (
+    <div data-schedule={schedule.id}>
+      <div className="flex min-h-11 items-center gap-3 px-3.5 py-2.5">
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={`Edit “${label}”`}
+          className="-my-1 -ml-1.5 flex min-w-0 flex-1 flex-col gap-0.5 rounded-[8px] px-1.5 py-1 text-left transition-colors duration-[120ms] hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none"
+        >
+          <span className="truncate text-base">
+            {scheduleTitle(schedule.prompt) || 'Scheduled task'}
+          </span>
+          <span className="truncate text-sm text-muted-foreground">{`${scheduleDescription(schedule.spec, zone)}${scheduleStatus(schedule, control.enabled)}`}</span>
+        </button>
+        {schedule.runsAsYou && schedule.spec.type !== 'arrival_watch' && (
+          <TextAction disabled={busy} onClick={control.runNow} aria-label={`Run “${label}” now`}>
+            Run now
+          </TextAction>
+        )}
+        <Switch
+          checked={control.enabled}
+          disabled={busy}
+          onCheckedChange={(value) => void control.toggle(value)}
+          aria-label={`${control.enabled ? 'Pause' : 'Resume'} “${label}”`}
+        />
+      </div>
+      {canReschedule && (
+        <div className="flex flex-wrap items-center gap-3 px-3.5 pb-2 text-xs text-muted-foreground">
+          <span>Snooze:</span>
+          {([15, 30, 60] as const).map((minutes) => (
+            <TextAction
+              key={minutes}
+              disabled={busy}
+              onClick={() => control.snooze(minutes)}
+              aria-label={`Snooze “${label}” for ${minutes} minutes`}
+            >
+              {minutes === 60 ? '1h' : `${minutes}m`}
+            </TextAction>
+          ))}
+          <span aria-hidden className="text-border">
+            ·
+          </span>
+          <TextAction
+            disabled={busy}
+            onClick={control.skipNext}
+            aria-label={`Skip next run of “${label}”`}
+          >
+            Skip next
+          </TextAction>
+        </div>
+      )}
+      <ScheduleNotes schedule={schedule} botName={botName} />
+      {control.failure && (
+        <Failure
+          failure={control.failure}
+          retryDisabled={control.toggling}
+          onRetry={(next) => void control.toggle(next)}
+        />
+      )}
+    </div>
+  );
+}
+
+function ScheduleNotes({ schedule, botName }: { schedule: Schedule; botName: string }) {
+  return (
+    <>
+      {schedule.suppressedBy && (
+        <p className="px-3.5 pb-2.5 text-sm text-muted-foreground">
+          {schedule.suppressedBy.text
+            ? `Your rule “${schedule.suppressedBy.text}” stops this schedule. Ask ${botName} to forget it to run this again.`
+            : `A rule stops this schedule. Ask ${botName} to forget it to run this again.`}
+        </p>
+      )}
+      {schedule.ending && (
+        <div className="px-3.5 pb-2.5">
+          <EndingNote ending={schedule.ending} />
+        </div>
+      )}
+    </>
+  );
+}
+
+function Failure({
+  failure,
+  retryDisabled,
+  onRetry,
+}: {
+  failure: ScheduleFailure;
+  retryDisabled: boolean;
+  onRetry: (next: boolean) => void;
+}) {
+  const shown = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    shown.current?.scrollIntoView({ block: 'nearest' });
+  }, [failure]);
+  if (failure.kind === 'run')
+    return (
+      <div ref={shown} role="alert" className="px-3.5 pb-2.5 text-sm text-destructive">
+        {failure.message}
+      </div>
+    );
+  return (
+    <div
+      ref={shown}
+      role="alert"
+      className="flex items-center gap-3 px-3.5 pb-2.5 text-sm text-destructive"
+    >
+      <span className="min-w-0 flex-1">{`Couldn’t ${failure.next ? 'resume' : 'pause'} this schedule.`}</span>
+      {failure.reason && <span className="min-w-0">{failure.reason}</span>}
+      <TextAction disabled={retryDisabled} onClick={() => onRetry(failure.next)}>
+        Try again
+      </TextAction>
+    </div>
+  );
+}

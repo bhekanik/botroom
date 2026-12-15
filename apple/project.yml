@@ -1,0 +1,346 @@
+# XcodeGen spec for Botroom's native apps (D-NAT-075). Regenerate with
+# `xcodegen generate` in apple/. One multiplatform app target builds for iOS and macOS with one bundle
+# id (D-NAT-008, D-NAT-077).
+name: Botroom
+options:
+  bundleIdPrefix: xyz.planetaryescape
+  deploymentTarget:
+    iOS: "26.0"
+    macOS: "26.0"
+    watchOS: "26.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Debug.xcconfig
+  Release: Config/Release.xcconfig
+packages:
+  BotroomKit:
+    path: Packages/BotroomKit
+targets:
+  Botroom:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources: [Botroom, LiveActivity, Shared]
+    postBuildScripts:
+      - name: Bundle Botroom CLI and skill on Mac
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "$PLATFORM_NAME" = macosx ]; then
+            set -eu
+            export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+            cd "$SRCROOT/.."
+            node scripts/build-cli.ts "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/bin"
+          fi
+    dependencies:
+      - package: BotroomKit
+        products: [BotroomCore, BotroomDesign, BotroomFeatures]
+      - target: BotroomNotificationService
+      - target: BotroomNotificationContent
+        destinationFilters: [iOS]
+      - target: BotroomWidgets
+      - target: BotroomShare
+      - target: BotroomWatch
+        embed: true
+        destinationFilters: [iOS]
+    info:
+      path: Botroom/Info.plist
+      properties:
+        CFBundleDisplayName: Botroom
+        # A notification from a bot is a communication notification, with its face as the sender (D-NAT-036).
+        NSUserActivityTypes: [INSendMessageIntent, xyz.planetaryescape.Botroom.conversation]
+        NSServices:
+          - NSMenuItem:
+              default: Send to Botroom
+            NSMessage: sendSelectionToBotroom
+            NSPortName: Botroom
+            NSSendTypes:
+              - public.utf8-plain-text
+              - public.url
+        NSCameraUsageDescription: Botroom uses the camera to scan a server QR code or take a photo to send to a bot.
+        NSFaceIDUsageDescription: Botroom uses Face ID to unlock your workspace when app lock is turned on.
+        NSMicrophoneUsageDescription: Botroom listens only while the strip says Listening, and sends what you say to your Botroom server.
+        NSPhotoLibraryUsageDescription: Botroom reads the photos you choose, so you can send them to a bot.
+        NSHealthShareUsageDescription: Botroom reads your Apple Health sleep, heart rate, HRV, and workout history so your own bots can give morning readiness and exercise guidance.
+        NSHealthUpdateUsageDescription: Botroom reads your Apple Health sleep, heart rate, HRV, and workout history to generate private readiness briefings and does not write new health records.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.productivity
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIBackgroundModes: [audio, voip, remote-notification, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [xyz.planetaryescape.Botroom.refresh]
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: xyz.planetaryescape.Botroom
+            CFBundleURLSchemes: [botroom]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # Debug builds may sign in to a loopback fixture server over http (D-NAT-048); Release never does.
+        BotroomAllowsLoopbackHTTP: $(BOTROOM_ALLOWS_LOOPBACK_HTTP)
+        # Which APNs environment this build's tokens belong to, sent with the registration (07).
+        BotroomAPNsEnvironment: $(BOTROOM_APNS_ENVIRONMENT)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        BOTROOM_APP_BUNDLE_ID: xyz.planetaryescape.Botroom
+        PRODUCT_BUNDLE_IDENTIFIER: $(BOTROOM_APP_BUNDLE_ID)
+        PRODUCT_NAME: Botroom
+        DEVELOPMENT_TEAM: $(BOTROOM_DEVELOPMENT_TEAM)
+        CODE_SIGN_STYLE: Automatic
+        # App Sandbox is macOS-only; iOS uploads with it fail validation (review finding 4).
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": $(BOTROOM_MAC_ENTITLEMENTS)
+        # iOS carries only the push entitlement (N5).
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": Botroom/Botroom-iOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Botroom/Botroom-iOS.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_HARDENED_RUNTIME: YES
+        SWIFT_VERSION: "6.0"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+  BotroomNotificationService:
+    type: app-extension
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: BotroomNotificationService
+        excludes: ["*.entitlements"]
+    dependencies:
+      - package: BotroomKit
+        products: [BotroomFaceStills]
+    info:
+      path: BotroomNotificationService/Info.plist
+      properties:
+        CFBundleDisplayName: Botroom Notifications
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSUserActivityTypes: [INSendMessageIntent]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+    settings:
+      base:
+        BOTROOM_APP_BUNDLE_ID: xyz.planetaryescape.Botroom
+        PRODUCT_BUNDLE_IDENTIFIER: $(BOTROOM_APP_BUNDLE_ID).NotificationService
+        PRODUCT_NAME: BotroomNotificationService
+        DEVELOPMENT_TEAM: $(BOTROOM_DEVELOPMENT_TEAM)
+        CODE_SIGN_STYLE: Automatic
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": $(BOTROOM_MAC_SERVICE_ENTITLEMENTS)
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": BotroomNotificationService/NotificationService-iOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": BotroomNotificationService/NotificationService-iOS.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_HARDENED_RUNTIME: YES
+        SWIFT_VERSION: "6.0"
+  BotroomNotificationContent:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: BotroomNotificationContent
+    dependencies:
+      - sdk: UserNotifications.framework
+      - sdk: UserNotificationsUI.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: BotroomNotificationContent/Info.plist
+      properties:
+        CFBundleDisplayName: Botroom Notification
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.content-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationViewController
+          NSExtensionAttributes:
+            UNNotificationExtensionCategory: [approval, policy, setting, question, reply, open]
+            UNNotificationExtensionDefaultContentHidden: true
+            UNNotificationExtensionInitialContentSizeRatio: 0.45
+            UNNotificationExtensionUserInteractionEnabled: true
+    settings:
+      base:
+        BOTROOM_APP_BUNDLE_ID: xyz.planetaryescape.Botroom
+        PRODUCT_BUNDLE_IDENTIFIER: $(BOTROOM_APP_BUNDLE_ID).NotificationContent
+        PRODUCT_NAME: BotroomNotificationContent
+        DEVELOPMENT_TEAM: $(BOTROOM_DEVELOPMENT_TEAM)
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        SWIFT_VERSION: "6.0"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+  BotroomWidgets:
+    type: app-extension
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: BotroomWidgets
+        excludes: ["*.entitlements"]
+      - path: LiveActivity
+      - path: Shared
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: AppIntents.framework
+    info:
+      path: BotroomWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Botroom
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        BOTROOM_APP_BUNDLE_ID: xyz.planetaryescape.Botroom
+        PRODUCT_BUNDLE_IDENTIFIER: $(BOTROOM_APP_BUNDLE_ID).Widgets
+        PRODUCT_NAME: BotroomWidgets
+        DEVELOPMENT_TEAM: $(BOTROOM_DEVELOPMENT_TEAM)
+        CODE_SIGN_STYLE: Automatic
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": $(BOTROOM_MAC_WIDGETS_ENTITLEMENTS)
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": BotroomWidgets/BotroomWidgets-iOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": BotroomWidgets/BotroomWidgets-iOS.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+        SWIFT_VERSION: "6.0"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+  BotroomShare:
+    type: app-extension
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: BotroomShare
+        excludes: ["*.entitlements"]
+      - path: Shared
+    dependencies:
+      - sdk: SwiftUI.framework
+      - sdk: UniformTypeIdentifiers.framework
+      - sdk: Intents.framework
+    info:
+      path: BotroomShare/Info.plist
+      properties:
+        CFBundleDisplayName: Botroom
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            IntentsSupported: [INSendMessageIntent]
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsFileWithMaxCount: 5
+              NSExtensionActivationSupportsImageWithMaxCount: 5
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebPageWithMaxCount: 1
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+    settings:
+      base:
+        BOTROOM_APP_BUNDLE_ID: xyz.planetaryescape.Botroom
+        PRODUCT_BUNDLE_IDENTIFIER: $(BOTROOM_APP_BUNDLE_ID).Share
+        PRODUCT_NAME: BotroomShare
+        DEVELOPMENT_TEAM: $(BOTROOM_DEVELOPMENT_TEAM)
+        CODE_SIGN_STYLE: Automatic
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": $(BOTROOM_MAC_SHARE_ENTITLEMENTS)
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": BotroomShare/BotroomShare-iOS.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": BotroomShare/BotroomShare-iOS.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+        SWIFT_VERSION: "6.0"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+  BotroomWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: BotroomWatch
+        excludes: ["*.entitlements"]
+      - path: BotroomWatchShared
+    dependencies:
+      - target: BotroomWatchWidgets
+    info:
+      path: BotroomWatch/Info.plist
+      properties:
+        CFBundleDisplayName: Botroom
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: xyz.planetaryescape.Botroom
+        WKRunsIndependentlyOfCompanionApp: true
+        NSMicrophoneUsageDescription: Botroom records meetings and voice notes on your Apple Watch and transfers them to your iPhone so your bot can summarize them and extract action items.
+        UIBackgroundModes: [audio]
+        CFBundleURLTypes:
+          - CFBundleURLName: xyz.planetaryescape.Botroom.watch
+            CFBundleURLSchemes: [botroom-watch]
+    settings:
+      base:
+        BOTROOM_APP_BUNDLE_ID: xyz.planetaryescape.Botroom
+        PRODUCT_BUNDLE_IDENTIFIER: $(BOTROOM_APP_BUNDLE_ID).watchkitapp
+        PRODUCT_NAME: BotroomWatch
+        DEVELOPMENT_TEAM: $(BOTROOM_DEVELOPMENT_TEAM)
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: BotroomWatch/BotroomWatch.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_VERSION: "6.0"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+  BotroomWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: BotroomWatchWidgets
+        excludes: ["*.entitlements"]
+      - path: BotroomWatchShared
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    info:
+      path: BotroomWatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Botroom
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        BOTROOM_APP_BUNDLE_ID: xyz.planetaryescape.Botroom
+        PRODUCT_BUNDLE_IDENTIFIER: $(BOTROOM_APP_BUNDLE_ID).watchkitapp.Widgets
+        PRODUCT_NAME: BotroomWatchWidgets
+        DEVELOPMENT_TEAM: $(BOTROOM_DEVELOPMENT_TEAM)
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: BotroomWatchWidgets/BotroomWatchWidgets.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        SWIFT_VERSION: "6.0"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+  BotroomUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [BotroomUITests]
+    dependencies:
+      - target: Botroom
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: xyz.planetaryescape.BotroomUITests
+        DEVELOPMENT_TEAM: $(BOTROOM_DEVELOPMENT_TEAM)
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Botroom
+        SWIFT_VERSION: "6.0"
+schemes:
+  Botroom:
+    build:
+      targets:
+        Botroom: all
+    test:
+      targets: [BotroomUITests]
+    archive:
+      config: Release

@@ -1,0 +1,103 @@
+--- a/Sources/Textual/Internal/StructuredText/Table.swift
++++ b/Sources/Textual/Internal/StructuredText/Table.swift
+@@ -10,8 +10,6 @@
+ extension StructuredText {
+   struct Table: View {
+     @Environment(\.tableStyle) private var tableStyle
+-
+-    @State private var spacing = TableCell.Spacing()
+ 
+     private let intent: PresentationIntent.IntentType?
+     private let content: AttributedSubstring
+@@ -33,30 +31,29 @@
+         indentationLevel: indentationLevel
+       )
+       let resolvedStyle = tableStyle.resolve(configuration: configuration)
+-        .onPreferenceChange(TableCell.SpacingKey.self) { @MainActor in
+-          spacing = $0
+-        }
+ 
+       AnyView(resolvedStyle)
+     }
+ 
+     @ViewBuilder
+     private var label: some View {
+-      let rowRuns = content.blockRuns(parent: intent)
++      TableSpacingReader { spacing in
++        let rowRuns = content.blockRuns(parent: intent)
+ 
+-      Grid(horizontalSpacing: spacing.horizontal, verticalSpacing: spacing.vertical) {
+-        ForEach(rowRuns.indices, id: \.self) { rowIndex in
+-          let rowRun = rowRuns[rowIndex]
+-          let rowContent = content[rowRun.range]
+-          let columnRuns = rowContent.blockRuns(parent: rowRun.intent)
++        Grid(horizontalSpacing: spacing.horizontal, verticalSpacing: spacing.vertical) {
++          ForEach(rowRuns.indices, id: \.self) { rowIndex in
++            let rowRun = rowRuns[rowIndex]
++            let rowContent = content[rowRun.range]
++            let columnRuns = rowContent.blockRuns(parent: rowRun.intent)
+ 
+-          GridRow {
+-            ForEach(columnRuns.indices, id: \.self) { columnIndex in
+-              let cellRun = columnRuns[columnIndex]
+-              let cellContent = rowContent[cellRun.range]
++            GridRow {
++              ForEach(columnRuns.indices, id: \.self) { columnIndex in
++                let cellRun = columnRuns[columnIndex]
++                let cellContent = rowContent[cellRun.range]
+ 
+-              TableCell(cellContent, row: rowIndex, column: columnIndex)
+-                .gridColumnAlignment(alignment(for: columnIndex))
++                TableCell(cellContent, row: rowIndex, column: columnIndex)
++                  .gridColumnAlignment(alignment(for: columnIndex))
++              }
+             }
+           }
+         }
+@@ -85,3 +82,15 @@
+     }
+   }
+ }
++
++// Read below the table style's spacing modifier so the Grid uses it on its first measurement.
++private struct TableSpacingReader<Content: View>: View {
++  @Environment(\.tableCellSpacing) private var spacing
++  private let content: (StructuredText.TableCell.Spacing) -> Content
++
++  init(@ViewBuilder content: @escaping (StructuredText.TableCell.Spacing) -> Content) {
++    self.content = content
++  }
++
++  var body: some View { content(spacing) }
++}
+--- a/Sources/Textual/Internal/StructuredText/TableCell.swift
++++ b/Sources/Textual/Internal/StructuredText/TableCell.swift
+@@ -70,11 +70,8 @@
+     }
+   }
+ 
+-  struct SpacingKey: PreferenceKey {
+-    static let defaultValue = Spacing()
++}
+ 
+-    static func reduce(value: inout Spacing, nextValue: () -> Spacing) {
+-      value = nextValue()
+-    }
+-  }
++extension EnvironmentValues {
++  @Entry var tableCellSpacing = StructuredText.TableCell.Spacing()
+ }
+--- a/Sources/Textual/View+Textual.swift
++++ b/Sources/Textual/View+Textual.swift
+@@ -172,10 +172,7 @@
+     horizontal: CGFloat? = nil,
+     vertical: CGFloat? = nil
+   ) -> some View {
+-    base.preference(
+-      key: StructuredText.TableCell.SpacingKey.self,
+-      value: .init(horizontal: horizontal, vertical: vertical)
+-    )
++    base.environment(\.tableCellSpacing, .init(horizontal: horizontal, vertical: vertical))
+   }
+ 
+   /// Controls how content that overflows horizontally behaves in ``Overflow``.

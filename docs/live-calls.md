@@ -1,0 +1,47 @@
+---
+title: Call a bot and let it ring your iPhone
+description: Check two-way audio and set up scheduled or urgent iPhone calls.
+---
+
+# Call a bot and let it ring your iPhone
+
+Open a direct chat. On iPhone or Mac, choose **Call** beside the bot’s name. On the web, choose **Start voice mode**. Allow microphone access. The dictation button only puts words in your draft.
+
+## Check both directions
+
+On a realtime call, wait for the bot to introduce itself. Then say something it could only know from your microphone.
+
+```text
+Please repeat these words back to me. Green umbrella.
+```
+
+Listen for both the greeting and “green umbrella”. A greeting alone only checks playback. If you hear it but get no answer, check mute, microphone access and the selected input. If you hear neither, check where the phone is sending audio, including any connected headset. Classic voice mode waits for you to speak first.
+
+## Let a bot ring your iPhone
+
+In **Settings > Notifications**, turn on **Phone calls on iPhone**. Wait for **This iPhone is ready to ring**. If registration is pending, keep the app signed in with notifications allowed. Check Focus and Sleep if the phone stays quiet.
+
+To let a bot interrupt you on its own, unmute it and turn on **Call me for urgent needs** for that bot. Leave this off if you only want calls you request. Routine questions and approvals stay in the app. For an urgent call, the bot must say what it needs from you and why waiting would matter. You hear that when you answer and unlock. You still decide any approval on its card.
+
+For a one-off test, send this in the direct chat.
+
+```text
+Call me back in 10 minutes to check the audio.
+```
+
+A callback leaves recurring schedules alone. To hear about a particular task, include “call me when you finish” or “call me if you need me” in the request.
+
+## Schedule a briefing
+
+Ask the bot that should call you. For example, send your PA this request.
+
+```text
+Call me every Monday through Friday at noon, Europe/London time,
+with a general briefing. Include what needs my attention today.
+```
+
+Check the days, time zone and **call me** delivery before accepting the schedule. On the web, open the bot’s **Work > Schedules** to review or pause it.
+
+At noon the PA starts work. Once the reply reaches chat, Botroom tries to ring. If the reply is there but the phone never rang, check the call settings and registration before creating another schedule. A muted bot, another active call or four rings in the past hour can prevent a ring.
+
+To call a business or another person, use [outbound phone calling](outbound-phone.md). That requires a phone provider and a separate approval for each dial.

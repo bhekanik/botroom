@@ -1,0 +1,10 @@
+{
+  "accounts": [
+    {
+      "email": "Owner@Example.com",
+      "client": "default",
+      "services": ["calendar", "drive"],
+      "scopes": ["https://www.googleapis.com/auth/drive"]
+    }
+  ]
+}

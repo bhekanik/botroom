@@ -1,0 +1,32 @@
+Implementation: d2b7e1d688f8949e5965d7275f1d386b531263dd
+Implementation tree: 33891a157ac0bbd67293a76db4a7a7940888a6d0
+Main and merge base: 01f51cf7643f1fc9a14a81f7ca8bdbd63176a2e5
+Required N2b ancestor: b8ae69a06f5ed11f39ccb6728f25e9ea83d52c7d
+Required N3 ancestor: dd0af51d8d5c47b565bf5e3810ce508ffe88eaae
+
+Focused command details: docs/native-apps/n3-face-motion-handover.md
+Native package: 14 face tests + 34 core tests + 1 offscreen design render passed.
+Swift package compile after rebase: 12.26 seconds.
+Real v1 contract/HTTP checks: 8 tests passed.
+Actual web writing mount: 1 test passed.
+Omitted web mount operation: 7.306863249264456 pt worst eye drift at 96 pt.
+Corrected driver against actual web: 0.0018531016115132994 pt worst eye drift at 96 pt.
+Swift against 51 fixture traces: eyes 0.0060902006814274046 pt, body 0.009519303820275295 pt.
+Spin worst eye error: 1.4210854715202004e-14 pt at 96 pt.
+Root typecheck: passed.
+Web typecheck: passed.
+Generic iOS Simulator arm64 build: BUILD SUCCEEDED, signing disabled, no install or UI.
+The iOS check ran before rebase. git diff --exit-code 5e602872 d2b7e1d6 -- apple contracts server.mjs test/desk-http.test.mjs test/native-activity-contract.test.mjs web returned 0.
+Owned-diff anti-slop check and git diff --check: passed.
+No full combined suite, installed send latency, S504 timing/energy, real-device haptics, VoiceOver journey or TestFlight/design gate result is claimed.
+
+Local retained resources (KiB, du -sk):
+apple/Packages/BotroomKit/.build 1864780
+apple/.build/n3-ios 1270520
+node_modules 271660
+web/node_modules 356724
+.task-evidence/n3 3856
+docs/native-apps/evidence/n3 696 (four PNG comps, before this text entry)
+Generated output is below the 15 GiB budget. Source and evidence remain in the prepared checkout.
+
+Exact next action: root reviews the diff from 01f51cf7, integrates the candidate and runs the full combined suite. Root then releases the server projection before the native build and performs the remaining installed N3 gates.

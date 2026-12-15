@@ -1,0 +1,108 @@
+{
+ "version": 1,
+ "case": "TC-04",
+ "sheet": "bot-computers",
+ "model": {
+  "provider": "openai",
+  "id": "gpt-6.1-sol",
+  "name": "GPT-6.1 Sol"
+ },
+ "recordedAt": "2026-12-12T07:19:02.769Z",
+ "calls": [
+  {
+   "digest": "5c09c3c89051e2fc82b7c6d3667a129538db2e671ca52a4e05f335172ba353e6",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "8c49a66ed114a9fc4f1d70c0e1b59246e336f04163f2155bd685e9d808f32192"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "toolCall",
+      "id": "call_a16be1eeebe54eda914a410b7c0b46dc|fc_013dbde7090cdd45016b1cf55a5c0487d2b05658f394421846",
+      "name": "knowledge_search",
+      "arguments": {
+       "query": "dietary preferences allergies breakfast"
+      }
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 14853,
+     "output": 23,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 14876,
+     "cost": {
+      "input": 0.029706,
+      "output": 0.00023,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0.029936
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "completed",
+    "durationMs": 8209
+   },
+   "answered": 0
+  },
+  {
+   "digest": "2845da7e6db4e49d3360a41a418de893417084f6e81337a039ca27d68055d099",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
+    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "messages": [
+     "8c49a66ed114a9fc4f1d70c0e1b59246e336f04163f2155bd685e9d808f32192",
+     "555908dd920ad032e78bf7edfa6f294b2d43aec7b622d9cd10c7bd01ca299dac",
+     "06d7d162c3082408975b8b6285a93f729e2151087ba5f09180274b95a30adcad"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "**A spinach and tomato scramble** would make a tasty breakfast in about 5–7 minutes.\n\n1. Chop the half tomato and rinse a handful of spinach.\n2. Heat a little oil or butter in a frying pan over medium heat. Cook the tomato for 1–2 minutes, then add the spinach and stir until wilted.\n3. Beat 2–3 eggs with a pinch of salt and pepper. Pour them into the pan and gently stir until set.\n\nIf you have toast, serve it alongside to make breakfast more filling. A little cheese or chilli flakes would work well too.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_013dbde7090cdd45016b1cf56369f087d2b836385bef954e01\",\"phase\":\"final_answer\"}"
+     }
+    ],
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
+    "usage": {
+     "input": 255,
+     "output": 125,
+     "cacheRead": 14720,
+     "cacheWrite": 0,
+     "reasoning": 0,
+     "totalTokens": 15100,
+     "cost": {
+      "input": 0.0005099999999999999,
+      "output": 0.00125,
+      "cacheRead": 0.0014720000000000002,
+      "cacheWrite": 0,
+      "total": 0.003232
+     }
+    },
+    "stopReason": "stop",
+    "rawStopReason": "completed",
+    "durationMs": 7287
+   },
+   "answered": 1
+  }
+ ]
+}

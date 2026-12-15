@@ -1,0 +1,28 @@
+/* The shell's layout: the bar above the page's own frame, which the host writes into the document (pages-shell.mjs). */
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+/* The app's stylesheet gives #root the whole window; here it is only the bar, and the frame takes the rest. */
+#root {
+  flex: none;
+  height: auto;
+  min-height: 0;
+  position: relative;
+  z-index: 20;
+}
+#frame {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color-scheme: normal;
+}
