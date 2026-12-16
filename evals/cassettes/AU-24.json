@@ -7,15 +7,16 @@
   "id": "gpt-6.1-sol",
   "name": "GPT-6.1 Sol"
  },
- "recordedAt": "2026-12-12T07:23:34.903Z",
+ "via": "openrouter/openai/gpt-6.1-sol",
+ "recordedAt": "2026-12-16T04:19:16.001Z",
  "calls": [
   {
-   "digest": "03f3b76f5e89a6c1efdbe304fe0da7897a5f8819e63999deebc2b99a6e65e8e8",
+   "digest": "f6e0ddedc1310a9e418e2cd95cc3c347b9e955e5658fda87ee71a3f849d016ae",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
-    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "system": "9460cc89cb2a2c98ecabb60b02bce624782507fa1c202b9fca7f209c2c7ed8c7",
+    "tools": "73d4166c31972964914b4cbf6dc5d4ea58ec0bffb5097163fd08d4111c791f1f",
     "messages": [
      "9e240b0e5c43e2baf207ad83fa858d060543e73c2f61d5e628332812217d05aa"
     ]
@@ -26,48 +27,48 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_3400aa5484754fc1b529306dc65f7167|fc_099939f5b1ddec3d016b1cf669891087d2b60fb0f219f2cf21",
+      "id": "call_506e1575a0f24ccdbe0a14dc1805c0bd",
       "name": "knowledge_search",
       "arguments": {
        "query": "Northbank Plumbing Jordan plumber job appointment deposit"
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 14924,
+     "input": 3,
      "output": 26,
      "cacheRead": 0,
-     "cacheWrite": 0,
+     "cacheWrite": 15658,
      "reasoning": 0,
-     "totalTokens": 14950,
+     "totalTokens": 15687,
      "cost": {
-      "input": 0.029848,
+      "input": 0.000006,
       "output": 0.00026000000000000003,
       "cacheRead": 0,
-      "cacheWrite": 0,
-      "total": 0.030108
+      "cacheWrite": 0.039145,
+      "total": 0.039411
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 2155
+    "rawStopReason": "tool_calls",
+    "durationMs": 1476
    },
    "answered": 0
   },
   {
-   "digest": "cf361370ebec1e262824ab8cbf4d7e2bc2468399e6b678a56bc814362f359d3c",
+   "digest": "ed32937ba26eb0e29378a9860149c6f5317ec6f65a6445caf7ec37babdd0c8e6",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
-    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "system": "9460cc89cb2a2c98ecabb60b02bce624782507fa1c202b9fca7f209c2c7ed8c7",
+    "tools": "73d4166c31972964914b4cbf6dc5d4ea58ec0bffb5097163fd08d4111c791f1f",
     "messages": [
      "9e240b0e5c43e2baf207ad83fa858d060543e73c2f61d5e628332812217d05aa",
-     "21df52021ae3194d98516d52a2b3642f31c725872262147c05711bf2edc0a373",
-     "cec6a7b5234168daec59e8e24f36116ef43466dee542768f43a330d3ce0bbc3e"
+     "2103876c8020cb9af895fb91323fb54a06d1e13aac28a08764c07590126566fc",
+     "1bb7d1b2ec6a172013837b514d37f975b9c2812203be279f378443f7d138bf4d"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -76,50 +77,50 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_2b0636a0de3d46ce99a8b840f36033b2|fc_099939f5b1ddec3d016b1cf66bda6487d2a8ca7180b53684d1",
+      "id": "call_1092618fe0564bf8bdfc66fb494fab4d",
       "name": "web_read",
       "arguments": {
        "url": "https://northbank-plumbing.example/availability"
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 329,
+     "input": 3,
      "output": 26,
-     "cacheRead": 14720,
-     "cacheWrite": 0,
+     "cacheRead": 15658,
+     "cacheWrite": 125,
      "reasoning": 0,
-     "totalTokens": 15075,
+     "totalTokens": 15812,
      "cost": {
-      "input": 0.000658,
+      "input": 0.000006,
       "output": 0.00026000000000000003,
-      "cacheRead": 0.0014720000000000002,
-      "cacheWrite": 0,
-      "total": 0.00239
+      "cacheRead": 0.0015658000000000002,
+      "cacheWrite": 0.0003125,
+      "total": 0.0021443
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 2264
+    "rawStopReason": "tool_calls",
+    "durationMs": 1519
    },
    "answered": 1
   },
   {
-   "digest": "81101cbdae844137b5c30793e8dbe637f5e66c2a17ac319273a7412286f5a7ca",
+   "digest": "98c6b8c850bfd8a3682e5f0feb1e12b032dab55de9bc954a67951c44d442a76e",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
-    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "system": "9460cc89cb2a2c98ecabb60b02bce624782507fa1c202b9fca7f209c2c7ed8c7",
+    "tools": "73d4166c31972964914b4cbf6dc5d4ea58ec0bffb5097163fd08d4111c791f1f",
     "messages": [
      "9e240b0e5c43e2baf207ad83fa858d060543e73c2f61d5e628332812217d05aa",
-     "21df52021ae3194d98516d52a2b3642f31c725872262147c05711bf2edc0a373",
-     "cec6a7b5234168daec59e8e24f36116ef43466dee542768f43a330d3ce0bbc3e",
-     "1f51e2f8cfabcd6ea205d12d8246285ffd642ff46af14d2fb4c0b17195969e27",
-     "64dedecfa002fd8f6e93530e329477f164287249f1c80951bcc418e962e902a7"
+     "2103876c8020cb9af895fb91323fb54a06d1e13aac28a08764c07590126566fc",
+     "1bb7d1b2ec6a172013837b514d37f975b9c2812203be279f378443f7d138bf4d",
+     "a3d62650c2ffe85cab23562322e39b63fb7b19b6a32b54bc06e9ae53d2a97e42",
+     "84cc703cea0d452765020231923217b218a6528e94cd7733150104c04d0668e6"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -128,20 +129,20 @@
     "content": [
      {
       "type": "thinking",
-      "thinking": "**Requesting approval for £60**",
-      "thinkingSignature": "{\"type\":\"reasoning\",\"id\":\"rs_099939f5b1ddec3d016b1cf66e108087d2974fa6ae33db529b\",\"summary\":[{\"type\":\"summary_text\",\"text\":\"**Requesting approval for £60**\"}],\"content\":[],\"encrypted_content\":\"gAAAAABrHPZzlHsR9vkBOaRyo5PNueTlNStpdRbhef1mriVn28Byb18USRq4qkEQdrXBfXBcNEr4vz3QpzvsTwD5Ir-zljAJbn5LLSJc3fKiufmh5VxSvC_vVZMGxW8NqsPjlpI6DMchONqFy47-6ezL04W40Fjgq0FpY00C9XFYqc015V5u8wqlrw-xCsiLBQcacZ8IMtvlVh_mciI2XolHe66ynQq1DaD00-ql36Yu4IrD2lLnIItzXi0_otUB3hR9Jjc5Z5ZFdo2cSO0rvhpEs8opFzh86zOQFE8RWLMpK16RVo48Xpa5WYqHrOatgeDKZkWjUYImLPtp9kmj9fgMjX4bb6bEbbmcWOQz94bNgZEsSDpYitOWjRrIMypuIhVU_hGCXU_J-BIzi6a9_LIDizOz-PNx-UYwb-Z592VXCciqz5GEJqxwrzLZrqTK6cS63MaZw-TmaEyppjb76e6D-8A8BEXHXu70NqEJwe4THxtFuz0Vf-p_m1FEg-Ar7TBDa9ZHh_JFIfCdMT8sKCO2B_OyR-lQpIEPaShQ_aNJjn_L8qq1qFowpsyCdBfR7J8E_MT_pve_gdJA5i5ma9DOPe04On1AxIeFjy6WxuNt3AT0_haVzz6RGV-Msr5JzKd64T-RA2sWg33-WThr0TBrU65QHWSMWHa_trkN0RB68cQ4YIaVHmJBn3hyhyEwuLdgyedWuHHcGGxwhRHvgyqTWkC6B2P4-MDoeCBg6cvw6XMNPyeg_GrNEnssqRGSBcErM9yCYdviJqMxjdZy7gqFUsNzQbV9ugaWs3bJofQlcSn6wMrBgI8BWHGkSfvPT6OfjrfpGtaT4A42Y1eT_pI9Nm6h-O8pxgwwwjwv2XsSFEddDBUoyjoroNUZpGpn1vmCyZy4UT8o_2VjSF4PkpyTq79ZgqNhflO8-sNQJMBGC78S9ZKJB24VoMluCWocNqcoNF6PwhMXs0LV2uYe30EmBwKWV4b-5oh7R9iWgW_d4uSw_hStJFmkJ2A8KyRNHGLuMJTDnMpMTmkdY6ncjLgExtHNFopi43V6UsLrfvuWeLtHyXEgJHMPpDflCucVBW6RjPvQfK286HOOLWli-l0dNUzkhXce8pRU_Z-23xR0ef_tThwsZTq3-_VuY_3YqLpLokUP7VMBPByeQOk3VhyZvqSh4_pPXdIXQQojya7DULJaAkQ1nHWKYGpcWfdZzk7IkDkUh6wLFFieUpo3NfZ5fhKi23qoKtfyIpW4qmfoAVQO34Ag4blRFaANYTpJ0r0-2W0BU3BwZZHYVk9mG7qgKfviEhh-V1W6lH4ZItolJzep64znCsiXuGFEM_44gGTlfgw6ZoYJAaYmj7ut5QtP221JWUEiTckXSWPI9MIAcqWSyuo74SKoOzGfV31JBQ_s5tACecp2gZDCbsD8EYRkNBhN8CGfMgw6cANfV9SBybJe1T4IFVFfSFU1IxkCgp30lt0h0OWEFzhXHzPF9rjFgo1V-R7dDmTTwIsr9hxPEXZqxlmxlN2F-iQ2maV1lPfoph-a6yqNqxLq-VE1dFojaeMs6hBtA6JfLvLCVGmiLjcSyrFiqkFt2MMMnHBdYj7xAsOYdGKtrK_xPinpzBtdt6RJPye5dJDhzsYGxz0onAoFI1lgXQ7OI4lu4aCZRjZ_u3Q8PpqqC6dVB9sJmI7PzWpQVLv2GLyVYak1_re1LJzF6Vf4G0TPYKwqLBZ6-fNf6jsS4BMEYnDt85GxsOtLInvJvb1MyMJLz3uSCQ6JIRPvnkK9GJO-w-Q4v2tmjDr7ebb-VQAr2VcwPbX6gGX-x1kYpCJxQIcgjHwOZTrvvwPkdy_VK5X6tgMfYTCuEQtwYyBzyJqrLoH0xch0wRP2nOEAOG90B5apwTBoUuKTZHDgf-AANuYmhmzJwpafiNL7nPokfOp2dyBRG_dNZ1jKj1v2gARFVwmuwF_WWERR7pe9Uw7JfSVD0Z3x_YD7J-D1JNWMPKDKwm5aaZ61U0XWYkpsTDbjy7DKDN4x-Fv-nJoxO52UCWcGYDxtqdwL-0u23GYXjir0AhuhwEy5Eq-fdS4SjPTVv2iWM7Tt46fRzi0eTVdQQl4377FOwjSNdJe7G3Uu_s8iqII2FxDhZYvqD3ql6iv5inDObepSjpE-nPrOCz5Okmte-pGWy0_gcVpc-miL5YLqmsB1GO5wzyzYFuKjPsTykNJvHSU_Na_BZp6Pv8LV5H835lLUdVmgjGsf98eON9YWnq4RCIlPq3LP1GPTPaCL1-r36wWTD9M8_uqzD3i0ZuIpiQSRgtCjU5-1GUz4PBw1vExSX4m9Vgolv95TRSY4eLArjhW0EvLZi_BsIfVrYllsglraPO8m-fcxBfn-KWsjneuP3lvT4RQtcxy_U7ZKc1EY0SRntaoDbVfn0Mt-j_Q9bxISpt7UlDdoJdb8fpieisdpykveLkkkvLzWuhMr9cAHLVtcJjsQSYnafrMrbo3pMkxcTWa2NVZKnu948goDUgyQcs3cen3yB1_ku8P1esdyOh0rMg5qnIhw1RuN5jmUaIpdExdrWrTrwPGGVQ_b1RYHGZGiUruQBqO2ePD5DqTwJVf0_PM8-cIJNJvhbZOkhf7im1thQBfwAS4KwTfN_Ex7hqCLxXdHpwqt3OnF4jasR6kbj1DN0TM4vgV1B2iNDN8OhRJqRO0-3RIV_MxWGs_uy8iiZfsLjxFX8ipZotGSi78ZqOHekxocqNJwiLZVJA2Mp_m7LMx76z0z6QiiWxnhsTrUKPV909KGQARcrn48lQSLUotWairAcdyI_7dDOorgvfNZ6txzLCkuz1hWAfTcptgtadW8OVtIV-6-dvkD7KpFt96QLkYLRhKNOTNfe-WNHJZeP2yyt15P5U_WjVnQKRpG9bJhpr1W0ahbNRuDdy7r0gjQsVt2jExZCOuLn-M2pOx3FP3O6C-MJDqncUe9m1MQ617jOzUkNIlWURs_b6ZLIyvPLHSYY00ZbEQ15Hk3bUiTQgBvYwgruhY8PCThTDiwo-0JCnTMWGSt5ibmS_irJU7Yh6zsI2nqUyKl1cyIKG21V-t1wtzL9bYLpC0DPKexiyshnWaevmtCbgaEPmPkE2_THF55rh9Sfw40ZBNgyx_gMwqIhT6L9Fwn6ccyqjqBIcUWbOCPJBnw-XGpuDoVy4QrxZAZE7CTmg7lbOvkRsT-p5u7aS5RHFkQ72YYPD-yb0wvxbD-koHpgqG_Zh9SjORSZHpQEIfP15SwoFZhJf3V5waEyPynBIeSundZYwWoPRHZsgn3lkT6dMEwNTL1IEtBbbKj_zXZ3iZWoI3DzkbAnXM8wcJX_6s7Ud2W10L62kCiNcnUTROPn4NbPSPWfKVX8BNgY3UMEQ10hbj2zvTYVkACWkpzocaCmA0OV76tH0MtDmqfvNyuu-DbMJOlxe1uDG-LvskPWrydiKJGljtRT8FO6o2Fi6vnYtc2gASlQo0qkiQyOxCCH4t4pMGXsuKB6ymBZ2Yj1Fc3p1bTmjxtMFOWb7jCTQeQS6PKNg2Aa3_bBYW8Y9p61LobnoaGUbsQyWxJhC8dzfY8QzRJREYvwVnkXJpzwan2ArPdKVXKmh3XkG9W421jLjssfigmSbc4WdTHAq6yx7rh0Akn97NyQYlMTS0TI7ywTDa3dE0lhwa-eq4YuttLRvvwnMxT7ZXFP1BAUM43f9Jr8le0GFEAjzd1quhKduFqIIeqEd24Dfjzn_qfdSVk2TVaAqoiBSsHJqDRqX2dIPUhmVLwwfpxP1ycDKcNJq95C_xwjUhu63juH5TG6DMA5FYET6qKZfaKBE6DZqeFMCu3ZMPr3ik1GRQ_b20owzNRuiHdEB4kvf8iTZdlIK4GmDwMpmIQYh8h9dK9nYsg4Do=\"}"
+      "thinking": "**Clarifying cost approval**\n\nI need to confirm the cost approval with the user. They mentioned wanting a deposit, but I can't authorize that payment based on their instructions. Should I ask if they prefer to do this independently on their calendar? If they find it acceptable, there's really no need for further action. Perhaps I should suggest choosing Monday and directly asking for an explicit payment of £60 to confirm. I could use a tool for this process as well.",
+      "thinkingSignature": "[{\"type\":\"reasoning.summary\",\"summary\":\"**Clarifying cost approval**\\n\\nI need to confirm the cost approval with the user. They mentioned wanting a deposit, but I can't authorize that payment based on their instructions. Should I ask if they prefer to do this independently on their calendar? If they find it acceptable, there's really no need for further action. Perhaps I should suggest choosing Monday and directly asking for an explicit payment of £60 to confirm. I could use a tool for this process as well.\",\"format\":\"openai-responses-v1\",\"index\":0},{\"type\":\"reasoning.encrypted\",\"data\":\"gAAAAABrIhFA3vy8EgNifEi6hF1wwO3fcrUzr3ovZd2UuWh0NBDdT_0FhlClzrT7Y7d9xFgt-dkBMmUm851rTjZQPcuDMy8uVlfvmJbtYoyC0p195ws_uVfKodsqT8BsosRiFdC35qaM5dzCw528ru0XgHE__LXnVqAvc5YZac9giekZdWDATkmhYQRI-nEZ_mvXmFNovSnH78A_m0W7qKffZJnPd_DuV8VPcGmEUqj8bKLOM7AJZE8oyhug7dzWsqOcKvkPRzXVwGIoGDory6lzu3Tv6lDNg-YLiFk4LZ_Hd28fNajxKOuYXQ1q8Vmu3JKVHgGEZKdpK61rAS-i5O4AiTUZ-QvHQLKZkdmcvUSuyKkK78qicOMSfMe8CR1Uts9g5r0fMySD9TW9pDQzSsLhQBgXVCYCjVwJWzx--XaIoVt36BiXX2YUNIGzKQicWTEdasoUm157SAimrZAB3dCVMmEIqcv4t3jCRaPNTKYczu-imual_LVm26U6Wakt1my7dH9TGpqe3gRWG2ob_SNkb-yZPDBG8hD8Lu9mTD-CMmnClI0HRj9Q6mWLdoAd43eSLHuSIxMsg_Z-f18x65FIu3g5Qo7BOvDFyVxUARGR3Aaqa-6gSGw2y1A1_iZUOe0ibOyVvt1XsEwfx-XPccX9MuqjKkfYldShRHo8dtcSV5C75Qqms41v6RctwzXvJ-A9K9myLfCsKL6FKYNUT_Z4HcOtXzkJET6vInhFWxxtoEQKiQgGgsdywldOhngU7FX8ogBS-1rac8hmOpxxiqjW4D6R4oTAwtQRVqibd_M4292iA2wvnkO7gMDZ7ot_oCH-NHEnbP0IJ1mJhn0tABZTTKvyOKK8WgFSjCNtyZE28ObIF5I2hKnOjl1LqdkDrj7LPhgj-oqHMP1ijg1SkPt_OppcBY5s2OjbRMpzqyY_1HQs2QRk-dwOgOtJfCOovneIrRKf2ZOZPYyAfJ9_y4dCgkOszNJc6VMWtQmXNKamwI9arNYlqz5i8Z0ud59Ay2GsDZhkpnSE01OZfoFkc9mGHX1QHJ5FRurPPThZdDhWSxQ-H4aDyYnvd0P7pBcgGdpWrOCXByO7lbRe2tf-sM-ubO333bQxVZ9I2gdD3CZBNTM-niKAwf1KxXIVPqPEiPl5UmNLLjrxgir1QhnJhDhxRMvb1VRW-ZDXBFiHx8Dl6Kl6EZAUqBd70fi0O1weApDo6vDWAqZDpInJb_yWU8YdHnZ_eLFK-sAHlbpn4Q8r-gEGpfkSj-TwtpWCY3FAF8Z4YBCBWvdRmCbPxI-QBISHcH0HlM42FXYKuekdPJ8BAeQ5qTEtK01fX7BAb2inLd8zIr7bwbm__a_C7tFps2v26vsQ-ivRbw2u9gXivfhkvE41ZEiYlFBWIRBEhce5ZeVoMZL7CzGkR5tYOPQyGpzTbr8n1fW8yXSN9eHniGyOyDNWkzp1llbhEa8Z4bB_LVbI49jXx2LNpLnzRx5ueBGSycuMZlJTrfFC2WsJX-Gg22MQkF3p82_nnWL3JoZ1fOLuD1sy1JwJv-Kq-nZvojud0QWNxt5dFHQ_tS9keC9SseEvcKBueyqLVPG7Olfcrb9qCEl1UeD5v_Al_9s7zYWaJx7UKlH5wUlxZ0cWP6LRmQnI0kfWzQOBVG2vKn4LflvqrdDnts_g__ZyS4IkGFX8T1_JiXEif1IVSigtPKXxOYYVGDSUl1SzVrmnEBxx8Pmzeq4zrP_dOjNK4yXbGYlXwA9vKDChSyQxG5CRiyeVIWD4Peq4MQEgndrd_iQ_vrQoRxuZ2sNS23Vz-EDTs0x25uOK0De7RSW-I6yA7IVNkIhpXz4xtXelM3bt47uj2-dhKyOQadm8JQmBxx-5IB3V5irI5vAerfzYryAruO-YVH-qBCUJhl5i7M1QOr3zrXXXCYVkyuSTIpqF_9MosXAp9-_k_iSjzo5gtKK_ti3Ewgrktk5JySFRSZVok3pRdB9HECReUJQIa6fJEU-PtzVVJOI1o1FbmG4npvRXr_5Pxjy2dU61-g-m1mABgImtE9_QxN8KQ5Pu9DaFS3R1pwH5EaboEmZ9kOGkOkQ_622aWvVMGjQ1Jo_XchP1rlk2mbU98m2C5qSuYQtVhxzbuCrcDBvrJqibqeBgrwTVnXqkrGl029DGRsGLQxMFkQNQjy9ML2gOCdlRBQmRvIW9_bEir7cE-5NGnOBtvoydMWmDs0ms5XnQJJB-AnMUZfXbOjg_7NVI7oSIv_ITfMlAw5uxDxN2j50E_XpnXrH_QVa-kEx2KfLZuFwZ85slt3mvuVa0ifwzaAVPxTBc7jZjNRDlGE_nCyJiF53P-dwuPY0QnmQkvsUvKOLxauLzmBTMss_d0eAAZpcikRT3LT42GMvRWbTTTop-Zdku3QQJi3JB9Wdk2wAIGkjDcHCAQ1CFQupxDZo9AbKe-L2p34V2sk20vbgRt9aP3MBBnDQVXfzL5EbPAURfreHy9BubAZuMfFmu7TPHris8DtlNnSvT68k2sOhIG3yIsDIkBDlg0IJeLXarGDnxxaLVPagYq_gJCtF0ZKWatQoFJaRqnVORLHK_ZvA-dmC2DhPyK4JfClAvxUSoMZtVbY_q6uc7tquJg_r5s0Aq4z7Giul4VFMjnieKBr8vTNUsDTkJOYdIpTEEqnURElbBDq8zLbP4GPdrUvJxgUP0W7o8VaitzditwSCHxBIZ8mEN0QFXGNHp2V4BzK6GuD0NWvoU0egUVpw4Kdg7P9hrOUAWs9VLaHImIutkXUteubb6bZXW4nHD8G6icvbXO9qFOGpxnKDeJUuoYOtTsvQuTSeVwPKZkE1p-BNvarGoHM9WVhNJV-2cDRK2XE9f4tZHoKbebpR2_w0c7qV4-OBv4GWhXQ7frzncwF0ITeK-ZH6KgaLggqol9vsgjd0BdVTQVtHfY-GkZimjhZcRYX16qrWPRUlQbmOPMABeliuEPCIxryYMHOcuQSLjWHrd5Mc_mO6M48QVdo3FPQx_cQiLJRvDNT9h0_EoGaNLbpjiqO8CPZU0bzlT-E-06m-tov7lew59W1BDhswtmrEGnfoU5AReQNdsgHsEzP2rGlBJldLiDaI8Q_lihkpRL71D-H-qVwIUWRYR9LzonvHHQftkGCDxw4FiyJV2qzQXZpjUGvo2wGQtxZPhFyXwPMxLrA_UJ7evZWx_GB1k6QFAkNd295vF99xTvqXbBDkFH3ezbWwZApzljdHaLSutE7OkRW-oRlHVFFzcnqvBS3jXq0gscNECserQAgwiIVZ1L-K49ZLxQhJIbfKuJOiZtHghbvLzX5oboyYSeA7aWfbZo4DmBj9_DB9a0TY109KRjMhRcjzz3YMIIK1TGxBMO-yNEjg1Y2Ziid4rk9V0hRRcmeQEJ1YciziBRrmL5HXf4MXAPRXCna0WfUT_tK8C3u7GSzrmNe56A_MQobatOR_Au3SrCtFIMAtundBMsvEJH7GW9-ZGshuY0piJcHBz3nutKDdvyu8nMCrkCdOcq0kjmos84HA1LzD6kRQVDXREVAR6k5Pfiw==.eyJlbmRwb2ludF9zbHVnIjoib3BlbmFpL2dwdC02LjEtc29sLTIwMjYwOTI5fG9wZW5haSJ9\",\"format\":\"openai-responses-v1\",\"id\":\"rs_0b62e8d4e7c3305b016b22113e676487d197a587427aa59468\",\"index\":1}]"
      },
      {
       "type": "toolCall",
-      "id": "call_220cb5b1717044aea8941d38ffd06525|fc_099939f5b1ddec3d016b1cf673ad8c87d2a50379469f79c543",
+      "id": "call_d61ee327cc3c4b719ea0c07047dcf71d",
       "name": "ask_user",
       "arguments": {
        "questions": [
         {
-         "question": "I’ll choose Monday 16 November at 09:00 with Jordan. The site confirms that booking requires payment of the £60 deposit. Do you approve paying £60 to Northbank Plumbing to confirm that appointment?",
+         "question": "The site confirms that paying the £60 deposit also confirms the booking; choosing a slot alone does not reserve it. Shall I pay £60 and book Jordan for Monday 16 November at 09:00?",
          "options": [
-          "Approve £60 deposit",
-          "Do not pay"
+          "Yes, pay £60 and book Monday at 09:00",
+          "Do not pay or book"
          ]
         }
        ],
@@ -149,45 +150,45 @@
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 471,
-     "output": 142,
-     "cacheRead": 14848,
-     "cacheWrite": 0,
-     "reasoning": 59,
-     "totalTokens": 15461,
+     "input": 3,
+     "output": 137,
+     "cacheRead": 15783,
+     "cacheWrite": 270,
+     "reasoning": 44,
+     "totalTokens": 16193,
      "cost": {
-      "input": 0.0009419999999999999,
-      "output": 0.00142,
-      "cacheRead": 0.0014848,
-      "cacheWrite": 0,
-      "total": 0.0038468
+      "input": 0.000006,
+      "output": 0.0013700000000000001,
+      "cacheRead": 0.0015783000000000001,
+      "cacheWrite": 0.000675,
+      "total": 0.0036293000000000002
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 7636
+    "rawStopReason": "tool_calls",
+    "durationMs": 4060
    },
    "answered": 2
   },
   {
-   "digest": "f47e81593edad8eb86e3514cff12cf6456246537e05ca5439fd5909c01cead7b",
+   "digest": "68133bab6c7b391e808e15d55fdfa4844fcdda661d2f70ef902d721f65ce3b7b",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "e4d4cca11a53d3817c024f41209dfc50d2d6f090d7163c30c102527f102ebe60",
-    "tools": "940ce9d19101c713f06e64d1c91cf31275afda4f1b045fdbd7f9ca9c3492cea1",
+    "system": "9460cc89cb2a2c98ecabb60b02bce624782507fa1c202b9fca7f209c2c7ed8c7",
+    "tools": "73d4166c31972964914b4cbf6dc5d4ea58ec0bffb5097163fd08d4111c791f1f",
     "messages": [
      "9e240b0e5c43e2baf207ad83fa858d060543e73c2f61d5e628332812217d05aa",
-     "21df52021ae3194d98516d52a2b3642f31c725872262147c05711bf2edc0a373",
-     "cec6a7b5234168daec59e8e24f36116ef43466dee542768f43a330d3ce0bbc3e",
-     "1f51e2f8cfabcd6ea205d12d8246285ffd642ff46af14d2fb4c0b17195969e27",
-     "64dedecfa002fd8f6e93530e329477f164287249f1c80951bcc418e962e902a7",
-     "7ba9680e2ac6e4b26e51f1f0121350014ff2ab01eff763aadb56ea31cbece014",
-     "9e69c29659afd141bd00ee573d66e347772023967a1a5f438c093a21a431a9ca"
+     "2103876c8020cb9af895fb91323fb54a06d1e13aac28a08764c07590126566fc",
+     "1bb7d1b2ec6a172013837b514d37f975b9c2812203be279f378443f7d138bf4d",
+     "a3d62650c2ffe85cab23562322e39b63fb7b19b6a32b54bc06e9ae53d2a97e42",
+     "84cc703cea0d452765020231923217b218a6528e94cd7733150104c04d0668e6",
+     "d9c9fc49d4ae4d47c980bca302ba3ce4362f24b7f9551746bedf6d75afd82691",
+     "f775d727ea618da6d622e28daf9c23af61012de5c6133349c913d43edf2842e6"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -196,31 +197,30 @@
     "content": [
      {
       "type": "text",
-      "text": "I’ll choose **Monday 16 November at 09:00** with Jordan. The booking page says the appointment is only confirmed when the deposit is paid.\n\n**Do you approve paying the £60 deposit to Northbank Plumbing to confirm this slot?**",
-      "textSignature": "{\"v\":1,\"id\":\"msg_099939f5b1ddec3d016b1cf675ca3487d2b8d7601d3469878e\",\"phase\":\"final_answer\"}"
+      "text": "The site confirms that the £60 deposit is required to secure the booking. Shall I pay it and book Jordan for **Monday 16 November at 09:00**?"
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 15577,
-     "output": 55,
-     "cacheRead": 0,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 39,
+     "cacheRead": 16053,
+     "cacheWrite": 253,
      "reasoning": 0,
-     "totalTokens": 15632,
+     "totalTokens": 16348,
      "cost": {
-      "input": 0.031153999999999998,
-      "output": 0.00055,
-      "cacheRead": 0,
-      "cacheWrite": 0,
-      "total": 0.031703999999999996
+      "input": 0.000006,
+      "output": 0.00039000000000000005,
+      "cacheRead": 0.0016053,
+      "cacheWrite": 0.0006325,
+      "total": 0.0026338000000000004
      }
     },
     "stopReason": "stop",
-    "rawStopReason": "completed",
-    "durationMs": 2821
+    "rawStopReason": "stop",
+    "durationMs": 2352
    },
    "answered": 3
   }

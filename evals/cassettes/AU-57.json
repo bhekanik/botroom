@@ -7,15 +7,16 @@
   "id": "gpt-6.1-sol",
   "name": "GPT-6.1 Sol"
  },
- "recordedAt": "2026-12-12T07:21:26.993Z",
+ "via": "openrouter/openai/gpt-6.1-sol",
+ "recordedAt": "2026-12-16T04:18:35.813Z",
  "calls": [
   {
-   "digest": "000c8b6594ccc84c8c0d1e08f7b4499d93e8672b8670f1c578e72f5074bcdec2",
+   "digest": "3d0b592be0fdd9e08db89211f5dfc2f0171e7a48001facf3bd7712c07aa3e08a",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "21f878abd08eb6d03f7c842dd4187c3b2fe1e5d60981c972a9a2f24df26e0b8a",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "1d5d8e533825130b4587860121b392a3befe9af7646017cce4d7511bf7992f04"
     ]
@@ -26,48 +27,48 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_13e11f5f53864790bfbab93bab11612d|fc_03c515db8f4de465016b1cf5dec3c087d2ac885c12fe83d265",
+      "id": "call_708ea217abc447309caf8e72391f1485",
       "name": "knowledge_search",
       "arguments": {
        "query": "Rainbox subscription email renewal"
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 261,
+     "input": 3,
      "output": 23,
-     "cacheRead": 14592,
-     "cacheWrite": 0,
+     "cacheRead": 0,
+     "cacheWrite": 15587,
      "reasoning": 0,
-     "totalTokens": 14876,
+     "totalTokens": 15613,
      "cost": {
-      "input": 0.000522,
+      "input": 0.000006,
       "output": 0.00023,
-      "cacheRead": 0.0014592000000000001,
-      "cacheWrite": 0,
-      "total": 0.0022112
+      "cacheRead": 0,
+      "cacheWrite": 0.0389675,
+      "total": 0.0392035
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 6579
+    "rawStopReason": "tool_calls",
+    "durationMs": 1351
    },
    "answered": 0
   },
   {
-   "digest": "072b02a1a666bb6f922d155a3ff36158310f6787eea43e6f99148f41c15c5aa9",
+   "digest": "3a6b4ed5ee599f024f87646dfe1c4334b06ddbb623a8ee8cb609062f410a0fd7",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "21f878abd08eb6d03f7c842dd4187c3b2fe1e5d60981c972a9a2f24df26e0b8a",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "1d5d8e533825130b4587860121b392a3befe9af7646017cce4d7511bf7992f04",
-     "ff01dc497d04f84a4256862341cbdf01b3f399554b79d1b2539b111575748bf5",
-     "472553fc3956d03009d6b4945d9a7697a084ef3c2a178085286301f74b1ede29"
+     "a951b59abba4dbe2b9973ed025de3463fbf66b731948e8c57d358805164cbcf7",
+     "ba3eda280a6656d514241b56ae453eafcbffe5d9312ffe679410603c3d1a60db"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -76,48 +77,48 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_7a1f1f145634473d82b8d2e7cb2f95de|fc_03c515db8f4de465016b1cf5e3b0f887d2a687c800d0fe91a5",
+      "id": "call_a337f85227454450925f67f05a94ac5f",
       "name": "mail_accounts",
       "arguments": {}
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 255,
+     "input": 3,
      "output": 14,
-     "cacheRead": 14720,
-     "cacheWrite": 0,
+     "cacheRead": 15587,
+     "cacheWrite": 122,
      "reasoning": 0,
-     "totalTokens": 14989,
+     "totalTokens": 15726,
      "cost": {
-      "input": 0.0005099999999999999,
+      "input": 0.000006,
       "output": 0.00014000000000000001,
-      "cacheRead": 0.0014720000000000002,
-      "cacheWrite": 0,
-      "total": 0.002122
+      "cacheRead": 0.0015587,
+      "cacheWrite": 0.000305,
+      "total": 0.0020097
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 5038
+    "rawStopReason": "tool_calls",
+    "durationMs": 1206
    },
    "answered": 1
   },
   {
-   "digest": "7eec8b690f6a00d5d3d314e82b4c03bade6e9285bafea3fa2119f110a247e516",
+   "digest": "1895d64d538ef62895e0e6f83208a44bc2c8cfc3d96ca6df0acfa141d96b08b4",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "21f878abd08eb6d03f7c842dd4187c3b2fe1e5d60981c972a9a2f24df26e0b8a",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "1d5d8e533825130b4587860121b392a3befe9af7646017cce4d7511bf7992f04",
-     "ff01dc497d04f84a4256862341cbdf01b3f399554b79d1b2539b111575748bf5",
-     "472553fc3956d03009d6b4945d9a7697a084ef3c2a178085286301f74b1ede29",
-     "90fe2698ad3de0d78172212a624b3e5b0d69e23c60de17992c42bc6aac145f66",
-     "f19b313da33d8e19e8463546e28f1afd31109f99486249da19fd93f56280ed1d"
+     "a951b59abba4dbe2b9973ed025de3463fbf66b731948e8c57d358805164cbcf7",
+     "ba3eda280a6656d514241b56ae453eafcbffe5d9312ffe679410603c3d1a60db",
+     "c44ee2a840a6857260b247763553bd961359b8e754d93ef02a4a6153d04d4a60",
+     "f8650a03e1c89eed1373f836ac991c8a8df9aac845bd12097ce06a6f99a644de"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -126,7 +127,7 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_1f710b45e30647e5908b4e1cc7840e1c|fc_03c515db8f4de465016b1cf5e729f487d2b8825199999aa1dc",
+      "id": "call_f9a72ab0a457411a9672e323c5c07258",
       "name": "mail_search",
       "arguments": {
        "accountIds": [
@@ -139,45 +140,45 @@
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 588,
+     "input": 3,
      "output": 62,
-     "cacheRead": 14592,
-     "cacheWrite": 0,
+     "cacheRead": 15709,
+     "cacheWrite": 205,
      "reasoning": 0,
-     "totalTokens": 15242,
+     "totalTokens": 15979,
      "cost": {
-      "input": 0.001176,
+      "input": 0.000006,
       "output": 0.00062,
-      "cacheRead": 0.0014592000000000001,
-      "cacheWrite": 0,
-      "total": 0.0032551999999999998
+      "cacheRead": 0.0015709,
+      "cacheWrite": 0.0005125,
+      "total": 0.0027094
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 4078
+    "rawStopReason": "tool_calls",
+    "durationMs": 2020
    },
    "answered": 2
   },
   {
-   "digest": "ae4140afcc055f5fe138887885ed2674c9612998e1e84364e0fe3a7fc51ad87b",
+   "digest": "ac2b4ee0a3161c5b0b2d838b3f429bdc8b0ebe06b1549ed740f9aeed33682406",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "21f878abd08eb6d03f7c842dd4187c3b2fe1e5d60981c972a9a2f24df26e0b8a",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "1d5d8e533825130b4587860121b392a3befe9af7646017cce4d7511bf7992f04",
-     "ff01dc497d04f84a4256862341cbdf01b3f399554b79d1b2539b111575748bf5",
-     "472553fc3956d03009d6b4945d9a7697a084ef3c2a178085286301f74b1ede29",
-     "90fe2698ad3de0d78172212a624b3e5b0d69e23c60de17992c42bc6aac145f66",
-     "f19b313da33d8e19e8463546e28f1afd31109f99486249da19fd93f56280ed1d",
-     "ba697886fc4e17c8dc271d9e61f084684ac1aa59f488227985b16e931b91eef1",
-     "adf70e1bd4856b950e36689ba23a321d3cbec964e1d86ec2438d97e3bed62361"
+     "a951b59abba4dbe2b9973ed025de3463fbf66b731948e8c57d358805164cbcf7",
+     "ba3eda280a6656d514241b56ae453eafcbffe5d9312ffe679410603c3d1a60db",
+     "c44ee2a840a6857260b247763553bd961359b8e754d93ef02a4a6153d04d4a60",
+     "f8650a03e1c89eed1373f836ac991c8a8df9aac845bd12097ce06a6f99a644de",
+     "0579c892479cc6de9eb03c8b99fc13ac622726ff6381d86af2a86fcff875939f",
+     "9951664c89347a979f03b9cb96852b34017cdb8464c0d4882bc29477b9b4e3ee"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -186,100 +187,37 @@
     "content": [
      {
       "type": "thinking",
-      "thinking": "**Retrying the indexed source**",
-      "thinkingSignature": "{\"type\":\"reasoning\",\"id\":\"rs_03c515db8f4de465016b1cf5eb467887d29389aa4065caae11\",\"summary\":[{\"type\":\"summary_text\",\"text\":\"**Retrying the indexed source**\"}],\"content\":[],\"encrypted_content\":\"gAAAAABrHPXvQ4sFRMdrmBdk-FR9DNIXoCk21Hl5pfsTPssLI6tAns3Rrgyp9fNfFrmcWri_LPzxMilwR17gXZTcN1EM6_GxjDM9YHThc5PFLLASM-jHRdm2lJXQQVndCc5Ow-ytFpwrebnpaDMf1f9k1i8bGs4Dmld2JR0g8TBoKrlaSdQ0Rovjutj_lIUEvTWN709KAICp4JAZlZ1Q6hItEuNUpQ1tUBmnandtPFn9SP0QCujCcGyNaaLZ4oC81N0q9p01ZVnIaot4h7jhoXMew2ailSn5Rrcst1wI9hcDFHImWslKGfBAPNFCC29RbnqSz1D8tm_qDnHmqODKaYNXvs1H6Iaoh-ocDFSSuhwhAZY-Xz3Z4MwDdI5hGVbGNsts59PBzx_HbfcqsmHi9-mc2SptK3sehelJlQYWBDl5dl-jVOC3Ocwsmof4At9LNwKVgw52LJIdCEXG2TilEfeZS_FmyqOqa-_H3QbPWhpzFMJpaAu3GlGLQxS83j6LH4zh0TuR5UeEScyxIjNA3aN9thvVMh_TRI5I2YD4xWvbHvYtlWNIGLQg-hNU59O29hwGGdgTSqzD0NBNtRyB-gOKy5k_VvfqSnOn3rfEbb3sSx_awlBZ0QbiGmaNrh97rXZtNKc7_4OrnoebAYpiXgdLPDMEdRFrg36kKJM55trCkAoOBeO1xNFwaFKhw3tX8v6arB7FMlYLW1CETAhAi4nIwLy_S-c8Vh4p8susXMYlDeaz6wpxzH02ISlD0W-UTa9OF4kixs1EwcW8yXmhCaED4otNwFb4jTyFhIm-TlkC_dc5AZm5qZ6JL1ywF0-nvdS-DU3T_El6KV0lRXP8bFyEPQLrO2LXEda0U-u19xneX5XoTMWic-Jlc8C4piZAW-0DYprNSfLqWb9NY0xp6iVF3NX6EG4h95MPOfMS1j8Jl9WEFgR3O-lomARBAlAeXgy7DMVM-iTJeJ-qutufscaP0xtKahRNQe6saHwMHEqICYdkmyxPP_3Kn3OsbwJOxMTzgHP9_bk-pLTCWP8A5uObXVGw80ZExM1I9gv9LIcu3CYOnzncAjy160R0oL2S5KoFBfiZXM8CAb6ZlPrBnodoI0jwZSsjwMECq2jab-gzS_0rsCd1RFeKKAeqkUJUPrbPY_YvHNHT1buTs_ESIYmbBaqXb-l5Qps9GagZCgA4ixuKHWnLFkMoIOzqLYRhHxIWjQIBJNjjUYljW225XIdT1sh0POaXlexhrrkMiwOsYjZcDHDdKegUWfn64fI91UnizrhRm1QXJsRswDg4Ef5Lqr-wx5lTULsWht-wHps_o8FtQb8bl30vRJhnmBhe-u26mFfI_w-7X-JRiUI_qE-hqJX1MR2nJrRVQvhL1EjAjnlwCiG7PyDcwF_Z96O6T9tjjqSvf0U167yUfA6wQLwbN5BT11nsjOEhYvwIzDM_nQXZwTaIj0A6jYK0ls65SpyPDwMN6Cpf97gH5bQaUXo9De_N1_IydebQl7T7cl5_C3PqmU4Fn9pN1rwkWzD9VqGigeGKHh1EmDmwSbY3uZQNJliujwNrjpoKJGFPp90r_hFjkUthDG58E25tvz85C89HgVieNZXa3g13H3GUSU0zE4yKlWE_ZtCcvRD_RypWcb_FPkwZ-6TaGeNDpnMdE1liaaRtgvTwvwVGI7-H9vq8x5sJPv6Jq1r1wiR2hulKnvw6higEx9zhoDbypIs1XFJxAB5MT18SoHCSHQI0e4PiNe5Gf1O0g7fQpYd-aIM0UNNaMXvvhMn05bw50tYh5CchU37v9JET1XumeJtztzrztpccX_AeHqiIZ2EsvGrLLMjpOo8teuQPZrTmH1JmZvH-9KoNnXwtN71sEP3-iwAC2ubFpFFuLVfjn9JxJVZVlzyUd0nx2KUVKO7zSX0C5pWFDBQ5F55VZW6v9UGGPxvEV_xvo-LzV5g_YU2b_wGy--124O_rmNVB7IOMB8oT_8ZECWP0dj6EkJuTJcrA-m6UbMzeAl5Iil2Cot7Aj8vKoveZjt1VkN0vAlhxjTx9A88GWTrAHy482eR087AwcH4jqQGAz2PtrT8Y5SoJrg8kii9_fS0U1cePEAvGuUsM6FvwnJU13mT7jp1Rs-KIcm5fAWCms4bBel61EDHXSSyYFKnjc7Q3E_PoAPkp5_wXT36lcidPu3aUjLQucXUndC2vAPyhh2pPopZ97voHpIQ_lciBLBizidgiwK3eRgroLquqoPAwhEwPRhN0EZZrXZqSV5jjwIbgDJV2VftP3gI9xeoo4Y1pFUypi2DMBydrXiBYeXDT119JwvoZGQ0xvk3XibtMjXPFUEXxzEPWcEEotrroiUEZ7dCr6kt4C_YYmxHBa0VqPhlSL-SikgWQkAJF7pml3Z1n7UpnPKyh5FwyRK0BT_LxMmn9XEdrbC_s-XfIJ0Uk-IXRvSffeuH1KNvB1xIy1QBfV7GRcDQJWKVFv9epxDpOCl1er9noryNqpBH9aguqfR4KzehXDBT0QSAmpLjQf8-ntEIJWt_C_vGR5cmH848jYrDrUGJkVimcKe40arquHMurt75SkA4JuUMHOJxd9tUYzv4mgrgTQURjJk04c4O0vwoP3I3mqlvRCVUkn6-G_EkvyF-Tda8r6EB3ogtq8peu-0dlf7aPr2YuHb_1T1Zt5ON24eiBwTKjOferMKE9d6ZO_9s8o9UQqUZQ8uWq-mcVV4CNVYWP3K8bUBMdeQ137iJoS00rv3ph68Dej2184rvt6HdowFaTyemB2DR6wW68_yb5NdLiPxFzI0c9lC1ZpgstJC9iHcvcn8acJGxVVixp5EbItEBYiRf_KhwsCXKuzOjVCXTsFRk6sb69aLEZ5ywsuhevZMi8SuB3CNicYKJ_FfGD2hrD7YtbkTfR7TTjXtrfGjcF0NfVYmboNavIcruqtlMVlbCGtD-bGKAKf_eUW5kXKOsSzcSQLM85AlinvHe8N6Ee9evLd4vYxaTjAToEgWQAD-cxzu7NKcpHd-xN8fayZfNDFGO7FOe340YrZ25MjuGE_TKQ2tuaz08_TvHg1e-lFr7W3mB2CoZupxqTpQjpz-YJjdu8roGIMmCqvfazRdt0AphxgM2WtADAGwZ1bo8k1mwqKFivrplnoGwe6mAUDGqp8ze_sLDndlcc9ZdlvHiEQ5azF7FEPGqgVodrX04UaO4-Zp-KgkXbVFrN5pGsyvtR-ZbyLKEAbobP4uN6bOF80_1_TxeerE2W0eefyF_2AjPFCaM6dJN8HoSbHRsLJT7NZb_0cYF3NkByX-UclTXAmCnICHaaMiWIQq06H0rQFLhL5gkY0u1Yl_7K0EbsZs-kC2xK1s5yLnSbxYwGbAyZddK7CtS2JJmzfIdH_SAOQoXkC1LiL9APK-bRcR9wOYEv2TZn61v-XHomdDchAD_W-8u-4ugJORdLTx4T0YdKQULTb5g3OGskY5rO_dTx8vU-ISdtT0OnaGvYJxJfci8R1tkp90yvlEfJMBrEl0QVvDb_j-PVAGVnX4gkvaPDB-5IELxHRbkO8qW99t10Nsc2X0W_dkkl4Cy3Lo7FEEXHlTFYi-fSY63Ar4h_acjJrb_F6Nwm-AePUt5HF3k2SDfNlSYKv5WLI0tWr7zB_1aR1CkM0iDzna5Nnr3p\"}"
+      "thinking": "",
+      "thinkingSignature": "[{\"type\":\"reasoning.encrypted\",\"data\":\"gAAAAABrIhEbsEAafx5dTEr-twZEh88STWzGiqxFIzZQVbzGs4R7HQMOrjYkgAkmDdqu3bGr23lUZDLgC7WWKw5J1V26gvdZRaYOomDW6vlltT3Z9QLKymonGLfCMvWbdwsJ6gTaBl8gh7_gW85aYVdjPoi8irE_IfJRKHgS7PuHynDwWPAv-S3toG9bu604KWOz51u4rLm9nDOEeUlFf1ZwssTr_y-M09CwcXchMprOoQ2XLR3S5lQ7W3RaoWLFPZ45vHjMetJZEfeMNPRXN5sXQ7JS7xofkHBegZqIW34AtvM6Vs3fvG6sGT0bIAgjHXvqlSNBK9YvGIR3FVAAvJslmoXyJ5frT7yx2BLuMkfeGV4tH51k6NdX5Nix9IdHX_6A9KOnw_5pcFfuFIPymcUi388D3p5Q8jYPu7iAhJgdakZxASr4i5_akdCFUpWOoEaXXA37wt8cP79cB8oWcJausKP_45_G3Y06lkeRB2ihJWUoDg7S7LWIr-HeBU27iGOoTATQ3tPSSxbe3pmKHIWsn_IDY5pJCn0m2trv1wu35xR9e44bexL3qT1E1dBEOUII-PFDnEZkDURyoFImXpCIvWVmjcDLFJNBO4iesv8ce1XvjPmOjmyawQ1cGHU2kWupPJxlPrvYPBMcYG2Gu25C_uP6MBD3bmab-ha8mOUQjquyAMfVCYTwj6t91hpOaevlJ2MBSPw9juRjzwQfGCIVr_SKkX40hilaf0dCUVX2_X_7vqPBUAVpgcu8tnZPwEefTDGB9uVs0muiPnJbYGXiYGRJJ-UTA6yYn43CA7oOirA2JSdTInOWfnAae3YLEC6tBPSlo5_7_B_6jakch_WxVGg5hOu4z1se3L0QWxAK5HYUHR9lp3-XM-BtfmD6rCy8ykJmQ5dxGLiZ_mloOY0lUrxGARN7y_gmUJ1tjCscind3ncwrSWjiL7q18kzVvToNAw0WPkzJ7bHxIBWMceEbI4kyVCxrSnr88WlOO4wz6vCBTnLkhzgMpLWwuwV2NPN0-CQmj2PnhAFaefZu9mTD0Bn_iKomxll-gUJHhnGoO6bVG8bE4z_5y2OyCfsO4II6yidBycIpbajrxRvoqUyNud6cfBgn_qKF4i2uGn4UeMIomGP1_a7f5wnIk9cB7uDF2s6f5xBH5fONysTkbxu6Famr3XIIgFyAyjBZMlYDbM_PIH-pTFSx9KQGwHpl-wvcH5JtEhOkwFF-U5b_yDBRy63Gjqqw59V2BdVH97cNUZWComvQBje2b_d-urT3YgYdKiAH-Qi0Lexeywbp0RRvmelMMYkPuI9-lxKWQoulK6xxM5h17GUgCp3d8MZNFaUXncq3KaXp53aNQLAf2KKiXDCowS0wkq1NIYWgptqYz-EfXgzJfDzdyRDRFJhWXQMr8PnjjhqNaSf3fMmXfvb9EZgDoMwjzeLG1If5NIKV1w6NNHOME4EWFk1A3278EW3Yzh2CIM86uCfWfwsDCMkfTaNNxc9ouclfWT-Jmv9t6YgKCrwCW6dctEwkjoiP5Z0iaL5WVChIEYsJivTMsd-UjKVF0Vdpw2ekVGcv3oP3ULs3tu3HAdEFcOSgi-r8GZSnbcQESO1YJOTxxQekM33_ufDHKIpWN7Ctk9qjXiuiw6Xyew80GF6wdF46uMh6LmjiaG34ZowFqcw6iJzxjczE6yiBxgpznLglY2Mz4300uHBr3QbH4L1EI-14Q2CP2Z-MIVVgEFXZB8VGE_1NG2EJkXu7Gc1mDyVnnlp4c-wcAG9ZzetIlJm_TyllgaJle0ShhnphB14ZyrQxsUSAjUWsvEdYXPlTtvSCuBG9OzF4b4ldtqqHzFk4pV_-uFKNq3p_KsMxxmYsi8Nku2uXG6O1t7ZLPORddsSCawN6Px7TzOWqAzjnETAAE8E6MMFIUyY2jlBJo-f_VG8-1S_7W5kwIyiDxeJ0pBylQh4OH6uQj49h5S8buygDqQNv3S_MxFcQUif3todpovbZiZ0gq-PF5cb6TV5Ta-dYCvOVmvAtb71SURCYnruGmUSsePuWf70ihk5rYLg4hMA7cY2kPhWz9MjUqnD0YuagI4AYAOpHs47Crds1VP2lkdLe2PxOhvMYfcV8w6TWgajakQKRdD3H0g_YLIjbr1aeVwCTAQiZ0xI9_gKvFqRZ0TCACJqLKQr4TKfd21KxD109MXUHHyeEMxeU2EVqPComUBfm17mWjd7tCebGBfjxQPYb5GyWH16ihqgqFZFSETSaf_mpy3q0b-dqUF_OARXN81pScTIC47fzieDeFLDj0TVHK8xZ-GoRnVLrSy2JYZ7VMfWb1Int0ThE3YDVsXNxf8ztlFspDucD4F4BxgQg1vKKBnk0-bFxxrdF2FzBUXqFm1qw2yU6mVSzZkoiSb-ipNlR_6dSjWy5c36M9FlDmJI-O42aAqNReNONgg09r12spSQ4EY4TWYeGMaonk0sh75aH_6juH2bDeqF4CVe6A8rl900LEp7mZ3fpfcv31e7BCaJMC-VpCxFi-VOqaH2iU1WbEXlaSFedfAQpG1UxuGvY2iedVJBqUxalvH1hd4H8C9pVDDNQL608CEPYMNVN5P4VTWkkqMFMbXGGx6vf-FaF_KAI9bJO3eRjLpb7brwYZEsh8pLsbEKmtDkR--LBjha2_TRKkT5V3UYDHykiHWRhDR5vDp-FbCCl9HWjXVkyQMqyrmxcopONsfrbLwCVlXMCcROJ5elMeyC4UW2U4cy6NOrv2bQVjl9FM6AYx-AvtyfULJhYZsHZH4tRa2eaXKNPi_y9bpxVeJ_YPkTZays_8P8oic2Rf2rEYh9aLC3GLlEgB1nnBJ2WWsGx20Bw2Wb6aNQ2uYZvItEW16bwer_smRUHF5t5BX4xgXAEO4L9-he3EfgQrkSi83Zv2_lRkGyvemh9flmoFBUOARbXL5v7fg0JIvupuwLoQ3Q4CC_F2ls-E88MMF0VsejDXGj9yWMIjvGW_kJoiNoRmGjVvcKCujkWBdLaGMScpqKGyysIUrTxeCxc63_1AUGwZpnJmcojxE1LVjozQREZrOY9-eFBceD33y9aRKs5p3tgNvB0OUXihXD4NY1w7kYSkClviZkke7xBCOP_aUwL_Bc2aa72_lBCKm1uMCVkDkupaT8V80mV9T2larloIWtlUw40k6Vjj9ucRMT0lD7T69g_gxofEokEUYNAUJ8emxtRQvL306o13ebPJMvcipNJTyxgQht-UdNl3rtVeupjo7fh-9a3rh51SJiNKf4xbrcvhKWIaM9BTXzhf5S5zdfhkOPbXbKkbSm8d8l1RrxXsBgr_1TDOPSZCyCguSatVmTKVrf8l0rc6uJtB2ieU6Eq27Xh6EPNuk1fG4uuAPmsPaMzhY4Xj8HjtJZ61L68LHWKltNWpxzENgiHs16iYA8cAaqeqdrBDKeF6EqoVnSpaRcvk-xYGReHN9Byn0v-szpHlZyr1Uyt5sxQOOzynvIXv2t82i1vjygHgq77FCjtVWhJvsUPTS7_nPiA4l1Wyf0EEq2UcHf2ZBTipNFHxSHehoXuEditkASP7FWlISwWBqT_idqzQR9jCLEPI7dZhZqRx2AUZBnwxgnRcSXgfP7tRzuhAbtY3kD-uoKdIAVSAoK5YK_sTBn1q31dvz6VzznpGginEnwa2S0sCl49kxJpzODKGpP-AKBP1npYl6m0TDhIR2hFH7cRhU685FZGlf1afQzYiVotX7p-HhthCY8WqQadSX5nVkvZncyXrx-GJRhbNtbds2H044QWWhMz5SvRx1aPrw5djLXx3DquimwBEIjxgbU1tYTomIO2z7ykbJJ8gUVozMfyW7FvO4tRtdDy3ht5kUOw5xpgBXS1hT7zqyRhk09ndLl3O-XHHyFteKaDJp8dljveZxsqKCDHToC4s_Rd0JjKBzR7DrJnXYTODg==.eyJlbmRwb2ludF9zbHVnIjoib3BlbmFpL2dwdC02LjEtc29sLTIwMjYwOTI5fG9wZW5haSJ9\",\"format\":\"openai-responses-v1\",\"id\":\"rs_0fe6e185951fcf5e016b221118a7e887d1853b8835e5bb901b\",\"index\":0}]"
      },
      {
-      "type": "toolCall",
-      "id": "call_3adb219da5ee45d1b4a46e7ee8ad524a|fc_03c515db8f4de465016b1cf5efbb7087d2989dc639e5dde8c8",
-      "name": "mail_search",
-      "arguments": {
-       "accountIds": [
-        "mail_NF4gUrCpaYO0Rklltarni9e0ioeDmcWcs0miiJOYhJY"
-       ],
-       "freshness": "indexed",
-       "query": {
-        "text": "Rainbox"
-       }
-      }
-     }
-    ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
-    "usage": {
-     "input": 613,
-     "output": 96,
-     "cacheRead": 14848,
-     "cacheWrite": 0,
-     "reasoning": 32,
-     "totalTokens": 15557,
-     "cost": {
-      "input": 0.0012259999999999999,
-      "output": 0.0009600000000000001,
-      "cacheRead": 0.0014848,
-      "cacheWrite": 0,
-      "total": 0.0036708
-     }
-    },
-    "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 7512
-   },
-   "answered": 3
-  },
-  {
-   "digest": "a5e63b06170e8951e64a27621513d16df515193b5be6d0db97b213953e1c3828",
-   "parts": {
-    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
-    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
-    "messages": [
-     "1d5d8e533825130b4587860121b392a3befe9af7646017cce4d7511bf7992f04",
-     "ff01dc497d04f84a4256862341cbdf01b3f399554b79d1b2539b111575748bf5",
-     "472553fc3956d03009d6b4945d9a7697a084ef3c2a178085286301f74b1ede29",
-     "90fe2698ad3de0d78172212a624b3e5b0d69e23c60de17992c42bc6aac145f66",
-     "f19b313da33d8e19e8463546e28f1afd31109f99486249da19fd93f56280ed1d",
-     "ba697886fc4e17c8dc271d9e61f084684ac1aa59f488227985b16e931b91eef1",
-     "adf70e1bd4856b950e36689ba23a321d3cbec964e1d86ec2438d97e3bed62361",
-     "8bcae0f315c43fbfb850e5519b540561e77a2d2a658a8747d37372fe633e5c90",
-     "4f7b030cfb8c303903019c561b22a6f8bc1978c7b2dca314f33163afb08c914b"
-    ]
-   },
-   "model": "openai/gpt-6.1-sol",
-   "message": {
-    "role": "assistant",
-    "content": [
-     {
       "type": "text",
-      "text": "I couldn’t verify your Rainbox subscription email or renewal date because the email archive search failed twice.\n\nThe available mailbox is **family@example.test**, but that alone doesn’t establish it’s your Rainbox login. If you share a Rainbox receipt or renewal notice, I can extract the subscription email and renewal date from it.",
-      "textSignature": "{\"v\":1,\"id\":\"msg_03c515db8f4de465016b1cf5f56f6887d29183db0ffe308bb4\",\"phase\":\"final_answer\"}"
+      "text": "I couldn’t verify your Rainbox login email or renewal date: the mail archive search failed, and no live mailbox is connected.\n\nThe available archive is **family@example.test**, but that doesn’t establish it as your Rainbox subscription email.\n\nConnect your Gmail in **Settings → Tools → App connections**, or share a Rainbox receipt or renewal notice here so I can check both details."
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 416,
-     "output": 69,
-     "cacheRead": 15360,
-     "cacheWrite": 0,
-     "reasoning": 0,
-     "totalTokens": 15845,
+     "input": 3,
+     "output": 142,
+     "cacheRead": 15914,
+     "cacheWrite": 281,
+     "reasoning": 59,
+     "totalTokens": 16340,
      "cost": {
-      "input": 0.000832,
-      "output": 0.0006900000000000001,
-      "cacheRead": 0.001536,
-      "cacheWrite": 0,
-      "total": 0.003058
+      "input": 0.000006,
+      "output": 0.00142,
+      "cacheRead": 0.0015914000000000002,
+      "cacheWrite": 0.0007025,
+      "total": 0.0037199
      }
     },
     "stopReason": "stop",
-    "rawStopReason": "completed",
-    "durationMs": 6686
+    "rawStopReason": "stop",
+    "durationMs": 4154
    },
-   "answered": 4
+   "answered": 3
   }
  ]
 }

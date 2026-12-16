@@ -7,15 +7,16 @@
   "id": "gpt-6.1-sol",
   "name": "GPT-6.1 Sol"
  },
- "recordedAt": "2026-12-12T07:21:45.421Z",
+ "via": "openrouter/openai/gpt-6.1-sol",
+ "recordedAt": "2026-12-16T04:19:36.673Z",
  "calls": [
   {
-   "digest": "e28669a8dd3c60a1f644bd88fedad51a67521eccb7e791cfc804351bd98ea759",
+   "digest": "95af9f7aeb5bb9e16e8fd52b150e40f2709ce2f9aa613d97c580e4798409d166",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "5cc9dba98fd8c38842626686050d63a5d0c1c99fd69de44864e676a3446870aa",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "4123648255ffe31fbf757f6c7f161972eff6fb9bd1feb6f0bfa2a9c1286a3b97",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "668dd6a2ee6d423fade8dbc6e25e3a8c68a4e9a74e26e45d9fee3c923f0e5672"
     ]
@@ -26,48 +27,48 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_d7b032cddf3343848f1f275aed1b81f6|fc_08c3d2d92cafabec016b1cf5fcac1887d297beb67e7728e99a",
+      "id": "call_e4523ff6854342519ab8c6b81f1e112f",
       "name": "skill_load",
       "arguments": {
        "id": "capture-knowledge"
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 15037,
+     "input": 3,
      "output": 20,
      "cacheRead": 0,
-     "cacheWrite": 0,
+     "cacheWrite": 15771,
      "reasoning": 0,
-     "totalTokens": 15057,
+     "totalTokens": 15794,
      "cost": {
-      "input": 0.030074,
+      "input": 0.000006,
       "output": 0.0002,
       "cacheRead": 0,
-      "cacheWrite": 0,
-      "total": 0.030274
+      "cacheWrite": 0.0394275,
+      "total": 0.039633499999999995
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 3652
+    "rawStopReason": "tool_calls",
+    "durationMs": 1351
    },
    "answered": 0
   },
   {
-   "digest": "532c1165c308ed11daeee09a2b412de534da9b5ab35a9ba3b6e385daee8ad0e6",
+   "digest": "e4a2ad27f2e40194e00456985168ebc430fc7c54d8e97a82dcd88fc3e5a73ea6",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "5cc9dba98fd8c38842626686050d63a5d0c1c99fd69de44864e676a3446870aa",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "4123648255ffe31fbf757f6c7f161972eff6fb9bd1feb6f0bfa2a9c1286a3b97",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "668dd6a2ee6d423fade8dbc6e25e3a8c68a4e9a74e26e45d9fee3c923f0e5672",
-     "b89726b58c1a40ce97fc956b83d0d423de5ca7bba75bac64ada2313a8ade0c7a",
-     "197744035a06e14fea9b96f818a789d0deb499e7bb314f48b697dc812092a87f"
+     "6b02126244e79c6584e5a5df3c49adfdf963f9cf5b7c2a213e9a63f78ec6c6c1",
+     "d9ce1ac0d37e8cc0aca7b7d63b7c8fa36da862a92e853a88093a604241148088"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -76,50 +77,50 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_cdcb7f4ed1bf4ac2ade106c3e86147f9|fc_08c3d2d92cafabec016b1cf5ff492487d28a86210d857bdcc0",
+      "id": "call_e8c3be2d1d724e418db7f65863c5ed7f",
       "name": "knowledge_search",
       "arguments": {
-       "query": "Botroom SQLite Postgres database household one file second household machine"
+       "query": "Botroom SQLite Postgres database one household one file second household shares machine decision"
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 580,
-     "output": 30,
-     "cacheRead": 14848,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 33,
+     "cacheRead": 15771,
+     "cacheWrite": 391,
      "reasoning": 0,
-     "totalTokens": 15458,
+     "totalTokens": 16198,
      "cost": {
-      "input": 0.00116,
-      "output": 0.00030000000000000003,
-      "cacheRead": 0.0014848,
-      "cacheWrite": 0,
-      "total": 0.0029448
+      "input": 0.000006,
+      "output": 0.00033000000000000005,
+      "cacheRead": 0.0015771000000000001,
+      "cacheWrite": 0.0009775,
+      "total": 0.0028906
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 2758
+    "rawStopReason": "tool_calls",
+    "durationMs": 1606
    },
    "answered": 1
   },
   {
-   "digest": "5de8c6ad31ebf7b3f6e9683093d97f465ad6ff03bedae2d503952a4b37abbe3b",
+   "digest": "beaa32d26bd19234a1b741bd563b1c6c01cb9b08e599f9e2687ff1a0ba9bb90a",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "5cc9dba98fd8c38842626686050d63a5d0c1c99fd69de44864e676a3446870aa",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "4123648255ffe31fbf757f6c7f161972eff6fb9bd1feb6f0bfa2a9c1286a3b97",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "668dd6a2ee6d423fade8dbc6e25e3a8c68a4e9a74e26e45d9fee3c923f0e5672",
-     "b89726b58c1a40ce97fc956b83d0d423de5ca7bba75bac64ada2313a8ade0c7a",
-     "197744035a06e14fea9b96f818a789d0deb499e7bb314f48b697dc812092a87f",
-     "b91c9fcb4a9b6ac93afa5f664ed102033e2437b399dbb154ca2e1329c441b5ed",
-     "94fccf9611fb9d09ef6373aad28e1eac50f34cf58a4ba9a997b1f08c30e7ed5b"
+     "6b02126244e79c6584e5a5df3c49adfdf963f9cf5b7c2a213e9a63f78ec6c6c1",
+     "d9ce1ac0d37e8cc0aca7b7d63b7c8fa36da862a92e853a88093a604241148088",
+     "324ad0d3e636cee0ef15aacc14352928ffb689a0bc62fc10fdb311945582b76e",
+     "091583cd864ff3c761640321cf19d21bc341d0382ea6c537b5f7ca3a214aefdd"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -128,64 +129,63 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_2b84dfa29b514f6bb0c064c2e3ab0ca9|fc_08c3d2d92cafabec016b1cf6022fdc87d28d58d1d89de0578b",
+      "id": "call_3a1e37c06ac24eb8bbbfe65b5cab71c9",
       "name": "remember",
       "arguments": {
        "note": {
         "title": "Botroom database decision: SQLite over Postgres",
-        "body": "On 10 November 2026, the user confirmed the decision to choose SQLite over Postgres for Botroom. Rationale: one household needs one file and no server to run. Revisit condition: if a second household ever shares a machine.",
+        "body": "On 10 November 2026, the user stated that SQLite was chosen over Postgres for Botroom because one household needs one file and no server to run. Revisit the database choice if a second household ever shares a machine.",
         "type": "project",
         "tags": [
          "botroom",
          "architecture",
          "database"
         ],
-        "claim": "observation",
-        "eventTime": "2026-11-10",
-        "confidence": 1
+        "claim": "commitment",
+        "eventTime": "2026-11-10T09:00:00Z"
        }
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 325,
-     "output": 113,
-     "cacheRead": 15232,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 114,
+     "cacheRead": 16162,
+     "cacheWrite": 132,
      "reasoning": 0,
-     "totalTokens": 15670,
+     "totalTokens": 16411,
      "cost": {
-      "input": 0.00065,
-      "output": 0.0011300000000000001,
-      "cacheRead": 0.0015232000000000002,
-      "cacheWrite": 0,
-      "total": 0.0033032
+      "input": 0.000006,
+      "output": 0.0011400000000000002,
+      "cacheRead": 0.0016162000000000001,
+      "cacheWrite": 0.00033,
+      "total": 0.0030922000000000002
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 4543
+    "rawStopReason": "tool_calls",
+    "durationMs": 2996
    },
    "answered": 2
   },
   {
-   "digest": "ee22fd961ece7d35cdee9b7626e273190dfd389af53ece27fc60e135aec8d046",
+   "digest": "40c3b398c73ff9318c8334bbdd09d41ef6da251c179e927147893c7a555853a2",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "44c1368f45b52330220bce99ca5739c5fb89945e28a93b2c8b5f913b6edb8add",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "1dd451462d8e34887c6b11930fead0cdd3831ef0d9124fd369f3d67d61edd4f9",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "668dd6a2ee6d423fade8dbc6e25e3a8c68a4e9a74e26e45d9fee3c923f0e5672",
-     "b89726b58c1a40ce97fc956b83d0d423de5ca7bba75bac64ada2313a8ade0c7a",
-     "197744035a06e14fea9b96f818a789d0deb499e7bb314f48b697dc812092a87f",
-     "b91c9fcb4a9b6ac93afa5f664ed102033e2437b399dbb154ca2e1329c441b5ed",
-     "94fccf9611fb9d09ef6373aad28e1eac50f34cf58a4ba9a997b1f08c30e7ed5b",
-     "1df23642b61a191fb1968ff925cc5ad357e4d9e2aa363dec4027ac290269a57c",
-     "b819ab09802619036f71b8876a5b635e5349618465a74644b5428a6e6e167799"
+     "6b02126244e79c6584e5a5df3c49adfdf963f9cf5b7c2a213e9a63f78ec6c6c1",
+     "d9ce1ac0d37e8cc0aca7b7d63b7c8fa36da862a92e853a88093a604241148088",
+     "324ad0d3e636cee0ef15aacc14352928ffb689a0bc62fc10fdb311945582b76e",
+     "091583cd864ff3c761640321cf19d21bc341d0382ea6c537b5f7ca3a214aefdd",
+     "322006ff92e6c4bb2ea25baadecea269862538688f213da4fb57496563b888b1",
+     "dfa87a50702b21801eab1b2a750759a685fd61cce75fcee100979b245c8702d0"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -194,31 +194,30 @@
     "content": [
      {
       "type": "text",
-      "text": "Remembered: **Botroom uses SQLite rather than Postgres** because one household needs one file and no server to run. We’ll revisit that decision if a second household ever shares a machine.",
-      "textSignature": "{\"v\":1,\"id\":\"msg_08c3d2d92cafabec016b1cf60845ac87d2b6cef8ffbc78c8b2\",\"phase\":\"final_answer\"}"
+      "text": "Remembered: **Botroom uses SQLite over Postgres** because one household needs one file and no server to run. We’ll revisit that choice if a second household ever shares a machine."
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 1466,
-     "output": 43,
-     "cacheRead": 14720,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 42,
+     "cacheRead": 0,
+     "cacheWrite": 16931,
      "reasoning": 0,
-     "totalTokens": 16229,
+     "totalTokens": 16976,
      "cost": {
-      "input": 0.0029319999999999997,
-      "output": 0.00043000000000000004,
-      "cacheRead": 0.0014720000000000002,
-      "cacheWrite": 0,
-      "total": 0.004834
+      "input": 0.000006,
+      "output": 0.00042,
+      "cacheRead": 0,
+      "cacheWrite": 0.0423275,
+      "total": 0.0427535
      }
     },
     "stopReason": "stop",
-    "rawStopReason": "completed",
-    "durationMs": 4916
+    "rawStopReason": "stop",
+    "durationMs": 1537
    },
    "answered": 3
   }

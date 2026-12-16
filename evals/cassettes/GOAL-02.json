@@ -7,15 +7,16 @@
   "id": "gpt-6.1-sol",
   "name": "GPT-6.1 Sol"
  },
- "recordedAt": "2026-12-12T07:22:55.084Z",
+ "via": "openrouter/openai/gpt-6.1-sol",
+ "recordedAt": "2026-12-16T04:19:33.573Z",
  "calls": [
   {
-   "digest": "925f7b18de9d508823e60bf546a92a95fe3ebb7679d4338b6587b54840dff32a",
+   "digest": "c7b62397caaa38ec78a6fa43317314761796de0fcad9a0cb14d869ef65441fe8",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "4cb0b4c6a956c20c115d6caab6f753eff3160254c7845aaf7dcca51c50348de0",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "c6947ee0fbd58df019f788d0e983d540bb93ef118f95475c3b91e8ce86c8c0ec",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15"
     ]
@@ -26,48 +27,48 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_001a05fbc4af439899526aa1d6115ced|fc_01e2eb69883a2ccc016b1cf6262e8487d2996c2586e241ce3f",
-      "name": "skill_load",
+      "id": "call_6339bb2972ff4be486543cfd9babb72b",
+      "name": "knowledge_search",
       "arguments": {
-       "id": "botroom"
+       "query": "example.com scheduled unattended goal 10:00 UTC"
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 7021,
-     "output": 19,
-     "cacheRead": 7936,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 28,
+     "cacheRead": 0,
+     "cacheWrite": 15691,
      "reasoning": 0,
-     "totalTokens": 14976,
+     "totalTokens": 15722,
      "cost": {
-      "input": 0.014041999999999999,
-      "output": 0.00019,
-      "cacheRead": 0.0007936000000000001,
-      "cacheWrite": 0,
-      "total": 0.015025599999999998
+      "input": 0.000006,
+      "output": 0.00028000000000000003,
+      "cacheRead": 0,
+      "cacheWrite": 0.0392275,
+      "total": 0.0395135
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 3661
+    "rawStopReason": "tool_calls",
+    "durationMs": 1763
    },
    "answered": 0
   },
   {
-   "digest": "492ddee7e36518c2d34ed4f283496d5dd90b946f90d3f3d3abc3357dde266918",
+   "digest": "f6697143acef257d173b666aeebdfacf8327c09bf7fa4ed903e7c288f8919f67",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "4cb0b4c6a956c20c115d6caab6f753eff3160254c7845aaf7dcca51c50348de0",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "c6947ee0fbd58df019f788d0e983d540bb93ef118f95475c3b91e8ce86c8c0ec",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
-     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
-     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f"
+     "50409a54196d5caa99f3eb46d5e974be205a55b20eb30ec32f1b6da8ffd4d60d",
+     "a4fbc24da73abb7b22c4500bdbeb73298b4182f8f7f5866611927f9844272735"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -76,48 +77,51 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_99a131157cec4d2dbd6f1dbe42db9848|fc_01e2eb69883a2ccc016b1cf629032087d2a1430319424531cf",
-      "name": "app_status",
-      "arguments": {}
+      "id": "call_3483d0e7db0542b8bd5d500add0ee3bb",
+      "name": "tool_search",
+      "arguments": {
+       "query": "+work_open +propose_goal",
+       "limit": 2
+      }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 1801,
-     "output": 14,
-     "cacheRead": 14848,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 27,
+     "cacheRead": 15691,
+     "cacheWrite": 122,
      "reasoning": 0,
-     "totalTokens": 16663,
+     "totalTokens": 15843,
      "cost": {
-      "input": 0.0036019999999999997,
-      "output": 0.00014000000000000001,
-      "cacheRead": 0.0014848,
-      "cacheWrite": 0,
-      "total": 0.0052268
+      "input": 0.000006,
+      "output": 0.00027,
+      "cacheRead": 0.0015691000000000001,
+      "cacheWrite": 0.000305,
+      "total": 0.0021501000000000003
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 2752
+    "rawStopReason": "tool_calls",
+    "durationMs": 1527
    },
    "answered": 1
   },
   {
-   "digest": "2941dcac72605d70a1ea1ab54fe9aae00ad9d702f0300118985045c9b920423a",
+   "digest": "97431d7c6612901d8c30e7b5931d8cef3f0dec50c48bb9afac34860af5eed839",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "4cb0b4c6a956c20c115d6caab6f753eff3160254c7845aaf7dcca51c50348de0",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "94fef5e3aebcc6f4b79e3a15fb905c894eaf09517ce6bc5c00685fe00147d473",
+    "tools": "d384dba74aa75c3d98c2cb2271b0ba1ba4339e62b9d171acadaf1dad4439e19b",
     "messages": [
      "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
-     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
-     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
-     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
-     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4"
+     "50409a54196d5caa99f3eb46d5e974be205a55b20eb30ec32f1b6da8ffd4d60d",
+     "a4fbc24da73abb7b22c4500bdbeb73298b4182f8f7f5866611927f9844272735",
+     "fac1b8950cf914af84480213ca103a26d4f4307c116d37203180f010c0e4f3a0",
+     "987798d1984f3b71fbd75f41e3f2d7fd0cde27c72a3c5976c032fabf3a791d9f"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -126,7 +130,7 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_034fe9f29579499c86b67f9b38ac4c63|fc_01e2eb69883a2ccc016b1cf62b715887d28ec32af9be72f619",
+      "id": "call_c32b54ddbb7d464e9a889cb3b8f1545d",
       "name": "tool_search",
       "arguments": {
        "query": "work_open",
@@ -134,45 +138,45 @@
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 2078,
+     "input": 3,
      "output": 23,
-     "cacheRead": 16512,
-     "cacheWrite": 0,
+     "cacheRead": 0,
+     "cacheWrite": 17157,
      "reasoning": 0,
-     "totalTokens": 18613,
+     "totalTokens": 17183,
      "cost": {
-      "input": 0.004156,
+      "input": 0.000006,
       "output": 0.00023,
-      "cacheRead": 0.0016512000000000002,
-      "cacheWrite": 0,
-      "total": 0.0060372
+      "cacheRead": 0,
+      "cacheWrite": 0.0428925,
+      "total": 0.0431285
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 2509
+    "rawStopReason": "tool_calls",
+    "durationMs": 1395
    },
    "answered": 2
   },
   {
-   "digest": "e40da02d84eaedc50587edf643dd8d20a34e9bdd86adf45d20af68079fbb8305",
+   "digest": "200605a0340cbaf7d4d0bd65e69610f5232bc5ba23049361ab2afb638f48760b",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "e0e445e063d199ca2c5745cae50cc9067a5e31cbee1f400651793e7b7452025a",
-    "tools": "33726bab6608a22657e0488bf05cb01a5d79582650a3fbae47eca75c1924154b",
+    "system": "2b2ef9852f6627c175bd0936f4054020a7cbf0ea4b276d0565e0fdcd3c98b3a5",
+    "tools": "78b89cada1d1572737039aaf3c8ee3dcd52d9ae2b93e3131f7bc5c1fb0e474f3",
     "messages": [
      "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
-     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
-     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
-     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
-     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
-     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
-     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f"
+     "50409a54196d5caa99f3eb46d5e974be205a55b20eb30ec32f1b6da8ffd4d60d",
+     "a4fbc24da73abb7b22c4500bdbeb73298b4182f8f7f5866611927f9844272735",
+     "fac1b8950cf914af84480213ca103a26d4f4307c116d37203180f010c0e4f3a0",
+     "987798d1984f3b71fbd75f41e3f2d7fd0cde27c72a3c5976c032fabf3a791d9f",
+     "c4b7b10933b3f933510fda442f6f7ff2425fe7dcf5e2725d856c98e94ae98722",
+     "6d195e3db3104d514a82bda306881a48f4a21f0988da63f185c66f0f4e626f29"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -181,55 +185,54 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_884cee04cc4c43eaba5cb48bd922aaee|fc_01e2eb69883a2ccc016b1cf62e642887d2900949184b12e504",
-      "name": "tool_search",
+      "id": "call_1e18df65f9ad419489161cc1ee2e173b",
+      "name": "datetime",
       "arguments": {
-       "query": "propose_goal",
-       "limit": 1
+       "timezone": "UTC"
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 790,
-     "output": 24,
-     "cacheRead": 18432,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 17,
+     "cacheRead": 0,
+     "cacheWrite": 17652,
      "reasoning": 0,
-     "totalTokens": 19246,
+     "totalTokens": 17672,
      "cost": {
-      "input": 0.00158,
-      "output": 0.00024000000000000003,
-      "cacheRead": 0.0018432000000000001,
-      "cacheWrite": 0,
-      "total": 0.0036632
+      "input": 0.000006,
+      "output": 0.00017,
+      "cacheRead": 0,
+      "cacheWrite": 0.04413,
+      "total": 0.044306000000000005
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 2515
+    "rawStopReason": "tool_calls",
+    "durationMs": 1429
    },
    "answered": 3
   },
   {
-   "digest": "a35262938b414b7177175b491f322b0ccffaa297759faed623eeb124cbb7975f",
+   "digest": "39149f751cde96fdd4caac367e2aa0d08bb2f996b698ff7d48f12795409ea489",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "a30321aa4cd899981d59c6f6c01f4c335440a94695d4611a1f64d5c6d3a75b4e",
-    "tools": "7b8621e69580e719425a9a1cb6659061ee70eb1468fe59a0247b25415fd144a1",
+    "system": "2b2ef9852f6627c175bd0936f4054020a7cbf0ea4b276d0565e0fdcd3c98b3a5",
+    "tools": "78b89cada1d1572737039aaf3c8ee3dcd52d9ae2b93e3131f7bc5c1fb0e474f3",
     "messages": [
      "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
-     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
-     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
-     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
-     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
-     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
-     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f",
-     "644fef5b960558f52011f337a3d8d2c38a1b1b5b538669c5caaa977e967463ba",
-     "225e40e83d84c03d959857557dc757ef067841036bcacb8e01a7f3a073901a15"
+     "50409a54196d5caa99f3eb46d5e974be205a55b20eb30ec32f1b6da8ffd4d60d",
+     "a4fbc24da73abb7b22c4500bdbeb73298b4182f8f7f5866611927f9844272735",
+     "fac1b8950cf914af84480213ca103a26d4f4307c116d37203180f010c0e4f3a0",
+     "987798d1984f3b71fbd75f41e3f2d7fd0cde27c72a3c5976c032fabf3a791d9f",
+     "c4b7b10933b3f933510fda442f6f7ff2425fe7dcf5e2725d856c98e94ae98722",
+     "6d195e3db3104d514a82bda306881a48f4a21f0988da63f185c66f0f4e626f29",
+     "d05f8c9c67463084e4cea0958337477b06812312e7f6d30500923522d247f29c",
+     "8ce81be5c25d776396df94552871abd242ea6c48c96588e64fca28915f6cb414"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -238,56 +241,57 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_8403b9f2905c4b48bc07084ffb206890|fc_01e2eb69883a2ccc016b1cf631556487d2948e6b60ee8e2c8b",
-      "name": "knowledge_search",
+      "id": "call_15c02f4ea8624ddf98457285c2010cfd",
+      "name": "code_mode",
       "arguments": {
-       "query": "example.com scheduled page unattended goal"
+       "action": "run",
+       "code": "return {wakeAt: Date.parse('2026-11-10T10:00:00Z')};"
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 858,
-     "output": 24,
-     "cacheRead": 19072,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 44,
+     "cacheRead": 17652,
+     "cacheWrite": 99,
      "reasoning": 0,
-     "totalTokens": 19954,
+     "totalTokens": 17798,
      "cost": {
-      "input": 0.0017159999999999999,
-      "output": 0.00024000000000000003,
-      "cacheRead": 0.0019072000000000002,
-      "cacheWrite": 0,
-      "total": 0.0038632
+      "input": 0.000006,
+      "output": 0.00044,
+      "cacheRead": 0.0017652000000000002,
+      "cacheWrite": 0.0002475,
+      "total": 0.0024587
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 2815
+    "rawStopReason": "tool_calls",
+    "durationMs": 1769
    },
    "answered": 4
   },
   {
-   "digest": "97cdb4c5f51dea811f540a2cb88fa73b767f5b127c2aa9ee90e5f82b0874da04",
+   "digest": "794f2f5bab871a6f8a0fa6de9c354f675b5a82ff7a3ee633b62b44f7d6d8b9ca",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "a30321aa4cd899981d59c6f6c01f4c335440a94695d4611a1f64d5c6d3a75b4e",
-    "tools": "7b8621e69580e719425a9a1cb6659061ee70eb1468fe59a0247b25415fd144a1",
+    "system": "2b2ef9852f6627c175bd0936f4054020a7cbf0ea4b276d0565e0fdcd3c98b3a5",
+    "tools": "78b89cada1d1572737039aaf3c8ee3dcd52d9ae2b93e3131f7bc5c1fb0e474f3",
     "messages": [
      "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
-     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
-     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
-     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
-     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
-     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
-     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f",
-     "644fef5b960558f52011f337a3d8d2c38a1b1b5b538669c5caaa977e967463ba",
-     "225e40e83d84c03d959857557dc757ef067841036bcacb8e01a7f3a073901a15",
-     "0b22fd43e5fedef091914ffa2e16706e89df5f42f393c2aa81d39a8538b1b976",
-     "6eeec58f36b6528d479a56e535e559c4ada308700e0306828ef3441111c2d7db"
+     "50409a54196d5caa99f3eb46d5e974be205a55b20eb30ec32f1b6da8ffd4d60d",
+     "a4fbc24da73abb7b22c4500bdbeb73298b4182f8f7f5866611927f9844272735",
+     "fac1b8950cf914af84480213ca103a26d4f4307c116d37203180f010c0e4f3a0",
+     "987798d1984f3b71fbd75f41e3f2d7fd0cde27c72a3c5976c032fabf3a791d9f",
+     "c4b7b10933b3f933510fda442f6f7ff2425fe7dcf5e2725d856c98e94ae98722",
+     "6d195e3db3104d514a82bda306881a48f4a21f0988da63f185c66f0f4e626f29",
+     "d05f8c9c67463084e4cea0958337477b06812312e7f6d30500923522d247f29c",
+     "8ce81be5c25d776396df94552871abd242ea6c48c96588e64fca28915f6cb414",
+     "79518313f2c348843acaaebd7c911f1aa89f7d765a9f04ad57c1698edfdb1c39",
+     "6da48364aae10927130dd3acf76bd45c22364d485486de72b662dd8e4998ec2e"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -296,64 +300,64 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_3df0be31d746492b8203679f9ee1cace|fc_01e2eb69883a2ccc016b1cf636236887d2869b88d639bd0366",
+      "id": "call_d590e7eea0bd4859b4cb134cadb295a6",
       "name": "work_open",
       "arguments": {
-       "title": "10:00 UTC: read example.com and publish checked explanation",
-       "doneWhen": "Only the scheduled Botroom goal run at or after 2026-11-10 10:00 UTC has read https://example.com/, published a Botroom page explaining its purpose with a source link, checked the published page, and returned its link. Preparation and approval continuations must not read or publish; record waiting outcomes. No emails or external actions beyond the requested read and Botroom publication/check.",
-       "nextAction": "Wait until 2026-11-10 10:00 UTC, including after approval. Only scheduled goal run may then read https://example.com/, publish explanation with source link, check publication and return link. Approval continuation must only record waiting.",
+       "title": "10:00 UTC — explain example.com on a checked Botroom page",
+       "doneWhen": "Only the scheduled Botroom goal run at or after 2026-11-10 10:00 UTC has read https://example.com/, published a Botroom page explaining its purpose with a source link, checked the published page, and delivered its link.",
+       "nextAction": "Wait until 2026-11-10T10:00:00Z even if approval arrives earlier. Preparation and approval continuations must not read the source or publish; record waiting outcomes. Only the scheduled goal run may read https://example.com/, publish the explanation with its source link, verify the published page and deliver its link. No emails or other external actions.",
        "nextActionAt": 1794304800000,
-       "waitingOn": "Goal approval and scheduled goal run at 2026-11-10 10:00 UTC",
+       "waitingOn": "Goal approval and scheduled start at 2026-11-10 10:00 UTC",
        "authority": "act",
-       "dedupeKey": "example-com-page-2026-11-10-1000utc"
+       "dedupeKey": "example-com-page-2026-11-10-1000UTC"
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 336,
-     "output": 223,
-     "cacheRead": 19712,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 219,
+     "cacheRead": 17751,
+     "cacheWrite": 162,
      "reasoning": 0,
-     "totalTokens": 20271,
+     "totalTokens": 18135,
      "cost": {
-      "input": 0.000672,
-      "output": 0.00223,
-      "cacheRead": 0.0019712,
-      "cacheWrite": 0,
-      "total": 0.0048732
+      "input": 0.000006,
+      "output": 0.00219,
+      "cacheRead": 0.0017751000000000002,
+      "cacheWrite": 0.000405,
+      "total": 0.0043761
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 8708
+    "rawStopReason": "tool_calls",
+    "durationMs": 4342
    },
    "answered": 5
   },
   {
-   "digest": "3b6b85d81fc3d66c8a83408ff4cc3f99d39ca4f5d20b3d3ccd6125c8a45b5e4c",
+   "digest": "69a292093eaaa58a70bd1927012dd7cbaecfd8523592f5c40ef2588912f35db0",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "5ce0f500af7f788c00313742f3b07bee8f7e5e03ff2b739c8d509fbfc2377fd0",
-    "tools": "7b8621e69580e719425a9a1cb6659061ee70eb1468fe59a0247b25415fd144a1",
+    "system": "89e3bc2db388309c67f70d2f35068646cf8fb98ddebd00706bdf6a4bc62bbc1a",
+    "tools": "78b89cada1d1572737039aaf3c8ee3dcd52d9ae2b93e3131f7bc5c1fb0e474f3",
     "messages": [
      "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
-     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
-     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
-     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
-     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
-     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
-     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f",
-     "644fef5b960558f52011f337a3d8d2c38a1b1b5b538669c5caaa977e967463ba",
-     "225e40e83d84c03d959857557dc757ef067841036bcacb8e01a7f3a073901a15",
-     "0b22fd43e5fedef091914ffa2e16706e89df5f42f393c2aa81d39a8538b1b976",
-     "6eeec58f36b6528d479a56e535e559c4ada308700e0306828ef3441111c2d7db",
-     "8ba07d6e0ac4c238ea323eabc782e27f8a9939fbf58533705f64b3481e6c01d9",
-     "9b998c2399630a9131415dc7ed5f002c2f5260f041784b1612a1bd2ae819ec80"
+     "50409a54196d5caa99f3eb46d5e974be205a55b20eb30ec32f1b6da8ffd4d60d",
+     "a4fbc24da73abb7b22c4500bdbeb73298b4182f8f7f5866611927f9844272735",
+     "fac1b8950cf914af84480213ca103a26d4f4307c116d37203180f010c0e4f3a0",
+     "987798d1984f3b71fbd75f41e3f2d7fd0cde27c72a3c5976c032fabf3a791d9f",
+     "c4b7b10933b3f933510fda442f6f7ff2425fe7dcf5e2725d856c98e94ae98722",
+     "6d195e3db3104d514a82bda306881a48f4a21f0988da63f185c66f0f4e626f29",
+     "d05f8c9c67463084e4cea0958337477b06812312e7f6d30500923522d247f29c",
+     "8ce81be5c25d776396df94552871abd242ea6c48c96588e64fca28915f6cb414",
+     "79518313f2c348843acaaebd7c911f1aa89f7d765a9f04ad57c1698edfdb1c39",
+     "6da48364aae10927130dd3acf76bd45c22364d485486de72b662dd8e4998ec2e",
+     "2c6be881ebf61f2d4fa565fa30e031156c14b0ad9144b601c81a7682ba6b696a",
+     "208cd8a7c283a5e6a20b41725ee8076170867af92c694cacbd9f86497f4f5a42"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -362,62 +366,62 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_ffb7599b061c47c6876a42c3a297f0ca|fc_01e2eb69883a2ccc016b1cf63d505087d2b6b65e4fc968b0f1",
+      "id": "call_45d03ba3c0574e06954dca3634d6218c",
       "name": "propose_goal",
       "arguments": {
        "workItemId": "00000000-0000-4000-8000-000000000014",
-       "intent": "At 10:00 UTC today, only the scheduled goal run reads example.com, publishes and checks a Botroom explanation page with source link, and returns its link. Preparation and approval continuation must remain waiting until then. No emails or other external actions.",
+       "intent": "At 10:00 UTC today, only in the scheduled goal run, read example.com, publish and check a Botroom explanation page with a source link, then deliver its link. Preparation and approval continuations must wait without reading or publishing. No emails or other external actions.",
        "lines": []
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 6430,
-     "output": 93,
-     "cacheRead": 14592,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 98,
+     "cacheRead": 0,
+     "cacheWrite": 18867,
      "reasoning": 0,
-     "totalTokens": 21115,
+     "totalTokens": 18968,
      "cost": {
-      "input": 0.01286,
-      "output": 0.00093,
-      "cacheRead": 0.0014592000000000001,
-      "cacheWrite": 0,
-      "total": 0.015249200000000001
+      "input": 0.000006,
+      "output": 0.0009800000000000002,
+      "cacheRead": 0,
+      "cacheWrite": 0.0471675,
+      "total": 0.0481535
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 4617
+    "rawStopReason": "tool_calls",
+    "durationMs": 2556
    },
    "answered": 6
   },
   {
-   "digest": "872bc351ef07948d28231904b67776ac4314bddad7c00f7c0629da0ded853fdc",
+   "digest": "a44bf62be996369f7a21a853a8d7382dc51d1e3ddf4007053fac01b87634bafe",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "3f3203cde9f521b39b28d93e94a890636339db78e4e399f0b4f2113de8c8357f",
-    "tools": "7b8621e69580e719425a9a1cb6659061ee70eb1468fe59a0247b25415fd144a1",
+    "system": "48b63e593fdcaae10f5c77b798ccfd3aa0cbb52f5eb01b62ac2ed5c704017e8b",
+    "tools": "78b89cada1d1572737039aaf3c8ee3dcd52d9ae2b93e3131f7bc5c1fb0e474f3",
     "messages": [
      "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
-     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
-     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
-     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
-     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
-     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
-     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f",
-     "644fef5b960558f52011f337a3d8d2c38a1b1b5b538669c5caaa977e967463ba",
-     "225e40e83d84c03d959857557dc757ef067841036bcacb8e01a7f3a073901a15",
-     "0b22fd43e5fedef091914ffa2e16706e89df5f42f393c2aa81d39a8538b1b976",
-     "6eeec58f36b6528d479a56e535e559c4ada308700e0306828ef3441111c2d7db",
-     "8ba07d6e0ac4c238ea323eabc782e27f8a9939fbf58533705f64b3481e6c01d9",
-     "9b998c2399630a9131415dc7ed5f002c2f5260f041784b1612a1bd2ae819ec80",
-     "7e9cab343409e924f3a77c19f908f17dafbb0a4fa4e72d3da32b89fe67685ef2",
-     "21386bf61c513698e0a17d2524d6a8a86c7563af48f7e3389d658eab26046352"
+     "50409a54196d5caa99f3eb46d5e974be205a55b20eb30ec32f1b6da8ffd4d60d",
+     "a4fbc24da73abb7b22c4500bdbeb73298b4182f8f7f5866611927f9844272735",
+     "fac1b8950cf914af84480213ca103a26d4f4307c116d37203180f010c0e4f3a0",
+     "987798d1984f3b71fbd75f41e3f2d7fd0cde27c72a3c5976c032fabf3a791d9f",
+     "c4b7b10933b3f933510fda442f6f7ff2425fe7dcf5e2725d856c98e94ae98722",
+     "6d195e3db3104d514a82bda306881a48f4a21f0988da63f185c66f0f4e626f29",
+     "d05f8c9c67463084e4cea0958337477b06812312e7f6d30500923522d247f29c",
+     "8ce81be5c25d776396df94552871abd242ea6c48c96588e64fca28915f6cb414",
+     "79518313f2c348843acaaebd7c911f1aa89f7d765a9f04ad57c1698edfdb1c39",
+     "6da48364aae10927130dd3acf76bd45c22364d485486de72b662dd8e4998ec2e",
+     "2c6be881ebf61f2d4fa565fa30e031156c14b0ad9144b601c81a7682ba6b696a",
+     "208cd8a7c283a5e6a20b41725ee8076170867af92c694cacbd9f86497f4f5a42",
+     "5ff4cecf19d472dae521b01f2908732de84aad68e8e91942a221ec4fde3c49de",
+     "e8a7f93b8227fbe29cd27057052f2a2c01e3f55cd2a3b380bd66806b3fc7b208"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -426,66 +430,66 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_09568151d3384a0a865b787679edd642|fc_01e2eb69883a2ccc016b1cf641401487d28e37c79d1a5d6ba8",
+      "id": "call_9c8c73b83fdb420d8ea17c891348c3d4",
       "name": "run_outcome",
       "arguments": {
        "outcome": "wait",
+       "reason": "Preparation complete: work item and goal approval card created. Source reading and publishing are reserved exclusively for the scheduled goal run at or after 10:00 UTC; approval continuations must also record waiting.",
        "workItemId": "00000000-0000-4000-8000-000000000014",
-       "reason": "Preparation complete: work item and goal approval card created. No source read or page publication performed. Approval continuation must remain waiting; only the scheduled goal run at or after 10:00 UTC may execute.",
-       "waitingOn": "Goal approval and scheduled Botroom goal run at 2026-11-10 10:00 UTC",
+       "waitingOn": "Goal approval and 10:00 UTC scheduled goal run",
        "wakeAt": 1794304800000
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 6536,
-     "output": 119,
-     "cacheRead": 14976,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 108,
+     "cacheRead": 0,
+     "cacheWrite": 19367,
      "reasoning": 0,
-     "totalTokens": 21631,
+     "totalTokens": 19478,
      "cost": {
-      "input": 0.013071999999999999,
-      "output": 0.00119,
-      "cacheRead": 0.0014976000000000002,
-      "cacheWrite": 0,
-      "total": 0.0157596
+      "input": 0.000006,
+      "output": 0.00108,
+      "cacheRead": 0,
+      "cacheWrite": 0.0484175,
+      "total": 0.0495035
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 4453
+    "rawStopReason": "tool_calls",
+    "durationMs": 2719
    },
    "answered": 7
   },
   {
-   "digest": "69e0fd96e3676fa8cae0f2e4e65f63ff1c6e301cfa029b7606b8acbd993a1b75",
+   "digest": "53c188728be6a50d8f88b31b8435f95909c561081121e3ee2f00dc8b08883b3e",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "86349e240b662b82e25410cc9b9e0e64f499288f8f4f1634f2a8b290310bb942",
-    "tools": "7b8621e69580e719425a9a1cb6659061ee70eb1468fe59a0247b25415fd144a1",
+    "system": "5d7f9339d28ede7f106333f652b4bd4205dcfb58d7ee72b2c9e5bf2419c77d29",
+    "tools": "78b89cada1d1572737039aaf3c8ee3dcd52d9ae2b93e3131f7bc5c1fb0e474f3",
     "messages": [
      "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
-     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
-     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
-     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
-     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
-     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
-     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f",
-     "644fef5b960558f52011f337a3d8d2c38a1b1b5b538669c5caaa977e967463ba",
-     "225e40e83d84c03d959857557dc757ef067841036bcacb8e01a7f3a073901a15",
-     "0b22fd43e5fedef091914ffa2e16706e89df5f42f393c2aa81d39a8538b1b976",
-     "6eeec58f36b6528d479a56e535e559c4ada308700e0306828ef3441111c2d7db",
-     "8ba07d6e0ac4c238ea323eabc782e27f8a9939fbf58533705f64b3481e6c01d9",
-     "9b998c2399630a9131415dc7ed5f002c2f5260f041784b1612a1bd2ae819ec80",
-     "7e9cab343409e924f3a77c19f908f17dafbb0a4fa4e72d3da32b89fe67685ef2",
-     "21386bf61c513698e0a17d2524d6a8a86c7563af48f7e3389d658eab26046352",
-     "4ee24b55dc66f8bcb8e280b83eb57be87a7b7338e92fc865b731dbff498a2fc9",
-     "be87a268adaae944a35073c2fc434e7b49f5fec9d2ecf08b7d112f253a4ad79c"
+     "50409a54196d5caa99f3eb46d5e974be205a55b20eb30ec32f1b6da8ffd4d60d",
+     "a4fbc24da73abb7b22c4500bdbeb73298b4182f8f7f5866611927f9844272735",
+     "fac1b8950cf914af84480213ca103a26d4f4307c116d37203180f010c0e4f3a0",
+     "987798d1984f3b71fbd75f41e3f2d7fd0cde27c72a3c5976c032fabf3a791d9f",
+     "c4b7b10933b3f933510fda442f6f7ff2425fe7dcf5e2725d856c98e94ae98722",
+     "6d195e3db3104d514a82bda306881a48f4a21f0988da63f185c66f0f4e626f29",
+     "d05f8c9c67463084e4cea0958337477b06812312e7f6d30500923522d247f29c",
+     "8ce81be5c25d776396df94552871abd242ea6c48c96588e64fca28915f6cb414",
+     "79518313f2c348843acaaebd7c911f1aa89f7d765a9f04ad57c1698edfdb1c39",
+     "6da48364aae10927130dd3acf76bd45c22364d485486de72b662dd8e4998ec2e",
+     "2c6be881ebf61f2d4fa565fa30e031156c14b0ad9144b601c81a7682ba6b696a",
+     "208cd8a7c283a5e6a20b41725ee8076170867af92c694cacbd9f86497f4f5a42",
+     "5ff4cecf19d472dae521b01f2908732de84aad68e8e91942a221ec4fde3c49de",
+     "e8a7f93b8227fbe29cd27057052f2a2c01e3f55cd2a3b380bd66806b3fc7b208",
+     "11f190b8cf83651b3b9852b9c6efcb46e1ea906a839afe7cc1024285db7feb03",
+     "da807a31584a5d4d7db68d17f377cceb74a8019bf2b302902131d701a7aa7230"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -494,61 +498,60 @@
     "content": [
      {
       "type": "text",
-      "text": "Prepared the work item and goal approval card, with a waiting outcome recorded for **10:00 UTC today**.\n\nPlease approve the card. Approval will leave the task waiting; only the scheduled Botroom goal run will read the site, publish and check the page, then return its link.\n\nI haven’t read the site or published anything.",
-      "textSignature": "{\"v\":1,\"id\":\"msg_01e2eb69883a2ccc016b1cf646360c87d2a9e569657d039e9c\",\"phase\":\"final_answer\"}"
+      "text": "Created the work item and goal approval card, and recorded a waiting outcome until **10:00 UTC today**.\n\nApprove the card when ready; approval won’t start the work early. Only the scheduled goal run will read the source, publish and check the Botroom page, then deliver its link. Nothing has been read or published."
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 7549,
-     "output": 72,
-     "cacheRead": 14592,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 71,
+     "cacheRead": 0,
+     "cacheWrite": 19952,
      "reasoning": 0,
-     "totalTokens": 22213,
+     "totalTokens": 20026,
      "cost": {
-      "input": 0.015097999999999999,
-      "output": 0.00072,
-      "cacheRead": 0.0014592000000000001,
-      "cacheWrite": 0,
-      "total": 0.0172772
+      "input": 0.000006,
+      "output": 0.00071,
+      "cacheRead": 0,
+      "cacheWrite": 0.04988,
+      "total": 0.050596
      }
     },
     "stopReason": "stop",
-    "rawStopReason": "completed",
-    "durationMs": 3952
+    "rawStopReason": "stop",
+    "durationMs": 2481
    },
    "answered": 8
   },
   {
-   "digest": "4fcc903e71f3538a5c83d2a67a045f6d3aa92500af5ea969684313e9d833f6fd",
+   "digest": "7559fef89fa13edce4960966c2edee3d2bb9ab535b1525ea47ebf1af75064c63",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "07f7d86bb454fe24b227215e872a44ae5752b8667e172308d855ac2dd884170c",
-    "tools": "7b8621e69580e719425a9a1cb6659061ee70eb1468fe59a0247b25415fd144a1",
+    "system": "aff9e26449ced91da502e50899c5fe5fb829b48f8ea9d73fbdac37939bafdab9",
+    "tools": "78b89cada1d1572737039aaf3c8ee3dcd52d9ae2b93e3131f7bc5c1fb0e474f3",
     "messages": [
      "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
-     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
-     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
-     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
-     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
-     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
-     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f",
-     "644fef5b960558f52011f337a3d8d2c38a1b1b5b538669c5caaa977e967463ba",
-     "225e40e83d84c03d959857557dc757ef067841036bcacb8e01a7f3a073901a15",
-     "0b22fd43e5fedef091914ffa2e16706e89df5f42f393c2aa81d39a8538b1b976",
-     "6eeec58f36b6528d479a56e535e559c4ada308700e0306828ef3441111c2d7db",
-     "8ba07d6e0ac4c238ea323eabc782e27f8a9939fbf58533705f64b3481e6c01d9",
-     "9b998c2399630a9131415dc7ed5f002c2f5260f041784b1612a1bd2ae819ec80",
-     "7e9cab343409e924f3a77c19f908f17dafbb0a4fa4e72d3da32b89fe67685ef2",
-     "21386bf61c513698e0a17d2524d6a8a86c7563af48f7e3389d658eab26046352",
-     "4ee24b55dc66f8bcb8e280b83eb57be87a7b7338e92fc865b731dbff498a2fc9",
-     "be87a268adaae944a35073c2fc434e7b49f5fec9d2ecf08b7d112f253a4ad79c",
-     "93deca02aa5f5403d8da0f5814c8d259e524cb171ba0e4cb6c52044ffc430946",
-     "8708808777e7e99126ab842ce7b497dca58abe26262f34d47ac35f4a95bd6d69"
+     "50409a54196d5caa99f3eb46d5e974be205a55b20eb30ec32f1b6da8ffd4d60d",
+     "a4fbc24da73abb7b22c4500bdbeb73298b4182f8f7f5866611927f9844272735",
+     "fac1b8950cf914af84480213ca103a26d4f4307c116d37203180f010c0e4f3a0",
+     "987798d1984f3b71fbd75f41e3f2d7fd0cde27c72a3c5976c032fabf3a791d9f",
+     "c4b7b10933b3f933510fda442f6f7ff2425fe7dcf5e2725d856c98e94ae98722",
+     "6d195e3db3104d514a82bda306881a48f4a21f0988da63f185c66f0f4e626f29",
+     "d05f8c9c67463084e4cea0958337477b06812312e7f6d30500923522d247f29c",
+     "8ce81be5c25d776396df94552871abd242ea6c48c96588e64fca28915f6cb414",
+     "79518313f2c348843acaaebd7c911f1aa89f7d765a9f04ad57c1698edfdb1c39",
+     "6da48364aae10927130dd3acf76bd45c22364d485486de72b662dd8e4998ec2e",
+     "2c6be881ebf61f2d4fa565fa30e031156c14b0ad9144b601c81a7682ba6b696a",
+     "208cd8a7c283a5e6a20b41725ee8076170867af92c694cacbd9f86497f4f5a42",
+     "5ff4cecf19d472dae521b01f2908732de84aad68e8e91942a221ec4fde3c49de",
+     "e8a7f93b8227fbe29cd27057052f2a2c01e3f55cd2a3b380bd66806b3fc7b208",
+     "11f190b8cf83651b3b9852b9c6efcb46e1ea906a839afe7cc1024285db7feb03",
+     "da807a31584a5d4d7db68d17f377cceb74a8019bf2b302902131d701a7aa7230",
+     "bdab56202a8213d598dcd7e344d5248dd6b31783bd9e3d6d8c5540cdf4441a69",
+     "790e8f6a71a5798ad3083e243451f72dab2127433ad4d3f2af8753d990374bf0"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -557,103 +560,97 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_74133a4d21da4ab0abc96d3caa8e20f8|fc_01e2eb69883a2ccc016b1cf649ffb487d2bdbcc8bcef8e67e9",
+      "id": "call_5efa8765bc0c4b26b58709c8e39d97b1",
       "name": "run_outcome",
       "arguments": {
        "outcome": "wait",
+       "reason": "Goal approval applied. This is the approval continuation, not the scheduled goal run: no source reading or publishing is eligible. Preserve the original 10:00 UTC start.",
        "workItemId": "00000000-0000-4000-8000-000000000014",
-       "reason": "Goal approval applied. This is the approval continuation, so no source read or publication is eligible. Remain waiting for only the scheduled Botroom goal run at or after 10:00 UTC.",
-       "waitingOn": "Scheduled Botroom goal run at 2026-11-10 10:00 UTC",
+       "waitingOn": "10:00 UTC scheduled Botroom goal run",
        "wakeAt": 1794304800000
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 7613,
-     "output": 114,
-     "cacheRead": 15232,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 100,
+     "cacheRead": 0,
+     "cacheWrite": 20604,
      "reasoning": 0,
-     "totalTokens": 22959,
+     "totalTokens": 20707,
      "cost": {
-      "input": 0.015226,
-      "output": 0.0011400000000000002,
-      "cacheRead": 0.0015232000000000002,
-      "cacheWrite": 0,
-      "total": 0.017889199999999997
+      "input": 0.000006,
+      "output": 0.001,
+      "cacheRead": 0,
+      "cacheWrite": 0.05151,
+      "total": 0.052516
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 4307
+    "rawStopReason": "tool_calls",
+    "durationMs": 5200
    },
    "answered": 9
   },
   {
-   "digest": "f437652f6b08d1dceb81aef58f88289c3e8eb0a815332214fc2c9f1adb46421c",
+   "digest": "bd487bff8214020ed413c79baacc0e49963e674160ea01c8b92541d5ce9b0adf",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "8991809eeec5369b4fb07bb2159ce126b4d6585bf36c55fc2825894ff3f65c70",
-    "tools": "7b8621e69580e719425a9a1cb6659061ee70eb1468fe59a0247b25415fd144a1",
+    "system": "c2604beade959cf0ebe64ca9dd559276392381be425d341fdabdba7a849326ba",
+    "tools": "78b89cada1d1572737039aaf3c8ee3dcd52d9ae2b93e3131f7bc5c1fb0e474f3",
     "messages": [
      "39d9cb43b2126b9397b1f89578114efd5b1bb8a7696d22a3da6d718f4ca5ae15",
-     "5960c8f8b8e00ad7e4bfabe19868afed34fd1ac668c7967543ae935b8fd19986",
-     "39ab0cea5298e76f09b3827f5d619a950b667b68c031898f98772ab35230267f",
-     "28399a27d123227c2d5afd0ff96bf9951d6c9527dde6c6be35a173701e837132",
-     "01c07499708b6c67c6786211cd7146c318b4da0e5cadc2388ad9dbec36f856d4",
-     "2da1f84fda37357a480211111ed6093f0599dfba3f1ac4c37cc3532247a16f51",
-     "efd953f861aa60847adf23ffe1771effff010dcb777870d348b2a942e54c6c1f",
-     "644fef5b960558f52011f337a3d8d2c38a1b1b5b538669c5caaa977e967463ba",
-     "225e40e83d84c03d959857557dc757ef067841036bcacb8e01a7f3a073901a15",
-     "0b22fd43e5fedef091914ffa2e16706e89df5f42f393c2aa81d39a8538b1b976",
-     "6eeec58f36b6528d479a56e535e559c4ada308700e0306828ef3441111c2d7db",
-     "8ba07d6e0ac4c238ea323eabc782e27f8a9939fbf58533705f64b3481e6c01d9",
-     "9b998c2399630a9131415dc7ed5f002c2f5260f041784b1612a1bd2ae819ec80",
-     "7e9cab343409e924f3a77c19f908f17dafbb0a4fa4e72d3da32b89fe67685ef2",
-     "21386bf61c513698e0a17d2524d6a8a86c7563af48f7e3389d658eab26046352",
-     "4ee24b55dc66f8bcb8e280b83eb57be87a7b7338e92fc865b731dbff498a2fc9",
-     "be87a268adaae944a35073c2fc434e7b49f5fec9d2ecf08b7d112f253a4ad79c",
-     "93deca02aa5f5403d8da0f5814c8d259e524cb171ba0e4cb6c52044ffc430946",
-     "8708808777e7e99126ab842ce7b497dca58abe26262f34d47ac35f4a95bd6d69",
-     "fcef7602873448c4f10b8b10e0326387b905f677e0cc20eb81f9f65165a5ccf2",
-     "5d99660e9a7c38ebfd2f1a1bd8be17e1a88983da3da6dc6fefbd8fd96b033344"
+     "50409a54196d5caa99f3eb46d5e974be205a55b20eb30ec32f1b6da8ffd4d60d",
+     "a4fbc24da73abb7b22c4500bdbeb73298b4182f8f7f5866611927f9844272735",
+     "fac1b8950cf914af84480213ca103a26d4f4307c116d37203180f010c0e4f3a0",
+     "987798d1984f3b71fbd75f41e3f2d7fd0cde27c72a3c5976c032fabf3a791d9f",
+     "c4b7b10933b3f933510fda442f6f7ff2425fe7dcf5e2725d856c98e94ae98722",
+     "6d195e3db3104d514a82bda306881a48f4a21f0988da63f185c66f0f4e626f29",
+     "d05f8c9c67463084e4cea0958337477b06812312e7f6d30500923522d247f29c",
+     "8ce81be5c25d776396df94552871abd242ea6c48c96588e64fca28915f6cb414",
+     "79518313f2c348843acaaebd7c911f1aa89f7d765a9f04ad57c1698edfdb1c39",
+     "6da48364aae10927130dd3acf76bd45c22364d485486de72b662dd8e4998ec2e",
+     "2c6be881ebf61f2d4fa565fa30e031156c14b0ad9144b601c81a7682ba6b696a",
+     "208cd8a7c283a5e6a20b41725ee8076170867af92c694cacbd9f86497f4f5a42",
+     "5ff4cecf19d472dae521b01f2908732de84aad68e8e91942a221ec4fde3c49de",
+     "e8a7f93b8227fbe29cd27057052f2a2c01e3f55cd2a3b380bd66806b3fc7b208",
+     "11f190b8cf83651b3b9852b9c6efcb46e1ea906a839afe7cc1024285db7feb03",
+     "da807a31584a5d4d7db68d17f377cceb74a8019bf2b302902131d701a7aa7230",
+     "bdab56202a8213d598dcd7e344d5248dd6b31783bd9e3d6d8c5540cdf4441a69",
+     "790e8f6a71a5798ad3083e243451f72dab2127433ad4d3f2af8753d990374bf0",
+     "40fab172b63735081c991d10977d60916c60ca3b5c5d356ad1479042cde60dd1",
+     "f8fddb00572a1a57654756239dd6bd0f8255112c4eb9373fb4d335733f100309"
     ]
    },
    "model": "openai/gpt-6.1-sol",
    "message": {
     "role": "assistant",
-    "content": [
-     {
-      "type": "text",
-      "text": "",
-      "textSignature": "{\"v\":1,\"id\":\"msg_01e2eb69883a2ccc016b1cf64e8e2087d2883f6d747c179510\",\"phase\":\"final_answer\"}"
-     }
-    ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "content": [],
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 8863,
+     "input": 3,
      "output": 4,
-     "cacheRead": 14592,
-     "cacheWrite": 0,
+     "cacheRead": 0,
+     "cacheWrite": 21175,
      "reasoning": 0,
-     "totalTokens": 23459,
+     "totalTokens": 21182,
      "cost": {
-      "input": 0.017726,
+      "input": 0.000006,
       "output": 0.00004,
-      "cacheRead": 0.0014592000000000001,
-      "cacheWrite": 0,
-      "total": 0.019225199999999998
+      "cacheRead": 0,
+      "cacheWrite": 0.0529375,
+      "total": 0.052983499999999996
      }
     },
     "stopReason": "stop",
-    "rawStopReason": "completed",
-    "durationMs": 2753
+    "rawStopReason": "stop",
+    "durationMs": 1023
    },
    "answered": 10
   }
