@@ -1414,3 +1414,9 @@ The apps use the heartbeat routes that the web uses. Nothing changes on the serv
 BK chose the messaging pattern in D-1242 so a person can spot a familiar face before reading. Show two equal portraits where the list width and text size allow. Use a larger row for an unpaired bot or a narrow list. Keep one Pinned heading and leave the space around the faces clear.
 
 Each portrait opens its own bot and offers its own menu. Keep swipe actions on single rows only. Preserve the Mac selection and context menu, and announce each bot’s name, pin state, attention and time. A pin belongs to the person and gives the bot no new role.
+
+### D-NAT-219. Native apps show daily plans, upcoming wakes, and active watches (BK, 2026-12-15)
+
+- **Amends:** D-NAT-217, following main D-1245 (replacing periodic heartbeat polling with once-a-day dream-and-plan plus event-driven and self-scheduled wakes).
+- **Detail:** In a bot's **Details**, the section is **Daily plan & wakes** (`HeartbeatSection.swift`), showing `Daily plan` vs `Event-only` state, the daily plan time (`Daily at HH:MM`), **Plan now** (`heartbeat.run`), **Standing focus**, `Upcoming wakes` (`upcomingWakes`), `Active watches` (`activeWatches`), Pause/Resume, Undo, and extra quiet windows. In **Activity & logs**, the history section is **Daily plans** (`HeartbeatRunsSection.swift`).
+- **API and verification:** `BotHeartbeatStore` reads `upcomingWakes` and `activeWatches` from `GET /api/v1/bots/:botId/heartbeat` (`contracts/schemas/heartbeats.ts`), covered by `BotHeartbeatStoreTests` and shipped to TestFlight in build `1.0 (202612151707)` for iOS, Apple Watch, and macOS.

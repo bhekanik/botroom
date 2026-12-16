@@ -51,7 +51,7 @@ Source checks and captures do not establish installed acceptance. Publication re
 | Read-aloud preferences | Native controls with existing account settings | Implementation under verification |
 | Model choices | Native selection using existing availability, revisions and account rules | On TestFlight in build `202611302359` ([D-NAT-159](blueprint/15-decision-log.md)); provider set-up stays on the web |
 | General workspace preferences | Native timezone control with existing audit and Undo | Timezone on TestFlight in build `202611302212`, without the audit line and Undo. The automatic naming switch of build `202611302359` is removed (D-NAT-177) |
-| Heartbeats and quiet hours | Native Heartbeat section in a bot’s Details, Heartbeats in Activity & logs, and Quiet hours in Settings, with the web’s Undo and revision checks | On TestFlight in build `202612141921` ([D-NAT-217](blueprint/15-decision-log.md)) |
+| Daily plans, wakes and quiet hours | Native **Daily plan & wakes** section in a bot’s Details (with `Upcoming wakes`, `Active watches` and **Plan now**), **Daily plans** in Activity & logs, and Quiet hours in Settings, with the web’s Undo and revision checks | On TestFlight in build `202612151707` ([D-NAT-217](blueprint/15-decision-log.md), [D-NAT-219](blueprint/15-decision-log.md)) |
 | Notifications | Native authorization, muted bots and test notification | N5 native registration and delivery proof remain open |
 
 These slices must use the existing server contracts. More web links do not complete the native configuration requirement.

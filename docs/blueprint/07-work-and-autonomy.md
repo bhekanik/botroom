@@ -215,8 +215,17 @@ A schedule is different from initiative. The person wrote the prompt, chose the 
 | Goal run: a slice of an item with a live mandate | The mandate the person approved | Anything the mandate names, inside policy (D-571, D-906) |
 | Arrival run | New items in a watched source | The same as a wake, plus the standing actions approved with the watch (D-572) |
 | Change wake from a watch | A page fingerprint | The same as a wake |
+| Daily plan check | Once-a-day local `morningTime` for bots with `dailyRole` or open work, or manual `Plan now` | Scoped daily-plan initiative (D-1245): authorized reads, bot computer, work-item updates, cardless read-only work-item `watch_arrivals`, reversible own-account prep (`HEARTBEAT_OWN_ACCOUNT_WRITES`), and fail-silent chat delivery via `heartbeat_outcome` |
 | Continuation | A settled result | Anything the original run's authority allowed |
 | Delegated run | A parent turn | Attenuated caller authority (equal authority allowed; labels only narrow), plus the teammate's own live grants under its owner's policy (D-796) or the asking bot's live grants within a helper's tool ceiling (D-831) |
+
+### Daily dream-and-plan and event-driven wakes (D-1245)
+
+Periodic interval polling is retired. A bot does not wake every 30 or 60 minutes to check whether something happened. Instead, unattended autonomy runs on three mechanisms:
+
+1. **Once-a-day dream and planning.** Bots with an explicit daily role (`dailyRole`) or open work run at most one completed automatic planning check per local calendar date (`lastPlanDay`) at `morningTime` (`defaultIntervalMinutes: 1440`). Orientation fails closed to `dormant` (event-only) unless the bot opts into daily planning. Nightly dreaming activates a dormant bot temporarily when it has open work and returns it to `dormant` once that work closes.
+2. **Zero-token work-item wakes and event watches.** Exact follow-ups live on work items (`nextActionAt`) and watches (`work_watch`, `watch_arrivals`). Before claiming a model run, unattended work wakes enforce a 15-minute floor, quiet-hours deferral, spend-cap deferral, and a cap of 6 wakes per bot per hour (`server/work/wake-guards.ts`). Read-only `watch_arrivals` bound to a `workItemId` with no standing write actions arms without an approval card on untainted runs and closes when the work item closes.
+3. **Fail-silent delivery and durable quiet-hours queueing.** Stray plain assistant text without a structured `heartbeat_outcome` never posts to chat, and `prepped` stays silent. Alerts produced during quiet hours persist in `pendingDeliveryJson` and deliver once when quiet hours end without another model call. Duplicate deliveries within 24 hours are suppressed across all deliveries while keeping taint isolated from clean prompts (`server/work/heartbeat/heartbeat-history.ts`, `server/trust/standing-taint.ts`, D-1247).
 
 ### A card in an unattended run waits for the person
 
