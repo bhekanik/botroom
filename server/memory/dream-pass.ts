@@ -1,6 +1,7 @@
 import { journalIdOf } from '../conversation/index.ts';
 import { safeExcerpt } from '../models/index.ts';
-import { sensitive, standingTaintMarked } from '../trust/index.ts';
+import { maxConfidentiality, sensitive, standingTaintConfidentiality } from '../trust/index.ts';
+import type { Confidentiality } from '../trust/index.ts';
 import { hash, parse } from './dream-encoding.ts';
 import { DreamConflict, DreamFailure } from './dream-failures.ts';
 import { intentOf, planEffects } from './dream-plan.ts';
@@ -258,18 +259,21 @@ export async function run(
     }
     const promotable = profile ? promotableNotes(dream, job.botId, account) : [];
     const coveredIds = report.covered.map((s) => String(s.entryId));
-    const coveredWorkTainted =
-      coveredIds.length > 0 &&
-      !!dream.db
-        .prepare(
-          `SELECT 1 FROM journal_entries j JOIN standing_tainted t ON t.kind='work' AND t.id=j.workItemId
-           WHERE j.id IN (${coveredIds.map(() => '?').join(',')}) OR j.piEntryId IN (${coveredIds.map(() => '?').join(',')}) LIMIT 1`,
-        )
-        .get(...coveredIds, ...coveredIds);
-    report.inputTainted =
-      coveredWorkTainted ||
-      notes.some((n) => standingTaintMarked(dream.db, 'note', n.id)) ||
-      promotable.some((n) => standingTaintMarked(dream.db, 'note', n.id));
+    const placeholders = coveredIds.map(() => '?').join(',');
+    const coveredWorkRows = coveredIds.length
+      ? (dream.db
+          .prepare(
+            `SELECT t.confidentiality FROM journal_entries j JOIN standing_tainted t ON t.kind='work' AND t.id=j.workItemId WHERE j.id IN (${placeholders}) OR j.piEntryId IN (${placeholders})`,
+          )
+          .all(...coveredIds, ...coveredIds) as { confidentiality?: Confidentiality }[])
+      : [];
+    const inputTaint = maxConfidentiality([
+      ...coveredWorkRows.map((row) => row.confidentiality),
+      ...notes.map((n) => standingTaintConfidentiality(dream.db, 'note', n.id)),
+      ...promotable.map((n) => standingTaintConfidentiality(dream.db, 'note', n.id)),
+    ]);
+    report.inputTainted = inputTaint !== null;
+    report.inputTaintConfidentiality = inputTaint;
     const generated = () => {
       dream.inflight++;
       return Promise.resolve()

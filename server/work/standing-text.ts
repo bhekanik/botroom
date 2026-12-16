@@ -1,4 +1,9 @@
-import { setStandingTaint } from '../trust/index.ts';
+import {
+  maxConfidentiality,
+  setStandingTaint,
+  standingTaintConfidentiality,
+  type Confidentiality,
+} from '../trust/index.ts';
 import type { DatabaseSync } from 'node:sqlite';
 
 export type WorkText = {
@@ -15,7 +20,7 @@ const TEXT_FIELDS = ['title', 'kind', 'doneWhen', 'nextAction', 'waitingOn', 'ev
 export function markWorkItemText(
   db: DatabaseSync,
   id: string,
-  meta: { tainted?: boolean },
+  meta: { tainted?: boolean; taintConfidentiality?: Confidentiality },
   at: number,
   before: WorkText | null,
   after: Partial<WorkText>,
@@ -24,13 +29,35 @@ export function markWorkItemText(
     const merged = { ...before, ...after };
     if (!TEXT_FIELDS.some((field) => before[field] !== merged[field])) return;
   }
-  setStandingTaint(db, 'work', id, meta.tainted === true, at);
+  const tainted = meta.tainted === true;
+  const confidentiality = tainted
+    ? (maxConfidentiality([
+        before ? standingTaintConfidentiality(db, 'work', id) : null,
+        meta.taintConfidentiality ?? 'private',
+      ]) ?? 'private')
+    : 'private';
+  setStandingTaint(db, 'work', id, tainted, at, confidentiality);
+}
+
+export function markWorkCloseText(
+  db: DatabaseSync,
+  id: string,
+  meta: { tainted?: boolean; taintConfidentiality?: Confidentiality },
+  at: number,
+): void {
+  if (meta.tainted !== true) return;
+  const confidentiality =
+    maxConfidentiality([
+      standingTaintConfidentiality(db, 'work', id),
+      meta.taintConfidentiality ?? 'private',
+    ]) ?? 'private';
+  setStandingTaint(db, 'work', id, true, at, confidentiality);
 }
 
 export function markOutcomeText(
   db: DatabaseSync,
   id: string,
-  meta: { tainted?: boolean },
+  meta: { tainted?: boolean; taintConfidentiality?: Confidentiality },
   at: number,
   before: WorkText,
   nextAction: string | null,
@@ -42,5 +69,12 @@ export function markOutcomeText(
     (field) => written[field] !== null && written[field] !== before[field],
   );
   if (!changed) return;
-  setStandingTaint(db, 'work', id, meta.tainted === true, at);
+  const tainted = meta.tainted === true;
+  const confidentiality = tainted
+    ? (maxConfidentiality([
+        standingTaintConfidentiality(db, 'work', id),
+        meta.taintConfidentiality ?? 'private',
+      ]) ?? 'private')
+    : 'private';
+  setStandingTaint(db, 'work', id, tainted, at, confidentiality);
 }

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { markOutcomeText, markWorkItemText } from './standing-text.ts';
+import { markOutcomeText, markWorkCloseText, markWorkItemText } from './standing-text.ts';
 import type { WorkItemDecision, WorkItemEffect, WorkItemEvent } from './work-items.machine.ts';
 import type { Clock, TaskKey, Timestamp } from './units.ts';
 import { decideWorkItem, restoreWorkItem, workOutcomeRefusal } from './work-items.machine.ts';
@@ -360,6 +360,7 @@ export class WorkItems {
             row.status,
           ),
       );
+      markWorkCloseText(this.db, input.id, meta, at);
       const item = this.present(this.row(input.id, scope));
       this.effects(next, item, chatId);
       return { item };

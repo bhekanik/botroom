@@ -9,7 +9,12 @@ import {
   closeSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import { sensitive, setStandingTaint, standingTaintMarked } from '../trust/index.ts';
+import {
+  maxConfidentiality,
+  sensitive,
+  setStandingTaint,
+  standingTaintConfidentiality,
+} from '../trust/index.ts';
 import { hash, sha } from './dream-encoding.ts';
 import { DreamConflict } from './dream-failures.ts';
 import type {
@@ -405,24 +410,30 @@ export function publishStaged(
       return { row, state: 'pending' };
     throw new Error('A note this pass staged changed before it published; stale.');
   });
-  const inheritTaint = Boolean(report.inputTainted);
+  const inheritConfidentiality =
+    report.inputTaintConfidentiality ?? (report.inputTainted ? 'private' : null);
   const receipt = dream.db.prepare('INSERT OR IGNORE INTO dream_receipts VALUES (?,?,?,?,?)');
   let renamed = false;
   try {
     for (const { row, state } of plan) {
       dream.check(job);
-      const needsTaint =
-        (row.action === 'create' || row.action === 'update') &&
-        (inheritTaint || standingTaintMarked(dream.db, 'note', row.id));
+      const noteConfidentiality =
+        row.action === 'create' || row.action === 'update'
+          ? maxConfidentiality([
+              inheritConfidentiality,
+              standingTaintConfidentiality(dream.db, 'note', row.id),
+            ])
+          : null;
       if (state === 'pending') {
         dream.admissible(job, row.effect);
         dream.moveEffect(job.id, row.effectId, 'prepare');
-        if (needsTaint) setStandingTaint(dream.db, 'note', row.id, true, dream.now());
+        if (noteConfidentiality)
+          setStandingTaint(dream.db, 'note', row.id, true, dream.now(), noteConfidentiality);
         dream.knowledge.publishMarkdown(row.text, { rebuild: false });
         renamed = true;
         dream.fault('after-publish');
-      } else if (state === 'published' && needsTaint) {
-        setStandingTaint(dream.db, 'note', row.id, true, dream.now());
+      } else if (state === 'published' && noteConfidentiality) {
+        setStandingTaint(dream.db, 'note', row.id, true, dream.now(), noteConfidentiality);
       }
       receipt.run(job.id, row.id, row.revision, row.sha256, dream.now());
       dream.moveEffect(job.id, row.effectId, 'apply', { id: row.id, revision: row.revision });

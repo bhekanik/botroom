@@ -13,10 +13,14 @@ export { replyTrust } from './reply-trust.ts';
 export { redactionVariants } from './secret-redaction.ts';
 export { sensitive } from './sensitive.ts';
 export {
+  beatStandingTaintConfidentiality,
   beatStandingTextTainted,
+  beatStartsTaintConfidentiality,
   beatStartsTainted,
   initializeStandingTaint,
+  maxConfidentiality,
   setStandingTaint,
+  standingTaintConfidentiality,
   standingTaintMarked,
 } from './standing-taint.ts';
 export type { StandingTaintKind } from './standing-taint.ts';

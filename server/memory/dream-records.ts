@@ -1,3 +1,4 @@
+import type { Confidentiality } from '../trust/index.ts';
 import type { ModelRef } from '../models/index.ts';
 import type { Constraints } from './constraints.ts';
 import type { AboutYou } from './about-you.ts';
@@ -119,6 +120,7 @@ export type DreamReport = {
   }[];
   resolved: { chatId: string; reason: string }[];
   inputTainted?: boolean;
+  inputTaintConfidentiality?: Confidentiality | null;
   limits: Record<string, number>;
   shared: string;
   scope?: { botId: string; totalChats: number; visitedChats: string[]; notVisited: number };

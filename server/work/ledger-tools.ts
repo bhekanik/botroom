@@ -3,7 +3,12 @@ import { TODO_DESCRIPTION, TODO_MAX_ITEMS, TODO_STATUSES, TODO_TEXT_MAX } from '
 import { WORK_AUTHORITIES, WORK_LIMITS, WORK_OUTCOMES } from './work-items.ts';
 import { WATCH_LIMITS } from './watches.ts';
 import { describeSpec } from './schedules/schedule-spec.ts';
-import { standingTaintMarked } from '../trust/index.ts';
+import {
+  maxConfidentiality,
+  normalizeLabel,
+  standingTaintConfidentiality,
+  type Confidentiality,
+} from '../trust/index.ts';
 import { doneRefusal } from '../conversation/index.ts';
 import type { BotRow, ChatRow, RunRow } from '../store/index.ts';
 import type { WorkToolOptions } from './work-tool-contracts.ts';
@@ -23,6 +28,17 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
     privacy,
     visibleIn,
   } = deps;
+  const taintMeta = (
+    rootRunId: string,
+  ): { tainted: boolean; taintConfidentiality?: Confidentiality } => {
+    const tainted = store.readUntrusted(rootRunId);
+    return tainted
+      ? {
+          tainted: true,
+          taintConfidentiality: normalizeLabel(store.requestLabels(rootRunId)).confidentiality,
+        }
+      : { tainted: false };
+  };
   const activeSchedulesFor = (chat: ChatRow, bot: BotRow) => {
     const account = accountOf(chat);
     const audience = privacy.chatAudience(chat.id);
@@ -115,13 +131,15 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
       Type.Object({}, { additionalProperties: false }),
       (_args, _api, _ctx, chat, bot, capture) => {
         const catalog = workItems.catalog(chat.id, accountOf(chat));
-        if (
-          capture.run &&
-          catalog.items.some((item) => standingTaintMarked(store.db, 'work', item.id))
-        ) {
+        const catalogConfidentiality = capture.run
+          ? maxConfidentiality(
+              catalog.items.map((item) => standingTaintConfidentiality(store.db, 'work', item.id)),
+            )
+          : null;
+        if (capture.run && catalogConfidentiality) {
           store.markLabels(capture.run.rootRunId, {
             integrity: 'untrusted',
-            confidentiality: 'private',
+            confidentiality: catalogConfidentiality,
           });
         }
         const activeSchedules = activeSchedulesFor(chat, bot);
@@ -161,7 +179,7 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
           account: accountOf(chat),
           runId: capture.run.id,
           stopEpoch: capture.stopEpoch,
-          tainted: store.readUntrusted(capture.run.rootRunId),
+          ...taintMeta(capture.run.rootRunId),
           unattended: originOf(capture.run.rootRunId) !== 'owner',
         }),
       true,
@@ -199,7 +217,7 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
           account: accountOf(chat),
           runId: capture.run.id,
           stopEpoch: capture.stopEpoch,
-          tainted: store.readUntrusted(capture.run.rootRunId),
+          ...taintMeta(capture.run.rootRunId),
           unattended: originOf(capture.run.rootRunId) !== 'owner',
         }),
       true,
@@ -235,6 +253,7 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
           account: accountOf(chat),
           runId: capture.run.id,
           stopEpoch: capture.stopEpoch,
+          ...taintMeta(capture.run.rootRunId),
         });
         const activeSchedules = activeSchedulesFor(chat, bot);
         return activeSchedules.length
@@ -369,7 +388,7 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
           runId: capture.run.id,
           stopEpoch: capture.stopEpoch,
           runStartedAt: capture.run.created,
-          tainted: store.readUntrusted(capture.run.rootRunId),
+          ...taintMeta(capture.run.rootRunId),
           unattended: originOf(capture.run.rootRunId) !== 'owner',
         });
       },

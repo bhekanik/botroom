@@ -2,7 +2,12 @@ import { mkdirSync } from 'node:fs';
 
 import { recordRecoveredCard } from '../policy/index.ts';
 
-import { initializeStandingTaint, sensitive, setStandingTaint } from '../trust/index.ts';
+import {
+  initializeStandingTaint,
+  sensitive,
+  setStandingTaint,
+  type Confidentiality,
+} from '../trust/index.ts';
 
 import type { DatabaseSync } from 'node:sqlite';
 
@@ -220,14 +225,18 @@ export class Knowledge {
     reservedId: string | null = null,
     legacyKey?: string,
     dreamReceipt?: DreamReceipt,
-    { account, tainted = false }: { account?: string; tainted?: boolean } = {},
+    {
+      account,
+      tainted = false,
+      taintConfidentiality = 'private',
+    }: { account?: string; tainted?: boolean; taintConfidentiality?: Confidentiality } = {},
   ): NoteView {
     const n = this.prepare(botId, input, sources, reservedId, legacyKey, dreamReceipt, { account });
     if (n.replayed) {
-      setStandingTaint(this.db, 'note', n.replayed.id, tainted);
+      setStandingTaint(this.db, 'note', n.replayed.id, tainted, undefined, taintConfidentiality);
       return n.replayed;
     }
-    if (tainted) setStandingTaint(this.db, 'note', n.id, true);
+    if (tainted) setStandingTaint(this.db, 'note', n.id, true, undefined, taintConfidentiality);
     this.publish(n);
     const view = this.visible(botId, n);
     if (!tainted) setStandingTaint(this.db, 'note', view.id, false);
