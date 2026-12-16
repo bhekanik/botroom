@@ -132,5 +132,6 @@ See the [server scripts](package.json) and [web scripts](web/package.json) for t
 - [Check two-way audio and set up iPhone calls](docs/live-calls.md) for scheduled briefings or urgent requests. To have a bot dial someone else, [connect a phone provider](docs/outbound-phone.md).
 - [Pair a computer](docs/workers.md). Its tools run with the permissions of the paired account.
 - [Set up a bot computer](docs/computers.md).
+- [Inspect and manage repeatable code-mode routine scripts](docs/code-mode.md).
 - [Find a server module](docs/blueprint/01-architecture.md) or [read the design decisions](docs/blueprint/31-decision-log.md).
 - [Contribute](CONTRIBUTING.md), review the [security policy](SECURITY.md), or read the [MIT license](LICENSE).
