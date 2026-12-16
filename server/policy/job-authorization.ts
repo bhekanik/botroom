@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { WORKSPACE_OWNER } from '../access/index.ts';
 import { readOnlyCliTarget, reviewJobSecrets, shellCrossing } from '../computers/index.ts';
 import { capabilityLost, normalizeLabel } from '../trust/index.ts';
 import { hash } from './call-key.ts';
@@ -234,18 +235,47 @@ export function authorizeShell(
       reasonCode: 'secret_unavailable',
       revision: policy.revision,
     };
+  if (level !== 'off' && !secrets?.refs.length && policy.preAuthorizedShell?.(job) === true)
+    return {
+      decision: 'allow',
+      reason: 'Authorized via approved mail send.',
+      ruleId: null,
+      revision: policy.revision,
+    };
   const baseCrossing = shellCrossing(job.input.command, job.input.cwd ?? null);
   const readOnlyCli =
     baseCrossing.sink === 'net.read' &&
     rules.decision === 'allow' &&
     !secrets?.refs.length &&
     readOnlyCliTarget(job.input.command);
+  const ownSet =
+    baseCrossing.sink === 'net.send' &&
+    baseCrossing.opaque !== true &&
+    baseCrossing.unshown !== true &&
+    Array.isArray(baseCrossing.recipients) &&
+    baseCrossing.recipients.length > 0
+      ? new Set(
+          (policy.ownAddresses?.(job.requester ?? WORKSPACE_OWNER) ?? []).map((address) =>
+            address.trim().toLowerCase(),
+          ),
+        )
+      : null;
+  const ownMailSend = Boolean(
+    ownSet &&
+    ownSet.size > 0 &&
+    baseCrossing.recipients!.every((recipient) => ownSet.has(recipient.toLowerCase())) &&
+    !secrets?.refs.length &&
+    level === 'full' &&
+    rules.decision !== 'deny' &&
+    !rules.ruleId,
+  );
   const ownAccount =
-    baseCrossing.sink === 'net.read' &&
-    rules.decision === 'allow' &&
-    (readOnlyCli ||
-      (baseCrossing.opaque !== true &&
-        (secrets?.declaredDirectRead === true || (dispatched && !!secrets?.refs.length))));
+    ownMailSend ||
+    (baseCrossing.sink === 'net.read' &&
+      rules.decision === 'allow' &&
+      (readOnlyCli ||
+        (baseCrossing.opaque !== true &&
+          (secrets?.declaredDirectRead === true || (dispatched && !!secrets?.refs.length)))));
   const crossing = {
     ...baseCrossing,
     ...(readOnlyCli ? { opaque: false } : {}),

@@ -19,6 +19,7 @@ import {
   type GoogleAccess,
 } from './app-connection-state.ts';
 import { bounded } from './app-connection-output.ts';
+import { dispatchAppWrite, resolveGmailWriteAccount } from './mxr-fallback.ts';
 import { ConnectionAccounts } from './connection-accounts.ts';
 import {
   availableComposioTriggers,
@@ -348,11 +349,19 @@ export class AppConnections extends ConnectionAccounts {
         status: 'invalid_input',
         message: parsed.error.issues.map((issue) => issue.message).join(' '),
       };
-    const chosen = this.choose(owner, app, tool.slug, parsed.data.account, context, 'changed');
+    const chosen = resolveGmailWriteAccount(
+      this.options.db,
+      this.options.mailSendFallback,
+      owner,
+      name,
+      parsed.data.account,
+      this.choose(owner, app, tool.slug, parsed.data.account, context, 'changed'),
+      context,
+    );
     if ('problem' in chosen) return chosen.problem;
     if (context.signal?.aborted || (context.active && !context.active()))
       return { status: 'stopped', message: 'This request stopped. Nothing was sent.' };
-    const { account } = chosen,
+    const { account, fallbackTarget } = chosen,
       change = tool.change(parsed.data);
     const args = {
       connectionId: account.connectionId,
@@ -401,38 +410,36 @@ export class AppConnections extends ConnectionAccounts {
         .run(cardId, owner, account.connectionId, name, now, now, context.chatId).changes
     )
       return this.recorded(owner, cardId, app.name);
-    const base = { app: app.name, account: account.label, summary: tool.title(approvedChange) },
-      row = this.row(owner, account.connectionId);
-    if (!this.usage.reserve(owner))
-      return this.settle(cardId, 'failed', {
-        status: 'usage_cap',
-        ...base,
-        message: `${AT_CAP} Tell the person; do not retry.`,
-      });
-    try {
-      const result = bounded(
-        await this.broker().send(
-          this.executableSlug(row, tool.slug),
-          row.remote,
-          this.userId(owner),
-          tool.args(approvedChange, row.identity),
-        ),
-      );
-      return this.settle(cardId, 'done', { status: 'done', ...base, ...result });
-    } catch (error) {
-      if (error instanceof ApplicationFailure && error.reason !== 'outcome_unknown') {
-        return this.settle(cardId, 'failed', {
-          status: 'failed',
-          ...base,
-          message: `${error.reason === 'tool_failed' ? `${app.name} refused this change, so it was not made.` : error.message} Nothing was sent. Tell the person; do not retry without asking.`,
-        });
-      }
-      return this.settle(cardId, 'needs_review', {
-        status: 'needs_review',
-        ...base,
-        message: `Botroom sent this to ${app.name} but did not hear how it ended, so it may or may not have happened. Ask the person to check ${app.name} before anything else. Do not retry it.`,
-      });
-    }
+    const base = { app: app.name, account: account.label, summary: tool.title(approvedChange) };
+    return dispatchAppWrite({
+      db: this.options.db,
+      fallback: this.options.mailSendFallback,
+      owner,
+      name,
+      wantedAccount: parsed.data.account,
+      fallbackTarget,
+      cardId,
+      approvedChange,
+      context,
+      base,
+      appName: app.name,
+      atCap: AT_CAP,
+      reserveUsage: () => this.usage.reserve(owner),
+      rowIdentity: () => this.row(owner, account.connectionId).identity,
+      sendPrimary: async () => {
+        const row = this.row(owner, account.connectionId);
+        return {
+          identity: row.identity,
+          raw: await this.broker().send(
+            this.executableSlug(row, tool.slug),
+            row.remote,
+            this.userId(owner),
+            tool.args(approvedChange, row.identity),
+          ),
+        };
+      },
+      settle: (id, status, result) => this.settle(id, status, result),
+    });
   }
   availableTriggers(owner: string) {
     if (!this.available) return [];

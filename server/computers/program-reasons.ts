@@ -13,6 +13,7 @@ import {
   MXR_REVIEWED_NOT_SENDS,
   READS,
   NETWORK_VERBS,
+  isMxrReadOnlyArgs,
   mxrWords,
   curlReasons,
   httpieReasons,
@@ -167,7 +168,7 @@ export function programReasons(
     case 'socat':
       return [reason('network', `${program} opens a raw network connection`)];
     case 'mxr': {
-      if (has('--help') || has('--version')) return [];
+      if (has('--help') || has('--version') || isMxrReadOnlyArgs(texts)) return [];
       const [action, sub] = mxrWords(words);
       if (!action || words[0]?.text === '--local-read') return [];
       const named = action === 'records' && sub ? `${action} ${sub}` : action;

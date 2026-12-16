@@ -333,6 +333,14 @@ export function decideTrust({
   ) {
     return result(5, 'allow', 'This is a typed read of an account you connected.');
   }
+  if (
+    sink === 'net.send' &&
+    !opaque &&
+    action.ownAccount === true &&
+    label.confidentiality !== 'secret'
+  ) {
+    return result(5, 'allow', 'This sends only to your own email address.');
+  }
   if (sink === 'local_read' && action.proven === true)
     return result(6, 'allow', 'Local read allowed; mark the run with the source labels.');
   const unattendedMarked =

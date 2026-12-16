@@ -32,6 +32,22 @@ export type WriteDecision = {
   emailEdit?: z.infer<typeof GmailSendEdit>;
 } | null;
 export type WriteOutcome = 'done' | 'failed' | 'needs_review';
+export type MailFallbackAccount = {
+  email: string;
+  label: string;
+  workerId: string;
+  computer: string;
+};
+export type MailSendFallback = {
+  accounts: (owner: string, context: Context) => MailFallbackAccount[];
+  send: (
+    owner: string,
+    target: MailFallbackAccount,
+    change: Record<string, unknown>,
+    context: WriteContext,
+    options: { cardId: string; draft: boolean },
+  ) => Promise<unknown>;
+};
 export type Options = {
   db: DatabaseSync;
   key: string;
@@ -41,6 +57,7 @@ export type Options = {
   allowance?: number;
   authorizeWrite?: (owner: string, request: WriteRequest, context: WriteContext) => WriteDecision;
   onWriteOutcome?: (cardId: string, outcome: WriteOutcome) => void;
+  mailSendFallback?: MailSendFallback;
   place?: ReconnectPlace;
   changed?: () => void;
   onReconnected?: (connection: Connection) => void;

@@ -1,7 +1,12 @@
-import type { GoalLive, GoalTerms } from './goal-cards.ts';
-import { decideComputerRun, decideNativeAction, nativeCrossing } from '../computers/index.ts';
+import type { GoalLive } from './goal-cards.ts';
+import {
+  decideComputerRun,
+  decideNativeAction,
+  nativeCrossing,
+  readOnlyCliTarget,
+  reviewJobSecrets,
+} from '../computers/index.ts';
 import { WORKSPACE_OWNER } from '../access/index.ts';
-import { reviewJobSecrets } from '../computers/index.ts';
 import { GivenAddresses } from '../trust/index.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Store } from '../store/index.ts';
@@ -12,7 +17,10 @@ import type {
   ComputerLevels,
   CrossingSubject,
   Effect,
+  GoalApproval,
   PolicyJob,
+  PublicBriefCheck,
+  ReviewReceipt,
   RuleRow,
   UncheckedFields,
 } from './policy-records.ts';
@@ -43,31 +51,11 @@ export { APPROVAL_WINDOW_MS, CARD_PAYLOAD_BYTES, MAX_PENDING_CARDS } from './car
 export { PAGE_CHANGED_REASON } from './tool-decisions.ts';
 export { EGRESS_REFUSED_REASON } from './egress-grants.ts';
 
+export type { GoalApproval, PublicBriefCheck, ReviewReceipt } from './policy-records.ts';
 type SecretsVault = Parameters<typeof reviewJobSecrets>[0];
 type CommandReview = Omit<ComputerRunDecision, 'ruleId'> & { ruleId?: string | null };
 export type CommandDecision = CommandReview & { revision: number };
 export type PolicyOptions = { changed?: () => void; approvalWindowMs?: number; now?: () => number };
-export type PublicBriefCheck = {
-  id: string;
-  chatId: string;
-  rootRunId: string;
-  botId: string;
-  account: string;
-  brief: string;
-};
-export type GoalApproval = {
-  goal: GoalTerms & { endsAt: number };
-  rootRunId: string;
-  botId: string;
-  account: string;
-  cardId: string;
-};
-export type ReviewReceipt = {
-  id: string;
-  fingerprint: string;
-  revision: number;
-  reviewedAt: number;
-};
 
 type Rest<Job> = Job extends (policy: Policy, ...rest: infer Parameters) => unknown
   ? Parameters
@@ -87,6 +75,7 @@ export class Policy {
   declare homeHost: ((account: string) => string | null | undefined) | null;
   declare connectedReadTool: ((account: string, host: string) => string | null | undefined) | null;
   declare ownAddresses: ((account: string) => string[]) | null;
+  declare preAuthorizedShell: ((job: PolicyJob) => boolean) | null;
   declare owns?: (account: string, botId: string | undefined) => boolean;
   declare reviewedPublicBrief?: (check: PublicBriefCheck) => unknown;
   declare applyPreference?: (change: PreferenceChangeInput) => CardOutcome;
@@ -133,22 +122,21 @@ export class Policy {
       -- because earlier releases insert into policy_cards positionally. quiet-replies.ts reads it (D-UI-321).
       CREATE TABLE IF NOT EXISTS policy_card_settled (cardId TEXT PRIMARY KEY, settled INTEGER NOT NULL);
       CREATE TRIGGER IF NOT EXISTS policy_cards_settled AFTER UPDATE OF status ON policy_cards WHEN OLD.status='pending' AND NEW.status<>'pending'
-        BEGIN INSERT OR IGNORE INTO policy_card_settled VALUES (NEW.id, CAST(unixepoch('subsec')*1000 AS INTEGER)); END;`);
-    this.db.exec(
-      'CREATE TABLE IF NOT EXISTS policy_settings (id INTEGER PRIMARY KEY CHECK(id=1), autoReview INTEGER NOT NULL)',
-    );
-    this.db.exec(
-      'CREATE TABLE IF NOT EXISTS policy_card_dwell (cardId TEXT PRIMARY KEY, dwellMs INTEGER NOT NULL)',
-    );
+        BEGIN INSERT OR IGNORE INTO policy_card_settled VALUES (NEW.id, CAST(unixepoch('subsec')*1000 AS INTEGER)); END;
+      CREATE TABLE IF NOT EXISTS policy_settings (id INTEGER PRIMARY KEY CHECK(id=1), autoReview INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS policy_card_dwell (cardId TEXT PRIMARY KEY, dwellMs INTEGER NOT NULL);`);
     this.repairConsumedJobCards();
     this.scopeConnectorGrants();
     this.retireSecretFillCards();
     this.retireStandingReadCards();
-    this.computers = null;
-    this.secrets = null;
-    this.homeHost = null;
-    this.connectedReadTool = null;
-    this.ownAddresses = null;
+    Object.assign(this, {
+      computers: null,
+      secrets: null,
+      homeHost: null,
+      connectedReadTool: null,
+      ownAddresses: null,
+      preAuthorizedShell: null,
+    });
   }
   retireSecretFillCards(...args: Rest<typeof migrations.retireSecretFillCards>) {
     return migrations.retireSecretFillCards(this, ...args);
@@ -212,7 +200,11 @@ export class Policy {
         flagged: ['A folder rule a native agent can’t be held to'],
       };
     const owner = job ?? { botId, requester: WORKSPACE_OWNER };
-    const crossing: Crossing = nativeCrossing(payload);
+    const base = nativeCrossing(payload);
+    const crossing: Crossing =
+      base.sink === 'net.read' && effect.decision === 'allow' && readOnlyCliTarget(effect.command)
+        ? { ...base, opaque: false, ownAccount: true }
+        : base;
     const trust = this.decideCrossing(owner, crossing, principals, level, effect);
     const words =
       trust.step === 7

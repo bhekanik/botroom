@@ -350,6 +350,7 @@ export function connectorTools<Tool>({
             chatId: chat.id,
             taskId: api.taskId,
             signal: toolContext.abortSignal,
+            allowIndexedFallback: !initiativeRoot(capture.run.rootRunId),
             active: () =>
               (stopEpochs.get(chat.id) ?? 0) === capture.stopEpoch &&
               store.run(chat.id)?.id === capture.run.id,
