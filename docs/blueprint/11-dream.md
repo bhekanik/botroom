@@ -54,6 +54,7 @@ The window is the journal since the conversation's dream cursor, plus the durabl
 | Input | What the pass sees | Read from |
 |---|---|---|
 | The conversation | Person messages, bot replies, tool calls and results that changed state, approvals and outcomes, helper reports, work updates and run outcomes, in order, since the cursor | `journal_entries` (D-221) |
+| Phone calls | Ended live call transcripts with duration and caller lines (`said`), read once per call after the `_callAt` cursor within the 30-day retention window | `calls.transcriptJson` (`server/memory/dream-record-sources.ts`) |
 | Recaps and checkpoints | The latest recap per covered range, and the ids of the ranges it stands for | `conversation_recaps` and the checkpoint record ([06](06-the-conversation.md)) |
 | Work ledger | Title, kind, status, done-when, next action and due time of active items | `work_items` (D-163) |
 | Constraints | Active and pending text, kind and subject, so it does not re-propose one | `constraints` (D-218) |
