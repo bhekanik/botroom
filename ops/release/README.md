@@ -55,7 +55,8 @@ Additive changes pass on their own: new tables, columns, indexes and triggers, a
 start that removes a table, column, index or trigger, or changes or deletes an existing row, holds
 the release until a person approves it ([approve a held release](#approve-a-held-release)). The
 second start must change nothing. Rows that a start rewrites by design (`execution_jobs`,
-`push_sent`, and sign-in bookkeeping in `access`) are named in `EPHEMERAL` with the reason.
+`push_sent`, `run_given_addresses`, `run_door_hosts`, and sign-in bookkeeping in `access`) are named
+in `EPHEMERAL` with the reason.
 `botroom_computers_state` is compared by field (`computer-state.ts`, D-1133): the time accounting of a
 computer that is running before and after passes, with the usage rows it bills. Any other change
 holds, and the reason names the field.

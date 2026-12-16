@@ -163,6 +163,25 @@ test('rewriting or deleting an existing row, or a duplicate of one, holds the re
   }
 });
 
+test('startup TTL sweeps of run_given_addresses and run_door_hosts do not hold the release', () => {
+  const root = scratch();
+  try {
+    const app = snapshots(root, {
+      before:
+        "CREATE TABLE run_given_addresses(rootRunId TEXT, kind TEXT, value TEXT, origin TEXT, created INTEGER); INSERT INTO run_given_addresses VALUES ('r1','address','https://example.com','owner',1);" +
+        "CREATE TABLE run_door_hosts(rootRunId TEXT, host TEXT, created INTEGER); INSERT INTO run_door_hosts VALUES ('r1','example.com',1);",
+      first:
+        'CREATE TABLE run_given_addresses(rootRunId TEXT, kind TEXT, value TEXT, origin TEXT, created INTEGER);' +
+        'CREATE TABLE run_door_hosts(rootRunId TEXT, host TEXT, created INTEGER);',
+    });
+    const verdict = judge({ app, pi: same(root), access: same(root) });
+    assert.deepEqual(verdict.reasons, []);
+    assert.equal(verdict.verdict, 'pass');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('a removed table or column holds the release, and so does a start that is not idempotent', () => {
   const root = scratch();
   try {

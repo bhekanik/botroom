@@ -34,7 +34,7 @@ type NameRow = { name: string };
 type CountRow = { k?: number; n?: number };
 
 export const EPHEMERAL: Record<DatabaseName, Set<string>> = {
-  app: new Set(['execution_jobs', 'push_sent']),
+  app: new Set(['execution_jobs', 'push_sent', 'run_given_addresses', 'run_door_hosts']),
   pi: new Set(['execution_jobs']),
   access: new Set(['rateLimit', 'verification']),
 };
