@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -10,11 +11,22 @@ import { promisify } from 'node:util';
 const exec = promisify(execFile);
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const oxlint = join(root, 'node_modules/.bin/oxlint');
+const FALLBACK_CONFIG = JSON.stringify({
+  plugins: ['typescript', 'import'],
+  categories: { correctness: 'off' },
+  rules: {
+    'import/no-cycle': 'error',
+    'import/no-self-import': 'error',
+  },
+});
 
 async function fixture(t: TestContext, files: Record<string, string>) {
   const dir = await mkdtemp(join(tmpdir(), 'botroom-no-cycle-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  await copyFile(join(root, '.oxlintrc.json'), join(dir, '.oxlintrc.json'));
+  const sourceConfig = join(root, '.oxlintrc.json');
+  const targetConfig = join(dir, '.oxlintrc.json');
+  if (existsSync(sourceConfig)) await copyFile(sourceConfig, targetConfig);
+  else await writeFile(targetConfig, FALLBACK_CONFIG);
   for (const [file, text] of Object.entries(files)) {
     await mkdir(dirname(join(dir, file)), { recursive: true });
     await writeFile(join(dir, file), text);
