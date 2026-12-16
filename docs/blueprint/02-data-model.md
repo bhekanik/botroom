@@ -251,6 +251,7 @@ The canonical note is a Markdown file, not a row; the record shape lives in [10]
 | `user_skill_version_meta` | `(skillId,n)` PK, `metadata` | PK | `skill-bundles.ts` |
 | `user_skill_imports` | `id` PK, `account`, `manifest`, `bytes`, `created`, `expires` | PK; ≤40 staged | `skill-bundles.ts` |
 | `skill_proposals` | `id` PK, `chatId`, `botId`, `requestId`, `account`, `payload` (an `updates` entry names the skill and version a change is made from, D-1052), `status` (`pending`, `approved`, `rejected`, `expired`), `skillId`, `created`, `decided`, `expiresAt` (14 days, D-1051); unique `(chatId,requestId)` | unique pair; ≤5 pending per chat | `skill-proposals.ts` |
+| `bot_routine_scripts` | `id` PK, `botId`, `account`, `name`, `description`, `code`, `version`, `sha256`, `inputExampleJson`, `stateJson`, `runCount`, `successCount`, `failureCount`, `lastRunAt`, `lastStatus`, `lastDurationMs`, `lastError`, `createdAt`, `updatedAt` (D-1248) | unique `(botId,account,name)`; `(botId,account,updatedAt DESC)`; `AFTER DELETE ON bots` trigger; ≤50 per bot and account | `server/tools/code-mode-store.ts` |
 
 A skill version is immutable once written; editing appends a version. Bundled bodies are checked against their recorded hash at startup, so a shipped skill cannot silently change under the same version number (D-231). Reading a skill never executes its scripts; if a task needs a bundled script, the bot inspects it first and runs it only as a separate ordinary job on its own isolated computer under normal policy (D-807, D-917, [12](12-skills-and-procedures.md)).
 
