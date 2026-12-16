@@ -25,7 +25,7 @@ The main log records this blueprint as D-718. It replaces D-107 (Expo), the "no 
 | 12 | [Testing and release](12-testing-and-release.md) | Test layers, fixtures, the TestFlight release, what "done" means |
 | 13 | [Reuse map](13-reuse-map.md) | What to port from the web, and the companion app's calling code to read, with line counts and SHAs |
 | 14 | [Roadmap](14-roadmap.md) | Phase 0, the foundation turn F1, and the rungs N1 to N13 with N12b and N12c for calls |
-| 15 | [Decision log](15-decision-log.md) | Every decision, D-NAT-001 to D-NAT-211 (058 and 059 unused; 111 is the app icon's, on its branch), with the options rejected |
+| 15 | [Decision log](15-decision-log.md) | Every decision, D-NAT-001 to D-NAT-219 (058 and 059 unused; 111 is the app icon's, on its branch), with the options rejected |
 | 16 | [Open questions](16-open-questions.md) | Spikes S500–S524 (`S516` and `S517` unused), the results of S515 and S518, and questions Q539–Q545 |
 
 Research behind these decisions:
@@ -45,7 +45,7 @@ Research behind these decisions:
 - **Look:** Botroom's matte palette and Geist inside the system's glass chrome. The only custom glass is the iPhone's floating header and composer (D-NAT-014, D-NAT-015).
 - **Native reach:** APNs from the coordinator (D-NAT-021); Run once and Don't run from the lock screen and Mac notifications (D-NAT-022); the menu bar face, the ⌃⌥Space quick panel and bot windows on the Mac (D-NAT-023); Share with bots as share-sheet suggestions, and the Dynamic Island, on the iPhone (D-NAT-024, D-NAT-104). From N12b a bot can ring the iPhone through CallKit, only when the person chose it, and talk in voice mode after Face ID (D-NAT-091 to D-NAT-103).
 - **Learned from Grok Bot's releases:** a bot never goes quiet, the attention list clears on expiry, slow states wait 2 s, the reading position survives switches, keys act only on the top layer, Stop ends handed-off work, and an active Mac takes the notification (D-NAT-080 to D-NAT-089).
-- **Dropped:** Expo and the shared TypeScript core (D-107), a widget (Q124), threads, an embedded tailnet node, Developer ID for now, direct realtime voice providers (D-NAT-034), LiveKit and phone-line calls (D-NAT-091), and quiet hours inside Botroom (D-NAT-102). Reactions shipped later under D-NAT-138 and D-NAT-143.
+- **Dropped:** Expo and the shared TypeScript core (D-107), a widget (Q124), threads, an embedded tailnet node, Developer ID for now, direct realtime voice providers (D-NAT-034), and LiveKit and phone-line calls (D-NAT-091). Reactions shipped later under D-NAT-138 and D-NAT-143; workspace and per-bot quiet hours shipped later under D-NAT-217 (amending D-NAT-102).
 
 ## Decisions and acceptance
 
