@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { AppConnections, ComposioClient, Mail, McpServerManager } from '../../connectors/index.ts';
 import { wirePersonalConnectors } from './apple-health.ts';
 import { WORKSPACE_OWNER } from '../../access/index.ts';
@@ -34,6 +33,7 @@ import type { Supplied, OpenedSubscription, RuntimeOptions } from './options.ts'
 import type { StoresStage } from './stores.ts';
 import type { ComputersStage } from './computers.ts';
 import { reconnectPlace } from './reconnect-place.ts';
+import { createMailFallback, mxrWorkerAddresses } from './mail-fallback.ts';
 
 type Before = Pick<
   Supplied,
@@ -280,6 +280,12 @@ export async function wireProviders(before: Before, late: Late) {
         requestKey: `${prefix}-${context.taskId}`,
         deadline: context.deadline,
       });
+  const { localSearch, localRead, mailSendFallback } = createMailFallback({
+    store,
+    execution,
+    policy,
+    connectors,
+  });
   const appConnections = new AppConnections({
     db: store.db,
     key: keySecret || '',
@@ -297,6 +303,7 @@ export async function wireProviders(before: Before, late: Late) {
     allowance: Number.parseInt(process.env.BOTROOM_COMPOSIO_MONTHLY_CALLS ?? '', 10) || undefined,
     authorizeWrite: authorizeConnectionWrite('write'),
     onWriteOutcome: (cardId, outcome) => policy.noteToolOutcome(cardId, outcome),
+    mailSendFallback,
     place: reconnectPlace(store.db, privacy),
     changed: () => late.live?.touch(),
     onReconnected: (connection) => {
@@ -327,40 +334,19 @@ export async function wireProviders(before: Before, late: Late) {
     workers: () => execution.workers(),
     assertPrivate: assertPrivateConnection,
     cancelLocal: (jobId) => execution.cancel(jobId),
-    localSearch: async (route, query, context) => {
-      const worker = execution.workers().find((worker) => worker.id === route.workerId);
-      if (!worker) return { problem: { status: 'not_available' } };
-      const chat = store.chat(context.chatId),
-        bot = store.bot(context.botIds.at(-1)!);
-      return connectors.runRead(
-        'mail_search',
-        { query, limit: 25 },
-        {
-          cli: 'mxr',
-          workerId: route.workerId,
-          computer: worker.name,
-          googleAccount: route.account,
-          principals: context.botIds,
-          route: `Mail (${route.account}) on ${worker.name}`,
-        },
-        {
-          chat,
-          bot,
-          account: worker.account,
-          requestId: `mail-${createHash('sha256')
-            .update(JSON.stringify([context.taskId, route.account]))
-            .digest('hex')}`,
-        },
-      );
-    },
+    localRead,
+    localSearch,
   });
   policy.homeHost = (account) => homeAssistant.host(account);
   policy.ownAddresses = (account) => [
-    ...late
-      .people()
-      .filter((person) => person.key === account)
-      .map((person) => person.email),
-    ...appConnections.mailAddresses(account),
+    ...new Set([
+      ...late
+        .people()
+        .filter((person) => person.key === account)
+        .map((person) => person.email),
+      ...appConnections.mailAddresses(account),
+      ...mxrWorkerAddresses(execution, account),
+    ]),
   ];
   policy.connectedReadTool = (account, host) => {
     const workers = execution

@@ -27,6 +27,12 @@ export type { McpServersOptions } from './mcp/mcp-servers.ts';
 export { Mail } from './managed/mail.ts';
 export { GmailId } from './managed/mail-schemas.ts';
 export { MailQuery } from './managed/mxr-read.ts';
+export {
+  mxrComposeCommand,
+  mxrReadCommand,
+  parseMxrComposeOutput,
+} from './managed/mxr-fallback.ts';
+export type { MailFallbackAccount, MailSendFallback } from './managed/app-connection-state.ts';
 export type {
   CheckObservation,
   CheckProblem,

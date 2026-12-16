@@ -6,6 +6,8 @@ import type { NetworkDestinations } from './curl-destinations.ts';
 import { literalHeader, MAX_RULE_HOSTS } from '../trust/index.ts';
 import { exactHttpsHost } from '../../workers/protocol/computer-browse.ts';
 import { credentialChange } from './credential-change.ts';
+import { isMxrReadOnlyArgs, mxrComposeSendTarget } from './mxr-commands.ts';
+import type { MxrSendTarget } from './mxr-commands.ts';
 import { HOME_WORKSPACE } from '../access/index.ts';
 
 export type LineSegment = Omit<ReviewSegment, 'words' | 'redirects'> & {
@@ -28,9 +30,7 @@ export type Crossing = {
   fields?: unknown[];
   bytes?: number;
 };
-type SendTarget = {
-  sink: 'net.send';
-  dataClass: 'private';
+type SendTarget = Omit<MxrSendTarget, 'recipients'> & {
   recipients?: string[];
   hosts?: string[];
   methods?: string[];
@@ -206,7 +206,6 @@ const GH_READ_SUBCOMMANDS: Readonly<Record<string, ReadonlySet<string>>> = Objec
   repo: new Set(['view', 'list']),
 });
 const GH_API_MUTATING_FLAGS = new Set(['-f', '--raw-field', '-F', '--field', '--input']);
-const MXR_READ_VERBS = new Set(['--help', '--version']);
 const GIT_READ_VERBS = new Set(['status', 'log', 'branch', 'diff', 'show', 'rev-parse']);
 const SAFE_COMPANION_READS = new Set(['echo', 'ls', 'pwd', 'head', 'tail', 'wc', 'sort', 'uniq']);
 
@@ -245,13 +244,10 @@ function isReadOnlyGhSegment(words: string[]): boolean {
 }
 
 function isReadOnlyCliSegment(words: string[]): 'cli' | 'companion' | null {
-  const [program, second, third] = words;
+  const [program, second] = words;
   if (!program) return null;
   if (program === 'gh') return isReadOnlyGhSegment(words) ? 'cli' : null;
-  if (program === 'mxr') {
-    if (second === '--local-read' && third !== undefined) return 'cli';
-    return second && MXR_READ_VERBS.has(second) ? 'cli' : null;
-  }
+  if (program === 'mxr') return isMxrReadOnlyArgs(words.slice(1)) ? 'cli' : null;
   if (program === 'git') return second && GIT_READ_VERBS.has(second) ? 'companion' : null;
   if (SAFE_COMPANION_READS.has(program)) return 'companion';
   return null;
@@ -429,6 +425,10 @@ export function sendTarget(command: unknown): SendTarget | null {
     return message ? unknownSend() : null;
   if (segments.length === 1 && segments[0]!.words?.[0] === 'curl') {
     const target = curlSendTarget(segments[0]!.words!);
+    if (target) return target;
+  }
+  if (segments.length === 1 && segments[0]!.words?.[0] === 'mxr') {
+    const target = mxrComposeSendTarget(segments[0]!.words!);
     if (target) return target;
   }
   return message ? unknownSend() : null;

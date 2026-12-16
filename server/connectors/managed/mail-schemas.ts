@@ -9,6 +9,7 @@ export type MailContext = {
   active: () => boolean;
   signal?: AbortSignal;
   authorizeCurrent?: (connectionId: string, query: string) => void;
+  allowIndexedFallback?: boolean;
 };
 export type MailRoute = { workerId: string; account: string; cli: ConnectorCli };
 export type MailWorker = {
@@ -21,6 +22,16 @@ export type MailWorker = {
   capabilities?: string[];
   inventory?: { connectors?: Partial<Record<string, { accounts: string[] }>> };
 };
+export type LocalMailRead = (
+  route: MailRoute,
+  messageId: string,
+  context: MailContext,
+) => Promise<{ output?: string; problem?: unknown }>;
+export type LocalMailSearch = (
+  route: MailRoute,
+  query: string,
+  context: MailContext,
+) => Promise<{ output?: string; problem?: unknown }>;
 
 export const Search = z.strictObject({
   accountIds: z

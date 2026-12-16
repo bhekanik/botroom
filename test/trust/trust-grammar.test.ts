@@ -201,7 +201,7 @@ const GRAMMARS = {
       LOCAL,
     ],
     ['mxr --local-read status; mxr status', OPAQUE_READ, 'one segment without the mode'],
-    ['mxr --local-read status; mxr now', OPAQUE_SEND, 'one segment without the mode'],
+    ['mxr --local-read status; mxr now', OPAQUE_READ, 'one segment without the mode'],
     ['mxr --local-read status; ls', OPAQUE_READ, 'one segment is not mxr'],
     ['mxr --local-read status;', OPAQUE_READ, 'a join with nothing after it'],
     ['mxr --local-read status | cat', OPAQUE_READ, 'pipe'],
@@ -222,8 +222,8 @@ const GRAMMARS = {
     ['mxr --local-read=1 status', OPAQUE_READ, 'the mode takes no value'],
     ['mxr --local-read search "unterminated', OPAQUE_READ, 'a line that does not parse'],
     [`mxr --local-read search ${'x'.repeat(4000)}`, OPAQUE_READ, 'an over-long line'],
-    ['mxr status', OPAQUE_READ, 'a plain read needs the mode'],
-    ['mxr now', OPAQUE_SEND, 'a plain read needs the mode'],
+    ['mxr status', OPAQUE_READ, 'a plain read reaches mxr without local-read'],
+    ['mxr now', OPAQUE_READ, 'a plain read reaches mxr without local-read'],
   ],
 
   'mail: every mxr send, reply or forward is refused, because its card cannot show the draft': [
@@ -242,7 +242,12 @@ const GRAMMARS = {
     ['mxr forward 42', UNSHOWN_SEND, 'forward with no recipient'],
     ['mxr send --to sam@example.com; ls', UNSHOWN_SEND, 'sequence'],
     ['env mxr send --to sam@example.com', UNSHOWN_SEND, 'env wrapper'],
-    ['mxr compose', OPAQUE_SEND, 'compose is not in the grammar'],
+    ['mxr compose', OPAQUE_SEND, 'compose without explicit recipients stays opaque'],
+    [
+      'mxr compose --to sam@example.com --subject update --body hi --yes',
+      { sink: 'net.send', recipients: ['sam@example.com'] },
+      'compose with explicit literal recipients exposes them',
+    ],
     ['mxr archive 42', OPAQUE_SEND, 'archive changes mail on the provider'],
     ['mxr read 42', OPAQUE_READ, 'read marks mail'],
     ['mxr unread 42', OPAQUE_READ, 'unread marks mail'],

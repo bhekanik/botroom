@@ -1,6 +1,12 @@
 import { ApplicationFailure } from '../../access/index.ts';
-import { LocalProblem, type MailRoute as Route } from './mail-schemas.ts';
-import { arrivalIndexedQuery, parseIndexedMail } from './mxr-read.ts';
+import { GMAIL } from './catalog.ts';
+import {
+  LocalProblem,
+  gmailMatches,
+  type MailContext,
+  type MailRoute as Route,
+} from './mail-schemas.ts';
+import { arrivalIndexedQuery, arrivalMailQuery, parseIndexedMail } from './mxr-read.ts';
 
 type Context = { active: () => boolean; signal?: AbortSignal };
 type Reads<Scope> = {
@@ -16,6 +22,36 @@ type Reads<Scope> = {
 
 const failure = (reason: string, message: string) =>
   new ApplicationFailure('operation_denied', message, 'not_accepted', reason);
+
+export async function currentArrivalIds(
+  query: unknown,
+  context: MailContext,
+  current: {
+    connectionId: string;
+    tag: string;
+    assertPrivate: () => void;
+    bindingTag: (connectionId: string) => string;
+    execute: (slug: string, args: Record<string, unknown>) => Promise<unknown>;
+  },
+) {
+  const compiled = arrivalMailQuery(query);
+  const check = () => {
+    context.signal?.throwIfAborted();
+    current.assertPrivate();
+    if (!context.active()) throw failure('run_stopped', 'The watch is no longer active.');
+    if (current.bindingTag(current.connectionId) !== current.tag)
+      throw failure('source_changed', 'The Gmail sign-in changed during this check.');
+  };
+  check();
+  context.authorizeCurrent?.(current.connectionId, compiled);
+  const found = gmailMatches(await current.execute(GMAIL.search.slug, GMAIL.search.args(compiled)));
+  check();
+  const times = found.messages.map((message) => Date.parse(message.date)).filter(Number.isFinite);
+  return {
+    ids: found.messages.map((message) => message.id),
+    newestAt: times.length ? Math.max(...times) : null,
+  };
+}
 
 export async function indexedArrivalIds<Scope extends Context>(
   query: unknown,

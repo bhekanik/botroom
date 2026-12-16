@@ -1,37 +1,13 @@
 import { firstVerb, flag, isTempPath, positional, reason } from './review-reasons.ts';
 import type { Maybe, ReviewReason } from './review-reasons.ts';
 import type { Word } from './shell-lexer.ts';
-
-export const MXR_REVIEWED_NOT_SENDS = new Set([
-  'read',
-  'unread',
-  'status',
-  'accounts',
-  'labels',
-  'logs',
-  'events',
-  'saved',
-  'sync',
-  'doctor',
-  'export',
-  'ask',
-  'triage',
-  'summarize',
-  'list',
-  'ls',
-  'show',
-  'get',
-  'view',
-  'folders',
-  'whoami',
-  'records',
-  'records list',
-  'records subscriptions',
-  'records show',
-  'records ask',
-  'records find',
-  'records help',
-]);
+export {
+  MXR_REVIEWED_NOT_SENDS,
+  isMxrReadOnlyArgs,
+  mxrComposeSendTarget,
+  mxrPositionals,
+  mxrWords,
+} from './mxr-commands.ts';
 
 export const READS: { brew: Set<string>; gh: Record<string, readonly Maybe[] | null> } = {
   brew: new Set([
@@ -76,32 +52,6 @@ export const READS: { brew: Set<string>; gh: Record<string, readonly Maybe[] | n
     variable: ['list', 'get'],
   },
 };
-const MXR_VALUE_FLAGS = new Set([
-  '--account',
-  '--format',
-  '--limit',
-  '--mode',
-  '--sort',
-  '--verdict',
-  '--offset',
-  '--label',
-  '--search',
-  '--since',
-  '--until',
-  '--max',
-]);
-export function mxrWords(words: Word[]) {
-  const out: string[] = [];
-  for (let i = 0; i < words.length; i++) {
-    const text = words[i]!.text;
-    if (text.startsWith('-')) {
-      if (MXR_VALUE_FLAGS.has(text)) i++;
-      continue;
-    }
-    out.push(text);
-  }
-  return out;
-}
 export const NETWORK_VERBS =
   /^(put|post|create|delete|update|remove|attach|detach|run|start|stop|terminate|cp|mv|rm|sync|invoke|send|publish|apply|destroy|deploy|install|upgrade|rollout|scale|patch|edit|set|replace|exec|import|restore|reboot|modify|tag|untag|enable|disable|purge|write|push|upload)(-|$)/;
 

@@ -420,3 +420,24 @@ export type ComputerLevels = {
   name(workerId: string | undefined): string | null | undefined;
   account(workerId: string | undefined): string | null | undefined;
 };
+export type PublicBriefCheck = {
+  id: string;
+  chatId: string;
+  rootRunId: string;
+  botId: string;
+  account: string;
+  brief: string;
+};
+export type GoalApproval = {
+  goal: GoalTerms & { endsAt: number };
+  rootRunId: string;
+  botId: string;
+  account: string;
+  cardId: string;
+};
+export type ReviewReceipt = {
+  id: string;
+  fingerprint: string;
+  revision: number;
+  reviewedAt: number;
+};

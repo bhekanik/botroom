@@ -28,6 +28,7 @@ type Sent = {
 type Group = {
   accountId: string;
   email: string;
+  freshness?: string;
   status: string;
   code?: string;
   freshnessCheckedAt: number | null;
@@ -288,7 +289,7 @@ async function setup(t: TestContext) {
   const search = (
     freshness: string,
     ids = accounts().map((a) => a.accountId),
-    extra: Partial<ReturnType<typeof context>> = {},
+    extra: Partial<ReturnType<typeof context>> & { allowIndexedFallback?: boolean } = {},
   ) =>
     mail.search(
       'account:alice',
@@ -358,7 +359,7 @@ test('one mailbox combines independent routes; freshness chooses once and opaque
   assert.equal(f.broker.executed('GOOGLESUPER_FETCH_EMAILS').length, 1);
 });
 
-test('offline or ungranted local sources do not cause remote reads, and unavailable current mail does not read the archive', async (t) => {
+test('offline or ungranted local sources do not cause remote reads, and unavailable current mail falls back to an online granted mxr computer', async (t) => {
   const f = await setup(t);
   await f.add();
   f.pair({ online: false });
@@ -369,11 +370,14 @@ test('offline or ungranted local sources do not cause remote reads, and unavaila
   assert.equal(f.broker.executed('GOOGLESUPER_FETCH_EMAILS').length, 0);
   f.pair({ email: 'local-only@example.test' });
   const local = f.accounts().find((a) => a.email === 'local-only@example.test');
-  assert.equal(
-    (await f.search('current', [local!.accountId])).groups[0]!.code,
-    'current_unavailable',
-  );
-  assert.equal(f.calls.length, 0);
+  const fell = await f.search('current', [local!.accountId]);
+  assert.equal(fell.status, 'ok');
+  assert.equal(fell.groups[0]!.freshness, 'indexed');
+  assert.equal((fell.groups[0] as { fallbackFrom?: string }).fallbackFrom, 'current');
+  assert.equal((fell.groups[0] as { route?: string }).route, 'mxr');
+  assert.equal(f.calls.length, 1);
+  const blocked = await f.search('current', [local!.accountId], { allowIndexedFallback: false });
+  assert.equal(blocked.groups[0]!.code, 'current_unavailable');
 });
 
 test('an arrival read lists the approved account only, leaves spam out and discards mail if the conversation becomes shared during the check', async (t) => {
@@ -472,16 +476,22 @@ test('a local response is discarded after Stop, sharing or computer revocation',
     });
 });
 
-test('removing a connected account stops current mail while separate paired-computer permission remains explicit', async (t) => {
+test('removing a connected account stops Composio calls and falls back to an online granted mxr computer until revoked', async (t) => {
   const f = await setup(t);
   const id = await f.add();
-  f.pair();
+  const workerId = f.pair();
   const accountId = f.accounts()[0]!.accountId;
   await f.change({ action: 'remove', connectionId: id });
   assert.equal(f.accounts()[0]!.accountId, accountId);
   assert.equal(f.accounts()[0]!.current, false);
-  assert.equal((await f.search('current')).status, 'failed');
+  const fallback = await f.search('current');
+  assert.equal(fallback.status, 'ok');
+  assert.equal(fallback.groups[0]!.freshness, 'indexed');
+  assert.equal(f.broker.executed('GOOGLESUPER_FETCH_EMAILS').length, 0);
   assert.equal((await f.search('indexed')).status, 'ok');
+  f.execution.revoke(workerId);
+  assert.equal(f.accounts().length, 0);
+  await assert.rejects(f.search('current', [accountId]), { reason: 'account_not_found' });
   assert.equal(f.broker.executed('GOOGLESUPER_FETCH_EMAILS').length, 0);
 });
 

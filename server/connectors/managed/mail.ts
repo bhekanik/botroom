@@ -2,8 +2,14 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { ConnectorCli } from '../../../workers/protocol/connector-clis.ts';
 import { ApplicationFailure } from '../../access/index.ts';
-import { indexedArrivalIds } from './mail-arrival.ts';
-import { INDEXED_MAIL_CLIS, arrivalMailQuery, mailQuery, parseIndexedMail } from './mxr-read.ts';
+import { currentArrivalIds, indexedArrivalIds } from './mail-arrival.ts';
+import { INDEXED_MAIL_CLIS, mailQuery, parseIndexedMail } from './mxr-read.ts';
+import {
+  indexedFallbackQuery,
+  isComposioFallbackError,
+  readIndexedMessage,
+  runIndexedMailSearch,
+} from './mxr-fallback.ts';
 import { bounded, type AppConnections } from './app-connections.ts';
 import { GMAIL } from './catalog.ts';
 import {
@@ -11,9 +17,10 @@ import {
   Reference,
   LocalJob,
   LocalResult,
-  LocalProblem,
   Read,
   gmailMatches,
+  type LocalMailRead,
+  type LocalMailSearch,
   type MailContext as Context,
   type MailRoute as Route,
   type MailWorker as Worker,
@@ -24,11 +31,8 @@ type Options = {
   apps: AppConnections;
   workers: () => Worker[];
   assertPrivate: (owner: string, context: Context) => void;
-  localSearch: (
-    route: Route,
-    query: string,
-    context: Context,
-  ) => Promise<{ output?: string; problem?: unknown }>;
+  localSearch: LocalMailSearch;
+  localRead?: LocalMailRead;
   cancelLocal?: (jobId: string) => void;
   clock?: () => number;
 };
@@ -152,31 +156,13 @@ export class Mail {
         cancelLocal: this.options.cancelLocal,
       });
     const { connectionId, tag } = this.inboxBinding(owner, accountId, context);
-    const compiled = arrivalMailQuery(query);
-    const check = () => {
-      context.signal?.throwIfAborted();
-      this.options.assertPrivate(owner, context);
-      if (!context.active()) throw failure('run_stopped', 'The watch is no longer active.');
-      if (this.options.apps.bindingTag(owner, connectionId) !== tag)
-        throw failure('source_changed', 'The Gmail sign-in changed during this check.');
-    };
-    check();
-    context.authorizeCurrent?.(connectionId, compiled);
-    const found = gmailMatches(
-      await this.options.apps.execute(
-        owner,
-        connectionId,
-        GMAIL.search.slug,
-        GMAIL.search.args(compiled),
-        context,
-      ),
-    );
-    check();
-    const times = found.messages.map((message) => Date.parse(message.date)).filter(Number.isFinite);
-    return {
-      ids: found.messages.map((message) => message.id),
-      newestAt: times.length ? Math.max(...times) : null,
-    };
+    return currentArrivalIds(query, context, {
+      connectionId,
+      tag,
+      assertPrivate: () => this.options.assertPrivate(owner, context),
+      bindingTag: (id) => this.options.apps.bindingTag(owner, id),
+      execute: (slug, args) => this.options.apps.execute(owner, connectionId, slug, args, context),
+    });
   }
 
   private route(owner: string, email: string, context: Context): Route | null {
@@ -346,7 +332,38 @@ export class Mail {
       try {
         if (!context.active()) throw failure('run_stopped', 'This mail request stopped.');
         this.options.assertPrivate(owner, context);
-        let result: Matches, binding: string;
+        let result: Matches,
+          binding: string,
+          actualFreshness: 'indexed' | 'current' = args.freshness,
+          fallbackRoute: 'mxr' | null = null;
+        const runIndexed = async (route: Route, localQuery: string) => {
+          binding = route.workerId;
+          const out = await runIndexedMailSearch({
+            base,
+            route,
+            localQuery,
+            fallbackRoute,
+            context,
+            currentWorkerId: () => this.route(owner, account.email, context)?.workerId,
+            localSearch: this.options.localSearch,
+          });
+          if ('group' in out) {
+            groups.push(out.group);
+            return false;
+          }
+          result = out.matches;
+          return true;
+        };
+        const tryFallback = async (): Promise<boolean | null> => {
+          const route =
+            context.allowIndexedFallback === false
+              ? null
+              : this.route(owner, account.email, context);
+          if (!route) return null;
+          actualFreshness = 'indexed';
+          fallbackRoute = 'mxr';
+          return runIndexed(route, mailQuery(indexedFallbackQuery(args.query), 'indexed'));
+        };
         if (args.freshness === 'indexed') {
           const route = this.route(owner, account.email, context);
           if (!route)
@@ -354,62 +371,51 @@ export class Mail {
               'local_unavailable',
               'No granted computer is online for this indexed mailbox. Nothing was searched elsewhere.',
             );
-          binding = route.workerId;
-          const done = await this.options.localSearch(route, query, context);
-          context.signal?.throwIfAborted();
-          if (done.problem || done.output === undefined) {
-            const problem = LocalProblem.safeParse(done.problem);
-            const pending = problem.success && problem.data.status === 'pending';
-            groups.push({
-              ...base,
-              status: pending ? 'pending' : 'failed',
-              code: pending ? 'indexed_pending' : 'local_unavailable',
-              ...(problem.success && problem.data.jobId ? { jobId: problem.data.jobId } : {}),
-              message: pending
-                ? 'Check this original read with job_status. Do not submit another search.'
-                : 'The indexed mail search did not complete. No other source was tried.',
-            });
-            continue;
-          }
-          result = parseIndexedMail(route.cli, done.output);
-          if (this.route(owner, account.email, context)?.workerId !== route.workerId)
-            throw failure(
-              'access_changed',
-              'Mail access changed. The indexed results were discarded.',
-            );
-        } else {
-          if (!account.connectionId || !account.current)
+          if (!(await runIndexed(route, query))) continue;
+        } else if (!account.connectionId || !account.current) {
+          const fell = await tryFallback();
+          if (fell === false) continue;
+          if (fell === null)
             throw failure(
               'current_unavailable',
-              'Connect this mailbox in Settings → Tools → App connections before searching current mail. Indexed mail was not substituted.',
+              'Connect this mailbox in Settings → Tools → App connections before searching current mail, or bring your mxr computer online.',
             );
+        } else {
           binding = account.connectionId;
           context.authorizeCurrent?.(binding, query);
-          result = gmailMatches(
-            await this.options.apps.execute(
-              owner,
-              binding,
-              GMAIL.search.slug,
-              GMAIL.search.args(query),
-              context,
-            ),
-          );
+          try {
+            result = gmailMatches(
+              await this.options.apps.execute(
+                owner,
+                binding,
+                GMAIL.search.slug,
+                GMAIL.search.args(query),
+                context,
+              ),
+            );
+          } catch (error) {
+            if (!isComposioFallbackError(error)) throw error;
+            const fell = await tryFallback();
+            if (fell === false) continue;
+            if (fell === null) throw error;
+          }
         }
         context.signal?.throwIfAborted();
         this.options.assertPrivate(owner, context);
         if (!context.active())
           throw failure('run_stopped', 'This mail request stopped. Its results were discarded.');
-        groups.push(
-          this.result(
+        groups.push({
+          ...this.result(
             owner,
             account.accountId,
             account.email,
-            args.freshness,
-            binding,
-            result,
+            actualFreshness,
+            binding!,
+            result!,
             Math.floor(30_000 / args.accountIds.length),
           ),
-        );
+          ...(fallbackRoute ? { fallbackFrom: 'current', route: fallbackRoute } : {}),
+        });
       } catch (error) {
         context.signal?.throwIfAborted();
         groups.push({
@@ -446,12 +452,16 @@ export class Mail {
     this.options.assertPrivate(owner, context);
     const ref = this.resolveReference(owner, args.accountId, args.messageRef);
     if (ref.source !== 'current')
-      return {
-        status: 'failed',
-        code: 'indexed_read_unavailable',
-        message:
-          'This message came from indexed mail on a computer, so it cannot be opened through a connected account. Search current mail to open it here.',
-      };
+      return readIndexedMessage({
+        owner,
+        accountId: args.accountId,
+        email: ref.email,
+        nativeId: ref.nativeId,
+        context,
+        route: () => this.route(owner, ref.email, context),
+        assertPrivate: () => this.options.assertPrivate(owner, context),
+        localRead: this.options.localRead,
+      });
     try {
       const result = bounded(
         await this.options.apps.execute(
