@@ -29,13 +29,13 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
     visibleIn,
   } = deps;
   const taintMeta = (
-    rootRunId: string,
+    rootRunId: string | null | undefined,
   ): { tainted: boolean; taintConfidentiality?: Confidentiality } => {
-    const tainted = store.readUntrusted(rootRunId);
+    const tainted = Boolean(store?.readUntrusted?.(rootRunId));
     return tainted
       ? {
           tainted: true,
-          taintConfidentiality: normalizeLabel(store.requestLabels(rootRunId)).confidentiality,
+          taintConfidentiality: normalizeLabel(store?.requestLabels?.(rootRunId)).confidentiality,
         }
       : { tainted: false };
   };
@@ -131,11 +131,14 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
       Type.Object({}, { additionalProperties: false }),
       (_args, _api, _ctx, chat, bot, capture) => {
         const catalog = workItems.catalog(chat.id, accountOf(chat));
-        const catalogConfidentiality = capture.run
-          ? maxConfidentiality(
-              catalog.items.map((item) => standingTaintConfidentiality(store.db, 'work', item.id)),
-            )
-          : null;
+        const catalogConfidentiality =
+          capture.run && store?.db
+            ? maxConfidentiality(
+                catalog.items.map((item) =>
+                  standingTaintConfidentiality(store.db, 'work', item.id),
+                ),
+              )
+            : null;
         if (capture.run && catalogConfidentiality) {
           store.markLabels(capture.run.rootRunId, {
             integrity: 'untrusted',
