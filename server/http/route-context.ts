@@ -37,6 +37,7 @@ import type {
   ScheduleApplication,
   WebhookApplication,
   HeartbeatApplication,
+  RoutineScriptsApplication,
   WorkControlApplication,
   DreamApplication,
   ProviderApplication,
@@ -76,6 +77,7 @@ export type Application = ChatApplication &
     ScheduleApplication &
       WebhookApplication &
       HeartbeatApplication &
+      RoutineScriptsApplication &
       DreamApplication &
       WorkControlApplication
   > &

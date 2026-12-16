@@ -5289,6 +5289,186 @@
         ],
         "type": "object"
       },
+      "BotRoutineScriptAction": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {},
+        "type": "object"
+      },
+      "BotRoutineScriptDeleted": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "botId": {
+            "type": "string"
+          },
+          "deleted": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "botId",
+          "name",
+          "deleted"
+        ],
+        "type": "object"
+      },
+      "BotRoutineScriptDeletedEnvelope": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BotRoutineScriptDeleted"
+          },
+          "meta": {
+            "properties": {
+              "contractVersion": {
+                "const": "1",
+                "type": "string"
+              },
+              "cursor": {
+                "pattern": "^\\d{1,16}$",
+                "type": "string"
+              },
+              "epoch": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "requestId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "contractVersion"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "BotRoutineScriptDetail": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "botId": {
+            "type": "string"
+          },
+          "script": {
+            "$ref": "#/components/schemas/RoutineScriptRecord"
+          }
+        },
+        "required": [
+          "botId",
+          "script"
+        ],
+        "type": "object"
+      },
+      "BotRoutineScriptDetailEnvelope": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BotRoutineScriptDetail"
+          },
+          "meta": {
+            "properties": {
+              "contractVersion": {
+                "const": "1",
+                "type": "string"
+              },
+              "cursor": {
+                "pattern": "^\\d{1,16}$",
+                "type": "string"
+              },
+              "epoch": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "requestId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "contractVersion"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "BotRoutineScripts": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "botId": {
+            "type": "string"
+          },
+          "scripts": {
+            "items": {
+              "$ref": "#/components/schemas/RoutineScriptSummary"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "botId",
+          "scripts"
+        ],
+        "type": "object"
+      },
+      "BotRoutineScriptsEnvelope": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BotRoutineScripts"
+          },
+          "meta": {
+            "properties": {
+              "contractVersion": {
+                "const": "1",
+                "type": "string"
+              },
+              "cursor": {
+                "pattern": "^\\d{1,16}$",
+                "type": "string"
+              },
+              "epoch": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "requestId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "contractVersion"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
       "BotSchedules": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -26159,6 +26339,258 @@
         "required": [
           "saved",
           "marked"
+        ],
+        "type": "object"
+      },
+      "RoutineScriptRecord": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "createdAt": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "failureCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "hasState": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "inputExample": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JsonValue"
+            },
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "lastDurationMs": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastRunAt": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "lastStatus": {
+            "enum": [
+              "ok",
+              "error",
+              "blocked"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "runCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/JsonValue"
+          },
+          "successCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "version": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "version",
+          "runCount",
+          "successCount",
+          "failureCount",
+          "hasState",
+          "updatedAt",
+          "id",
+          "code",
+          "sha256",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "RoutineScriptRecordEnvelope": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RoutineScriptRecord"
+          },
+          "meta": {
+            "properties": {
+              "contractVersion": {
+                "const": "1",
+                "type": "string"
+              },
+              "cursor": {
+                "pattern": "^\\d{1,16}$",
+                "type": "string"
+              },
+              "epoch": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "requestId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "contractVersion"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "RoutineScriptSummary": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "failureCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "hasState": {
+            "type": "boolean"
+          },
+          "lastDurationMs": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastRunAt": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "lastStatus": {
+            "enum": [
+              "ok",
+              "error",
+              "blocked"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "runCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "successCount": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "updatedAt": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "version": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "version",
+          "runCount",
+          "successCount",
+          "failureCount",
+          "hasState",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "RoutineScriptSummaryEnvelope": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/RoutineScriptSummary"
+          },
+          "meta": {
+            "properties": {
+              "contractVersion": {
+                "const": "1",
+                "type": "string"
+              },
+              "cursor": {
+                "pattern": "^\\d{1,16}$",
+                "type": "string"
+              },
+              "epoch": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "requestId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "contractVersion"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
         ],
         "type": "object"
       },
@@ -49744,6 +50176,318 @@
             "description": "The refusal, in words for the person"
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          }
+        }
+      }
+    },
+    "/api/v1/bots/{botId}/routine-scripts": {
+      "get": {
+        "operationId": "routine_scripts.list",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "botId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotRoutineScriptsEnvelope"
+                }
+              }
+            },
+            "description": "List one bot's saved code-mode routine scripts for this account"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          }
+        }
+      }
+    },
+    "/api/v1/bots/{botId}/routine-scripts/{name}": {
+      "get": {
+        "operationId": "routine_scripts.read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "botId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotRoutineScriptDetailEnvelope"
+                }
+              }
+            },
+            "description": "Inspect one saved routine script's code, state cursor, and run history"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          }
+        }
+      }
+    },
+    "/api/v1/bots/{botId}/routine-scripts/{name}/delete": {
+      "post": {
+        "operationId": "routine_scripts.delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "botId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BotRoutineScriptAction"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotRoutineScriptDeletedEnvelope"
+                }
+              }
+            },
+            "description": "Delete one saved routine script from this bot's account scope"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          }
+        }
+      }
+    },
+    "/api/v1/bots/{botId}/routine-scripts/{name}/reset-state": {
+      "post": {
+        "operationId": "routine_scripts.reset_state",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "botId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BotRoutineScriptAction"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BotRoutineScriptDetailEnvelope"
+                }
+              }
+            },
+            "description": "Clear one saved routine script's persisted state cursor"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {

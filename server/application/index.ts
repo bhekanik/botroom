@@ -61,6 +61,8 @@ export { createWebhookApplications } from './webhook-adapter.ts';
 export type { WebhookApplication } from './webhooks.ts';
 export { createHeartbeatApplications } from './heartbeats.ts';
 export type { HeartbeatApplication } from './heartbeats.ts';
+export { createRoutineScriptsApplication } from './routine-scripts.ts';
+export type { RoutineScriptsApplication } from './routine-scripts.ts';
 export { createSettingsApplications } from './settings-adapter.ts';
 export type { SettingsApplication } from './settings.ts';
 export type { SkillApplication } from './skills.ts';

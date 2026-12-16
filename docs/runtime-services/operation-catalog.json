@@ -13936,6 +13936,82 @@
     },
     {
       "channel": "user_api",
+      "application_owner": "server/application/routine-scripts.ts",
+      "release_slice": "code-mode-rung-1",
+      "source_refs": [
+        "server/http/routine-script-routes.ts"
+      ],
+      "status": "v1",
+      "method": "GET",
+      "path": "/api/v1/bots/{botId}/routine-scripts",
+      "operation": "routine_scripts.list",
+      "input_schema_ref": "none",
+      "query_schema_ref": "none; any query is invalid_input",
+      "body_limit_ref": "none",
+      "identity_permission_ref": "authenticated account with read access to bot; invisible bot 404",
+      "effect": "inspect",
+      "revision_idempotency_ref": "read",
+      "status_representation_ref": "200 BotRoutineScripts; 404"
+    },
+    {
+      "channel": "user_api",
+      "application_owner": "server/application/routine-scripts.ts",
+      "release_slice": "code-mode-rung-1",
+      "source_refs": [
+        "server/http/routine-script-routes.ts"
+      ],
+      "status": "v1",
+      "method": "GET",
+      "path": "/api/v1/bots/{botId}/routine-scripts/{name}",
+      "operation": "routine_scripts.read",
+      "input_schema_ref": "none",
+      "query_schema_ref": "none; any query is invalid_input",
+      "body_limit_ref": "none",
+      "identity_permission_ref": "authenticated account with read access to bot; invisible bot or unknown script 404",
+      "effect": "inspect",
+      "revision_idempotency_ref": "read",
+      "status_representation_ref": "200 BotRoutineScriptDetail; 400, 404"
+    },
+    {
+      "channel": "user_api",
+      "application_owner": "server/application/routine-scripts.ts",
+      "release_slice": "code-mode-rung-1",
+      "source_refs": [
+        "server/http/routine-script-routes.ts"
+      ],
+      "status": "v1",
+      "method": "POST",
+      "path": "/api/v1/bots/{botId}/routine-scripts/{name}/delete",
+      "operation": "routine_scripts.delete",
+      "input_schema_ref": "BotRoutineScriptAction",
+      "query_schema_ref": "none; any query is invalid_input",
+      "body_limit_ref": "65536 bytes",
+      "identity_permission_ref": "authenticated session with bot access; personal tokens 403",
+      "effect": "memory",
+      "revision_idempotency_ref": "idempotent delete",
+      "status_representation_ref": "200 BotRoutineScriptDeleted; 400, 403, 404"
+    },
+    {
+      "channel": "user_api",
+      "application_owner": "server/application/routine-scripts.ts",
+      "release_slice": "code-mode-rung-1",
+      "source_refs": [
+        "server/http/routine-script-routes.ts"
+      ],
+      "status": "v1",
+      "method": "POST",
+      "path": "/api/v1/bots/{botId}/routine-scripts/{name}/reset-state",
+      "operation": "routine_scripts.reset_state",
+      "input_schema_ref": "BotRoutineScriptAction",
+      "query_schema_ref": "none; any query is invalid_input",
+      "body_limit_ref": "65536 bytes",
+      "identity_permission_ref": "authenticated session with bot access; personal tokens 403",
+      "effect": "memory",
+      "revision_idempotency_ref": "idempotent state clear",
+      "status_representation_ref": "200 BotRoutineScriptDetail; 400, 403, 404"
+    },
+    {
+      "channel": "user_api",
       "application_owner": "server/application/heartbeats.ts",
       "release_slice": "heartbeat-rung-1",
       "source_refs": [

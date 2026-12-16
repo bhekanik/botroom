@@ -4760,6 +4760,139 @@ export interface HeartbeatRunsEnvelope {
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "RoutineScriptSummary".
+ */
+export interface RoutineScriptSummary {
+  name: string;
+  description: string;
+  version: number;
+  runCount: number;
+  successCount: number;
+  failureCount: number;
+  lastRunAt: number | null;
+  lastStatus: ("ok" | "error" | "blocked") | null;
+  lastDurationMs: number | null;
+  hasState: boolean;
+  updatedAt: number;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "RoutineScriptRecord".
+ */
+export interface RoutineScriptRecord {
+  name: string;
+  description: string;
+  version: number;
+  runCount: number;
+  successCount: number;
+  failureCount: number;
+  lastRunAt: number | null;
+  lastStatus: ("ok" | "error" | "blocked") | null;
+  lastDurationMs: number | null;
+  hasState: boolean;
+  updatedAt: number;
+  id: string;
+  code: string;
+  sha256: string;
+  inputExample: {
+    [k: string]: JsonValue;
+  } | null;
+  state: JsonValue | null;
+  lastError: string | null;
+  createdAt: number;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "BotRoutineScripts".
+ */
+export interface BotRoutineScripts {
+  botId: string;
+  scripts: RoutineScriptSummary[];
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "BotRoutineScriptDetail".
+ */
+export interface BotRoutineScriptDetail {
+  botId: string;
+  script: RoutineScriptRecord;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "BotRoutineScriptDeleted".
+ */
+export interface BotRoutineScriptDeleted {
+  botId: string;
+  name: string;
+  deleted: boolean;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "RoutineScriptSummaryEnvelope".
+ */
+export interface RoutineScriptSummaryEnvelope {
+  data: RoutineScriptSummary;
+  meta: {
+    requestId: string;
+    contractVersion: "1";
+    epoch?: string;
+    cursor?: string;
+  };
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "RoutineScriptRecordEnvelope".
+ */
+export interface RoutineScriptRecordEnvelope {
+  data: RoutineScriptRecord;
+  meta: {
+    requestId: string;
+    contractVersion: "1";
+    epoch?: string;
+    cursor?: string;
+  };
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "BotRoutineScriptsEnvelope".
+ */
+export interface BotRoutineScriptsEnvelope {
+  data: BotRoutineScripts;
+  meta: {
+    requestId: string;
+    contractVersion: "1";
+    epoch?: string;
+    cursor?: string;
+  };
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "BotRoutineScriptDetailEnvelope".
+ */
+export interface BotRoutineScriptDetailEnvelope {
+  data: BotRoutineScriptDetail;
+  meta: {
+    requestId: string;
+    contractVersion: "1";
+    epoch?: string;
+    cursor?: string;
+  };
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "BotRoutineScriptDeletedEnvelope".
+ */
+export interface BotRoutineScriptDeletedEnvelope {
+  data: BotRoutineScriptDeleted;
+  meta: {
+    requestId: string;
+    contractVersion: "1";
+    epoch?: string;
+    cursor?: string;
+  };
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
  * via the `definition` "OutboundPhoneCapabilities".
  */
 export interface OutboundPhoneCapabilities {
@@ -13476,6 +13609,11 @@ export interface QuietHoursSet {
   )[];
   expectedRevision?: number;
 }
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "BotRoutineScriptAction".
+ */
+export interface BotRoutineScriptAction {}
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema
  * via the `definition` "OutboundPhoneSettingsUpdate".

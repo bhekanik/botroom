@@ -18,6 +18,7 @@ import { notificationPaths } from './openapi-notifications-paths.ts';
 import { meetingPaths } from './meeting-routes.ts';
 import { peoplePaths } from './people-routes.ts';
 import { heartbeatPaths } from './heartbeat-routes.ts';
+import { routineScriptPaths } from './routine-script-routes.ts';
 import { outboundPhonePaths } from './outbound-phone-routes.ts';
 export function openApiDocument() {
   const schemas = openApiSchemas();
@@ -34,6 +35,7 @@ export function openApiDocument() {
       ...meetingPaths(json),
       ...peoplePaths(json),
       ...heartbeatPaths(json),
+      ...routineScriptPaths(json),
       ...outboundPhonePaths(json),
       ...memoryPaths(json),
       ...workPaths(json),

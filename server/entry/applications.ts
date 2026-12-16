@@ -7,6 +7,7 @@ import {
   createScheduleApplications,
   createWebhookApplications,
   createHeartbeatApplications,
+  createRoutineScriptsApplication,
   createSettingsApplications,
   createSurfaceApplications,
   createTrustApplications,
@@ -154,6 +155,18 @@ export function composeApplication({
           assertPrincipal,
         })
       : null;
+  const routineScriptsApplication =
+    privacy && runtime.routineScripts
+      ? createRoutineScriptsApplication({
+          runtime: {
+            store: runtime.store,
+            routineScripts: runtime.routineScripts,
+            live: runtime.live,
+          },
+          privacy,
+          assertPrincipal,
+        })
+      : null;
   const dreamApplications =
     privacy && runtime.dream && runtime.dreamAll
       ? createDreamApplications({ runtime, privacy, assertPrincipal })
@@ -289,6 +302,7 @@ export function composeApplication({
         ...(scheduleApplications ?? {}),
         ...(webhookApplications ?? {}),
         ...(heartbeatApplications ?? {}),
+        ...(routineScriptsApplication ?? {}),
         ...(dreamApplications ?? {}),
         ...(providerApplications ?? {}),
         ...(surfaceApplications ?? {}),

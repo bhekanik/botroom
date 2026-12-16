@@ -226,6 +226,7 @@ export {
 } from './schemas/meetings.ts';
 export type { MeetingRecordValue, MeetingStatusValue } from './schemas/meetings.ts';
 export * as heartbeats from './schemas/heartbeats.ts';
+export * as routineScripts from './schemas/routine-scripts.ts';
 export * as people from './schemas/people.ts';
 export {
   PEOPLE_OPERATIONS,
