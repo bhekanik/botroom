@@ -6,6 +6,8 @@ import type {
   CallTriggerValue,
 } from '../../contracts/index.ts';
 import type { Apns, ApnsInput } from './apns.ts';
+import type { CallTimers, CallsOptions, RingCallInput, RingCallResult } from './call-types.ts';
+export type { CallsOptions, RingCallInput, RingCallResult } from './call-types.ts';
 import {
   CALL_FUSE_MAX,
   CALL_FUSE_WINDOW_MS,
@@ -34,52 +36,6 @@ export {
   CALL_RETENTION_MS,
   CALL_RINGING_DEADLINE_MS,
   CALL_RING_TIMEOUT_MS,
-};
-
-type CallTimers = {
-  ringingDeadline?: ReturnType<typeof setTimeout>;
-  ringTimeout?: ReturnType<typeof setTimeout>;
-  ringedDeviceIds: Set<string>;
-  fallbackPush?: (deviceIds: ReadonlySet<string>) => Promise<void>;
-};
-
-export type CallsOptions = {
-  db: DatabaseSync;
-  apns?: Apns | null;
-  bus: EventBus;
-  muted?: (account: string, botId: string) => boolean;
-  botName?: (botId: string) => string;
-  now?: () => number;
-  log?: (chatId: string | null, kind: string, message: string) => void;
-  ringingDeadlineMs?: number;
-  ringTimeoutMs?: number;
-};
-
-export type RingCallInput = {
-  account: string;
-  botId: string;
-  botName: string;
-  chatId: string;
-  trigger: Exclude<CallTriggerValue, 'user_call'>;
-  target: string;
-  reason?: string | null;
-  existingCallId?: string | null;
-  fallbackPush?: ApnsInput & { botId: string };
-};
-
-export type RingCallResult = {
-  ringed: boolean;
-  status:
-    | 'ringing'
-    | 'calls_off'
-    | 'muted'
-    | 'busy'
-    | 'duplicate'
-    | 'fuse'
-    | 'no_device'
-    | 'push_failed';
-  call: CallRecordValue | null;
-  ringedDeviceIds: string[];
 };
 
 export class Calls {
@@ -274,6 +230,14 @@ export class Calls {
       call: updated,
       ringedDeviceIds: result.sentDeviceIds,
     };
+  }
+
+  async deliverFallbackPush(
+    account: string,
+    input: ApnsInput & { botId: string },
+  ): Promise<boolean> {
+    if (!this.apns?.available) return false;
+    return this.apns.announce(account, input);
   }
 
   private ensureQueuedRow(input: RingCallInput): CallRow | undefined {

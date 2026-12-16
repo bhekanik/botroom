@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { needsPerson } from '../silent-ok.ts';
+import { isMetaOnlyReply, needsPerson } from '../silent-ok.ts';
 import type { WakeResult } from '../wake.ts';
 import type { Clock, Timestamp } from '../units.ts';
 import {
@@ -379,7 +379,8 @@ export function createHeartbeatRunner(deps: HeartbeatRunnerDeps) {
       let shouldDeliver =
         trigger !== 'orientation' &&
         (verdict === 'notify' || verdict === 'needs_you' || verdict === 'blocked') &&
-        Boolean(summary);
+        Boolean(summary) &&
+        !isMetaOnlyReply(summary);
       let deferredDeliveryAt: Timestamp | null = null;
       let pendingDelivery = null;
 

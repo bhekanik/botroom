@@ -31,7 +31,14 @@ import { ItemExecutions } from './item-executions.ts';
 import { clampWorkWake } from './wake-guards.ts';
 import * as suspension from './work-item-suspension.ts';
 import type { ControlEvent, ControlInput, ResumeGuard } from './work-item-suspension.ts';
-import { blockValues, nudgeTarget, resumeInProgress, type ResumeRun } from './work-item-wakes.ts';
+import {
+  blockValues,
+  nudgeTarget,
+  openInsertValues,
+  reopenValues,
+  resumeInProgress,
+  type ResumeRun,
+} from './work-item-wakes.ts';
 
 export * from './work-item-records.ts';
 type AppliedWorkItem = Extract<WorkItemDecision, { disposition: 'applied' }>;
@@ -207,6 +214,28 @@ export class WorkItems {
           .get(scope.botId, scope.account, item.dedupeKey) as WorkItemRow | undefined;
         if (existing) {
           restoreWorkItem(existing);
+          if (existing.status === 'done' || existing.status === 'cancelled') {
+            const at = this.now();
+            const decision = this.lifecycle(existing, {
+              type: 'reopen',
+              expectedRevision: existing.revision,
+              status: 'open',
+              nextActionAt: clampWorkWake(item.nextActionAt, at, meta.unattended),
+            });
+            this.changed(
+              this.db
+                .prepare(
+                  'UPDATE work_items SET title=?,kind=?,status=?,doneWhen=?,nextAction=?,nextActionAt=?,waitingOn=?,authority=?,priority=?,evidence=?,revision=?,updated=?,closed=NULL,lastRunId=?,lastOutcome=NULL WHERE id=? AND botId=? AND account=? AND revision=? AND status=?',
+                )
+                .run(...reopenValues(existing, scope, item, meta, at, decision)),
+            );
+            markWorkItemText(this.db, existing.id, meta, at, existing, item);
+            return {
+              item: this.present(this.row(existing.id, scope)),
+              created: false,
+              reopened: true,
+            };
+          }
           return { item: this.present(existing), created: false };
         }
       }
@@ -217,30 +246,7 @@ export class WorkItems {
       this.db
         .prepare(`INSERT INTO work_items(id,botId,account,chatId,title,kind,status,doneWhen,nextAction,nextActionAt,waitingOn,authority,priority,evidence,dedupeKey,revision,source,created,updated,closed,lastRunId,lastOutcome)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-        .run(
-          id,
-          scope.botId,
-          scope.account,
-          chatId,
-          item.title,
-          item.kind,
-          next.status,
-          item.doneWhen,
-          item.nextAction,
-          next.nextActionAt,
-          item.waitingOn,
-          item.authority,
-          item.priority,
-          null,
-          item.dedupeKey,
-          next.revision,
-          meta.source ?? 'bot',
-          at,
-          at,
-          null,
-          meta.runId ?? null,
-          null,
-        );
+        .run(...openInsertValues(id, chatId, scope, item, meta, at, next));
       this.executions.rememberOrigin(id, meta.runId);
       markWorkItemText(this.db, id, meta, at, null, item);
       return { item: this.present(this.row(id, scope)), created: true };

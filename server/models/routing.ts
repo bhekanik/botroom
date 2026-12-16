@@ -1,5 +1,6 @@
 import { ModelFallback } from './model-fallback.ts';
 import { sameModelRoutes } from './model-identity.ts';
+import { strongDefault, strongFirst } from './model-strength.ts';
 import { OPENROUTER } from './openrouter.ts';
 import { isCustomProvider } from '../vault/index.ts';
 import type { Context } from '@earendil-works/pi-ai';
@@ -93,13 +94,30 @@ export function createModelRouting(deps: ModelRoutingDeps) {
       payPerUse: !!known?.payPerUse,
     };
   };
+  const subscriptionSuccessor = (account: string, ref: ModelRef): ModelRef | null => {
+    if (ref.provider === OPENROUTER || isCustomProvider(ref.provider)) return null;
+    const offered = subscriptions.choicesOf(account).filter((m) => m.provider === ref.provider);
+    if (!offered.length || offered.some((m) => m.id === ref.model)) return null;
+    const suffix = /-([a-z0-9]+)$/i.exec(ref.model)?.[1]?.toLowerCase() ?? null;
+    const matching = suffix ? offered.filter((m) => m.id.toLowerCase().endsWith(`-${suffix}`)) : [];
+    const pool = matching.length ? matching : offered;
+    const pick = strongDefault(pool) ?? strongFirst(pool)[0];
+    return pick ? { provider: pick.provider, model: pick.id } : null;
+  };
   const routesNow = (account: string, ref: ModelRef) => {
     if (!modelFallback.sameModel(account)) return [];
     const usable = usableModels(account);
-    return sameModelRoutes(
+    const routes = sameModelRoutes(
       describeModel(account, ref, usable),
       usable.map((m) => describeModel(account, { provider: m.provider, model: m.id }, usable)),
     );
+    const successor = subscriptionSuccessor(account, ref);
+    if (
+      successor &&
+      !routes.some((r) => r.provider === successor.provider && r.model === successor.model)
+    )
+      routes.push(successor);
+    return routes;
   };
   const routesFor = async (account: string, ref: ModelRef) => {
     if (!modelFallback.sameModel(account)) return [];

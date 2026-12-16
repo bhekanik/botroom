@@ -1,6 +1,13 @@
 import { BACKGROUND_CONTEXT as ctx } from '@earendil-works/chord/context';
 import { scheduleRunEligible } from './schedule-runs.ts';
-import { needsPerson, silentOk, scheduledMessagePrompt, withoutHandoffTail } from '../silent-ok.ts';
+import {
+  isDuplicateBlocker,
+  isMetaOnlyReply,
+  needsPerson,
+  silentOk,
+  scheduledMessagePrompt,
+  withoutHandoffTail,
+} from '../silent-ok.ts';
 import { deliveredMessage, deliverySource } from './delivery-source.ts';
 import type { RunRow } from '../../store/index.ts';
 import type { ScheduleRunnerDeps, WriteSubmission } from './schedule-runner-contracts.ts';
@@ -200,17 +207,25 @@ export function createScheduleRunner(deps: ScheduleRunnerDeps) {
     );
     const turn = start < 0 ? [] : entries.slice(start + 1, next < 0 ? undefined : next);
     const reply = assistantText(turn);
+    const recurring = Boolean(recurringMessage(row, reminder, explicitRun));
     const said =
-      run.status === 'completed' && outcome && recurringMessage(row, reminder, explicitRun)
-        ? withoutHandoffTail(reply)
-        : reply;
+      run.status === 'completed' && outcome && recurring ? withoutHandoffTail(reply) : reply;
     const token = silentOk(said);
+    const suppressDuplicateBlocker =
+      recurring &&
+      token &&
+      outcome?.outcome === 'blocked' &&
+      (isMetaOnlyReply(outcome.reason) ||
+        isDuplicateBlocker(outcome.reason, scheduleRuns.recentReplies(row)));
+    const suppressMetaReply = recurring && !token && isMetaOnlyReply(said);
     if (
       delivery.status !== 'ready' &&
       !reminder &&
       !explicitRun &&
       outcome &&
-      (token ? !needsPerson(outcome) : !said && ['wait', 'continue'].includes(outcome.outcome))
+      (suppressDuplicateBlocker ||
+        suppressMetaReply ||
+        (token ? !needsPerson(outcome) : !said && ['wait', 'continue'].includes(outcome.outcome)))
     ) {
       finish('quiet');
       return;

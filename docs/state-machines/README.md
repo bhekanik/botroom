@@ -39,7 +39,7 @@ Registering a model does not convert its whole domain. Other writers and recover
 - Permitted importers of the definition: [`server/work/work-items.ts`](../../server/work/work-items.ts), [`server/work/work-item-records.ts`](../../server/work/work-item-records.ts), [`server/work/work-item-refusals.ts`](../../server/work/work-item-refusals.ts), [`scripts/spikes/work-items-machine.test.ts`](../../scripts/spikes/work-items-machine.test.ts)
 - Lifecycle writes outside the owner: refused for `work_items.status`
 - Invariant evidence: [`test/work/work-items.test.ts`](../../test/work/work-items.test.ts), [`scripts/spikes/work-items-machine.test.ts`](../../scripts/spikes/work-items-machine.test.ts), [`scripts/spikes/s103-work-items.test.ts`](../../scripts/spikes/s103-work-items.test.ts)
-- Guards: `staleRevision`, `resumeOpen`, `resumeWaiting`, `resumeBlocked`, `missingWaitingData`, `missingBlockedData`, `missingCloseEvidence`, `missingWaitFacts`, `missingContinueFacts`, `missingDoneFacts`, `missingBlockedFacts`, `missingAskFacts`, `updateOpen`, `updateWaiting`, `updateBlocked`, `closeDone`, `outcomeDone`, `outcomeWaiting`, `outcomeBlocked`, `noProgress`, `resumeStalled`, `resumeWithRoom`, `currentDeadline`
+- Guards: `staleRevision`, `resumeOpen`, `resumeWaiting`, `resumeBlocked`, `reopenOpen`, `reopenWaiting`, `reopenBlocked`, `missingWaitingData`, `missingBlockedData`, `missingCloseEvidence`, `missingWaitFacts`, `missingContinueFacts`, `missingDoneFacts`, `missingBlockedFacts`, `missingAskFacts`, `updateOpen`, `updateWaiting`, `updateBlocked`, `closeDone`, `outcomeDone`, `outcomeWaiting`, `outcomeBlocked`, `noProgress`, `resumeStalled`, `resumeWithRoom`, `currentDeadline`
 - Actions: `applied`, `refused`, `ignored`, `itemClosed`, `itemStalled`, `itemNudged`
 
 ```mermaid
@@ -89,6 +89,12 @@ stateDiagram-v2
   paused --> open : resume [resumeOpen]
   paused --> waiting : resume [resumeWaiting]
   paused --> blocked : resume [resumeBlocked]
+  done --> open : reopen [reopenOpen]
+  done --> waiting : reopen [reopenWaiting]
+  done --> blocked : reopen [reopenBlocked]
+  cancelled --> open : reopen [reopenOpen]
+  cancelled --> waiting : reopen [reopenWaiting]
+  cancelled --> blocked : reopen [reopenBlocked]
 ```
 
 | State | Event | Guard | Target | Actions |
@@ -211,6 +217,10 @@ stateDiagram-v2
 | done | checkUpdate |  | (stays) | refused(reason=closed) |
 | done | update |  | (stays) | refused(reason=closed) |
 | done | close |  | (stays) | refused(reason=closed) |
+| done | reopen | staleRevision | (stays) | refused(reason=revision) |
+| done | reopen | reopenOpen | open | assign, applied |
+| done | reopen | reopenWaiting | waiting | assign, applied |
+| done | reopen | reopenBlocked | blocked | assign, applied |
 | done | outcome |  | (stays) | refused(reason=closed) |
 | done | stall |  | (stays) | refused(reason=closed) |
 | done | nudge |  | (stays) | ignored(reason=not_in_progress) |
@@ -220,6 +230,10 @@ stateDiagram-v2
 | cancelled | checkUpdate |  | (stays) | refused(reason=closed) |
 | cancelled | update |  | (stays) | refused(reason=closed) |
 | cancelled | close |  | (stays) | refused(reason=closed) |
+| cancelled | reopen | staleRevision | (stays) | refused(reason=revision) |
+| cancelled | reopen | reopenOpen | open | assign, applied |
+| cancelled | reopen | reopenWaiting | waiting | assign, applied |
+| cancelled | reopen | reopenBlocked | blocked | assign, applied |
 | cancelled | outcome |  | (stays) | refused(reason=closed) |
 | cancelled | stall |  | (stays) | refused(reason=closed) |
 | cancelled | nudge |  | (stays) | ignored(reason=not_in_progress) |

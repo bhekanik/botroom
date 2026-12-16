@@ -24588,6 +24588,9 @@
                 },
                 "type": "array"
               },
+              "isHtml": {
+                "type": "boolean"
+              },
               "subject": {
                 "maxLength": 200,
                 "minLength": 1,
