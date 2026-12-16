@@ -9,6 +9,7 @@ import { createBeforeCompact } from '../../conversation/index.ts';
 import { heartbeatTools, siblingRhythm } from '../../work/index.ts';
 import { siblingBotId } from '../../bots/index.ts';
 import { WORKSPACE_OWNER } from '../../access/index.ts';
+import { normalizeLabel } from '../../trust/index.ts';
 import { hasCodingHarnessWorker } from '../../tools/index.ts';
 import type { ConnectorArgs } from '../../connectors/index.ts';
 import type { PiHook } from '../pi-boundary.ts';
@@ -277,6 +278,11 @@ export function wireToolExtension(before: ToolsInput, late: Late, extra: Extra) 
             siblingRhythm(store, late.heartbeats).change(botId, account, patch),
           isUnattended: (_chat, run) => Boolean(run && trustOfRoot(run.rootRunId).unattended),
           isTainted: (run) => Boolean(run && trustOfRoot(run.rootRunId).untrusted),
+          taintConfidentiality: (run) => {
+            if (!run) return null;
+            const trust = trustOfRoot(run.rootRunId);
+            return trust.untrusted ? normalizeLabel(trust.labels).confidentiality : null;
+          },
           onChanged: () => late.live?.touch(),
         }),
         ...work.calls,

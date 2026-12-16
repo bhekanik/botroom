@@ -4,6 +4,7 @@ import {
   workItemActiveStatuses,
   workItemOutcomes,
 } from './work-items.machine.ts';
+import type { Confidentiality } from '../trust/index.ts';
 import type { Clock, TaskKey, Timestamp } from './units.ts';
 
 export const WORK_STATUSES = Object.freeze([...workItemStatuses]);
@@ -81,6 +82,7 @@ export type WorkMeta = {
   source?: string;
   runStartedAt?: number;
   tainted?: boolean;
+  taintConfidentiality?: Confidentiality;
   unattended?: boolean;
 };
 export type ScopeOf = (chatId: string, account: string) => WorkScope | null;

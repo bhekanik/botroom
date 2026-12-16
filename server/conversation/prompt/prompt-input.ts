@@ -11,7 +11,7 @@ import {
 import { inputEnrichment } from './input-enrichment.ts';
 import { withTemporalContext } from './temporal-context.ts';
 import { inPromptOrder } from './section-order.ts';
-import { beatStartsTainted, withToolEnvelopes } from '../../trust/index.ts';
+import { beatStartsTaintConfidentiality, withToolEnvelopes } from '../../trust/index.ts';
 import { PUBLIC_RESEARCH_SYSTEM } from '../../tools/index.ts';
 import { OPENROUTER } from '../../models/index.ts';
 import { filterSystemTools } from './prompt-tool-filter.ts';
@@ -235,20 +235,21 @@ export function createPromptInput(deps: PromptInputDeps) {
     const recalled = prepared[0]?.role === 'system' ? recall() : null;
     if (run && recalled && groups.groupOfChat(chat.rootId))
       groups.windows?.recordNotes(run.id, recalled.notes);
-    if (
-      run &&
-      originOf(run.rootRunId) !== 'owner' &&
-      beatStartsTainted(
-        store.db,
-        chat.botId,
-        recalled?.notes.map((note) => note.id) ?? [],
-        workState.shownIds !== undefined
-          ? [...workState.shownIds, ...watchState.shownIds]
-          : undefined,
-        run.id,
-      )
-    )
-      store.markLabels(run.rootRunId, { integrity: 'untrusted', confidentiality: 'private' });
+    const shownIds = workState.shownIds
+      ? [...workState.shownIds, ...watchState.shownIds]
+      : undefined;
+    const taint =
+      run && originOf(run.rootRunId) !== 'owner'
+        ? beatStartsTaintConfidentiality(
+            store.db,
+            chat.botId,
+            recalled?.notes.map((n) => n.id) ?? [],
+            shownIds,
+            run.id,
+          )
+        : null;
+    if (run && taint)
+      store.markLabels(run.rootRunId, { integrity: 'untrusted', confidentiality: taint });
     const messages =
       (goals || proposed || openWork || watched || late) && prepared[0]?.role === 'system'
         ? [

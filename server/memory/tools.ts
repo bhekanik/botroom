@@ -6,7 +6,11 @@ import { knowledgeNoteSchema } from './knowledge-tool-schema.ts';
 import { findMemoryConflicts } from './memory-conflicts.ts';
 import type { MemoryConflictSource } from './memory-conflicts.ts';
 import { lastUserEntry } from '../conversation/index.ts';
-import { standingTaintMarked } from '../trust/index.ts';
+import {
+  maxConfidentiality,
+  normalizeLabel,
+  standingTaintConfidentiality,
+} from '../trust/index.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Static, TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
 import type { ChatRow, RunRow } from '../store/index.ts';
@@ -44,6 +48,7 @@ interface MemoryToolDeps {
     run(chatId: string): RunRow | undefined;
     sliceToolCalls(runId: string): number;
     readUntrusted(rootRunId: unknown): boolean;
+    requestLabels?(rootRunId: unknown): { integrity: string; confidentiality: string } | null;
     markLabels(
       rootRunId: string,
       labels: { integrity: string; confidentiality: string; sources?: unknown[] },
@@ -93,8 +98,12 @@ export function memoryTools<Tool>({
   } = deps;
 
   function markNoteRead(capture: ToolCapture, ids: readonly string[]) {
-    if (!capture.run || !ids.some((id) => standingTaintMarked(store.db, 'note', id))) return;
-    store.markLabels(capture.run.rootRunId, { integrity: 'untrusted', confidentiality: 'private' });
+    if (!capture.run) return;
+    const confidentiality = maxConfidentiality(
+      ids.map((id) => standingTaintConfidentiality(store.db, 'note', id)),
+    );
+    if (!confidentiality) return;
+    store.markLabels(capture.run.rootRunId, { integrity: 'untrusted', confidentiality });
   }
 
   function assertKnowledgeCapture(chat: ChatRow, capture: ToolCapture, resource: string) {
@@ -354,7 +363,13 @@ export function memoryTools<Tool>({
             knowledge.legacyId(chat.botId, `capture:${api.taskId}`),
             undefined,
             undefined,
-            { account: accountOf(chat), tainted: store.readUntrusted(capture.run?.rootRunId) },
+            {
+              account: accountOf(chat),
+              tainted: store.readUntrusted(capture.run?.rootRunId),
+              taintConfidentiality: store.readUntrusted(capture.run?.rootRunId)
+                ? normalizeLabel(store.requestLabels?.(capture.run?.rootRunId)).confidentiality
+                : undefined,
+            },
           );
         },
         true,

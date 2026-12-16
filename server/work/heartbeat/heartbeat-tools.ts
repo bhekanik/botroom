@@ -1,4 +1,4 @@
-import { setStandingTaint } from '../../trust/index.ts';
+import { setStandingTaint, type Confidentiality } from '../../trust/index.ts';
 import type { TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
 import type { BotRow, ChatRow, RunRow } from '../../store/index.ts';
 import type { BotHeartbeatView, HeartbeatPatch, HeartbeatVerdict } from './heartbeat-schema.ts';
@@ -30,6 +30,7 @@ export type HeartbeatToolDeps<Tool> = {
   changeSibling: (botId: string, account: string, patch: HeartbeatPatch) => BotHeartbeatView;
   isUnattended?: (chat: ChatRow, run: RunRow | null | undefined) => boolean;
   isTainted?: (run: RunRow | null | undefined) => boolean;
+  taintConfidentiality?: (run: RunRow | null | undefined) => Confidentiality | null;
   onChanged?: () => void;
 };
 
@@ -52,6 +53,7 @@ export function heartbeatTools<Tool>(deps: HeartbeatToolDeps<Tool>): Tool[] {
     changeSibling,
     isUnattended,
     isTainted,
+    taintConfidentiality,
     onChanged,
   } = deps;
 
@@ -184,11 +186,21 @@ export function heartbeatTools<Tool>(deps: HeartbeatToolDeps<Tool>): Tool[] {
               ]
             : []),
         ];
+        const writerConfidentiality = tainted
+          ? (taintConfidentiality?.(capture.run) ?? 'private')
+          : 'private';
         const markStanding = (phase: 'tainted' | 'clean') => {
           if (isSibling) return;
           for (const entry of standing)
             if (entry.tainted === (phase === 'tainted'))
-              setStandingTaint(heartbeats.db, entry.kind, targetBotId, entry.tainted, Date.now());
+              setStandingTaint(
+                heartbeats.db,
+                entry.kind,
+                targetBotId,
+                entry.tainted,
+                Date.now(),
+                writerConfidentiality,
+              );
         };
         const db = heartbeats.db;
         const own = !db.isTransaction;
