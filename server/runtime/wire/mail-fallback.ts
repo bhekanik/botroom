@@ -40,6 +40,14 @@ function shellAuthKey(
   return [chatId, botId, account, workerId, command].join('\0');
 }
 
+function hasGeneralExecution(worker: WorkerList[number]): boolean {
+  return (
+    worker.generalExecution === true ||
+    Boolean(worker.inventory?.capabilities?.includes('exec:general')) ||
+    worker.capabilities.includes('exec:general')
+  );
+}
+
 function workerGrants(
   worker: WorkerList[number],
   owner: string,
@@ -50,7 +58,7 @@ function workerGrants(
     worker.online &&
     !worker.revoked &&
     worker.access !== 'off' &&
-    worker.capabilities.includes('exec:general') &&
+    hasGeneralExecution(worker) &&
     botIds.length > 0 &&
     botIds.every((id) => worker.botIds.includes('*') || worker.botIds.includes(id))
   );
@@ -89,9 +97,23 @@ export function createMailFallback({
     messageId: string,
     context: { botIds: string[]; chatId: string; taskId: string },
   ): Promise<{ output?: string; problem?: unknown }> => {
-    const worker = execution.workers().find((item) => item.id === route.workerId);
-    if (!worker || !workerGrants(worker, worker.account, context.botIds))
-      return { problem: { status: 'not_available' } };
+    const allWorkers = execution.workers();
+    const direct = allWorkers.find((item) => item.id === route.workerId);
+    const emailLower = route.account.trim().toLowerCase();
+    const worker =
+      direct && workerGrants(direct, direct.account, context.botIds)
+        ? direct
+        : allWorkers
+            .filter(
+              (item) =>
+                (!direct || item.account === direct.account) &&
+                workerGrants(item, item.account, context.botIds) &&
+                (item.inventory?.connectors?.mxr?.accounts ?? []).some(
+                  (account) => account.trim().toLowerCase() === emailLower,
+                ),
+            )
+            .sort((a, b) => a.id.localeCompare(b.id))[0];
+    if (!worker) return { problem: { status: 'not_available' } };
     const chat = store.chat(context.chatId);
     const botId = context.botIds.at(-1)!;
     const command = mxrReadCommand(route.account, messageId);
@@ -100,7 +122,7 @@ export function createMailFallback({
     const job = execution.submit(
       {
         kind: 'shell',
-        workerId: route.workerId,
+        workerId: worker.id,
         command,
         intent: 'Read email via mxr',
         timeoutMs: 35_000,

@@ -7,6 +7,7 @@ import { INDEXED_MAIL_CLIS, mailQuery, parseIndexedMail } from './mxr-read.ts';
 import {
   indexedFallbackQuery,
   isComposioFallbackError,
+  rankMailWorkers,
   readIndexedMessage,
   runIndexedMailSearch,
 } from './mxr-fallback.ts';
@@ -166,10 +167,7 @@ export class Mail {
   }
 
   private route(owner: string, email: string, context: Context): Route | null {
-    const workers = this.local(owner, context)
-      .filter((worker) => worker.online)
-      .sort((a, b) => a.id.localeCompare(b.id));
-    for (const worker of workers) {
+    for (const worker of rankMailWorkers(this.local(owner, context))) {
       const cli = INDEXED_MAIL_CLIS.find((candidate) =>
         worker.inventory?.connectors?.[candidate]?.accounts.includes(email),
       );

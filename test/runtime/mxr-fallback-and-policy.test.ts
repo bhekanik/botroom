@@ -15,7 +15,9 @@ import {
   mxrComposeCommand,
   mxrReadCommand,
   parseMxrCatOutput,
+  rankMailWorkers,
 } from '../../server/connectors/managed/mxr-fallback.ts';
+import { createMailFallback } from '../../server/runtime/wire/mail-fallback.ts';
 import type { MailFallbackAccount } from '../../server/connectors/index.ts';
 import type { AppBroker } from '../../server/connectors/managed/composio.ts';
 
@@ -496,4 +498,91 @@ test('mxr fallback command builders quote safely and parse mxr cat output', () =
   );
   assert.equal(parsed.messageId, MSG_UUID);
   assert.equal(parsed.replyTo, 'reply@example.com');
+});
+
+test('mxr fallback prefers general-execution workers from inventory.capabilities over container-host-only workers', async (t) => {
+  const { store, policy, bot, chat } = createPolicyHarness(t);
+  const hostOnlyWorker = {
+    id: '3c440c51-host-only',
+    name: 'Hume bot computers',
+    account: 'owner',
+    online: true,
+    revoked: 0,
+    access: 'full',
+    generalExecution: false,
+    botIds: ['*'],
+    capabilities: ['computer:host'],
+    inventory: {
+      capabilities: ['computer:host', 'tool:mxr'],
+      connectors: { mxr: { accounts: [OWN_EMAIL] } },
+    },
+  };
+  const macWorker = {
+    id: 'da960409-macbook',
+    name: 'Hume MacBook',
+    account: 'owner',
+    online: true,
+    revoked: 0,
+    access: 'full',
+    generalExecution: true,
+    botIds: ['*'],
+    capabilities: ['tool:mxr', 'auth:mxr'],
+    inventory: {
+      capabilities: ['exec:general', 'tool:mxr'],
+      connectors: { mxr: { accounts: [OWN_EMAIL] } },
+    },
+  };
+  const ranked = rankMailWorkers([hostOnlyWorker, macWorker]);
+  assert.equal(ranked[0]!.id, macWorker.id);
+
+  const submitted: { workerId: string; command: string }[] = [];
+  const fakeExecution = {
+    workers: () => [hostOnlyWorker, macWorker],
+    submit: (input: { workerId: string; command: string }) => {
+      submitted.push({ workerId: input.workerId, command: input.command });
+      return { id: 'job-read-1' };
+    },
+    wait: async () => ({
+      status: 'completed',
+      result: {
+        exitCode: 0,
+        output: JSON.stringify({
+          message_id: MSG_UUID,
+          text_plain: 'Read through Hume MacBook',
+          text_html: null,
+          attachments: [],
+          fetched_at: '2026-12-16T12:00:00Z',
+          metadata: {},
+        }),
+      },
+    }),
+  };
+  const fallback = createMailFallback({
+    store,
+    policy,
+    execution: fakeExecution as never,
+    connectors: {} as never,
+  });
+  const sendAccounts = fallback.mailSendFallback.accounts('owner', {
+    botIds: [bot.id],
+    chatId: chat.id,
+  });
+  assert.deepEqual(
+    sendAccounts.map((item) => ({ email: item.email, workerId: item.workerId })),
+    [{ email: OWN_EMAIL, workerId: macWorker.id }],
+  );
+
+  const read = await fallback.localRead(
+    { workerId: hostOnlyWorker.id, account: OWN_EMAIL },
+    MSG_UUID,
+    { botIds: [bot.id], chatId: chat.id, taskId: 'task-read-1' },
+  );
+  assert.equal(read.problem, undefined);
+  assert.ok(read.output?.includes('Read through Hume MacBook'));
+  assert.deepEqual(submitted, [
+    {
+      workerId: macWorker.id,
+      command: `mxr cat --account '${OWN_EMAIL}' --format json -- '${MSG_UUID}'`,
+    },
+  ]);
 });

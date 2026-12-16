@@ -10,8 +10,8 @@ import type {
   WriteContext,
   WriteOutcome,
 } from './app-connection-state.ts';
-import { LocalProblem, type MailContext, type MailRoute } from './mail-schemas.ts';
-import { parseIndexedMail } from './mxr-read.ts';
+import { LocalProblem, type MailContext, type MailRoute, type MailWorker } from './mail-schemas.ts';
+import { INDEXED_MAIL_CLIS, parseIndexedMail } from './mxr-read.ts';
 
 const COMPOSIO_FALLBACK_REASONS = new Set([
   'needs_reconnect',
@@ -58,6 +58,21 @@ export type MxrComposeInput = z.input<typeof MxrComposeInputSchema>;
 
 function quoteShell(value: string): string {
   return `'${value.replaceAll("'", `'\\''`)}'`;
+}
+
+export function rankMailWorkers(workers: MailWorker[]): MailWorker[] {
+  const score = (worker: MailWorker) => {
+    const canExec =
+      worker.access !== 'off' &&
+      (worker.generalExecution === true ||
+        Boolean(worker.inventory?.capabilities?.includes('exec:general')) ||
+        Boolean(worker.capabilities?.includes('exec:general')));
+    const hasMxr = INDEXED_MAIL_CLIS.some((cli) => worker.capabilities?.includes(`tool:${cli}`));
+    return (canExec ? 2 : 0) + (hasMxr ? 1 : 0);
+  };
+  return workers
+    .filter((worker) => worker.online)
+    .sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
 }
 
 export function isComposioFallbackError(error: unknown): boolean {
