@@ -17,9 +17,15 @@ Please repeat these words back to me. Green umbrella.
 
 Listen for both the greeting and “green umbrella”. A greeting alone only checks playback. If you hear it but get no answer, check mute, microphone access and the selected input. If you hear neither, check where the phone is sending audio, including any connected headset. Classic voice mode waits for you to speak first.
 
-## Read along during a call
+## Read along, peek at chat, and hang up
 
-On iPhone and Mac, `LiveCallScreen` streams both your words and the bot's reply below the face as you talk. Select **Transcript** in the call control bar (`Speaker`, `Mute`, `Transcript`, `End`) to hide or reopen the live transcript without ending the call. Speaking over the bot finalizes its interrupted line and opens a fresh turn in place.
+On iPhone and Mac, `LiveCallScreen` takes over the conversation view with the bot's face, a single status line, and the `Speaker`, `Mute`, `Transcript`, and `End` controls. While the bot thinks or runs a tool, the face switches to its working animation.
+
+`LiveCallScreen` streams both your words and the bot's reply below the face as you talk. Select **Transcript** to hide or reopen the live transcript without ending the call. Speaking over the bot finalises its interrupted line and opens a fresh turn in place. Select **Chat** to peek at the conversation thread while the call stays active, and tap the top banner to return.
+
+To finish a call, select **End**, say goodbye, or ask the bot to hang up. On speech-to-speech engines, the bot finishes its closing line and ends the call through `end_call`. Spoken call turns stay out of text chat bubbles so the thread stays clean, and the server keeps the call transcript for 30 days on `calls.transcriptJson` so nightly Dream passes can remember what you discussed.
+
+On iPhone, two-way calls use Bluetooth HFP only (`CallCoordinator.swift`), so AirPods carry both playback and your microphone instead of falling back to the handset mic.
 
 ## Talk or start a call from Apple Watch
 

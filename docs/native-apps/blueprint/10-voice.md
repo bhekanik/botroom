@@ -2,7 +2,16 @@
 
 [Call a bot](../../live-calls.md) from a conversation or answer an incoming ring on iPhone. The apps share the [server speech engines](../../blueprint/22-voice.md#realtime-calls) with the web. Streaming requires a chat ID, a compatible audio device implementation and a call engine other than `call-classic`. The original N12 design below describes classic mode.
 
-## The face is the voice UI
+## Full-screen live calls (current code)
+
+Active realtime calls on iPhone and Mac take over the conversation view with `LiveCallScreen.swift` rather than keeping an inline strip over the composer.
+
+- `LiveCallScreen` renders the bot's face at `FaceSize.hero` with a single status line. It switches from `RosterFace` to `PerformingFace` whenever the call is thinking, running a tool (`store.toolStatus`), or the bot activity is thinking, working, or writing.
+- Streaming `transcript.user` and `transcript.assistant` frames render in an auto-scrolling, gradient-masked view below the face, controlled by `Speaker`, `Mute`, `Transcript`, and `End`.
+- Selecting `Chat` reveals the conversation thread behind a single `ActiveCallBanner` to return. During an active call, the duplicate header call pill, composer voice/dictation/stop controls, inline `VoiceModeBar`, and `AutoReadReplies` stay hidden or paused.
+- `RealtimeCallClient.swift` and `VoiceModeStore.swift` close the call on server `call.end` frames from `end_call`. `CallCoordinator.swift` sets `AVAudioSession` to `.playAndRecord` with `.allowBluetoothHFP` only (no `.allowBluetoothA2DP`) so AirPods keep both speaker output and microphone capture on HFP.
+
+## The face is the voice UI (N12 classic voice mode)
 
 In voice mode the person talks to a colleague, so the colleague's face is what they look at. The bot's face shows that it is listening, then that it is speaking, with its eyes, as it does everything else ([06](06-faces-and-the-room.md)). There is no full-screen orb, no waveform that fills the screen and no mouth.
 
