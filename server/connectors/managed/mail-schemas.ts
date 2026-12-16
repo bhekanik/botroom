@@ -18,9 +18,13 @@ export type MailWorker = {
   revoked?: unknown;
   online: boolean;
   access: string;
+  generalExecution?: boolean;
   botIds: string[];
   capabilities?: string[];
-  inventory?: { connectors?: Partial<Record<string, { accounts: string[] }>> };
+  inventory?: {
+    capabilities?: string[];
+    connectors?: Partial<Record<string, { accounts: string[] }>>;
+  };
 };
 export type LocalMailRead = (
   route: MailRoute,
