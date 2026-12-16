@@ -286,12 +286,12 @@ Rules: secrets never enter Git, a release archive, an evidence file, a chat, a l
 
 ## CI is the release pipeline on the VPS
 
-Every merge to `main` is released by `ops/release/` on the VPS (D-551). There is no hosted runner and no deployment secret outside the VPS: a systemd timer fetches `main` with a read-only deploy key every five minutes (Q129, D-480). `.github/` still holds only the pull request template.
+Every merge to `main` is released by `ops/release/` on the VPS (D-551). No deployment secret lives outside the VPS: a systemd timer fetches `main` with a read-only deploy key every five minutes (Q129, D-480). `.github/workflows/ci.yml` and `.github/workflows/computer-image.yml` run pull-request and `main` verification checks on GitHub Actions alongside the pull request template, issue templates, and `.github/dependabot.yml`.
 
 Each new commit goes through the validation a person used to run, and never more:
 
 - Node 24, `npm ci --ignore-scripts` in root and `web/`, from the committed lockfile, as a `botroom-ci` user that cannot read live state.
-- `format:check`, `typecheck`, `check:runtime-catalog`, `check:tool-governance`, `check:agent-reliability`, `check:docs-truth`, `check:comments`, `check:layers`, `lint:typed`, `doctor:web`, the web typecheck and build, and web unit tests.
+- `format:check`, `typecheck`, `check:runtime-catalog`, `check:tool-governance`, `check:agent-reliability`, `check:docs-truth`, `check:comments`, `check:layers`, `check:state-machines`, `lint:typed`, `doctor:web`, the web typecheck and build, and web unit tests.
 - The release payload and its manifest, re-verified in both directions after staging.
 - The replay gate (`scripts/eval/replay-gate.ts`, D-995) over recorded conversations in `evals/cassettes/`, with no model calls or network traffic.
 - The full root suite on the staged bytes in two shards (one per core), each shard running in one process with `--test-isolation=none` and `--test-force-exit`; `fail == 0` and `cancelled == 0` from the totals (D-019).

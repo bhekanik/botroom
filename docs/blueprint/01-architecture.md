@@ -261,6 +261,8 @@ Dependency rules, each with the reason it exists:
 
 [The backend layer check](../../scripts/check-layers.ts) owns the layer order, entry points and file limits. A lower layer receives a dependency on a higher layer through runtime wiring. The coordinator shares the protocol with workers and passes the workers no coordinator modules.
 
+[The Oxlint configuration](../../.oxlintrc.json) also enforces `import/no-cycle` as an error across the full repository (including `web/src` `@/` aliases, `contracts/`, `scripts/`, `evals/`, and `test/`) in `npm run lint`, `npm run lint:typed`, CI, and `lint-staged`. It uses Oxlint's default `ignoreTypes: true` so intra-folder `import type` references remain valid while cross-folder upward imports (including `import type`) stay blocked by the layer checks, and `fileLoops` in `scripts/check-layers.ts` and `scripts/check-web-layers.ts` continues to catch dynamic `import()` loops. Verify the rule with `npm run lint` and `npm test -- test/scripts/no-cycle-lint.test.ts`.
+
 #### Web layers
 
 [The web layer check](../../scripts/check-web-layers.ts) owns the layer order and entry points under `web/src/`. The app shell mounts the features. Give each feature ownership of its lazy loading. Keep shared access to the API and shared derived state in `data/`. Keep state that only one feature reads with that feature.
