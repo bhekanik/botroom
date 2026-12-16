@@ -62,6 +62,7 @@ test.describe('room touch controls', () => {
     { tag: '@phone' },
     async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 720 });
+      await page.addInitScript(() => window.sessionStorage.setItem('botroom.home.room', 'lounge'));
       await page.goto('/');
       const lamp = page.getByRole('button', { name: 'Toggle floor lamp' });
       const bot = page.locator('.wb[data-placed][aria-label^="BudgetBot,"]');
