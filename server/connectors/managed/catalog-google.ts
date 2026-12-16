@@ -32,6 +32,9 @@ export const GOOGLE_READS: readonly ReadTool[] = Object.freeze([
     description: `List events on a connected Google Calendar between two times, at most 31 days apart. ${shared}`,
     input: z
       .strictObject({
+        calendarId: line(200)
+          .optional()
+          .describe('Calendar ID; primary by default. Use google_calendar_list to find others.'),
         from: time('Start'),
         to: time('End, after the start'),
         query: z.string().trim().min(1).max(200).optional().describe('Optional words to match.'),
@@ -44,7 +47,7 @@ export const GOOGLE_READS: readonly ReadTool[] = Object.freeze([
         'from must precede to, at most 31 days apart.',
       ),
     args: (v) => ({
-      calendarId: 'primary',
+      calendarId: v.calendarId ?? 'primary',
       timeMin: v.from,
       timeMax: v.to,
       singleEvents: true,
@@ -121,9 +124,17 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
     app: 'gmail',
     slug: 'GMAIL_SEND_EMAIL',
     words: 'send an email from your connected Gmail',
-    description: `Send one plain-text email, with no attachments, from a connected Gmail account. At most 20 recipients in all, a subject of 200 characters and a body of 32 KiB. ${writeShared}`,
+    description: `Send one plain-text email, with no attachments, from a connected Gmail account. Set isHtml to true when sending formatted HTML email. At most 20 recipients in all, a subject of 200 characters and a body of 32 KiB. ${writeShared}`,
     input: gmailSendInput(Account),
-    change: (v) => defined({ to: v.to, cc: v.cc, bcc: v.bcc, subject: v.subject, body: v.body }),
+    change: (v) =>
+      defined({
+        to: v.to,
+        cc: v.cc,
+        bcc: v.bcc,
+        subject: v.subject,
+        body: v.body,
+        isHtml: v.isHtml,
+      }),
     args: (c, from) =>
       defined({
         user_id: 'me',
@@ -134,7 +145,7 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
         bcc: c.bcc,
         subject: c.subject,
         body: c.body,
-        is_html: false,
+        is_html: Boolean(c.isHtml),
         include_signature: false,
       }),
     title: (c) => `Send “${c.subject}”`,
@@ -147,9 +158,17 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
     app: 'gmail',
     slug: 'GMAIL_CREATE_EMAIL_DRAFT',
     words: 'save a draft email in your connected Gmail',
-    description: `Create a plain-text draft in a connected Gmail account without sending it. ${writeShared}`,
+    description: `Create a plain-text draft in a connected Gmail account without sending it. Set isHtml to true for formatted HTML drafts. ${writeShared}`,
     input: gmailSendInput(Account),
-    change: (v) => defined({ to: v.to, cc: v.cc, bcc: v.bcc, subject: v.subject, body: v.body }),
+    change: (v) =>
+      defined({
+        to: v.to,
+        cc: v.cc,
+        bcc: v.bcc,
+        subject: v.subject,
+        body: v.body,
+        isHtml: v.isHtml,
+      }),
     args: (c) =>
       defined({
         user_id: 'me',
@@ -159,7 +178,7 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
         bcc: c.bcc,
         subject: c.subject,
         body: c.body,
-        is_html: false,
+        is_html: Boolean(c.isHtml),
       }),
     title: (c) => `Draft “${c.subject}”`,
     reason: () => onlyYou,
@@ -172,12 +191,17 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
     description: `Create one event on the primary calendar of a connected Google Calendar account, at most 31 days long, with at most 50 attendees. Google emails each attendee an invitation. No meeting link is added. ${writeShared}`,
     input: z
       .strictObject({
+        calendarId: line(200).optional().describe('Calendar ID; primary by default.'),
         title: line(200),
         start: time('Start'),
         end: time('End, after the start'),
         attendees: z.array(Address).max(50).optional(),
         location: line(500).optional(),
         description: plain(8 * KIB).optional(),
+        transparency: z
+          .enum(['opaque', 'transparent'])
+          .optional()
+          .describe('opaque (busy, default) or transparent (free/non-blocking, e.g. family FYI).'),
         account: Account,
       })
       .refine(
@@ -188,22 +212,25 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
       ),
     change: (v) =>
       defined({
+        calendarId: v.calendarId,
         title: v.title,
         start: v.start,
         end: v.end,
         attendees: v.attendees,
         location: v.location,
         description: v.description,
+        transparency: v.transparency,
       }),
     args: (c) =>
       defined({
-        calendar_id: 'primary',
+        calendar_id: (c.calendarId as string | undefined) ?? 'primary',
         summary: c.title,
         start_datetime: c.start,
         end_datetime: c.end,
         attendees: c.attendees,
         location: c.location,
         description: c.description,
+        transparency: c.transparency,
         send_updates: (c.attendees as string[] | undefined)?.length ? 'all' : 'none',
         create_meeting_room: false,
       }),
@@ -221,6 +248,7 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
     description: `Update an existing event on the primary calendar of a connected Google Calendar account. ${writeShared}`,
     input: z
       .strictObject({
+        calendarId: line(200).optional().describe('Calendar ID; primary by default.'),
         eventId: IdToken,
         title: line(200).optional(),
         start: time('Start'),
@@ -228,11 +256,16 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
         attendees: z.array(Address).max(50).optional(),
         location: line(500).optional(),
         description: plain(8 * KIB).optional(),
+        transparency: z
+          .enum(['opaque', 'transparent'])
+          .optional()
+          .describe('opaque (busy) or transparent (free/non-blocking).'),
         account: Account,
       })
       .refine((v) => !v.end || Date.parse(v.start) < Date.parse(v.end), 'start must precede end.'),
     change: (v) =>
       defined({
+        calendarId: v.calendarId,
         eventId: v.eventId,
         title: v.title,
         start: v.start,
@@ -240,10 +273,11 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
         attendees: v.attendees,
         location: v.location,
         description: v.description,
+        transparency: v.transparency,
       }),
     args: (c) =>
       defined({
-        calendar_id: 'primary',
+        calendar_id: (c.calendarId as string | undefined) ?? 'primary',
         event_id: c.eventId,
         summary: c.title,
         start_datetime: c.start,
@@ -251,6 +285,7 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
         attendees: c.attendees,
         location: c.location,
         description: c.description,
+        transparency: c.transparency,
         send_updates: (c.attendees as string[] | undefined)?.length ? 'all' : 'none',
       }),
     title: (c) => `Update event “${c.title ?? c.eventId}”`,
@@ -265,9 +300,17 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
     slug: 'GOOGLECALENDAR_DELETE_EVENT',
     words: 'delete an event in your connected Google Calendar',
     description: `Delete one event from the primary calendar of a connected Google Calendar account. ${writeShared}`,
-    input: z.strictObject({ eventId: IdToken, account: Account }),
-    change: (v) => ({ eventId: v.eventId }),
-    args: (c) => ({ calendar_id: 'primary', event_id: c.eventId, send_updates: 'none' }),
+    input: z.strictObject({
+      calendarId: line(200).optional().describe('Calendar ID; primary by default.'),
+      eventId: IdToken,
+      account: Account,
+    }),
+    change: (v) => defined({ calendarId: v.calendarId, eventId: v.eventId }),
+    args: (c) => ({
+      calendar_id: (c.calendarId as string | undefined) ?? 'primary',
+      event_id: c.eventId,
+      send_updates: 'none',
+    }),
     title: (c) => `Delete calendar event ${c.eventId}`,
     reason: () => 'This deletes the event from Google Calendar.',
   }),

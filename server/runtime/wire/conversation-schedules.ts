@@ -110,7 +110,15 @@ export function wireConversationSchedules(before: ConversationInput, late: Late,
     runFailure: (runId) => modelFallback.failure(runId),
     onScheduleCall: async ({ account, botId, botName, chatId, occurrenceId, reason }) => {
       if (!late.calls) return;
-      await late.calls.ringCall({
+      const fallbackPush = {
+        kind: 'result' as const,
+        botId,
+        botName,
+        body: reason,
+        tag: `schedule:${occurrenceId}`,
+        url: `/b/${botId}?chat=${encodeURIComponent(chatId)}`,
+      };
+      const result = await late.calls.ringCall({
         account,
         botId,
         botName,
@@ -118,14 +126,16 @@ export function wireConversationSchedules(before: ConversationInput, late: Late,
         trigger: 'schedule',
         reason,
         target: occurrenceId,
-        fallbackPush: {
-          kind: 'result',
-          botId,
-          botName,
-          tag: `schedule:${occurrenceId}`,
-          url: `/b/${botId}?chat=${encodeURIComponent(chatId)}`,
-        },
+        fallbackPush,
       });
+      if (
+        !result.ringed &&
+        result.status !== 'duplicate' &&
+        result.status !== 'calls_off' &&
+        result.status !== 'muted'
+      ) {
+        await late.calls.deliverFallbackPush(account, fallbackPush);
+      }
     },
     get closing() {
       return late.closing;

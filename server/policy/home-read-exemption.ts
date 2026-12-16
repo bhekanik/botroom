@@ -29,7 +29,7 @@ export function applyHomeOrPublicExemption<
   const homeRead = isHomeWebRead(name, crossing);
   if (
     (isPublicLookup || homeRead) &&
-    trust?.initiative !== true &&
+    (trust?.initiative !== true || trust?.heartbeat === true) &&
     normalizeLabel(trust?.labels).confidentiality !== 'secret' &&
     (result.step === 8 || result.step === 9)
   ) {

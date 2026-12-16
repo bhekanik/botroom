@@ -87,6 +87,9 @@ function nestedMessages(value: unknown, depth = 2): string[] {
   return out;
 }
 
+const DETERMINISTIC_WRITE_REFUSAL_RE =
+  /\b(?:400|404|409|422|bad request|invalid[_ ]argument|invalid value|validation error|not found|fromgmail|cannot modify|read[- ]only|immutable|required field|missing required)\b/i;
+
 function classifyToolFailure(result: { data?: unknown; error?: unknown }) {
   const text = [...nestedMessages(result.error), ...nestedMessages(result.data)].join(' ');
   if (RATE_LIMIT_RE.test(text)) return 'rate_limited';
@@ -94,6 +97,19 @@ function classifyToolFailure(result: { data?: unknown; error?: unknown }) {
     return 'permission_missing';
   if (PERMISSION_RE.test(text)) return 'permission_missing';
   return 'tool_failed';
+}
+
+function classifyWriteFailure(result: { data?: unknown; error?: unknown }) {
+  const status = nestedStatus(result.data) ?? nestedStatus(result.error);
+  const text = [...nestedMessages(result.error), ...nestedMessages(result.data)].join(' ');
+  if (status === 429 || RATE_LIMIT_RE.test(text)) return 'rate_limited';
+  if (status === 403 || PERMISSION_RE.test(text)) return 'permission_missing';
+  if (
+    (status !== null && status >= 400 && status < 500) ||
+    DETERMINISTIC_WRITE_REFUSAL_RE.test(text)
+  )
+    return 'tool_failed';
+  return 'outcome_unknown';
 }
 
 const BASE = `https://${COMPOSIO_HOST}/api/v3.1`;
@@ -353,9 +369,11 @@ export class ComposioClient implements AppBroker {
       undefined,
       true,
     );
-    const result = z.object({ successful: z.boolean(), data: z.unknown() }).safeParse(reply);
+    const result = z
+      .object({ successful: z.boolean(), data: z.unknown(), error: z.unknown().optional() })
+      .safeParse(reply);
     if (!result.success) throw brokerFailure('outcome_unknown');
-    if (!result.data.successful) throw brokerFailure('outcome_unknown');
+    if (!result.data.successful) throw brokerFailure(classifyWriteFailure(result.data));
     return result.data.data;
   }
   async usage(from: number, to: number) {

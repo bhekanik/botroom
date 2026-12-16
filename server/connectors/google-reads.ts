@@ -96,15 +96,13 @@ export const GOOGLE_READS: Readonly<Record<GoogleReadName, GoogleRead>> = Object
     app: 'google_calendar_events',
     appName: 'Google Calendar',
     toApp: (args, when) =>
-      args.calendar !== undefined && args.calendar !== 'primary'
-        ? {
-            problem:
-              'Through App connections only the primary calendar can be read. Call again without calendar.',
-          }
-        : withAccount(args, {
-            from: calendarTime(args.from, 'from', when),
-            to: calendarTime(args.to, 'to', when),
-          }),
+      withAccount(args, {
+        ...(typeof args.calendar === 'string' && args.calendar.trim()
+          ? { calendarId: args.calendar.trim() }
+          : {}),
+        from: calendarTime(args.from, 'from', when),
+        to: calendarTime(args.to, 'to', when),
+      }),
   },
   drive_search: {
     name: 'drive_search',

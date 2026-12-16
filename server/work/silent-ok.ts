@@ -39,3 +39,72 @@ export function withoutHandoffTail(text: string): string {
   if (text.includes('```') || text.includes('~~~')) return text;
   return text.replace(HANDOFF_TAIL, '.');
 }
+
+const META_SENTENCE_RE =
+  /^(?:(?:the )?(?:pr watch|watch|run|check|task|heartbeat|schedule|sweep|outcome) (?:is |was )?(?:closed|logged|recorded|marked|completed|ended|finished|left open|kept open)(?: as ['"]?(?:continue|wait|done|blocked|ask|no_change|prepped)['"]?)?.*|(?:closing|logging|recording|marking) (?:this |the )?(?:run|check|watch|task|heartbeat) as ['"]?(?:continue|wait|done|blocked|ask|no_change|prepped)['"]?.*|(?:exact )?same (?:blocker|issue|alert|notice|error) (?:already )?(?:delivered|reported|sent|flagged).*|suppress(?:ed|ing)? repeat(?:s|ed)?.*|no new (?:alert|change|update|deadline alert|action|blocker|issue|finding)s?(?: (?:is |are )?(?:due|needed|found|to report))?.*|nothing new(?: to report| since (?:the )?last (?:check|run|alert|update))?.*|already (?:delivered|reported|flagged|sent)(?: at \d{1,2}:\d{2})?.*|no action (?:is )?(?:needed|required)(?: at this time| right now| today)?\.?)$/i;
+
+const SUBSTANTIVE_CUE_RE = /https?:\/\/|[£$€]\d|\?/;
+
+export function isMetaOnlyReply(text: unknown): boolean {
+  if (typeof text !== 'string') return false;
+  const trimmed = text.trim();
+  if (!trimmed || trimmed.length > 320 || SUBSTANTIVE_CUE_RE.test(trimmed)) return false;
+  const parts = trimmed
+    .split(/(?:(?<=[.!?;])\s+|\n+)/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (!parts.length) return false;
+  return parts.every((part) => META_SENTENCE_RE.test(part));
+}
+
+const DUPLICATE_BLOCKER_PHRASE_RE =
+  /\b(?:exact same blocker|same blocker|already (?:delivered|reported|sent|flagged)|suppress(?:ed|ing)? repeat)\b/i;
+
+const BLOCKER_STOP_WORDS = new Set([
+  'the',
+  'and',
+  'for',
+  'with',
+  'from',
+  'that',
+  'this',
+  'still',
+  'today',
+  'again',
+  'check',
+  'please',
+  'needs',
+  'need',
+  'your',
+  'you',
+]);
+
+function blockerTokens(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .replace(/\b\d{1,2}:\d{2}(?:\s*(?:am|pm|utc|gmt|bst))?\b/g, ' ')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+      .split(/\s+/)
+      .filter((token) => token.length >= 3 && !BLOCKER_STOP_WORDS.has(token)),
+  );
+}
+
+export function isDuplicateBlocker(text: unknown, recent: readonly { text: string }[]): boolean {
+  if (typeof text !== 'string') return false;
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  if (DUPLICATE_BLOCKER_PHRASE_RE.test(trimmed)) return true;
+  if (!recent.length) return false;
+  const tokens = blockerTokens(trimmed);
+  if (tokens.size < 3) return false;
+  return recent.some((entry) => {
+    const prior = blockerTokens(entry.text);
+    if (prior.size < 3) return false;
+    let overlap = 0;
+    for (const token of tokens) if (prior.has(token)) overlap += 1;
+    const smaller = Math.min(tokens.size, prior.size);
+    return smaller > 0 && overlap / smaller >= 0.7;
+  });
+}

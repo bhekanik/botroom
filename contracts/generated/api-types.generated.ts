@@ -20914,6 +20914,7 @@ export interface PolicyCardDecision {
     bcc?: string[];
     subject: string;
     body: string;
+    isHtml?: boolean;
   };
   goal?: {
     endsInDays: number;

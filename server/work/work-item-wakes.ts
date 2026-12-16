@@ -1,5 +1,6 @@
 import { IN_PROGRESS_HERE_SQL, WORK_LIMITS } from './work-item-records.ts';
-import type { WorkItem, WorkItemRow } from './work-item-records.ts';
+import type { WorkItem, WorkItemRow, WorkMeta, WorkScope } from './work-item-records.ts';
+import type { openFields } from './work-item-inputs.ts';
 import type { WorkItems } from './work-items.ts';
 
 export type ResumeRun = { id: string; room: boolean; eligible?: (item: WorkItem) => boolean };
@@ -29,6 +30,71 @@ export function blockValues(
     item.account,
     item.revision,
     item.status,
+  ] as const;
+}
+
+export function openInsertValues(
+  id: string,
+  chatId: string,
+  scope: WorkScope,
+  item: ReturnType<typeof openFields>,
+  meta: WorkMeta,
+  at: number,
+  next: { status: string; nextActionAt: number | null; revision: number },
+) {
+  return [
+    id,
+    scope.botId,
+    scope.account,
+    chatId,
+    item.title,
+    item.kind,
+    next.status,
+    item.doneWhen,
+    item.nextAction,
+    next.nextActionAt,
+    item.waitingOn,
+    item.authority,
+    item.priority,
+    null,
+    item.dedupeKey,
+    next.revision,
+    meta.source ?? 'bot',
+    at,
+    at,
+    null,
+    meta.runId ?? null,
+    null,
+  ] as const;
+}
+
+export function reopenValues(
+  existing: WorkItemRow,
+  scope: WorkScope,
+  item: ReturnType<typeof openFields>,
+  meta: WorkMeta,
+  at: number,
+  decision: { status: string; nextActionAt: number | null; revision: number },
+) {
+  return [
+    item.title,
+    item.kind,
+    decision.status,
+    item.doneWhen,
+    item.nextAction,
+    decision.nextActionAt,
+    item.waitingOn,
+    item.authority,
+    item.priority,
+    null,
+    decision.revision,
+    at,
+    meta.runId ?? existing.lastRunId,
+    existing.id,
+    scope.botId,
+    scope.account,
+    existing.revision,
+    existing.status,
   ] as const;
 }
 

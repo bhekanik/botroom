@@ -56,6 +56,7 @@ export type WorkItemEvent =
       changed: boolean;
     } & WorkReasonFacts)
   | { type: 'close'; expectedRevision: number; status: 'done' | 'cancelled'; hasEvidence: boolean }
+  | { type: 'reopen'; expectedRevision: number; status: ActiveStatus; nextActionAt: number | null }
   | { type: 'outcome'; outcome: WorkOutcome; nextActionAt: number | null; facts: WorkOutcomeFacts }
   | { type: 'stall'; noProgress: boolean }
   | { type: 'nudge'; room: boolean; unchangedNudges: number; now: number }
@@ -109,6 +110,9 @@ const model = setup({
     resumeOpen: ({ event }) => event.type === 'resume' && event.status === 'open',
     resumeWaiting: ({ event }) => event.type === 'resume' && event.status === 'waiting',
     resumeBlocked: ({ event }) => event.type === 'resume' && event.status === 'blocked',
+    reopenOpen: ({ event }) => event.type === 'reopen' && event.status === 'open',
+    reopenWaiting: ({ event }) => event.type === 'reopen' && event.status === 'waiting',
+    reopenBlocked: ({ event }) => event.type === 'reopen' && event.status === 'blocked',
     missingWaitingData: ({ event }) =>
       event.type === 'update' &&
       event.status === 'waiting' &&
@@ -161,7 +165,10 @@ const advance = model.assign({
   nextActionAt: ({ context, event }) =>
     event.type === 'resume' && event.nextActionAt !== undefined
       ? event.nextActionAt
-      : event.type === 'update' || event.type === 'outcome' || event.type === 'open'
+      : event.type === 'update' ||
+          event.type === 'outcome' ||
+          event.type === 'open' ||
+          event.type === 'reopen'
         ? event.nextActionAt
         : context.nextActionAt,
 });
@@ -287,6 +294,12 @@ const terminal = model.createStateConfig({
     checkUpdate: { actions: refusedClosed },
     update: { actions: refusedClosed },
     close: { actions: refusedClosed },
+    reopen: [
+      { guard: 'staleRevision', actions: { type: 'refused', params: { reason: 'revision' } } },
+      { guard: 'reopenOpen', target: '#work-item.open', actions: [advance, 'applied'] },
+      { guard: 'reopenWaiting', target: '#work-item.waiting', actions: [advance, 'applied'] },
+      { guard: 'reopenBlocked', target: '#work-item.blocked', actions: [advance, 'applied'] },
+    ],
     outcome: { actions: refusedClosed },
     stall: { actions: refusedClosed },
     nudge: { actions: { type: 'ignored', params: { reason: 'not_in_progress' } } },

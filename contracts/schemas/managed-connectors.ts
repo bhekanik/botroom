@@ -75,6 +75,7 @@ const GmailFields = z.strictObject({
       (value) => !/\r(?!\n)/u.test(value),
       'Use line breaks, not a carriage return on its own.',
     ),
+  isHtml: z.boolean().optional(),
 });
 const fitsRecipientLimit = ({ to, cc, bcc }: z.infer<typeof GmailFields>) =>
   to.length + (cc?.length ?? 0) + (bcc?.length ?? 0) <= 20;
