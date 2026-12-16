@@ -40,6 +40,7 @@
     "import/default": "error",
     "import/named": "error",
     "import/namespace": "error",
+    "import/no-cycle": "error",
     "import/no-self-import": "error",
     "typescript/no-floating-promises": [
       "error",
