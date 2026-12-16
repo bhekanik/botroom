@@ -20,6 +20,31 @@ export type { AddressRecord, MediaImage, ResolveHost, TlsOptions } from './media
 export { DEFAULT_SEARCH_PROVIDER, searchProvider } from './search-registry.ts';
 export type { SearchProvider } from './search-registry.ts';
 export { everydayTools } from './tools.ts';
+export {
+  ROUTINE_SCRIPT_LIMITS,
+  RoutineScriptStore,
+  validateRoutineScriptName,
+  validateRoutineScriptSyntax,
+} from './code-mode-store.ts';
+export type {
+  RecordRoutineRunInput,
+  RoutineScriptPromptEntry,
+  RoutineScriptRecord,
+  RoutineScriptRow,
+  RoutineScriptStatus,
+  RoutineScriptSummary,
+  SaveRoutineScriptInput,
+} from './code-mode-store.ts';
+export { CODE_MODE_LIMITS, runCodeMode } from './code-mode-runner.ts';
+export type {
+  CodeModeRunInput,
+  CodeModeRunResult,
+  CodeModeToolCallOutcome,
+  CodeModeToolDescriptor,
+  CodeModeTrailEntry,
+} from './code-mode-runner.ts';
+export { codeModeTools } from './code-mode-tool.ts';
+export type { CodeModeToolDeps } from './code-mode-tool.ts';
 export { WeatherLookup } from './weather.ts';
 export { HomeBackedSearch } from './home-backed-search.ts';
 export { homeFirecrawl, homeFirecrawlBase } from './home-firecrawl.ts';

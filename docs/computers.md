@@ -6,7 +6,7 @@ The manager is wired in `server/runtime/wire/computers.ts` through `cloud.ts`, o
 
 ## Worker-hosted bot computers (verified 14 November 2026)
 
-New worker-hosted desktops include Node.js and `botroom`. Run `botroom guide` or `botroom commands` offline. The image contains no account login. Live commands need network access and a separately authorized identity. Updating the image leaves running desktops and saved snapshots alone.
+New worker-hosted desktops include Node.js, Python 3, and `botroom`. Run `botroom guide` or `botroom commands` offline. The image contains no account login. Live commands need network access and a separately authorized identity. Updating the image leaves running desktops and saved snapshots alone.
 
 Setup installs the CLI without enrolling the host. Choose **Use this Mac** or **Add a computer** in **Settings → Computers** to download the helper and pair a personal machine. To host isolated desktops on the server during a Linux install, choose that option in guided setup or pass `--with-bot-computers` to `install.sh`.
 

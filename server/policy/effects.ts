@@ -186,6 +186,12 @@ const WORK_MEMORY_TOOLS: readonly string[] = Object.freeze([
 
 export function toolEffect(name: string, args: ToolArgs): Effect {
   if (name === 'workspace_file') return jobEffect({ ...args, kind: 'file' } as JobInput);
+  if (name === 'code_mode') {
+    const action = typeof args?.action === 'string' ? args.action : 'run';
+    return action === 'save' || action === 'delete'
+      ? { action: 'memory', resource: 'code_mode' }
+      : { action: 'inspect', resource: 'code_mode' };
+  }
   if (WORK_INSPECT_TOOLS.includes(name)) return { action: 'inspect', resource: 'work' };
   if (CONSTRAINT_MEMORY_TOOLS.includes(name)) return { action: 'memory', resource: 'constraint' };
   if (WORK_MEMORY_TOOLS.includes(name)) return { action: 'memory', resource: 'work' };
@@ -251,6 +257,7 @@ export const ARGUMENT_EFFECT_TOOLS = Object.freeze(
     'workspace_file',
     'home_assistant',
     'manage_schedule',
+    'code_mode',
   ]),
 );
 export const EFFECT_TOOL_NAMES = Object.freeze(

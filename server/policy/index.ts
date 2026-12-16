@@ -1,6 +1,11 @@
 export { Policy, EFFECTS, toolEffect, policyForAudience } from './policy.ts';
 export { hasInteractiveApproval } from './interactive-approval.ts';
 export {
+  CODE_MODE_DIRECT_ONLY,
+  codeModeCallable,
+  codeModeDirectOnlyReason,
+} from './code-mode-callers.ts';
+export {
   TOOL_SINKS,
   isConnectionWrite,
   toolCrossing,

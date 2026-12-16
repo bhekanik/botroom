@@ -260,6 +260,7 @@ export const TOOL_SINKS: Readonly<Record<string, ToolSink>> = Object.freeze({
   computer_inventory: local,
   datetime: local,
   calculate: local,
+  code_mode: local,
   show_html: local,
   page_list: local,
   ask_user: local,

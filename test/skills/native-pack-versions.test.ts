@@ -6,7 +6,7 @@ import { NATIVE_PACK } from '../../server/skills/index.ts';
 const PINNED: Record<string, string> = {
   'botroom@1.0.0': 'ca876fbcffc381a4',
   'write-clearly@1.0.1': 'e5b6e90c11601d59',
-  'evidence-research@1.11.0': '1603e65eb5cbaa71',
+  'evidence-research@1.12.0': 'cdbfd87e28ae2d7b',
   'capture-knowledge@1.0.2': 'f48713b1bec423ee',
   'useful-docs@1.0.0': '65932a9ec6c9a11e',
   'diagnose-verify@1.0.0': 'c91190a2150ad3fb',
@@ -14,6 +14,7 @@ const PINNED: Record<string, string> = {
   'job-search@1.2.0': '7aa17aba57998a8c',
   'health-coaching@1.1.0': '649b26b85dcb3039',
   'coding-delegation@1.0.0': 'fbc63a6c3d8d7b8d',
+  'routine-scripts@1.0.0': 'd466705b28d7e196',
 };
 
 test('a bundled skill whose content changes carries a new version', () => {

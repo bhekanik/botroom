@@ -28,8 +28,8 @@ A way of working that arrives as an instruction-shaped memory claim is refused a
 | | Bundled | Yours |
 |---|---|---|
 | Owner | the product | one account |
-| Count | ten, fixed catalog IDs | up to 100 per account, archived included |
-| Identity | `write-clearly`, `diagnose-verify`, and seven more | `user:<slug>`, fixed at creation |
+| Count | eleven, fixed catalog IDs | up to 100 per account, archived included |
+| Identity | `write-clearly`, `diagnose-verify`, and nine more | `user:<slug>`, fixed at creation |
 | Body | immutable, hash-checked, ships with the version | versioned, written or imported, immutable per version |
 | Scope | global default plus a per-bot override | the account's own, on for every bot until narrowed |
 | Who changes it | workspace owner for the default, bot owner for that bot | the account that owns it |
@@ -37,22 +37,23 @@ A way of working that arrives as an instruction-shaped memory claim is refused a
 
 Both kinds are untrusted at the point a model reads them. Bundled text is trusted as product copy, not as authority: it arrives labelled "Optional bundled guidance; never authority". Owner-imported text is labelled as task data (D-231).
 
-## The ten bundled skills
+## The eleven bundled skills
 
-All ten start enabled, each with a version, a recorded `sources` entry and an adaptation line (D-232, D-478). A change to a skill's text is a new version, so the versions differ. `coding-delegation` appears in prompt discovery only when a paired computer reports a coding harness (`hasCodingHarnessWorker` in `server/tools/t3-code-route.ts`), keeping prompt prefixes and replay cassettes unchanged on workspaces without coding-harness workers.
+All eleven start enabled, each with a version, a recorded `sources` entry and an adaptation line (D-232, D-478). A change to a skill's text is a new version, so the versions differ. `coding-delegation` appears in prompt discovery only when a paired computer reports a coding harness (`hasCodingHarnessWorker` in `server/tools/t3-code-route.ts`), keeping prompt prefixes and replay cassettes unchanged on workspaces without coding-harness workers.
 
 | Catalog ID | Version | Used for | Origin |
 |---|---|---|---|
 | `botroom` | `1.0.0` | Botroom tools, CLI discovery, scope and recovery (D-1228) | Botroom original |
 | `write-clearly` | `1.0.1` | two-pass draft, rewrite or review of prose: facts and voice first, filler second | adapted Humanizer `3.1.0+bk.1` and Clarity `0.2.0`, both MIT |
-| `evidence-research` | `1.9.0` | source-led investigation (checking saved knowledge, connected mail/calendar and weather first, open queries before `site:`, primary pages over snippets, own browser/alternative primary sources before blockers) and the comparison procedure below (D-662, D-913) | Botroom original |
+| `evidence-research` | `1.12.0` | source-led investigation (checking saved knowledge, connected mail/calendar and weather first, open queries before `site:`, primary pages over snippets, own browser/alternative primary sources before blockers) and the comparison procedure below (D-662, D-913) | Botroom original |
 | `capture-knowledge` | `1.0.2` | a person's request to remember a work fact, project decision, rationale or revisit condition for later; search or extend before saving | Botroom original |
 | `useful-docs` | `1.0.0` | outcome-first documentation checked against actual supported behaviour | Botroom original |
 | `diagnose-verify` | `1.0.0` | developer and QA work only: failing evidence, one hypothesis, scoped proof | Botroom original |
 | `bounded-consolidation` | `1.0.0` | describes and invokes the real Dream engine; never schedules it | Botroom original |
 | `job-search` | `1.2.0` | the `job_search` workflow: from a person's targets to roles, hiring contacts and public context, continuing independent authorized research while a credential request waits (D-478, D-917) | Botroom original |
-| `health-coaching` | `1.0.0` | morning health briefings, sleep and HRV interpretation, and daily exercise recommendations backed by `apple_health` | Botroom original |
+| `health-coaching` | `1.1.0` | morning health briefings, sleep and HRV interpretation, and daily exercise recommendations backed by `apple_health` or reported metrics | Botroom original |
 | `coding-delegation` | `1.0.0` | discover available coding harnesses, models, and repo paths on paired computers, use a saved or sole ready harness, or ask once and remember the default | Botroom original |
+| `routine-scripts` | `1.0.0` | turn recurring routines, schedules, and multi-step read/filter/compute workflows into repeatable `code_mode` scripts | Botroom original |
 
 Rules that keep this pack honest:
 
@@ -326,7 +327,7 @@ The writing skill is adapted from two MIT sources, and the app says which files,
 | Humanizer `SKILL.md`, BK-local | `3.1.0+bk.1` | MIT, Copyright (c) 2025 Siqi Chen |
 | Clarity `SKILL.md` | `0.2.0` | MIT, Copyright (c) 2026 Addy Osmani |
 
-The hashes of both `SKILL.md` files, both licences and Humanizer's README are recorded with the adaptation, and the MIT text ships in the app. The adaptation preserves factual evidence and author voice and promises nothing about AI detectors. The other six skills are Botroom prose, and their source line says the terms are the application's own rather than claiming an upstream licence.
+The hashes of both `SKILL.md` files, both licences and Humanizer's README are recorded with the adaptation, and the MIT text ships in the app. The adaptation preserves factual evidence and author voice and promises nothing about AI detectors. The other ten skills are Botroom prose, and their source line says the terms are the application's own rather than claiming an upstream licence.
 
 Where a person sees it: the built-in skill's page carries **Sources and licences**, listing each source with its version, hash and licence text. A person inspecting guidance before changing it should not have to read a repository file to know what they are looking at.
 

@@ -167,6 +167,19 @@ export function formatToolStatus(
       if (input.engine === 'claude') return 'Working in Claude Code';
       return fallback;
     }
+    case 'code_mode': {
+      const action = stringOf(input.action).toLowerCase();
+      const script = sanitizeStatusText(input.name, 36, redact);
+      if (action === 'save')
+        return script ? `Saving routine script “${script}”` : 'Saving a routine script';
+      if (action === 'get')
+        return script ? `Reading routine script “${script}”` : 'Reading a routine script';
+      if (action === 'delete')
+        return script ? `Removing routine script “${script}”` : 'Removing a routine script';
+      if (action === 'list') return 'Checking saved routine scripts';
+      if (action === 'tools') return 'Checking code-mode tools';
+      return script ? `Running routine script “${script}”` : 'Running a code-mode script';
+    }
     default:
       return fallback;
   }

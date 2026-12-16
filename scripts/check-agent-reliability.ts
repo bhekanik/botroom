@@ -5,7 +5,7 @@ import { readOnlyCliTarget } from '../server/computers/computer-crossings.ts';
 import { findMemoryConflicts } from '../server/memory/memory-conflicts.ts';
 import { GRANT_EXPIRIES, grantExpiry } from '../server/policy/grant-expiry.ts';
 import { initiativeAllows } from '../server/policy/initiative.ts';
-import { hasInteractiveApproval } from '../server/policy/index.ts';
+import { codeModeCallable, hasInteractiveApproval } from '../server/policy/index.ts';
 import { BOT_OPERATING_PRINCIPLES } from '../server/runtime/bot-operating-principles.ts';
 import { CORE_TOOLS } from '../server/runtime/core-tools.ts';
 import { NATIVE_PACK } from '../server/skills/native-pack.ts';
@@ -60,6 +60,7 @@ export function agentReliabilityProblems(repoRoot = root): string[] {
     'cloud_acquire',
     'cloud_action',
     'cloud_request_takeover',
+    'code_mode',
     'computer_run',
     'mail_search',
     'native_agent',
@@ -72,6 +73,24 @@ export function agentReliabilityProblems(repoRoot = root): string[] {
   if (!initiativeAllows('mail_search')) {
     problems.push(
       'server/policy/initiative.ts: initiativeAllows must permit mail_search so mail arrival watches can inspect new messages.',
+    );
+  }
+  if (!initiativeAllows('code_mode')) {
+    problems.push(
+      'server/policy/initiative.ts: initiativeAllows must permit code_mode so scheduled and unattended runs can execute routine scripts.',
+    );
+  }
+  if (
+    !codeModeCallable('web_search') ||
+    !codeModeCallable('mail_search') ||
+    !codeModeCallable('home_assistant', { action: 'states' }) ||
+    codeModeCallable('home_assistant', { action: 'call' }) ||
+    codeModeCallable('gmail_send') ||
+    codeModeCallable('computer_run') ||
+    codeModeCallable('code_mode')
+  ) {
+    problems.push(
+      'server/policy/code-mode-callers.ts: codeModeCallable must allow deterministic read/compute tools and block external sends, writes, interactive approvals, and recursive code_mode calls.',
     );
   }
 
@@ -112,13 +131,18 @@ export function agentReliabilityProblems(repoRoot = root): string[] {
     problems.push(
       'server/skills/native-pack.ts: evidence-research must not give research a call budget (D-1223).',
     );
+  const routineSkill = NATIVE_PACK.find((s) => s.id === 'routine-scripts');
+  if (!routineSkill) {
+    problems.push('server/skills/native-pack.ts: missing bundled routine-scripts skill.');
+  }
   if (
     !/independent/i.test(BOT_OPERATING_PRINCIPLES) ||
     !/helper_run/i.test(BOT_OPERATING_PRINCIPLES) ||
-    !/cloud_acquire/i.test(BOT_OPERATING_PRINCIPLES)
+    !/cloud_acquire/i.test(BOT_OPERATING_PRINCIPLES) ||
+    !/code_mode/i.test(BOT_OPERATING_PRINCIPLES)
   )
     problems.push(
-      'server/runtime/bot-operating-principles.ts: must preserve deep research, direct-research, and own-computer form-filling guidance (D-1207).',
+      'server/runtime/bot-operating-principles.ts: must preserve deep research, direct-research, own-computer form-filling, and code_mode routine-script guidance (D-1207).',
     );
 
   const browseProto =

@@ -284,6 +284,7 @@ export const DELETE = Object.freeze([
   'webhook_deliveries',
   'webhook_trusted_tasks',
   'bot_heartbeats',
+  'bot_routine_scripts',
   'heartbeat_runs',
   'heartbeat_dedupe',
   'heartbeat_outcomes',
@@ -475,6 +476,8 @@ export const KEPT = Object.freeze({
     'The record of each wake of a work item; the clear blanks the text a wake delivered into the conversation and keeps the identity that stops a wake from running twice.',
   bot_heartbeats:
     'Each bot’s self-managed heartbeat rhythm, agenda, and per-bot quiet windows stay; the clear blanks lastSummary.',
+  bot_routine_scripts:
+    'Each bot’s saved code-mode routine scripts and bounded cursors belong to the bot and account for recurring schedules, not one chat history.',
   heartbeat_runs:
     'The record of each heartbeat check; the clear blanks summary, error, and failureSignature and keeps the identity that stops a beat from running twice.',
   heartbeat_dedupe:

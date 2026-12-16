@@ -9,6 +9,7 @@ export const CORE_TOOLS: ReadonlySet<string> = new Set([
   'cloud_action',
   'cloud_release',
   'cloud_request_takeover',
+  'code_mode',
   'computer_inventory',
   'computer_run',
   'datetime',

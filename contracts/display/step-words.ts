@@ -103,6 +103,7 @@ const TOOL_NAMES: Record<string, string> = {
   mcp_call: 'Running a custom MCP server tool',
   datetime: 'Checking the date and time',
   calculate: 'Calculating',
+  code_mode: 'Running a routine script',
   convert_currency: 'Converting currency',
   weather: 'Checking the weather',
   show_html: 'Preparing a card',

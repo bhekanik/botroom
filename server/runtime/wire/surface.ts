@@ -11,6 +11,7 @@ import type { Late } from './late.ts';
 export function wireSurface(before: SurfaceInput, late: Late) {
   const {
     store,
+    routineScripts,
     chatOperationReferences,
     messageReactions,
     messageReplies,
@@ -392,6 +393,7 @@ export function wireSurface(before: SurfaceInput, late: Late) {
     },
     savedFilesOf: savedFiles.ownedBy,
     libraryLinks,
+    routineScripts,
     ...wireSnapshot(before, late, { trustForChat }),
     ...wireClose(before, late),
   };

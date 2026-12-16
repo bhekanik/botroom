@@ -17,6 +17,7 @@ export const ARGUMENT_TOOL_SAMPLES: Readonly<Record<string, ToolArgs>> = Object.
   workspace_file: { workspaceId: 'scratch', action: 'read', path: 'note.txt' },
   home_assistant: { action: 'states' },
   manage_schedule: { action: 'list' },
+  code_mode: { action: 'list' },
 });
 
 export function toolGovernanceProblems(

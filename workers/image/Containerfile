@@ -67,7 +67,7 @@ RUN --mount=type=bind,from=chrome-deb,source=/google-chrome.deb,target=/tmp/goog
  && apt-get install -y --no-install-recommends \
       xvfb x11-utils xfwm4 dbus-bin xdotool imagemagick /tmp/google-chrome.deb \
       fonts-dejavu-core fonts-liberation fonts-noto-color-emoji fonts-noto-cjk \
-      ca-certificates procps coreutils curl tzdata jq \
+      ca-certificates procps coreutils curl tzdata jq python3 \
       socat libx264-164 libyuv0 libopus0 \
  && apt-mark hold google-chrome-stable \
  && rm -f /etc/apt/sources.list.d/google-chrome.list /etc/apt/sources.list.d/google-chrome.sources \
