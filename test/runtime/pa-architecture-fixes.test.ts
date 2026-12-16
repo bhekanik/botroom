@@ -229,6 +229,9 @@ test('createModelRouting prefers a live same-provider subscription successor ove
 
   const routes = routing.routesNow('owner', { provider: 'openai', model: 'gpt-6.1-sol' });
   assert.deepEqual(routes, [{ provider: 'openai', model: 'gpt-6.2-sol' }]);
+  assert.deepEqual(routing.routesNow('owner', { provider: 'openai', model: 'gpt-nope' }), []);
+  assert.deepEqual(routing.routesNow('owner', { provider: 'openai', model: 'missing' }), []);
+  assert.deepEqual(routing.routesNow('owner', { provider: 'openai', model: 'gpt-6.2-mini' }), []);
 });
 
 test('work items reopen cleanly via work_open with matching dedupeKey', (t) => {

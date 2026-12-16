@@ -1,6 +1,5 @@
 import { ModelFallback } from './model-fallback.ts';
 import { sameModelRoutes } from './model-identity.ts';
-import { strongDefault, strongFirst } from './model-strength.ts';
 import { OPENROUTER } from './openrouter.ts';
 import { isCustomProvider } from '../vault/index.ts';
 import type { Context } from '@earendil-works/pi-ai';
@@ -94,14 +93,40 @@ export function createModelRouting(deps: ModelRoutingDeps) {
       payPerUse: !!known?.payPerUse,
     };
   };
+  const VERSIONED_MODEL_RE = /^([a-z][a-z0-9-]*?)-(\d+(?:\.\d+)*)(-[a-z][a-z0-9-]*)?$/i;
+  const parseVersion = (text: string) => text.split('.').map((part) => Number(part));
+  const compareVersions = (a: number[], b: number[]) => {
+    const length = Math.max(a.length, b.length);
+    for (let i = 0; i < length; i += 1) {
+      const diff = (a[i] ?? 0) - (b[i] ?? 0);
+      if (diff !== 0) return diff;
+    }
+    return 0;
+  };
   const subscriptionSuccessor = (account: string, ref: ModelRef): ModelRef | null => {
     if (ref.provider === OPENROUTER || isCustomProvider(ref.provider)) return null;
     const offered = subscriptions.choicesOf(account).filter((m) => m.provider === ref.provider);
     if (!offered.length || offered.some((m) => m.id === ref.model)) return null;
-    const suffix = /-([a-z0-9]+)$/i.exec(ref.model)?.[1]?.toLowerCase() ?? null;
-    const matching = suffix ? offered.filter((m) => m.id.toLowerCase().endsWith(`-${suffix}`)) : [];
-    const pool = matching.length ? matching : offered;
-    const pick = strongDefault(pool) ?? strongFirst(pool)[0];
+    const parsed = VERSIONED_MODEL_RE.exec(ref.model);
+    if (!parsed) return null;
+    const [, rawPrefix, rawVersion, rawSuffix] = parsed;
+    const prefix = rawPrefix!.toLowerCase();
+    const version = parseVersion(rawVersion!);
+    const suffix = (rawSuffix ?? '').toLowerCase();
+    const upgrades = offered
+      .map((model) => {
+        const candidate = VERSIONED_MODEL_RE.exec(model.id);
+        if (!candidate) return null;
+        if (candidate[1]!.toLowerCase() !== prefix || (candidate[3] ?? '').toLowerCase() !== suffix)
+          return null;
+        const candidateVersion = parseVersion(candidate[2]!);
+        return compareVersions(candidateVersion, version) > 0
+          ? { model, version: candidateVersion }
+          : null;
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+      .sort((a, b) => compareVersions(b.version, a.version));
+    const pick = upgrades[0]?.model;
     return pick ? { provider: pick.provider, model: pick.id } : null;
   };
   const routesNow = (account: string, ref: ModelRef) => {
