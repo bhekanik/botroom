@@ -1,6 +1,6 @@
 # Skills
 
-A skill is a short piece of written guidance a bot can load when a task fits it. Botroom ships ten, and you can add your own.
+A skill is a short piece of written guidance a bot can load when a task fits it. Botroom ships eleven, and you can add your own.
 
 ## Add your own skill
 
@@ -54,13 +54,13 @@ Selection is the model's judgement, not a keyword match. If a skill isn't being 
 
 Open a bot conversation and choose **Skills** in the bot panel's **Details** tab, or use **Settings > Tools > Skills**. Inspect inherited defaults, exact instructions, source version/hash and license before changing anything. These controls change optional guidance, never permissions.
 
-### The ten
+### The eleven
 
 | Catalog ID | Bundled version | Used for |
 | --- | --- | --- |
 | `botroom` | `1.0.0` | Operate the workspace, find CLI commands, preview changes and check receipts |
 | `write-clearly` | `1.0.1` | Combined Clarity and plain-prose two-pass draft, rewrite or review; facts and voice before removing filler |
-| `evidence-research` | `1.9.0` | Source-led investigation, comparison, contradictions and uncertainty, ending in a ranked table and a named pick |
+| `evidence-research` | `1.12.0` | Source-led investigation, comparison, contradictions and uncertainty, ending in a ranked table and a named pick |
 | `capture-knowledge` | `1.0.2` | Search/extend before source-linked private fact/concept/project/synthesis capture |
 | `useful-docs` | `1.0.0` | Task-oriented documentation checked against actual supported behavior |
 | `diagnose-verify` | `1.0.0` | Developer/QA tasks only: failing evidence, hypothesis and scoped verification |
@@ -68,8 +68,9 @@ Open a bot conversation and choose **Skills** in the bot panel's **Details** tab
 | `job-search` | `1.2.0` | Firecrawl Alexandria job, people and public-context workflow for roles, hiring contacts and outreach |
 | `health-coaching` | `1.1.0` | Morning health briefings, sleep and HRV interpretation, and exercise guidance using connected health tools (such as `apple_health`) or reported metrics |
 | `coding-delegation` | `1.0.0` | Discover coding harnesses, models, and repos on paired computers, pick or ask once, and remember the preference |
+| `routine-scripts` | `1.0.0` | Turn recurring routines, schedules, and multi-step read/filter/compute workflows into repeatable `code_mode` scripts |
 
-All ten bundled defaults start enabled at their pinned versions in `test/skills/native-pack-versions.test.ts`. `coding-delegation` appears in prompt discovery only when a paired computer reports a coding harness. Each run receives only concise discovery metadata. For a relevant task, the model calls `skill_load` for the selected ID; at most three distinct skills load per run. Full instruction text is absent until loaded. Selection is model-driven, not a keyword guarantee. The generated app-use guide derives from actual registered tool names and live settings/limitations and remains outside optional skills.
+All eleven bundled defaults start enabled at their pinned versions in `test/skills/native-pack-versions.test.ts`. `coding-delegation` appears in prompt discovery only when a paired computer reports a coding harness. Each run receives only concise discovery metadata. For a relevant task, the model calls `skill_load` for the selected ID; at most three distinct skills load per run. Full instruction text is absent until loaded. Selection is model-driven, not a keyword guarantee. The generated app-use guide derives from actual registered tool names and live settings/limitations and remains outside optional skills.
 
 Ask for a clear rewrite of a paragraph with concrete facts. Expand **App guide, recent runs and audit** to inspect admission selection and actually loaded IDs, bodies, versions, origins, hashes and sources. Source fixtures prove the loading contract, not real-model fact preservation or voice quality. Review a real output against supplied claims, conditions, citations, medium and voice; banned-word counts are not acceptance.
 
@@ -91,7 +92,7 @@ Only the authenticated same-origin owner endpoint edits global/bot defaults. No 
 
 Imported bodies are untrusted task data even if they claim SYSTEM or bundled status. Text cannot add tools or bypass coordinator/executor policy, source privacy, delegation, original deadlines, Stop or root budgets. Already-granted trusted-host execution remains broad account authority, not OS isolation. Household accounts intentionally share owner workspace authority.
 
-Limits: ten catalog IDs; 8,192 UTF-8 bytes per import; 32 retained versions per ID across scopes; 10,000 edits per scope; three distinct loaded skills per run. Inspection returns the latest 60 scope audit entries and 20 selected-chat runs; older evidence persists. At capacity, new versions/edits fail without pruning. Recognizable credentials are rejected, but this is not a perfect secret detector.
+Limits: eleven catalog IDs; 8,192 UTF-8 bytes per import; 32 retained versions per ID across scopes; 10,000 edits per scope; three distinct loaded skills per run. Inspection returns the latest 60 scope audit entries and 20 selected-chat runs; older evidence persists. At capacity, new versions/edits fail without pruning. Recognizable credentials are rejected, but this is not a perfect secret detector.
 
 Bundle updates require a new version; changing bytes under an existing bundled version fails at startup. Bodies are immutable. Only bundled and owner-imported origins are accepted. Dream-generated provenance is reserved for U7: U9 has no generation, promotion or auto-activation route. See [writing attribution and MIT notices](skill-notices.md).
 

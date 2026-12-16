@@ -11,9 +11,10 @@ import { DeleteBotDialog } from './DeleteBotDialog';
 import { HeartbeatSection } from './HeartbeatSection';
 import { InstructionsSheet } from './InstructionsSheet';
 import { PanelOverviewStrip } from './PanelOverviewStrip';
+import { RoutineScriptsSheet } from './RoutineScriptsSheet';
 import { SkillsSheet } from './SkillsSheet';
 
-type Sheet = 'instructions' | 'skills' | 'voice' | null;
+type Sheet = 'instructions' | 'skills' | 'routine-scripts' | 'voice' | null;
 
 export function DetailsTab({ bot, onTab }: { bot: Bot; onTab?: (tab: PanelTab) => void }) {
   const { state } = useWorkspace();
@@ -33,6 +34,7 @@ export function DetailsTab({ bot, onTab }: { bot: Bot; onTab?: (tab: PanelTab) =
         bot={bot}
         onInstructions={() => setSheet('instructions')}
         onSkills={() => setSheet('skills')}
+        onRoutineScripts={() => setSheet('routine-scripts')}
         onVoice={() => setSheet('voice')}
       />
 
@@ -61,6 +63,7 @@ export function DetailsTab({ bot, onTab }: { bot: Bot; onTab?: (tab: PanelTab) =
 
       <InstructionsSheet bot={bot} open={sheet === 'instructions'} onOpenChange={close} />
       <SkillsSheet bot={bot} open={sheet === 'skills'} onOpenChange={close} />
+      <RoutineScriptsSheet bot={bot} open={sheet === 'routine-scripts'} onOpenChange={close} />
       <BotVoiceSheet bot={bot} open={sheet === 'voice'} onOpenChange={close} />
       {mine && <DeleteBotDialog bot={bot} open={deleting} onOpenChange={setDeleting} />}
     </div>

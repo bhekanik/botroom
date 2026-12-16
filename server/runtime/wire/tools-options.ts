@@ -14,6 +14,7 @@ export type ToolsInput = Pick<
   Pick<
     StoresStage,
     | 'store'
+    | 'routineScripts'
     | 'messageReplies'
     | 'weather'
     | 'currency'

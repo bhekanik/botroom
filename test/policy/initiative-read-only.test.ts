@@ -62,6 +62,7 @@ test('a self-started run may use exactly these tools, and an unlisted name fails
     'cloud_action',
     'cloud_release',
     'cloud_request_takeover',
+    'code_mode',
     'computer_inventory',
     'confluence_get_page',
     'confluence_list_spaces',

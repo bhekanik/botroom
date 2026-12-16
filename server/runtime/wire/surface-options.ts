@@ -14,6 +14,7 @@ export type SurfaceInput = Pick<Supplied, 'directory'> &
   Pick<
     StoresStage,
     | 'store'
+    | 'routineScripts'
     | 'chatOperationReferences'
     | 'messageReactions'
     | 'messageReplies'

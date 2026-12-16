@@ -7,15 +7,16 @@
   "id": "gpt-6.1-sol",
   "name": "GPT-6.1 Sol"
  },
- "recordedAt": "2026-12-12T07:19:02.769Z",
+ "via": "openrouter/openai/gpt-6.1-sol",
+ "recordedAt": "2026-12-16T04:22:38.387Z",
  "calls": [
   {
-   "digest": "5c09c3c89051e2fc82b7c6d3667a129538db2e671ca52a4e05f335172ba353e6",
+   "digest": "a84a5338b459f8150446dabdb456e3be2126b4640ba06855a19e8bd585adedad",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "21f878abd08eb6d03f7c842dd4187c3b2fe1e5d60981c972a9a2f24df26e0b8a",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "8c49a66ed114a9fc4f1d70c0e1b59246e336f04163f2155bd685e9d808f32192"
     ]
@@ -26,48 +27,48 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_a16be1eeebe54eda914a410b7c0b46dc|fc_013dbde7090cdd45016b1cf55a5c0487d2b05658f394421846",
+      "id": "call_44124212ecfe4c5991a40b0b50eb0603",
       "name": "knowledge_search",
       "arguments": {
        "query": "dietary preferences allergies breakfast"
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 14853,
+     "input": 3,
      "output": 23,
      "cacheRead": 0,
-     "cacheWrite": 0,
+     "cacheWrite": 15587,
      "reasoning": 0,
-     "totalTokens": 14876,
+     "totalTokens": 15613,
      "cost": {
-      "input": 0.029706,
+      "input": 0.000006,
       "output": 0.00023,
       "cacheRead": 0,
-      "cacheWrite": 0,
-      "total": 0.029936
+      "cacheWrite": 0.0389675,
+      "total": 0.0392035
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 8209
+    "rawStopReason": "tool_calls",
+    "durationMs": 1757
    },
    "answered": 0
   },
   {
-   "digest": "2845da7e6db4e49d3360a41a418de893417084f6e81337a039ca27d68055d099",
+   "digest": "64be63bdb310f383cc7e4715032169b0ed2cac5e96167ebe274de10ea21eb059",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "21f878abd08eb6d03f7c842dd4187c3b2fe1e5d60981c972a9a2f24df26e0b8a",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "8c49a66ed114a9fc4f1d70c0e1b59246e336f04163f2155bd685e9d808f32192",
-     "555908dd920ad032e78bf7edfa6f294b2d43aec7b622d9cd10c7bd01ca299dac",
-     "06d7d162c3082408975b8b6285a93f729e2151087ba5f09180274b95a30adcad"
+     "45b373ebca0281581fdcab5840cdb63b40631968d365529393ce8f98a4c75dfb",
+     "f0af45ef335694d37bc1790568590c91316a5a9b1eb9dd11a9f0eb207dd3878f"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -76,31 +77,30 @@
     "content": [
      {
       "type": "text",
-      "text": "**A spinach and tomato scramble** would make a tasty breakfast in about 5–7 minutes.\n\n1. Chop the half tomato and rinse a handful of spinach.\n2. Heat a little oil or butter in a frying pan over medium heat. Cook the tomato for 1–2 minutes, then add the spinach and stir until wilted.\n3. Beat 2–3 eggs with a pinch of salt and pepper. Pour them into the pan and gently stir until set.\n\nIf you have toast, serve it alongside to make breakfast more filling. A little cheese or chilli flakes would work well too.",
-      "textSignature": "{\"v\":1,\"id\":\"msg_013dbde7090cdd45016b1cf56369f087d2b836385bef954e01\",\"phase\":\"final_answer\"}"
+      "text": "**Make spinach and tomato scrambled eggs**—ready in about 5–7 minutes.\n\n1. Chop the half tomato. Heat a little oil or butter in a frying pan over medium heat.\n2. Cook the tomato for 1–2 minutes, then add a handful of spinach and stir until wilted.\n3. Beat 2 eggs with a pinch of salt and pepper, pour them in, and gently stir until set.\n\nIf you have bread, serve on toast for a more filling breakfast. A little cheese or chilli flakes would be good too."
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 255,
-     "output": 125,
-     "cacheRead": 14720,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 116,
+     "cacheRead": 15587,
+     "cacheWrite": 122,
      "reasoning": 0,
-     "totalTokens": 15100,
+     "totalTokens": 15828,
      "cost": {
-      "input": 0.0005099999999999999,
-      "output": 0.00125,
-      "cacheRead": 0.0014720000000000002,
-      "cacheWrite": 0,
-      "total": 0.003232
+      "input": 0.000006,
+      "output": 0.00116,
+      "cacheRead": 0.0015587,
+      "cacheWrite": 0.000305,
+      "total": 0.0030297
      }
     },
     "stopReason": "stop",
-    "rawStopReason": "completed",
-    "durationMs": 7287
+    "rawStopReason": "stop",
+    "durationMs": 3282
    },
    "answered": 1
   }

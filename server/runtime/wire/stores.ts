@@ -3,7 +3,7 @@ import { Store } from '../../store/index.ts';
 import { Knowledge, AboutYou, MemoryProposals, PeopleStore } from '../../memory/index.ts';
 import { ViewSettings, Preferences } from '../../identity/index.ts';
 import { CurrencyConverter } from '../../spend/index.ts';
-import { WeatherLookup } from '../../tools/index.ts';
+import { RoutineScriptStore, WeatherLookup } from '../../tools/index.ts';
 import { Execution } from '../../execution/index.ts';
 import { StandingActions, StandingGrants, WatchSources } from '../../work/index.ts';
 import {
@@ -56,6 +56,7 @@ export async function wireStores(before: Before, late: Late) {
   } = before;
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const store = new Store(join(directory, 'app.sqlite'));
+  const routineScripts = new RoutineScriptStore(store.db, { now: clock });
   const watchSources = new WatchSources(store.db, { now: clock, limits: watchOptions.arrivals });
   const standingActions = new StandingActions(store.db, { now: clock });
   const standingGrants = new StandingGrants();
@@ -155,6 +156,7 @@ export async function wireStores(before: Before, late: Late) {
   };
   return {
     store,
+    routineScripts,
     watchSources,
     standingActions,
     standingGrants,

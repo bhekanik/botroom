@@ -2,6 +2,7 @@ import {
   calls,
   devices,
   heartbeats,
+  routineScripts,
   meetings,
   people,
   outboundPhone,
@@ -100,6 +101,7 @@ export function registerCoreRoutes(
           ...(application.meetingsAvailable?.() ? meetings.MEETING_OPERATIONS : []),
           ...(application.peopleAvailable?.() ? people.PEOPLE_OPERATIONS : []),
           ...(application.readBotHeartbeat ? heartbeats.HEARTBEAT_OPERATIONS : []),
+          ...(application.listBotRoutineScripts ? routineScripts.ROUTINE_SCRIPT_OPERATIONS : []),
           ...(application.outboundPhoneAvailable?.()
             ? outboundPhone.OUTBOUND_PHONE_OPERATIONS
             : []),

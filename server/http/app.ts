@@ -27,6 +27,7 @@ import { registerMemoryRoutes } from './memory-routes.ts';
 import { registerWorkRoutes } from './work-routes.ts';
 import { registerWebhookRoutes } from './webhook-routes.ts';
 import { registerHeartbeatRoutes } from './heartbeat-routes.ts';
+import { registerRoutineScriptRoutes } from './routine-script-routes.ts';
 import { registerComputerRoutes } from './computer-routes.ts';
 import { registerTrustRoutes } from './trust-routes.ts';
 const statusOf = {
@@ -165,6 +166,7 @@ export function createHttpApp(
   registerWorkRoutes(app, ctx);
   registerWebhookRoutes(app, ctx);
   registerHeartbeatRoutes(app, ctx);
+  registerRoutineScriptRoutes(app, ctx);
   registerComputerRoutes(app, ctx);
   registerTrustRoutes(app, ctx);
   registerProviderRoutes(app, { application, principal, reply, noQuery, uniqueQuery, jsonBody });

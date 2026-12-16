@@ -10,7 +10,8 @@ import { heartbeatTools, siblingRhythm } from '../../work/index.ts';
 import { siblingBotId } from '../../bots/index.ts';
 import { WORKSPACE_OWNER } from '../../access/index.ts';
 import { normalizeLabel } from '../../trust/index.ts';
-import { hasCodingHarnessWorker } from '../../tools/index.ts';
+import { codeModeTools, hasCodingHarnessWorker } from '../../tools/index.ts';
+import { codeModeCallable, codeModeDirectOnlyReason } from '../../policy/index.ts';
 import type { ConnectorArgs } from '../../connectors/index.ts';
 import type { PiHook } from '../pi-boundary.ts';
 import type { Late } from './late.ts';
@@ -25,6 +26,7 @@ export function wireToolExtension(before: ToolsInput, late: Late, extra: Extra) 
     clock,
     toolsOnDemand,
     store,
+    routineScripts,
     knowledge,
     execution,
     privacy,
@@ -51,6 +53,7 @@ export function wireToolExtension(before: ToolsInput, late: Late, extra: Extra) 
     appGuide,
     appConnections,
     currentModel,
+    humanTurn,
     tool,
     initiativeRoot,
     trustOfRoot,
@@ -136,6 +139,7 @@ export function wireToolExtension(before: ToolsInput, late: Late, extra: Extra) 
               );
           },
           codingHarnessAvailable: (account) => hasCodingHarnessWorker(execution.workers(), account),
+          routineScriptsFor: (botId, account) => routineScripts.promptIndex(botId, account),
           heartbeatContext: (botId, account) => late.heartbeats?.contextFor(botId, account) ?? null,
           get reminderRequests() {
             return late.reminderRequests;
@@ -250,6 +254,20 @@ export function wireToolExtension(before: ToolsInput, late: Late, extra: Extra) 
         ...conversationTools.showHtml,
         ...pageToolset,
         ...everyday.lookups,
+        ...codeModeTools({
+          tool,
+          Type,
+          deps: {
+            routineScripts,
+            accountOf,
+            humanTurn,
+            trustOfRoot,
+            callableTool: (name, args) => codeModeCallable(name, args),
+            directOnlyReason: (name) => codeModeDirectOnlyReason(name),
+            hiddenTools: (chat) => new Set(appConnections.hiddenTools(accountOf(chat))),
+            toolDefinitions: () => late.toolDefinitions as never,
+          },
+        }),
         ...botToolset.preferences,
         ...trustTool.proposals,
         ...goal.goal,

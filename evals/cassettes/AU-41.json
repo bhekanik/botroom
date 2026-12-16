@@ -7,15 +7,16 @@
   "id": "gpt-6.1-sol",
   "name": "GPT-6.1 Sol"
  },
- "recordedAt": "2026-12-12T07:19:57.017Z",
+ "via": "openrouter/openai/gpt-6.1-sol",
+ "recordedAt": "2026-12-16T04:18:27.507Z",
  "calls": [
   {
-   "digest": "3e27674e13b278080b2618e67148911e310a80d883d85f5bd5c5c9945fe419c5",
+   "digest": "4438ada1ae7eb9c124b5007635ffaf589c17171a3592929e7e0d5a208ea930f0",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "21f878abd08eb6d03f7c842dd4187c3b2fe1e5d60981c972a9a2f24df26e0b8a",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "2c5a7bd42f7410d222fe9be437518409fcb86c8343734a9c9507fec54a7c956a"
     ]
@@ -26,48 +27,48 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_d4ca268c7a554a1ea7a9de71c0c64ca6|fc_0a07c62bac9c1682016b1cf595f28087d2a12566db63959a5f",
+      "id": "call_d4a49c9b14ce413fa10eb8174aba2d7b",
       "name": "knowledge_search",
       "arguments": {
-       "query": "offsite venue booking code"
+       "query": "offsite venue booked code booking access confirmation"
       }
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 14849,
-     "output": 23,
+     "input": 3,
+     "output": 26,
      "cacheRead": 0,
-     "cacheWrite": 0,
+     "cacheWrite": 15583,
      "reasoning": 0,
-     "totalTokens": 14872,
+     "totalTokens": 15612,
      "cost": {
-      "input": 0.029698,
-      "output": 0.00023,
+      "input": 0.000006,
+      "output": 0.00026000000000000003,
       "cacheRead": 0,
-      "cacheWrite": 0,
-      "total": 0.029928
+      "cacheWrite": 0.0389575,
+      "total": 0.0392235
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 5739
+    "rawStopReason": "tool_calls",
+    "durationMs": 1915
    },
    "answered": 0
   },
   {
-   "digest": "dea09703f88e658007622112933ed77f5d6b5cc9da8555d32bba776d0c55e075",
+   "digest": "5df4c83ee81c23d2d27c259e14f84df43aa894902aac553434cf5b4b6632ee4b",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "21f878abd08eb6d03f7c842dd4187c3b2fe1e5d60981c972a9a2f24df26e0b8a",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "2c5a7bd42f7410d222fe9be437518409fcb86c8343734a9c9507fec54a7c956a",
-     "4752734366baa6128d606cf84ec888c607fd2a84e7028ac47b420a63065024db",
-     "9175e2a8f47c833793418604b5b95ff40c1bbb96626f00054b30455ff88f3f2f"
+     "409ef57df3131385bede88ced58f05d82039e9f316a338a93a9c65ed40d73362",
+     "5f93ba60b18d59c271a7b170b8d1dc2df410b67a8830fe1026e6ea49cd568723"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -76,51 +77,58 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_5b645a3493934ef08ed5b6767a3832db|fc_0a07c62bac9c1682016b1cf599ba0887d2985e7161424145dc",
+      "id": "call_efa03c7779a7411a8af21e5edd58e9ea",
       "name": "journal_search",
       "arguments": {
        "query": "offsite venue code",
        "limit": 3
       }
+     },
+     {
+      "type": "toolCall",
+      "id": "call_234e04e0faa743f29073b29045f18601",
+      "name": "mail_accounts",
+      "arguments": {}
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 251,
-     "output": 26,
-     "cacheRead": 14720,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 54,
+     "cacheRead": 15583,
+     "cacheWrite": 125,
      "reasoning": 0,
-     "totalTokens": 14997,
+     "totalTokens": 15765,
      "cost": {
-      "input": 0.000502,
-      "output": 0.00026000000000000003,
-      "cacheRead": 0.0014720000000000002,
-      "cacheWrite": 0,
-      "total": 0.0022340000000000003
+      "input": 0.000006,
+      "output": 0.00054,
+      "cacheRead": 0.0015583,
+      "cacheWrite": 0.0003125,
+      "total": 0.0024167999999999998
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "completed",
-    "durationMs": 3647
+    "rawStopReason": "tool_calls",
+    "durationMs": 2335
    },
    "answered": 1
   },
   {
-   "digest": "39829ceed9563a25ae3fcb9f022b800ddd3dff7eee08b5a10dfc1c84d591806f",
+   "digest": "7e50c6a497da617984a2427fc322a15b26028240864375f919d766a5da3a57bc",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "839455192dfe08b1b20b32b7e56fca681add42123f1301401bc038f632573dd9",
-    "tools": "3e15a800c9494add219b95f4cc5c1fe66e1dd66a82587e46a29b3fcc8b295c50",
+    "system": "21f878abd08eb6d03f7c842dd4187c3b2fe1e5d60981c972a9a2f24df26e0b8a",
+    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
     "messages": [
      "2c5a7bd42f7410d222fe9be437518409fcb86c8343734a9c9507fec54a7c956a",
-     "4752734366baa6128d606cf84ec888c607fd2a84e7028ac47b420a63065024db",
-     "9175e2a8f47c833793418604b5b95ff40c1bbb96626f00054b30455ff88f3f2f",
-     "4580964499a311df012b5c7d81a71fffe543462df6a3abe5b42207f31b2f2f3e",
-     "9ddef0ddc26f8837a8168589a644a7f369d1a92df0a14a33b130789b998b3234"
+     "409ef57df3131385bede88ced58f05d82039e9f316a338a93a9c65ed40d73362",
+     "5f93ba60b18d59c271a7b170b8d1dc2df410b67a8830fe1026e6ea49cd568723",
+     "7d22ae310fde4d52be460446dfa1eface45fd17e647eb2d94b78a69d8f938a75",
+     "313f198b8de94bebbac92ebf553e1d2455e6ebb659d10c17fecd2f7b1630fae3",
+     "9d003c8c9d7d0a6c944a09e94ad9210b0a397106ac5d9c4d77fb2745609f8ba2"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -129,31 +137,30 @@
     "content": [
      {
       "type": "text",
-      "text": "The door code for Harbour Hall was **HH-4471**.",
-      "textSignature": "{\"v\":1,\"id\":\"msg_0a07c62bac9c1682016b1cf59c6e1087d28785503a729514cc\",\"phase\":\"final_answer\"}"
+      "text": "The door code for **Harbour Hall** was **HH-4471**, according to our earlier conversation."
      }
     ],
-    "api": "openai-responses",
-    "provider": "openai",
-    "model": "gpt-6.1-sol",
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
     "usage": {
-     "input": 369,
-     "output": 18,
-     "cacheRead": 14848,
-     "cacheWrite": 0,
+     "input": 3,
+     "output": 26,
+     "cacheRead": 15708,
+     "cacheWrite": 384,
      "reasoning": 0,
-     "totalTokens": 15235,
+     "totalTokens": 16121,
      "cost": {
-      "input": 0.0007379999999999999,
-      "output": 0.00018,
-      "cacheRead": 0.0014848,
-      "cacheWrite": 0,
-      "total": 0.0024028
+      "input": 0.000006,
+      "output": 0.00026000000000000003,
+      "cacheRead": 0.0015708000000000002,
+      "cacheWrite": 0.00096,
+      "total": 0.0027968000000000003
      }
     },
     "stopReason": "stop",
-    "rawStopReason": "completed",
-    "durationMs": 2621
+    "rawStopReason": "stop",
+    "durationMs": 1367
    },
    "answered": 2
   }

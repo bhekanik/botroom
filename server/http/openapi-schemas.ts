@@ -89,6 +89,11 @@ import { MEMORY_OUTPUTS, MEMORY_INPUTS, MEMORY_ENVELOPES } from './openapi-memor
 import { WORK_OUTPUTS, WORK_INPUTS, WORK_ENVELOPES } from './openapi-work.ts';
 import { MEETING_OUTPUTS, MEETING_INPUTS, MEETING_ENVELOPES } from './meeting-routes.ts';
 import { HEARTBEAT_OUTPUTS, HEARTBEAT_INPUTS, HEARTBEAT_ENVELOPES } from './heartbeat-routes.ts';
+import {
+  ROUTINE_SCRIPT_OUTPUTS,
+  ROUTINE_SCRIPT_INPUTS,
+  ROUTINE_SCRIPT_ENVELOPES,
+} from './routine-script-routes.ts';
 import { PEOPLE_OUTPUTS, PEOPLE_INPUTS, PEOPLE_ENVELOPES } from './people-routes.ts';
 import {
   OUTBOUND_PHONE_OUTPUTS,
@@ -216,6 +221,8 @@ export function openApiSchemas() {
     ...PEOPLE_ENVELOPES,
     ...HEARTBEAT_OUTPUTS,
     ...HEARTBEAT_ENVELOPES,
+    ...ROUTINE_SCRIPT_OUTPUTS,
+    ...ROUTINE_SCRIPT_ENVELOPES,
     ...OUTBOUND_PHONE_OUTPUTS,
     ...OUTBOUND_PHONE_ENVELOPES,
     ...WEBHOOK_OUTPUTS,
@@ -283,6 +290,7 @@ export function openApiSchemas() {
     ...MEETING_INPUTS,
     ...PEOPLE_INPUTS,
     ...HEARTBEAT_INPUTS,
+    ...ROUTINE_SCRIPT_INPUTS,
     ...OUTBOUND_PHONE_INPUTS,
     ...WEBHOOK_INPUTS,
     ...PROVIDER_INPUTS,
