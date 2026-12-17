@@ -108,7 +108,7 @@ export async function fakeSpeechProviders({ account = serviceAccount(), port = 0
     const failing = state.fail[url.pathname] ?? state.fail[name];
     if (failing && failing !== 200)
       return send(failing, { error: { message: 'secret provider detail' } });
-    const selfHosted = name === 'kokoro' || name === 'whisper';
+    const selfHosted = name === 'kokoro' || name === 'caramel' || name === 'whisper';
     if (selfHosted && state.offline) return send(502, { error: 'bad gateway' });
 
     if (name === 'openai') {
@@ -195,6 +195,10 @@ export async function fakeSpeechProviders({ account = serviceAccount(), port = 0
         call.body = json();
         return send(200, MP3, 'audio/mpeg');
       }
+      if (url.pathname === '/caramel/v1/audio/speech') {
+        call.body = json();
+        return send(200, MP3, 'audio/mpeg');
+      }
       if (url.pathname === '/whisper/v1/audio/transcriptions') {
         Object.assign(call, await form());
         return send(200, {
@@ -225,6 +229,7 @@ export async function fakeSpeechProviders({ account = serviceAccount(), port = 0
     endpoints,
     account,
     kokoroUrl: `${origin}/kokoro`,
+    caramelUrl: `${origin}/caramel`,
     whisperUrl: `${origin}/whisper`,
     close: () =>
       new Promise((resolve) => {

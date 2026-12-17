@@ -90,7 +90,15 @@ async function enable(
     await f.voice.saveProvider(
       account,
       id,
-      { baseUrl: id === 'kokoro' ? f.more.kokoroUrl : f.more.whisperUrl, ...config },
+      {
+        baseUrl:
+          id === 'kokoro'
+            ? f.more.kokoroUrl
+            : id === 'caramel'
+              ? f.more.caramelUrl
+              : f.more.whisperUrl,
+        ...config,
+      },
       token,
     );
   else if (config) await f.voice.saveProvider(account, id, config);
@@ -310,6 +318,35 @@ test('Kokoro or any OpenAI-compatible server: its token as a bearer and never in
   assert.ok(!JSON.stringify(f.voice.view(A)).includes(LOCAL_TOKEN), 'the token never comes back');
 });
 
+test('Caramel-2 self-hosted server: sends voice, tone, model, and bearer token, billed at zero', async (t) => {
+  const f = await setup(t);
+  await enable(f, A, 'caramel', {
+    token: LOCAL_TOKEN,
+    config: { voice: 'caramel-2-male', tone: 'happy', model: 'caramel-2' },
+  });
+  f.voice.setBotVoice(A, 'bot-1', 'aura-2-thalia-en');
+  const out = (await f.voice.speak(A, {
+    botId: 'bot-1',
+    text: 'Hello from Caramel on Hume.',
+  })) as Audio;
+  assert.deepEqual(out.bytes, MP3);
+  const call = f.hits('/caramel/v1/audio/speech')[0];
+  assert.equal(call!.auth, LOCAL_TOKEN);
+  assert.deepEqual(call!.body, {
+    model: 'caramel-2',
+    voice: 'caramel-2-male',
+    input: 'Hello from Caramel on Hume.',
+    response_format: 'mp3',
+    tone: 'happy',
+  });
+  const [event, ...rest] = f.events(A);
+  assert.equal(rest.length, 0);
+  assert.equal(event!.amountMicros, 0);
+  assert.equal(event!.meta.provider, 'caramel');
+  assert.equal(event!.meta.free, true);
+  assert.ok(!JSON.stringify(f.voice.view(A)).includes(LOCAL_TOKEN), 'the token never comes back');
+});
+
 test('OpenAI gpt-transcribe: bearer auth, and billed on a size-based duration estimate', async (t) => {
   const f = await setup(t);
   await enable(f, A, 'openai-stt', { key: OPENAI_KEY });
@@ -491,7 +528,7 @@ test('the voice routes: provider list, set-up, Make default, Test with one provi
     b = h.as('b'),
     ctx = { 'x-botroom-context': 'ctx' };
   const view = (await (await a.get('/api/v1/voice')).json()).data;
-  assert.equal(view.providers.length, 21);
+  assert.equal(view.providers.length, 22);
   assert.ok(
     view.providers.every(
       (p: { setup: { steps: unknown[] }; privacy: { status: unknown }; price: unknown }) =>

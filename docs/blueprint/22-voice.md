@@ -235,6 +235,7 @@ The registry is data, one entry per provider, and one adapter each. Nothing that
 |---|---|---|---|---|---|
 | Browser voice (`browser`) | read aloud | none | no processor (a few Chrome voices are cloud voices) | free | **default** |
 | Kokoro / any OpenAI-compatible server (`kokoro`) | read aloud | server address, optional bearer | no processor | free | — |
+| Caramel-2, Apple Silicon MLX (`caramel`) | read aloud, live cascade PCM | server address, optional bearer | no processor | free | — |
 | Gemini TTS (`gemini-tts`) | read aloud | Gemini key (billed project) | DPA on paid keys; free tier may train | $16.50 / 1M chars (Flash), $11.00 (Flash-Lite) | — |
 | Google Cloud TTS, Chirp 3 HD (`google-tts`) | read aloud | service-account JSON | Cloud DPA | $30 / 1M chars, first 1M free each month | — |
 | Deepgram Aura (`deepgram`) | read aloud | key | **no public DPA: owner only** | $30 / 1M chars (Aura-2), $15 (Aura-1) | — |

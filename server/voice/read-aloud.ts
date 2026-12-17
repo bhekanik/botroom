@@ -67,7 +67,13 @@ export async function speakWith(
 ) {
   const prepared = voice.prepare(account, spec);
   const overrideVoice = chosenVoice ?? (botId ? voice.botVoice(account, botId) : null);
-  if (overrideVoice && (spec.id === 'deepgram' || typeof prepared.config.voice === 'string')) {
+  const voiceField = spec.fields.find((field) => field.name === 'voice');
+  const voiceAllowed =
+    spec.id === 'deepgram' ||
+    (voiceField?.type === 'select'
+      ? voiceField.options?.some((option) => option.value === overrideVoice) === true
+      : typeof prepared.config.voice === 'string');
+  if (overrideVoice && voiceAllowed) {
     prepared.config = { ...prepared.config, voice: overrideVoice };
   }
   signal?.throwIfAborted();

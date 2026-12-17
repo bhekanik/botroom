@@ -1,6 +1,8 @@
 import { CALL_ENGINE_DEFS } from './call-engines-registry.ts';
 import type { ProviderConfig, ProviderSpec, SpeechRate } from './speech-contracts.ts';
 import {
+  CARAMEL_TONES,
+  CARAMEL_VOICES,
   DEEPGRAM_VOICES,
   ENDPOINT_FIELDS,
   GEMINI_VOICES,
@@ -76,6 +78,34 @@ const defs: ProviderSpec[] = [
       text('model', 'Model', 'kokoro', /^[A-Za-z0-9._:/-]{1,120}$/),
     ],
     tokenHelp: 'Bearer token (only if your server asks for one)',
+  },
+  {
+    id: 'caramel',
+    kind: 'tts',
+    label: 'Caramel-2 (Apple Silicon MLX)',
+    credential: 'caramel',
+    optionalCredential: true,
+    selfHosted: true,
+    price: 'Free (runs offline on your Mac).',
+    privacy: { status: PRIVACY.none, note: 'Synthesised on a machine you run. No processor.' },
+    languages: 'English only. Two voices with six delivery tones and 24 kHz live PCM streaming.',
+    setup: {
+      steps: [
+        'Run the Caramel-2 HTTP speech server on an Apple Silicon Mac (for example on port 8883) or expose it behind your home AI gateway.',
+        'Enter the server address Botroom can reach, such as https://ai.justlivin.life (with your gateway bearer token) or https://your-mac.ts.net:8883.',
+        'Pick Caramel Female or Caramel Male, choose a delivery tone, and save.',
+      ],
+      linkLabel: 'Caramel-2 on GitHub',
+      keysUrl: 'https://github.com/naklecha/caramel-2',
+      cost: 'Free. Not counted against your speech limit.',
+    },
+    fields: [
+      ...ENDPOINT_FIELDS,
+      select('voice', 'Voice', CARAMEL_VOICES, 'caramel-2-female'),
+      select('tone', 'Tone', CARAMEL_TONES, 'normal'),
+      text('model', 'Model', 'caramel-2', /^[A-Za-z0-9._:/-]{1,120}$/),
+    ],
+    tokenHelp: 'Bearer token (gateway key when routing through your AI gateway)',
   },
   {
     id: 'gemini-tts',
