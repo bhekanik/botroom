@@ -29,10 +29,10 @@ import type { RuntimeOptions } from '../../server/runtime/compose.ts';
 import type { Step } from '../support/delegation-fixture.ts';
 
 type Choice = NonNullable<RuntimeOptions['modelChoices']>[number];
-const LUNA: Choice = {
+const ASTRA: Choice = {
   provider: 'openai',
-  id: 'gpt-6-luna',
-  name: 'GPT-6 Luna',
+  id: 'gpt-6-astra',
+  name: 'GPT-6 Astra',
   input: ['text', 'image'],
 };
 const SOL: Choice = {
@@ -41,7 +41,7 @@ const SOL: Choice = {
   name: 'GPT-6 Sol',
   input: ['text', 'image'],
 };
-const PLAN = 'The model gpt-6-luna is not included in your plan.';
+const PLAN = 'The model gpt-6-astra is not included in your plan.';
 const HOUR = 3600_000;
 
 type ModelCall = { provider: string; id: string; input: string; step: number; system: string };
@@ -137,7 +137,7 @@ async function household(t: TestContext) {
   const open = () =>
     createRuntime(dir, {
       models: scripted(calls, script),
-      modelChoices: [LUNA, SOL],
+      modelChoices: [ASTRA, SOL],
       keySecret: 'test-secret-that-is-long-enough-1234',
       doctor: {
         now: () => clock.t,
@@ -262,7 +262,7 @@ function answering(h: Household) {
   h.down = true;
   h.raw = null;
   h.script.current = (call) => {
-    if (!isJudge(call)) return call.id === 'gpt-6-luna' && h.down ? { error: PLAN } : undefined;
+    if (!isJudge(call)) return call.id === 'gpt-6-astra' && h.down ? { error: PLAN } : undefined;
     if (h.raw !== null) return h.raw;
     return {
       text: JSON.stringify({
@@ -309,7 +309,7 @@ async function oldFailure(
   } = {},
 ) {
   bot ??= h.runtime.createBot(
-    { name: `Bot${randomUUID().slice(0, 4)}`, provider: 'openai', model: 'gpt-6-luna' },
+    { name: `Bot${randomUUID().slice(0, 4)}`, provider: 'openai', model: 'gpt-6-astra' },
     account,
   );
   const chat = await h.runtime.createChat(bot.id, title, null, account);

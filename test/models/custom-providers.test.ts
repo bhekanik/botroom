@@ -155,7 +155,7 @@ test('a filtered provider connects, answers a bot with streaming and a tool call
     [GROK, 'openrouter/google/gemini-3-flash', 'ollama/qwen3:8b'],
     'in the server’s own order',
   );
-  assert.equal(tested.body.count, 4);
+  assert.equal(tested.body.count, 5);
   assert.deepEqual(
     (await h.owner.get('/api/v1/providers/custom')).providers,
     [],

@@ -259,7 +259,7 @@ test('recaps use each account’s actual Dreaming choice and sign-in, without th
   const ownerModel = fake<Choice>({ provider: 'openai', id: 'gpt-4.1', name: 'Owner model' });
   const memberModel = fake<Choice>({
     provider: 'openai',
-    id: 'gpt-4.1-mini',
+    id: 'gpt-5',
     name: 'Member model',
   });
   const h = await household(t, {

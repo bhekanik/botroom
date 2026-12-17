@@ -43,10 +43,10 @@ function parsedDoctor<B>(path: string, body: B): B {
 }
 
 type Choice = NonNullable<RuntimeOptions['modelChoices']>[number];
-const LUNA: Choice = {
+const ASTRA: Choice = {
   provider: 'openai',
-  id: 'gpt-6-luna',
-  name: 'GPT-6 Luna',
+  id: 'gpt-6-astra',
+  name: 'GPT-6 Astra',
   input: ['text', 'image'],
 };
 const SOL: Choice = {
@@ -55,7 +55,7 @@ const SOL: Choice = {
   name: 'GPT-6 Sol',
   input: ['text', 'image'],
 };
-const PLAN = 'The model gpt-6-luna is not included in your plan.';
+const PLAN = 'The model gpt-6-astra is not included in your plan.';
 const MIN = 60_000;
 const HOUR = 3600_000;
 
@@ -146,7 +146,7 @@ async function household(t: TestContext) {
   const open = () =>
     createRuntime(dir, {
       models: scripted(calls, script),
-      modelChoices: [LUNA, SOL],
+      modelChoices: [ASTRA, SOL],
       keySecret: 'test-secret-that-is-long-enough-1234',
       doctor: {
         now: () => clock.t,
@@ -265,12 +265,12 @@ async function oldFailure(
   const bot = h.runtime.createBot({
     name: `Bot${randomUUID().slice(0, 4)}`,
     provider: 'openai',
-    model: 'gpt-6-luna',
+    model: 'gpt-6-astra',
   });
   const chat = await h.runtime.createChat(bot.id, '');
   if (doctor(h).enabled())
     doctor(h).set('owner', false, { expectedRevision: doctor(h).revision() });
-  h.script.current = (call) => (call.id === 'gpt-6-luna' ? { error } : undefined);
+  h.script.current = (call) => (call.id === 'gpt-6-astra' ? { error } : undefined);
   await h.send('owner', chat.id, text);
   await settled(h, chat.id);
   db(h)
