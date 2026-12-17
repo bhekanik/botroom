@@ -32,6 +32,13 @@ test('strong models come first and the rest keep their order', () => {
 test('the built-in new-bot model is the newest strong subscription model', () => {
   const choices = OPENAI.map((id) => ({ provider: 'openai', id }));
   assert.equal(strongDefault(choices)?.id, 'gpt-6.1-sol');
+  assert.equal(
+    strongDefault([
+      { provider: 'openai-codex', id: 'gpt-5.6-luna' },
+      { provider: 'openai-codex', id: 'gpt-6.2-sol' },
+    ])?.id,
+    'gpt-6.2-sol',
+  );
   assert.equal(strongDefault([{ provider: 'openai', id: 'gpt-6-luna' }]), undefined);
 });
 

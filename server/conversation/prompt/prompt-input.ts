@@ -315,7 +315,6 @@ export function createPromptInput(deps: PromptInputDeps) {
     ) {
       const controller = deps.preparations.current(run.id);
       const receiptModel = deps.preparationEnabled ? deps.acknowledgementModel(chat.id) : null;
-      if (receiptModel) deps.acknowledgements?.start(run.id, receiptModel);
       const key = `${run.id}|${steeringVersion}|${scope}`;
       const completionBrief = followThroughs.completionBrief(run.id, steeringVersion);
       let brief = deps.requestBriefs.get(key) ?? null;
@@ -345,6 +344,7 @@ export function createPromptInput(deps: PromptInputDeps) {
                 ).model ?? null)
               : null;
           if (model) {
+            if (receiptModel) deps.acknowledgements?.start(run.id, receiptModel);
             const request =
               latestRequestText(messages, (await deps.monitor(chat.id)).entries?.[0]) ??
               (await deps.savedInput(chat.id, run));

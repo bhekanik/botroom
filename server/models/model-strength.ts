@@ -17,7 +17,9 @@ export type OrchestratorEligibility = {
 };
 
 const slugOf = (model: Rankable) =>
-  model.provider === 'openrouter' ? model.id : `${model.provider}/${model.id}`;
+  model.provider === 'openrouter'
+    ? model.id
+    : `${model.provider === 'openai-codex' ? 'openai' : model.provider}/${model.id}`;
 const inFamily = (tier: Tier, slug: string) =>
   FAMILIES.some((family) => family.tier === tier && family.patterns.some((p) => p.test(slug)));
 

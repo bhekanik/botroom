@@ -217,4 +217,127 @@ test('selectTurnReply omits interim toolUse holding lines when a final stop repl
     new Map(),
   );
   assert.deepEqual(fallback, { text: 'Only interim text.', piEntryId: '10' });
+
+  const preOutcomePreserved = selectTurnReply(
+    [
+      {
+        id: '30',
+        model: [
+          {
+            role: 'assistant',
+            stopReason: 'toolUse',
+            content: [
+              {
+                type: 'text',
+                text: 'Done — [open the six-listing comparison](https://docs.google.com/spreadsheets/d/abc/edit). Top pick: Casa do Mar.',
+              },
+              { type: 'toolCall', id: 'tc1', name: 'run_outcome', arguments: { outcome: 'done' } },
+            ],
+          },
+        ],
+      },
+      {
+        id: '31',
+        model: [
+          {
+            role: 'assistant',
+            stopReason: 'stop',
+            content: [{ type: 'text', text: 'Comparison completed and recorded.' }],
+          },
+        ],
+      },
+    ],
+    new Map(),
+  );
+  assert.equal(
+    preOutcomePreserved?.text,
+    'Done — [open the six-listing comparison](https://docs.google.com/spreadsheets/d/abc/edit). Top pick: Casa do Mar.',
+  );
+
+  const silentRepair = selectTurnReply(
+    [
+      {
+        id: '40',
+        model: [
+          {
+            role: 'assistant',
+            stopReason: 'stop',
+            content: [{ type: 'text', text: 'SILENT_OK' }],
+          },
+        ],
+      },
+    ],
+    new Map(),
+  );
+  assert.equal(silentRepair, null);
+
+  const dedupedSlices = selectTurnReply(
+    [
+      {
+        id: '50',
+        model: [
+          {
+            role: 'assistant',
+            stopReason: 'stop',
+            content: [{ type: 'text', text: '{"pick":"B","premiumGBP":84}' }],
+          },
+        ],
+      },
+      {
+        id: '51',
+        model: [
+          {
+            role: 'assistant',
+            stopReason: 'stop',
+            content: [{ type: 'text', text: '{"pick":"B","premiumGBP":84}' }],
+          },
+        ],
+      },
+    ],
+    new Map(),
+  );
+  assert.deepEqual(dedupedSlices, {
+    text: '{"pick":"B","premiumGBP":84}',
+    piEntryId: '50',
+  });
+
+  const multiSliceHoldingDropped = selectTurnReply(
+    [
+      {
+        id: '60',
+        model: [
+          {
+            role: 'assistant',
+            stopReason: 'stop',
+            content: [{ type: 'text', text: 'Next I will read the remaining policy pages.' }],
+          },
+        ],
+      },
+      {
+        id: '61',
+        model: [
+          {
+            role: 'user',
+            content:
+              "Botroom slice 2 of the person's request (automatic continuation, not a new request).",
+          },
+        ],
+      },
+      {
+        id: '62',
+        model: [
+          {
+            role: 'assistant',
+            stopReason: 'stop',
+            content: [{ type: 'text', text: '# Recommendation\nPick Policy A.' }],
+          },
+        ],
+      },
+    ],
+    new Map(),
+  );
+  assert.deepEqual(multiSliceHoldingDropped, {
+    text: '# Recommendation\nPick Policy A.',
+    piEntryId: '62',
+  });
 });
