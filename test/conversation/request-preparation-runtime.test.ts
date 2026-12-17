@@ -41,6 +41,12 @@ const LUNA: NonNullable<RuntimeOptions['modelChoices']>[number] = {
   name: 'GPT-6 Luna',
   input: ['text'],
 };
+const SOL: NonNullable<RuntimeOptions['modelChoices']>[number] = {
+  provider: 'openai',
+  id: 'gpt-6-sol',
+  name: 'GPT-6 Sol',
+  input: ['text'],
+};
 const brief: Understanding = {
   understanding: 'Find the deployment failure in the logs.',
   requests: ['Find the deployment failure.'],
@@ -155,7 +161,7 @@ function scripted(calls: Call[], behavior: Behavior = {}) {
 }
 
 const options = () => ({
-  subscriptionAccount: () => ({ models: lab.models!, choices: () => [LUNA] }),
+  subscriptionAccount: () => ({ models: lab.models!, choices: () => [LUNA, SOL] }),
   prepareRequests: true,
 });
 const lab: {
@@ -203,7 +209,7 @@ async function fixture(
   const bot = runtime.createBot({
     name: `Prepared ${randomUUID().slice(0, 8)}`,
     provider: 'openai',
-    model: 'gpt-6-luna',
+    model: 'gpt-6-sol',
   });
   const chat = await runtime.createChat(bot.id, 'Work', null, 'owner');
   const ask = async () =>
@@ -322,7 +328,7 @@ test('without its own choice, preparation is off: no understanding call or cost,
   const directory = await mkdtemp(join(tmpdir(), 'botroom-preparation-'));
   const calls: Call[] = [];
   const runtime = await createRuntime(directory, {
-    subscriptionAccount: () => ({ models: scripted(calls), choices: () => [LUNA] }),
+    subscriptionAccount: () => ({ models: scripted(calls), choices: () => [LUNA, SOL] }),
     keySecret: 'test-secret-that-is-long-enough-1234',
     openrouter: { fetch: fakeOpenRouter().fetch },
     prepareRequests: true,
@@ -352,7 +358,7 @@ test('without its own choice, preparation is off: no understanding call or cost,
   const bot = runtime.createBot({
     name: `Prepared ${randomUUID().slice(0, 8)}`,
     provider: 'openai',
-    model: 'gpt-6-luna',
+    model: 'gpt-6-sol',
   });
   const chat = await runtime.createChat(bot.id, 'Work', null, 'owner');
   const outcome = await (

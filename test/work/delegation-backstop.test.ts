@@ -15,7 +15,7 @@ const parsed = (result: ToolResultMessage) => JSON.parse((result.content[0] as T
 const lead = (h: Household) =>
   h.runtime.createBot({ name: 'Lead', provider: 'openai', model: 'gpt-6-sol' });
 const mate = (h: Household, name: string) =>
-  h.runtime.createBot({ name, provider: 'openai', model: 'gpt-6-luna' });
+  h.runtime.createBot({ name, provider: 'openai', model: 'gpt-6-astra' });
 const spend = (h: Household, chatId: string, count: number) => {
   const { rootRunId } = h.runtime.store.run(chatId)!;
   const insert = h.runtime.store.db.prepare(
@@ -116,7 +116,7 @@ test('a teammate that delegates spends from the same root', async (t) => {
     }
     if (isTeammate(call) && call.step === 0 && /Ask Deep/.test(call.input))
       return { tool: ['message_bot', { bot: 'Deep', message: 'Anything?' }] };
-    if (call.id === 'gpt-6-luna' && call.step === 1) {
+    if (call.id === 'gpt-6-astra' && call.step === 1) {
       middleResult = true;
       return { text: 'Deep could not be asked.' };
     }

@@ -155,7 +155,7 @@ test('a filtered provider connects, answers a bot with streaming and a tool call
     [GROK, 'openrouter/google/gemini-3-flash', 'ollama/qwen3:8b'],
     'in the server’s own order',
   );
-  assert.equal(tested.body.count, 4);
+  assert.equal(tested.body.count, 5);
   assert.deepEqual(
     (await h.owner.get('/api/v1/providers/custom')).providers,
     [],
@@ -273,30 +273,33 @@ test('a filtered provider connects, answers a bot with streaming and a tool call
 });
 
 test('the filter keeps a forbidden model out of the catalogue and refuses a bot pinned to it before anything is sent', async (t) => {
+  const FORBIDDEN = 'gpt-6-sol';
   const h = await household(t);
   const created = await h.owner.post('/api/v1/providers/custom', form(h.remote, { filter: '' }));
   const { id } = created.body;
   assert.ok(
-    created.body.models.some((m: { id: string }) => m.id === LUNA),
+    created.body.models.some((m: { id: string }) => m.id === FORBIDDEN),
     'with no filter every model is listed',
   );
-  const bot = h.runtime.createBot({ name: 'Luna' });
+  const bot = h.runtime.createBot({ name: 'Pinned' });
   await h.owner.post('/api/v1/preferences/change', {
     botId: bot.id,
     setting: 'model',
-    value: { provider: id, model: LUNA },
+    value: { provider: id, model: FORBIDDEN },
   });
   const chat = await h.runtime.createChat(bot.id);
 
   const narrowed = await h.owner.post(`/api/v1/providers/custom/${id}/filter`, {
     filter: ['openrouter/*', 'ollama/*'],
   });
-  assert.ok(!narrowed.body.models.some((m: { id: string }) => m.id === LUNA));
-  assert.ok(!(await h.owner.get('/api/state')).models.some((m: { id: string }) => m.id === LUNA));
-  await assert.rejects(h.send('owner', chat.id, 'hello'), /gpt-6-luna.*Nothing was sent/);
+  assert.ok(!narrowed.body.models.some((m: { id: string }) => m.id === FORBIDDEN));
+  assert.ok(
+    !(await h.owner.get('/api/state')).models.some((m: { id: string }) => m.id === FORBIDDEN),
+  );
+  await assert.rejects(h.send('owner', chat.id, 'hello'), /gpt-6-sol.*Nothing was sent/);
   assert.equal(h.remote.state.requests.length, 0, 'nothing reached the provider');
   assert.equal(
-    (await h.owner.post(`/api/v1/providers/custom/${id}/models`, { model: LUNA })).status,
+    (await h.owner.post(`/api/v1/providers/custom/${id}/models`, { model: FORBIDDEN })).status,
     400,
   );
   assert.equal(
@@ -304,7 +307,7 @@ test('the filter keeps a forbidden model out of the catalogue and refuses a bot 
       await h.owner.post('/api/v1/preferences/change', {
         botId: bot.id,
         setting: 'model',
-        value: { provider: id, model: LUNA },
+        value: { provider: id, model: FORBIDDEN },
       })
     ).status,
     400,
@@ -383,4 +386,34 @@ test('a new custom provider returning more than eight models enables the first e
     (m: { provider: string }) => m.provider === created.body.id,
   );
   assert.equal(stateModels.length, 8);
+});
+
+test('refreshing a custom provider preserves previously known vision and contextWindow when /v1/models omits them', async (t) => {
+  const remote = await fakeOpenAICompatible({ models: ['gateway/deepseek-v4.1-flash-1214'] });
+  t.after(() => remote.close());
+  const h = await household(t);
+  const created = await h.owner.post(
+    '/api/v1/providers/custom',
+    form(remote, { name: 'Gateway', filter: '' }),
+  );
+  assert.equal(created.status, 201);
+  const providerId = created.body.id as string;
+  h.runtime.store.db
+    .prepare(
+      'UPDATE custom_provider_models SET vision=1, contextWindow=1048576 WHERE provider=? AND model=?',
+    )
+    .run(providerId, 'gateway/deepseek-v4.1-flash-1214');
+
+  const refreshed = await h.owner.post(`/api/v1/providers/custom/${providerId}/refresh`, {});
+  assert.equal(refreshed.status, 200);
+  const row = h.runtime.store.db
+    .prepare(
+      'SELECT vision, contextWindow FROM custom_provider_models WHERE provider=? AND model=?',
+    )
+    .get(providerId, 'gateway/deepseek-v4.1-flash-1214') as {
+    vision: number | null;
+    contextWindow: number | null;
+  };
+  assert.equal(row.vision, 1);
+  assert.equal(row.contextWindow, 1_048_576);
 });

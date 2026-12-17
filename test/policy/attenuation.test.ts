@@ -26,9 +26,9 @@ type HelperRow = { childChatId: string; authorityJson: string | null; toolsJson:
 const lead = (h: Household) =>
   h.runtime.createBot({ name: 'Lead', provider: 'openai', model: 'gpt-6-sol' }, 'owner');
 const chef = (h: Household) =>
-  h.runtime.createBot({ name: 'Chef', provider: 'openai', model: 'gpt-6-luna' }, 'owner');
+  h.runtime.createBot({ name: 'Chef', provider: 'openai', model: 'gpt-6-astra' }, 'owner');
 const pa = (h: Household) =>
-  h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-astra' }, 'owner');
+  h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-sol' }, 'owner');
 const deny = (h: Household, botId: string, resource: string) =>
   h.runtime.policy.save({
     rule: { scope: 'bot', botId, action: 'inspect', resource, decision: 'deny' },
@@ -95,11 +95,11 @@ test('a nested teammate narrows further, and its ceiling holds after the rule th
   deny(h, last.id, 'weather');
   const chat = await h.runtime.createChat(sender.id);
   h.script.current = (call) => {
-    if (call.id === 'gpt-6-sol' && call.step === 0)
+    if (call.id === 'gpt-6-sol' && !isRequest(call) && call.step === 0)
       return { tool: ['message_bot', { bot: 'Chef', message: 'Ask PA the time.' }] };
-    if (call.id === 'gpt-6-luna' && isRequest(call) && call.step === 0)
+    if (call.id === 'gpt-6-astra' && isRequest(call) && call.step === 0)
       return { tool: ['message_bot', { bot: 'PA', message: 'What time is it?' }] };
-    if (call.id === 'gpt-6-astra' && isRequest(call) && call.step === 0) {
+    if (call.id === 'gpt-6-sol' && isRequest(call) && call.step === 0) {
       h.runtime.policy.revoke({ id: cut, expectedRevision: h.runtime.policy.revision });
       return { tool: ['datetime', {}] };
     }
@@ -159,7 +159,7 @@ test("a teammate keeps its own grants and not its caller's (D-796); its helper c
       });
       return { tool: ['message_bot', { bot: 'Chef', message: 'Check.' }] };
     }
-    if (call.id === 'gpt-6-luna' && isRequest(call)) {
+    if (call.id === 'gpt-6-astra' && isRequest(call)) {
       if (call.step === 0) return { tool: ['web_read', { url: ownPage }] };
       if (call.step === 1) return { tool: ['web_read', { url: callersPage }] };
       if (call.step === 2)
@@ -216,7 +216,7 @@ test("a helper is bounded by its asker: a teammate's helper cannot use what the 
     }
     if (call.id === 'gpt-6-sol' && call.step === 0)
       return { tool: ['message_bot', { bot: 'Chef', message: 'Ask a helper.' }] };
-    if (call.id === 'gpt-6-luna' && isRequest(call) && call.step === 0)
+    if (call.id === 'gpt-6-astra' && isRequest(call) && call.step === 0)
       return {
         tool: [
           'helper_run',
@@ -301,7 +301,7 @@ test('a child whose stored authority is missing or unreadable is refused every t
           },
         ],
       };
-    if (call.id === 'gpt-6-luna' && isRequest(call) && call.step === 0) {
+    if (call.id === 'gpt-6-astra' && isRequest(call) && call.step === 0) {
       db.prepare('UPDATE delegated_runs SET authorityJson=NULL').run();
       return { tool: ['calculate', { expression: '1 + 1' }] };
     }

@@ -52,11 +52,11 @@ const failedChat = async (
   { account, error = OUT_OF_CREDITS }: { account?: string; error?: string } = {},
 ) => {
   const bot = h.runtime.createBot(
-    { name: `Bot${randomUUID().slice(0, 4)}`, provider: 'openai', model: 'gpt-6-luna' },
+    { name: `Bot${randomUUID().slice(0, 4)}`, provider: 'openai', model: 'gpt-6-astra' },
     account,
   );
   const chat = await h.runtime.createChat(bot.id, '', null, account);
-  h.script.current = (call) => (call.id === 'gpt-6-luna' ? { error } : undefined);
+  h.script.current = (call) => (call.id === 'gpt-6-astra' ? { error } : undefined);
   await h.send(account ?? 'owner', chat.id, text);
   await settled(h, chat.id);
   return { bot, chat };
@@ -70,7 +70,7 @@ test('Retry runs the same message again: one new run, no second copy of the mess
   );
   assert.deepEqual(
     [view.lastRunStatus, view.retry.canRetry, view.retry.failedModels],
-    ['failed', true, [{ provider: 'openai', id: 'gpt-6-luna' }]],
+    ['failed', true, [{ provider: 'openai', id: 'gpt-6-astra' }]],
   );
   const state = await h.owner.get(`/api/state?chat=${chat.id}`);
   const failed = state.view.entries
@@ -112,7 +112,7 @@ test('Retry runs the same message again: one new run, no second copy of the mess
   );
   assert.deepEqual(
     (await texts(h, chat.id)).at(-1),
-    'gpt-6-luna: Done.',
+    'gpt-6-astra: Done.',
     'retry uses the same model',
   );
   assert.ok((await h.runtime.monitor(chat.id)).entries.length > before);
@@ -240,7 +240,7 @@ test('one click is one run: a double click, a replay and two different clicks ne
 
 test('a group bot’s failure is retried as the same asker, by that asker only', async () => {
   const h = await house();
-  const bot = h.runtime.createBot({ name: 'Chef', provider: 'openai', model: 'gpt-6-luna' }, 'bk');
+  const bot = h.runtime.createBot({ name: 'Chef', provider: 'openai', model: 'gpt-6-astra' }, 'bk');
   const group = h.runtime.groupRunner.create({
     account: 'owner',
     name: 'Home',
@@ -313,7 +313,7 @@ test('a group bot’s failure is retried as the same asker, by that asker only',
 
 test('Regenerate and Edit and resend share the route: an answered latest turn, an optional model, optional new text, one run per click', async () => {
   const h = await house();
-  const bot = h.runtime.createBot({ name: 'Regen', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'Regen', provider: 'openai', model: 'gpt-6-astra' });
   const chat = await h.runtime.createChat(bot.id, '', null, 'owner');
   h.script.current = () => undefined;
   await h.send('owner', chat.id, 'first question');
@@ -381,9 +381,9 @@ test('an admission crash after the retry run row committed keeps the failed turn
     await runtime.close().catch(() => {});
     await rm(dir, { recursive: true, force: true });
   });
-  const bot = runtime.createBot({ name: 'Crashy', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = runtime.createBot({ name: 'Crashy', provider: 'openai', model: 'gpt-6-astra' });
   const chat = await runtime.createChat(bot.id, '');
-  script.current = (call) => (call.id === 'gpt-6-luna' ? { error: OUT_OF_CREDITS } : undefined);
+  script.current = (call) => (call.id === 'gpt-6-astra' ? { error: OUT_OF_CREDITS } : undefined);
   await (
     await runtime.submit(chat.id, 'plan my week', randomUUID(), null, {
       source: 'owner',
@@ -439,7 +439,7 @@ test('an admission crash on a first-time message still reads as interrupted, wit
     await runtime.close().catch(() => {});
     await rm(dir, { recursive: true, force: true });
   });
-  const bot = runtime.createBot({ name: 'First', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = runtime.createBot({ name: 'First', provider: 'openai', model: 'gpt-6-astra' });
   const chat = await runtime.createChat(bot.id, '');
   runtime.store.beginRun(chat.id, randomUUID(), null);
   await runtime.close();

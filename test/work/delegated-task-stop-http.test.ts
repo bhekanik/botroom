@@ -9,10 +9,10 @@ test(
   async (t) => {
     const h = await household(t);
     const lead = h.runtime.createBot({ name: 'Lead', provider: 'openai', model: 'gpt-6-sol' });
-    const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+    const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-astra' });
     const chat = await h.runtime.createChat(lead.id);
     h.script.current = (call) =>
-      call.id === 'gpt-6-luna'
+      call.id === 'gpt-6-astra'
         ? { hang: true }
         : call.step === 0
           ? {

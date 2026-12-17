@@ -40,7 +40,7 @@ type Row = {
   token: unknown;
 };
 
-const HAIKU = 'anthropic/claude-haiku-5.5';
+const SONNET = 'anthropic/claude-sonnet-5.5';
 const SUBSCRIPTION: NonNullable<RuntimeOptions['modelChoices']>[number] = {
   provider: 'openai',
   id: 'gpt-4.1',
@@ -164,7 +164,7 @@ const ROWS: Row[] = [
   {
     rule: '4  a pay-per-use model',
     text: 'Use the pay model',
-    call: ['set_model', { provider: 'openrouter', id: HAIKU }],
+    call: ['set_model', { provider: 'openrouter', id: SONNET }],
     state: (h, ctx) => h.runtime.preferences.chatModel(ctx.chat.id).effective.provider,
     person: 'openrouter',
     token: 'openai',

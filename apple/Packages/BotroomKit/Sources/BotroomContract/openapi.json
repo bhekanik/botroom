@@ -40958,6 +40958,15 @@
                 "older": {
                   "type": "boolean"
                 },
+                "orchestratorBlockReason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "orchestratorEligible": {
+                  "type": "boolean"
+                },
                 "overCap": {
                   "type": "boolean"
                 },
@@ -41348,6 +41357,15 @@
                 "type": "boolean"
               },
               "older": {
+                "type": "boolean"
+              },
+              "orchestratorBlockReason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "orchestratorEligible": {
                 "type": "boolean"
               },
               "overCap": {
@@ -45608,6 +45626,15 @@
             "type": "boolean"
           },
           "older": {
+            "type": "boolean"
+          },
+          "orchestratorBlockReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "orchestratorEligible": {
             "type": "boolean"
           },
           "overCap": {

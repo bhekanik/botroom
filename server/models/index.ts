@@ -13,7 +13,15 @@ export {
 } from './model-fallback.ts';
 export { sameModelRoutes } from './model-identity.ts';
 export { ModelSettings, ModelUnavailable } from './model-settings.ts';
-export { modelTier, strongDefault, strongFirst } from './model-strength.ts';
+export {
+  ORCHESTRATOR_MIN_INTELLIGENCE,
+  assertOrchestratorModel,
+  modelTier,
+  orchestratorEligibility,
+  strongDefault,
+  strongFirst,
+} from './model-strength.ts';
+export type { OrchestratorEligibility } from './model-strength.ts';
 export { checkBaseUrl, checkReachVia, createTransport, explainFailure } from './own-server.ts';
 export { OPENROUTER, OpenRouter } from './openrouter.ts';
 export {

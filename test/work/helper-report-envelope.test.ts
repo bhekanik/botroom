@@ -346,7 +346,7 @@ test(
   async (t) => {
     const h = await household(t);
     const bot = h.runtime.createBot(
-      { name: 'Reader', provider: 'openai', model: 'gpt-6-luna' },
+      { name: 'Reader', provider: 'openai', model: 'gpt-6-sol' },
       'owner',
     );
     const desk = await h.runtime.createChat(bot.id, 'Notes', null, 'owner');

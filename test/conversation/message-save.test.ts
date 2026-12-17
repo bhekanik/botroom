@@ -39,7 +39,7 @@ after(async () => {
 });
 const botAndChat = async (h: House, account = 'owner') => {
   const bot = h.runtime.createBot(
-    { name: `Bot${randomUUID().slice(0, 4)}`, provider: 'openai', model: 'gpt-6-luna' },
+    { name: `Bot${randomUUID().slice(0, 4)}`, provider: 'openai', model: 'gpt-6-sol' },
     account,
   );
   return { bot, chat: await h.runtime.createChat(bot.id, 'Notes', null, account) };

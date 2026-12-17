@@ -34,10 +34,10 @@ import type { Step } from '../support/delegation-fixture.ts';
 
 const B = 'account:b-account';
 type Choice = NonNullable<RuntimeOptions['modelChoices']>[number];
-const LUNA: Choice = {
+const ASTRA: Choice = {
   provider: 'openai',
-  id: 'gpt-6-luna',
-  name: 'GPT-6 Luna',
+  id: 'gpt-6-astra',
+  name: 'GPT-6 Astra',
   input: ['text', 'image'],
 };
 const SOL: Choice = {
@@ -46,7 +46,7 @@ const SOL: Choice = {
   name: 'GPT-6 Sol',
   input: ['text', 'image'],
 };
-const PLAN = 'The model gpt-6-luna is not included in your plan.';
+const PLAN = 'The model gpt-6-astra is not included in your plan.';
 const REFUSAL = 'Blocked by the provider content policy.';
 const MIN = 60_000;
 const HOUR = 3600_000;
@@ -142,7 +142,7 @@ async function build() {
   const open = () =>
     createRuntime(dir, {
       models: scripted(calls, script),
-      modelChoices: [LUNA, SOL],
+      modelChoices: [ASTRA, SOL],
       keySecret: 'test-secret-that-is-long-enough-1234',
       openrouter: { fetch: fakeOpenRouter().fetch },
       doctor: { now: () => clock.t, tickMs: 3_600_000, scanMs: 3_600_000 },
@@ -259,11 +259,11 @@ type Pair = { sender: BotRow; target: BotRow };
 type Run = ReturnType<typeof runsOf>[number];
 const freshPair = (h: Pick<Household, 'runtime'>, account = 'owner') => ({
   sender: h.runtime.createBot(
-    { name: `Sender${randomUUID().slice(0, 4)}`, provider: 'openai', model: 'gpt-6-luna' },
+    { name: `Sender${randomUUID().slice(0, 4)}`, provider: 'openai', model: 'gpt-6-astra' },
     account,
   ),
   target: h.runtime.createBot(
-    { name: `Target${randomUUID().slice(0, 4)}`, provider: 'openai', model: 'gpt-6-luna' },
+    { name: `Target${randomUUID().slice(0, 4)}`, provider: 'openai', model: 'gpt-6-astra' },
     account,
   ),
 });
@@ -451,7 +451,7 @@ test('a hand-off that failed on a model the plan doesn’t include is sent again
     ),
   );
   assert.equal((log[1]!.data as PiEntryData & { retryOf?: string }).retryOf, failedRun.id);
-  assert.deepEqual([h.calls.at(-1)!.provider, h.calls.at(-1)!.id], ['openai', 'gpt-6-luna']);
+  assert.deepEqual([h.calls.at(-1)!.provider, h.calls.at(-1)!.id], ['openai', 'gpt-6-astra']);
   assert.deepEqual(typesOf(h, waiting.id), [
     'found',
     'scheduled',
@@ -547,8 +547,8 @@ test('policy revoked after the check and before the run begins is refused in the
 
 test('a re-send acts for the person who asked: it runs as them, and once they lose access to the delegating chat nothing runs', async (t) => {
   const h = await shared();
-  const sender = h.runtime.createBot({ name: 'BSender', provider: 'openai', model: 'gpt-6-luna' });
-  const target = h.runtime.createBot({ name: 'BTarget', provider: 'openai', model: 'gpt-6-luna' });
+  const sender = h.runtime.createBot({ name: 'BSender', provider: 'openai', model: 'gpt-6-astra' });
+  const target = h.runtime.createBot({ name: 'BTarget', provider: 'openai', model: 'gpt-6-astra' });
   for (const bot of [sender, target])
     h.runtime.privacy.share({
       subject: 'bot',
@@ -595,8 +595,16 @@ test('a re-send acts for the person who asked: it runs as them, and once they lo
 
 test('a later hand-off that replaced it closes a waiting case at once, and the attempt re-checks the rule when nothing did', async (t) => {
   const h = await shared();
-  const sender = h.runtime.createBot({ name: 'Replacer', provider: 'openai', model: 'gpt-6-luna' });
-  const target = h.runtime.createBot({ name: 'Replaced', provider: 'openai', model: 'gpt-6-luna' });
+  const sender = h.runtime.createBot({
+    name: 'Replacer',
+    provider: 'openai',
+    model: 'gpt-6-astra',
+  });
+  const target = h.runtime.createBot({
+    name: 'Replaced',
+    provider: 'openai',
+    model: 'gpt-6-astra',
+  });
   const f = await failedHandoff(h, { sender, target });
   assert.equal(f.row!.status, 'waiting');
   const root2 = await h.runtime.createChat(sender.id, 'Again');
@@ -621,7 +629,7 @@ test('a later hand-off that replaced it closes a waiting case at once, and the a
 
   const second = await failedHandoff(h, {
     sender,
-    target: h.runtime.createBot({ name: 'Replaced2', provider: 'openai', model: 'gpt-6-luna' }),
+    target: h.runtime.createBot({ name: 'Replaced2', provider: 'openai', model: 'gpt-6-astra' }),
   });
   assert.equal(second.row!.status, 'waiting');
   const doctor = h.runtime.doctor;
@@ -682,11 +690,11 @@ test('polarity: switch off, an unrecoverable failure, a failure over a day old, 
 
 test('a hand-off waits for its delegating turn to end, and a Stopped turn’s hand-off is the person’s word', async (t) => {
   const h = await shared();
-  const sender = h.runtime.createBot({ name: 'Slow', provider: 'openai', model: 'gpt-6-luna' });
+  const sender = h.runtime.createBot({ name: 'Slow', provider: 'openai', model: 'gpt-6-astra' });
   const target = h.runtime.createBot({
     name: 'SlowTarget',
     provider: 'openai',
-    model: 'gpt-6-luna',
+    model: 'gpt-6-astra',
   });
   const root = await h.runtime.createChat(sender.id, 'Live');
   h.sends.set('go on', { target: target.id, task: 'Live task' });
@@ -769,7 +777,7 @@ test('the admission door is the doctor’s alone: no request field opens it and 
     /./,
   );
   assert.equal(runsOf(h, chat).length, before, 'no run began');
-  const bot = h.runtime.createBot({ name: 'Direct', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'Direct', provider: 'openai', model: 'gpt-6-astra' });
   const direct = await h.runtime.createChat(bot.id);
   await assert.rejects(
     h.runtime.submit(direct.id, 'x', 'doctor-delegate-zzz-1', null, {
@@ -924,7 +932,7 @@ test('a hand-off a scheduled task made is sent again by itself, as the schedule�
   const log = await inputsOf(h, f.child.id);
   assert.equal(log[1]!.model![0]!.content, log[0]!.model![0]!.content);
   assert.equal(TASK_BODY.exec(log[1]!.model![0]!.content as string)?.[1], f.task);
-  assert.deepEqual([h.calls.at(-1)!.provider, h.calls.at(-1)!.id], ['openai', 'gpt-6-luna']);
+  assert.deepEqual([h.calls.at(-1)!.provider, h.calls.at(-1)!.id], ['openai', 'gpt-6-astra']);
   assert.deepEqual(typesOf(h, row!.id), [
     'found',
     'scheduled',
@@ -1101,12 +1109,12 @@ test('a scheduled turn and its re-send spend nothing a person did not allow: no 
   const sender = h.runtime.createBot({
     name: 'PaidSender',
     provider: 'openai',
-    model: 'gpt-6-luna',
+    model: 'gpt-6-astra',
   });
   const target = h.runtime.createBot({
     name: 'PaidTarget',
     provider: 'openai',
-    model: 'gpt-6-luna',
+    model: 'gpt-6-astra',
   });
   const root = await h.runtime.createChat(sender.id);
   const prompt = 'Hand over the paid plan';
@@ -1143,7 +1151,7 @@ test('a scheduled turn and its re-send spend nothing a person did not allow: no 
   assert.equal(delegatedOf(h, scheduled, target.id), undefined, 'no hand-off chat was made');
 
   const f = await scheduledHandoff(h);
-  const third = h.runtime.createBot({ name: 'Third', provider: 'openai', model: 'gpt-6-luna' });
+  const third = h.runtime.createBot({ name: 'Third', provider: 'openai', model: 'gpt-6-astra' });
   const script = base;
   h.script.current = (call) =>
     /^Request from bot/.test(call.input) &&

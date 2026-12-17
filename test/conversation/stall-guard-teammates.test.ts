@@ -18,7 +18,7 @@ const notices = (h: Household, chatId: string) =>
 const lead = (h: Household) =>
   h.runtime.createBot({ name: 'Lead', provider: 'openai', model: 'gpt-6-sol' });
 const mate = (h: Household, name: string) =>
-  h.runtime.createBot({ name, provider: 'openai', model: 'gpt-6-luna' }).name;
+  h.runtime.createBot({ name, provider: 'openai', model: 'gpt-6-astra' }).name;
 
 test('a request goes on when the last three teammates of its full slice answered without a tool call, and its next slice names the slice that ended here', async (t) => {
   const h = await household(t);

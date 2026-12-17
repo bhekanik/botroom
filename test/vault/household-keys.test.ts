@@ -30,11 +30,11 @@ import type { SubscriptionChoice } from '../../server/models/index.ts';
 type Call = { signIn: string; provider: string; apiKey: string | undefined; input: string };
 
 const B = 'account:b-account';
-const HAIKU = 'anthropic/claude-haiku-5.5';
-const LUNA: SubscriptionChoice = {
+const SONNET = 'anthropic/claude-sonnet-5.5';
+const SOL: SubscriptionChoice = {
   provider: 'openai',
-  id: 'gpt-6-luna',
-  name: 'GPT-6 Luna',
+  id: 'gpt-6-sol',
+  name: 'GPT-6 Sol',
   input: ['text'],
 };
 const SECRET = 'test-secret-that-is-long-enough-1234';
@@ -87,7 +87,7 @@ async function household(t: TestContext, { signedIn = ['owner'] } = {}) {
     openrouter: { fetch: remote.fetch },
     subscriptionAccount: (name) => ({
       models: scripted(name, calls),
-      choices: () => (who.has(name) ? [LUNA] : []),
+      choices: () => (who.has(name) ? [SOL] : []),
     }),
   });
   for (const name of signedIn) await runtime.subscriptions.load(name);
@@ -152,7 +152,7 @@ test('K1 OpenRouter: the owner’s key serves a member with none, their own wins
       await h.owner.post('/api/v1/preferences/change', {
         botId: bot.id,
         setting: 'model',
-        value: { provider: 'openrouter', model: HAIKU },
+        value: { provider: 'openrouter', model: SONNET },
       })
     ).status,
     200,
@@ -253,7 +253,7 @@ test('K1 OpenRouter: the owner’s key serves a member with none, their own wins
 
 test('K1 ChatGPT: the owner’s sign-in serves a signed-out member, their own wins, and the switch ends it', async (t) => {
   const h = await household(t, { signedIn: ['owner'] });
-  const bot = h.runtime.createBot({ name: 'Helper', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'Helper', provider: 'openai', model: 'gpt-6-sol' });
   const chat = await h.sharedChat(bot);
   await h.send(B, chat.id, 'ask one');
   assert.deepEqual(

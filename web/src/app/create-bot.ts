@@ -15,7 +15,8 @@ export const previewFace = (name: string): FaceSpec =>
 
 export function newBotModel(state: WorkspaceState) {
   const defaultGone = modelSettings(state)?.jobs.new_bot.unavailable === true;
-  const included = state.models.filter((m) => isSubscription(m) && !m.needsSignIn);
+  const eligible = state.models.filter((m) => m.orchestratorEligible !== false);
+  const included = eligible.filter((m) => isSubscription(m) && !m.needsSignIn);
   const chosen = state.preferred;
   if (chosen && modelSettings(state)?.jobs.new_bot.elsewhere === 'route')
     return { defaultGone: false, noModels: false, preferred: chosen, ownModel: true };
@@ -26,7 +27,7 @@ export function newBotModel(state: WorkspaceState) {
   const subscription = defaultGone
     ? undefined
     : (ownDefault ?? included.find((m) => m.visible !== false) ?? included[0]);
-  const own = state.models.filter((m) => m.payPerUse || m.custom).find((m) => m.visible !== false);
+  const own = eligible.filter((m) => m.payPerUse || m.custom).find((m) => m.visible !== false);
   const preferred = subscription ?? own;
   return {
     defaultGone,

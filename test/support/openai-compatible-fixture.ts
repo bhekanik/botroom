@@ -12,6 +12,7 @@ export const MODELS = [
   'openrouter/x-ai/grok-4.7',
   'openrouter/google/gemini-3-flash',
   'ollama/qwen3:8b',
+  'gpt-6-sol',
   'gpt-6-luna',
 ];
 

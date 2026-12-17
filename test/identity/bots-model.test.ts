@@ -68,11 +68,11 @@ async function harness(t: TestContext) {
     });
     return { status: response.status, ...((await response.json()) as object) };
   };
-  const ada = runtime.createBot({ name: 'Ada', provider: 'openai', model: 'gpt-6-luna' });
+  const ada = runtime.createBot({ name: 'Ada', provider: 'openai', model: 'gpt-5.4' });
   const bea = runtime.createBot({ name: 'Bea', provider: 'openai', model: 'gpt-5.5' });
   const cy = runtime.createBot({ name: 'Cy', ...SOL });
   const theirs = runtime.createBot(
-    { name: 'Theirs', provider: 'openai', model: 'gpt-6-luna' },
+    { name: 'Theirs', provider: 'openai', model: 'gpt-5.4' },
     'account:other',
   );
   const model = (id: string) => {
@@ -110,7 +110,7 @@ test('a person puts every bot they own and new bots on one model, and one Undo p
   assert.equal(applied.data!.chatsKeepingModel, 1);
   assert.equal(h.model(h.ada.id), 'openai/gpt-6.1-sol');
   assert.equal(h.model(h.bea.id), 'openai/gpt-6.1-sol');
-  assert.equal(h.model(h.theirs.id), 'openai/gpt-6-luna');
+  assert.equal(h.model(h.theirs.id), 'openai/gpt-5.4');
   assert.deepEqual(h.runtime.modelSettings.job('new_bot'), SOL);
   assert.deepEqual(
     { ...h.runtime.preferences.chatModel(chat.id).override },
@@ -137,7 +137,7 @@ test('a person puts every bot they own and new bots on one model, and one Undo p
     expectedRevision: id,
   });
   assert.equal(undone.status, 200, undone.error?.message ?? '');
-  assert.equal(h.model(h.ada.id), 'openai/gpt-6-luna');
+  assert.equal(h.model(h.ada.id), 'openai/gpt-5.4');
   assert.equal(h.model(h.bea.id), 'openai/gpt-5.5');
   assert.equal(h.model(h.cy.id), 'openai/gpt-6.1-sol');
   assert.equal(h.runtime.modelSettings.job('new_bot'), null);
@@ -161,7 +161,7 @@ test('the chat Undo of the change runs the same one-step undo', async (t) => {
     expectedRevision: applied.auditId,
   });
   assert.equal(undone.status, 200, undone.error?.message ?? '');
-  assert.equal(h.model(h.ada.id), 'openai/gpt-6-luna');
+  assert.equal(h.model(h.ada.id), 'openai/gpt-5.4');
   assert.equal(h.model(h.bea.id), 'openai/gpt-5.5');
   assert.equal(h.runtime.modelSettings.job('new_bot'), null);
 });
@@ -200,7 +200,7 @@ test('a person who is not the workspace owner changes only their own bots', asyn
   assert.equal(applied.data!.changedBots, 1);
   assert.equal(applied.data!.newBots, false);
   assert.equal(h.model(h.theirs.id), 'openai/gpt-6.1-sol');
-  assert.equal(h.model(h.ada.id), 'openai/gpt-6-luna');
+  assert.equal(h.model(h.ada.id), 'openai/gpt-5.4');
   assert.equal(h.runtime.modelSettings.job('new_bot'), null);
 });
 
@@ -233,7 +233,7 @@ test('pay-per-use models follow the single-change rule', async (t) => {
       ),
     /Choose a currently entitled subscription model/,
   );
-  assert.equal(h.model(h.ada.id), 'openai/gpt-6-luna');
+  assert.equal(h.model(h.ada.id), 'openai/gpt-5.4');
 });
 
 test('a failure part way leaves every bot and the new-bot model as they were', async (t) => {
@@ -252,7 +252,7 @@ test('a failure part way leaves every bot and the new-bot model as they were', a
     /The disk is full/,
   );
   h.runtime.preferences.newBots = real;
-  assert.equal(h.model(h.ada.id), 'openai/gpt-6-luna');
+  assert.equal(h.model(h.ada.id), 'openai/gpt-5.4');
   assert.equal(h.model(h.bea.id), 'openai/gpt-5.5');
   assert.equal(h.runtime.modelSettings.job('new_bot'), null);
   assert.equal(h.auditCount(), before);
@@ -330,7 +330,7 @@ test('set_bots_model runs only when the person asked in this conversation', asyn
     [{ id: chat.id, parentId: 'parent' }, 'asked'],
   ] as const)
     await assert.rejects(call(chatRow, runId), /Only the person can ask you.*Nothing changed/);
-  assert.equal(h.model(h.ada.id), 'openai/gpt-6-luna');
+  assert.equal(h.model(h.ada.id), 'openai/gpt-5.4');
 
   const result = await call(here, 'asked');
   assert.equal(result.changedBots, 2);

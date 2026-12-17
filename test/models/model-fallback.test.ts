@@ -53,10 +53,10 @@ type Said = {
 };
 
 const B = 'account:b-account';
-const LUNA: Choice = {
+const SOL61: Choice = {
   provider: 'openai',
-  id: 'gpt-6-luna',
-  name: 'GPT-6 Luna',
+  id: 'gpt-6.1-sol',
+  name: 'GPT-6.1 Sol',
   input: ['text', 'image'],
 };
 const SOL = fake<Choice>({
@@ -166,7 +166,7 @@ async function household(t: TestContext) {
   for (const name of ['log', 'error', 'warn'] as const) console[name] = () => {};
   const runtime = await createRuntime(dir, {
     models: scripted(calls, script),
-    modelChoices: [LUNA, SOL, ASTRA],
+    modelChoices: [SOL61, SOL, ASTRA],
     keySecret: 'test-secret-that-is-long-enough-1234',
     openrouter: { fetch: remote.fetch },
   });
@@ -259,17 +259,17 @@ test('the classifier retries only failures another model can fix: never a refusa
 test('a retryable failure retries on the next model in the requester’s list; a non-retryable one does not', async (t) => {
   const h = await household(t);
   await h.chain('owner', [{ provider: 'openai', model: 'gpt-6-sol' }]);
-  const bot = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6.1-sol' });
   const chat = await h.runtime.createChat(bot.id);
-  h.script.current = (call) => (call.id === 'gpt-6-luna' ? { error: OUT_OF_CREDITS } : undefined);
+  h.script.current = (call) => (call.id === 'gpt-6.1-sol' ? { error: OUT_OF_CREDITS } : undefined);
   const result = await h.send('owner', chat.id, 'plan my week');
   assert.equal(result.status, 'done');
   assert.deepEqual(
     h.calls.map((c) => c.id),
-    ['gpt-6-luna', 'gpt-6-sol'],
+    ['gpt-6.1-sol', 'gpt-6-sol'],
   );
   assert.deepEqual(attempts(h, chat.id), [
-    ['openai', 'gpt-6-luna', 'failed', 'credits'],
+    ['openai', 'gpt-6.1-sol', 'failed', 'credits'],
     ['openai', 'gpt-6-sol', 'answered', null],
   ]);
   const answered = await reply(h, chat.id);
@@ -285,18 +285,18 @@ test('a retryable failure retries on the next model in the requester’s list; a
     0,
     'the failed attempt never reaches the transcript',
   );
-  assert.equal(h.runtime.store.bot(bot.id).model, 'gpt-6-luna');
+  assert.equal(h.runtime.store.bot(bot.id).model, 'gpt-6.1-sol');
 
   h.calls.length = 0;
   h.script.current = (call) =>
-    call.id === 'gpt-6-luna'
+    call.id === 'gpt-6.1-sol'
       ? { error: '400 {"error":{"type":"invalid_request_error","message":"Invalid schema"}}' }
       : undefined;
   const refused = await h.send('owner', chat.id, 'again please');
   assert.notEqual(refused.status, 'done');
   assert.deepEqual(
     h.calls.map((c) => c.id),
-    ['gpt-6-luna'],
+    ['gpt-6.1-sol'],
     'an invalid request is not the model’s fault: no retry',
   );
 });
@@ -310,14 +310,14 @@ test('at most three models per turn, never one twice; a same-model route uses no
     { provider: 'openrouter', model: GROK },
     { provider: 'openrouter', model: HAIKU },
   ]);
-  const bot = h.runtime.createBot({ name: 'DevBot', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'DevBot', provider: 'openai', model: 'gpt-6.1-sol' });
   const chat = await h.runtime.createChat(bot.id);
   h.script.current = () => ({ error: 'Bad Gateway' });
   const result = await h.send('owner', chat.id, 'ship it');
   assert.notEqual(result.status, 'done');
   assert.deepEqual(
     h.calls.map((c) => c.id),
-    ['gpt-6-luna', 'openai/gpt-6-luna', 'gpt-6-sol', 'gpt-6-astra'],
+    ['gpt-6.1-sol', 'openai/gpt-6.1-sol', 'gpt-6-sol', 'gpt-6-astra'],
   );
   assert.deepEqual(
     routerCalls(h.calls).map((c) => c.apiKey),
@@ -348,20 +348,20 @@ test('the cap is respected: a paid model over the monthly limit is skipped, and 
     amountMicros: 10_000,
     pricing: 'metered',
   });
-  const bot = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6.1-sol' });
   const chat = await h.runtime.createChat(bot.id);
-  h.script.current = (call) => (call.id === 'gpt-6-luna' ? { error: OUT_OF_CREDITS } : undefined);
+  h.script.current = (call) => (call.id === 'gpt-6.1-sol' ? { error: OUT_OF_CREDITS } : undefined);
   assert.equal((await h.send('owner', chat.id, 'over the cap')).status, 'done');
   assert.deepEqual(
     h.calls.map((c) => c.id),
-    ['gpt-6-luna', 'gpt-6-sol'],
-    'neither OpenRouter Luna nor Grok was sent',
+    ['gpt-6.1-sol', 'gpt-6-sol'],
+    'neither OpenRouter GPT-6.1 Sol nor Grok was sent',
   );
   assert.deepEqual(
     attempts(h, chat.id).map((a) => [a[1], a[2], a[3]]),
     [
-      ['gpt-6-luna', 'failed', 'credits'],
-      ['openai/gpt-6-luna', 'skipped', 'cap'],
+      ['gpt-6.1-sol', 'failed', 'credits'],
+      ['openai/gpt-6.1-sol', 'skipped', 'cap'],
       [GROK, 'skipped', 'cap'],
       ['gpt-6-sol', 'answered', null],
     ],
@@ -374,7 +374,7 @@ test('the cap is respected: a paid model over the monthly limit is skipped, and 
   assert.equal((await h.send('owner', chat.id, 'with room')).status, 'done');
   assert.deepEqual(
     h.calls.map((c) => c.id),
-    ['gpt-6-luna', 'openai/gpt-6-luna', GROK, 'gpt-6-sol'],
+    ['gpt-6.1-sol', 'openai/gpt-6.1-sol', GROK, 'gpt-6-sol'],
   );
   assert.equal(h.runtime.openrouter.reservations.size, 0);
   assert.equal(h.runtime.openrouter.spend('owner').reservedMicros, 0);
@@ -407,20 +407,20 @@ test('a run uses only its requester’s list and key: B’s run never uses A’s
     (await h.partner.get('/api/state')).modelFallback.models.map((m: { model: string }) => m.model),
     [HAIKU],
   );
-  const bot = h.runtime.createBot({ name: 'Shared', provider: 'openai', model: 'gpt-6-luna' });
-  h.script.current = (call) => (call.id === 'gpt-6-luna' ? { error: OUT_OF_CREDITS } : undefined);
+  const bot = h.runtime.createBot({ name: 'Shared', provider: 'openai', model: 'gpt-6.1-sol' });
+  h.script.current = (call) => (call.id === 'gpt-6.1-sol' ? { error: OUT_OF_CREDITS } : undefined);
   h.runtime.store.db
     .prepare('INSERT OR IGNORE INTO bot_shares VALUES (?,?,?,?)')
     .run(bot.id, B, 'owner', Date.now());
   const theirs = await h.runtime.createChat(bot.id, '', null, B);
   h.script.current = (call) =>
-    call.id.endsWith('gpt-6-luna') ? { error: OUT_OF_CREDITS } : undefined;
+    call.id.endsWith('gpt-6.1-sol') ? { error: OUT_OF_CREDITS } : undefined;
   assert.equal((await h.send(B, theirs.id, 'from B')).status, 'done');
   assert.deepEqual(
     h.calls.map((c) => [c.id, c.apiKey]),
     [
-      ['gpt-6-luna', undefined],
-      ['openai/gpt-6-luna', KEY_B],
+      ['gpt-6.1-sol', undefined],
+      ['openai/gpt-6.1-sol', KEY_B],
       [HAIKU, KEY_B],
     ],
   );
@@ -437,8 +437,8 @@ test('a run uses only its requester’s list and key: B’s run never uses A’s
   assert.deepEqual(
     h.calls.map((c) => [c.id, c.apiKey]),
     [
-      ['gpt-6-luna', undefined],
-      ['openai/gpt-6-luna', KEY_A],
+      ['gpt-6.1-sol', undefined],
+      ['openai/gpt-6.1-sol', KEY_A],
       ['gpt-6-sol', undefined],
     ],
   );
@@ -470,14 +470,14 @@ test('Stop during a retry stops everything: no further model is tried', async (t
     { provider: 'openai', model: 'gpt-6-sol' },
     { provider: 'openai', model: 'gpt-6-astra' },
   ]);
-  const bot = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6.1-sol' });
   const chat = await h.runtime.createChat(bot.id);
   let hanging;
   const reached = new Promise((resolve) => {
     hanging = resolve;
   });
   h.script.current = (call) =>
-    call.id === 'gpt-6-luna' ? { error: OUT_OF_CREDITS } : { hang: true };
+    call.id === 'gpt-6.1-sol' ? { error: OUT_OF_CREDITS } : { hang: true };
   h.script.hanging = hanging;
   const submission = await h.runtime.submit(chat.id, 'stop me', randomUUID(), null, {
     source: 'owner',
@@ -490,7 +490,7 @@ test('Stop during a retry stops everything: no further model is tried', async (t
   await new Promise((resolve) => setTimeout(resolve, 200));
   assert.deepEqual(
     h.calls.map((c) => c.id),
-    ['gpt-6-luna', 'gpt-6-sol'],
+    ['gpt-6.1-sol', 'gpt-6-sol'],
     'Astra was never tried after Stop',
   );
   assert.equal(h.runtime.store.latestRun(chat.id)!.status, 'cancelled');
@@ -501,7 +501,7 @@ test('message_bot with a model: an invalid one creates nothing; a paid one runs 
   await h.owner.post('/api/v1/providers/openrouter/key', { key: KEY_A });
   await h.owner.get('/api/state');
   const lead = h.runtime.createBot({ name: 'Grok Bot', provider: 'openai', model: 'gpt-6-sol' });
-  const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6.1-sol' });
   const chat = await h.runtime.createChat(lead.id);
   h.script.current = (call) =>
     call.input.includes('bogus model') && call.step === 0
@@ -539,13 +539,13 @@ test('message_bot with a model: an invalid one creates nothing; a paid one runs 
     routerCalls(h.calls).map((c) => [c.id, c.apiKey]),
     [[GROK, KEY_A]],
   );
-  assert.equal(h.runtime.store.bot(pa.id).model, 'gpt-6-luna');
+  assert.equal(h.runtime.store.bot(pa.id).model, 'gpt-6.1-sol');
   assert.equal(h.runtime.preferences.chatModel(child.id).override, null);
   h.calls.length = 0;
   await h.send('owner', child.id, 'follow-up in the delegated chat');
   assert.deepEqual(
     h.calls.map((c) => c.id),
-    ['gpt-6-luna'],
+    ['gpt-6.1-sol'],
   );
 });
 
@@ -554,7 +554,7 @@ test('set_model picks a paid model only on a person’s own turn in that chat, a
   await h.owner.post('/api/v1/providers/openrouter/key', { key: KEY_A });
   await h.owner.get('/api/state');
   const lead = h.runtime.createBot({ name: 'Lead', provider: 'openai', model: 'gpt-6-sol' });
-  const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6.1-sol' });
   const chat = await h.runtime.createChat(lead.id);
   h.script.current = (call) => {
     if (call.input.includes('delegate it') && call.step === 0)
@@ -602,7 +602,7 @@ test('set_model picks a paid model only on a person’s own turn in that chat, a
     .findLast((m) => m.role === 'toolResult') as Said;
   assert.match(
     isolation.content[0].text,
-    /isn’t a model this request can use\. Valid models: openai\/gpt-6-luna/,
+    /isn’t a model this request can use\. Valid models: openai\/gpt-6\.1-sol/,
   );
   assert.doesNotMatch(isolation.content[0].text.split('Valid models:')[1]!, /openrouter\//);
   assert.equal(h.runtime.preferences.chatModel(theirs.id).override, null);

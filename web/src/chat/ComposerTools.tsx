@@ -135,6 +135,7 @@ function ModelChoice({
   }
   const entries = modelEntries(state.models, {
     current: [override ? { provider: override.provider, model: override.model } : null, selected],
+    orchestrator: true,
   });
   const DEFAULT = '__bot_default__';
   const emptyHint = !state.models.length ? (

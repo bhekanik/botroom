@@ -70,6 +70,7 @@ export function useAllBotsModel(settings: ModelSettings) {
   const entries = modelEntries(state.models, {
     scope: owner ? 'workspace' : 'account',
     strongFirst: true,
+    orchestrator: true,
   });
   const mine = state.bots.filter((bot) => bot.access?.mine);
   const differing = (value: string) =>

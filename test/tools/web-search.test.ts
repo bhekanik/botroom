@@ -274,7 +274,7 @@ test(
         webSearch: { fetch: tavily.fetch },
         modelChoices: [
           { provider: 'openai', id: 'gpt-4.1', name: 'Original' },
-          { provider: 'openai', id: 'gpt-4.1-mini', name: 'Changed default' },
+          { provider: 'openai', id: 'gpt-5', name: 'Changed default' },
         ],
       });
     let runtime = await boot();
@@ -359,7 +359,7 @@ test(
     await runtime.setBotModel({
       botId: original.bot.id,
       provider: 'openai',
-      model: 'gpt-4.1-mini',
+      model: 'gpt-5',
     });
     await runtime.close();
     runtime = await boot();
@@ -391,7 +391,7 @@ test(
     );
     assert.equal(
       runtime.store.bot(original.bot.id).model,
-      'gpt-4.1-mini',
+      'gpt-5',
       'resume does not rewrite the chosen default',
     );
     await runtime.close();

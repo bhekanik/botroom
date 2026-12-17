@@ -27,6 +27,7 @@ export function ModelRow({ bot }: { bot: Bot }) {
   const entries = modelEntries(state.models, {
     current: [{ provider: bot.provider, model: bot.model }],
     strongFirst: true,
+    orchestrator: true,
   });
   const shown = pending ?? current;
   if (pending !== null && pending === current) setPending(null);

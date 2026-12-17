@@ -6895,6 +6895,8 @@ export interface WorkspaceClientModel {
   needsSignIn: boolean;
   custom: boolean;
   group: string | null;
+  orchestratorEligible?: boolean;
+  orchestratorBlockReason: string | null;
   [k: string]: unknown;
 }
 /**
@@ -7958,6 +7960,8 @@ export interface WorkspaceClient {
     needsSignIn: boolean;
     custom: boolean;
     group: string | null;
+    orchestratorEligible?: boolean;
+    orchestratorBlockReason: string | null;
     [k: string]: unknown;
   }[];
   preferred: {
@@ -7984,6 +7988,8 @@ export interface WorkspaceClient {
     needsSignIn: boolean;
     custom: boolean;
     group: string | null;
+    orchestratorEligible?: boolean;
+    orchestratorBlockReason: string | null;
     [k: string]: unknown;
   } | null;
   approvals: {

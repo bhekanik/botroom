@@ -45,7 +45,7 @@ type Calls = Call[] & {
 };
 
 const B = 'account:b-account';
-const LUNA: Choice = { provider: 'openai', id: 'gpt-6-luna', name: 'GPT-6 Luna', input: ['text'] };
+const SOL: Choice = { provider: 'openai', id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol', input: ['text'] };
 
 function account(name: string, calls: Calls, signedIn: Set<string>) {
   const m = createModels();
@@ -126,7 +126,7 @@ async function workspace(t: TestContext, { signedIn = ['owner'] }: { signedIn?: 
     openrouter: { fetch: remote.fetch },
     subscriptionAccount: (name) => ({
       models: account(name, calls, who),
-      choices: () => (who.has(name) ? [LUNA] : []),
+      choices: () => (who.has(name) ? [SOL] : []),
     }),
   });
   runtime.credentials.setShared('chatgpt', false);
@@ -173,9 +173,9 @@ async function workspace(t: TestContext, { signedIn = ['owner'] }: { signedIn?: 
 }
 test('each account’s run uses its own sign-in; a signed-out account never gets another account’s', async (t) => {
   const h = await workspace(t, { signedIn: ['owner', B] });
-  const mine = h.runtime.createBot({ name: 'Owner PA', provider: 'openai', model: 'gpt-6-luna' });
+  const mine = h.runtime.createBot({ name: 'Owner PA', provider: 'openai', model: 'gpt-6.1-sol' });
   const theirs = h.runtime.createBot(
-    { name: 'Partner PA', provider: 'openai', model: 'gpt-6-luna' },
+    { name: 'Partner PA', provider: 'openai', model: 'gpt-6.1-sol' },
     B,
   );
   assert.equal(
@@ -215,7 +215,7 @@ test('each account’s run uses its own sign-in; a signed-out account never gets
   );
   assert.deepEqual(h.calls, [], 'nothing was sent on anyone’s sign-in');
   assert.throws(
-    () => h.runtime.createBot({ name: 'Another', provider: 'openai', model: 'gpt-6-luna' }, B),
+    () => h.runtime.createBot({ name: 'Another', provider: 'openai', model: 'gpt-6.1-sol' }, B),
     /Sign in to your own ChatGPT/,
   );
   assert.deepEqual(
@@ -285,9 +285,9 @@ test('the request gate refuses a subscription model for a signed-out or unknown 
 
 test('delegated and internal runs use their requester’s own sign-in', async (t) => {
   const h = await workspace(t, { signedIn: ['owner', B] });
-  const lead = h.runtime.createBot({ name: 'Lead', provider: 'openai', model: 'gpt-6-luna' }, B);
+  const lead = h.runtime.createBot({ name: 'Lead', provider: 'openai', model: 'gpt-6.1-sol' }, B);
   const helper = h.runtime.createBot(
-    { name: 'Helper', provider: 'openai', model: 'gpt-6-luna' },
+    { name: 'Helper', provider: 'openai', model: 'gpt-6.1-sol' },
     B,
   );
   const chat = await h.runtime.createChat(lead.id, '', null, B);
@@ -387,20 +387,20 @@ test('the server’s E2B key runs cloud computers only for the workspace owner�
   const dir = await mkdtemp(join(tmpdir(), 'botroom-own-e2b-'));
   const runtime = await createRuntime(dir, {
     models: createModels(),
-    modelChoices: [LUNA],
+    modelChoices: [SOL],
     cloudConfig: { enabled: false, apiKey: 'e2b-fixture-not-a-key', allowedBots: [] },
   });
   t.after(async () => {
     await runtime.close();
     await rm(dir, { recursive: true, force: true });
   });
-  const theirs = runtime.createBot({ name: 'Theirs', provider: 'openai', model: 'gpt-6-luna' }, B);
+  const theirs = runtime.createBot({ name: 'Theirs', provider: 'openai', model: 'gpt-6.1-sol' }, B);
   const chat = await runtime.createChat(theirs.id, '', null, B);
   await assert.rejects(
     runtime.cloud.acquire({ chatId: chat.id, requestId: 'r1', account: B }),
     /workspace owner’s E2B account.*Nothing was started/,
   );
-  const mine = runtime.createBot({ name: 'Mine', provider: 'openai', model: 'gpt-6-luna' });
+  const mine = runtime.createBot({ name: 'Mine', provider: 'openai', model: 'gpt-6.1-sol' });
   const own = await runtime.createChat(mine.id);
   assert.equal(
     (await runtime.cloud.acquire({ chatId: own.id, requestId: 'r2' })).status,
@@ -410,7 +410,7 @@ test('the server’s E2B key runs cloud computers only for the workspace owner�
 
 test('a new bot keeps its subscription preference when the same model is available on OpenRouter', async (t) => {
   const h = await workspace(t);
-  h.runtime.modelSettings.set('new_bot', { provider: LUNA.provider, model: LUNA.id });
+  h.runtime.modelSettings.set('new_bot', { provider: SOL.provider, model: SOL.id });
   assert.equal(
     (await h.partner.post('/api/v1/providers/openrouter/key', { key: KEY_B })).status,
     200,
@@ -418,16 +418,16 @@ test('a new bot keeps its subscription preference when the same model is availab
   await h.runtime.openrouter.catalog(B);
   const bot = h.runtime.createBot({ name: 'Subscription first' }, B);
   assert.equal(bot.provider, 'openai');
-  assert.equal(bot.model, LUNA.id);
+  assert.equal(bot.model, SOL.id);
   const chat = await h.runtime.createChat(bot.id, 'Outing', null, B);
   assert.equal((await h.send(B, chat.id, 'hello')).status, 'done');
   assert.equal(h.calls.at(-1)?.provider, 'openrouter');
-  assert.equal(h.calls.at(-1)?.model, 'openai/gpt-6-luna');
+  assert.equal(h.calls.at(-1)?.model, 'openai/gpt-6.1-sol');
   h.who.add(B);
   await h.runtime.subscriptions.refresh(B, 'signed_in');
   assert.equal((await h.send(B, chat.id, 'hello again')).status, 'done');
   assert.equal(h.calls.at(-1)?.provider, 'openai');
-  assert.equal(h.calls.at(-1)?.model, LUNA.id);
+  assert.equal(h.calls.at(-1)?.model, SOL.id);
 });
 
 for (const failure of ['authentication', 'outage'])
@@ -435,7 +435,7 @@ for (const failure of ['authentication', 'outage'])
     const h = await workspace(t, { signedIn: ['owner', B] });
     await h.partner.post('/api/v1/providers/openrouter/key', { key: KEY_B });
     const bot = h.runtime.createBot(
-      { name: 'Refresh failure', provider: 'openai', model: LUNA.id },
+      { name: 'Refresh failure', provider: 'openai', model: SOL.id },
       B,
     );
     const chat = await h.runtime.createChat(bot.id, 'Expired refresh', null, B);
@@ -452,7 +452,7 @@ for (const failure of ['authentication', 'outage'])
     assert.equal((await h.send(B, chat.id, 'recover after refresh failed')).status, 'done');
     assert.deepEqual(
       h.calls.map((c) => [c.provider, c.model, c.apiKey]),
-      [['openrouter', 'openai/gpt-6-luna', KEY_B]],
+      [['openrouter', 'openai/gpt-6.1-sol', KEY_B]],
     );
     const connection = await h.partner.get('/api/v1/providers/subscription');
     assert.equal(connection.expired, failure === 'authentication');

@@ -1,7 +1,7 @@
 import { required } from '../access/index.ts';
 import { isCustomProvider } from '../vault/index.ts';
 import { validateFace, resolveFace } from '../bots/index.ts';
-import { strongFirst } from '../models/index.ts';
+import { assertOrchestratorModel, OPENROUTER, strongFirst, type Tier } from '../models/index.ts';
 import type { BotRow, PreferenceAuditRow, Store } from '../store/index.ts';
 import { BOTS_MODEL, applyBotsModel, botsModelKey, undoBotsModel } from './bots-model.ts';
 import type { BotsModelInput, BotsModelRequester, NewBotModel } from './bots-model.ts';
@@ -97,6 +97,11 @@ export class Preferences {
   declare choices: () => ModelChoice[];
   declare paid: ModelList;
   declare custom?: CustomModelList;
+  declare modelInfo?: (
+    account: string,
+    provider: string,
+    model: string,
+  ) => { tier?: Tier | null; intelligence?: number | null } | null;
   declare policy?: PreferencePolicy;
   declare names?: PreferenceUndoOwner;
   declare schedules?: PreferenceUndoOwner;
@@ -224,6 +229,10 @@ export class Preferences {
         throw new Error(
           'Choose an OpenRouter model from your own list. Add your OpenRouter key in Settings → Models first.',
         );
+      if (actor !== 'undo') {
+        const info = this.modelInfo?.(account, OPENROUTER, value.model);
+        assertOrchestratorModel({ provider: OPENROUTER, id: value.model, ...info });
+      }
       return;
     }
     if (isCustomProvider(value.provider)) {
@@ -237,6 +246,9 @@ export class Preferences {
         throw new Error(
           'Choose a model from one of your own providers. Add it in Settings → Models first.',
         );
+      if (actor !== 'undo') {
+        assertOrchestratorModel({ provider: value.provider as string, id: value.model });
+      }
       return;
     }
     if (
@@ -245,6 +257,12 @@ export class Preferences {
       )
     )
       throw new Error('Choose a currently entitled subscription model.');
+    if (actor !== 'undo') {
+      assertOrchestratorModel({
+        provider: value.provider as string,
+        id: value.model as string,
+      });
+    }
   }
   validate(
     { botId, chatId, setting, value, expectedRevision }: PreferenceChangeInput,
