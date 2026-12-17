@@ -12,9 +12,9 @@ export type WriteSubmission = {
   abort(context: Context): Promise<unknown>;
   wait(context: Context): Promise<{ status: string; entry?: unknown }>;
 };
-type TurnEntry = TranscriptEntry & {
+export type TurnEntry = TranscriptEntry & {
   kind?: string;
-  data?: { runId?: string } | null;
+  data?: { runId?: string; text?: unknown; at?: unknown } | null;
   model?: ModelSource[] | null;
 };
 type ModelSource = {
@@ -23,6 +23,9 @@ type ModelSource = {
   provider?: unknown;
   model?: unknown;
   id?: unknown;
+  content?: unknown;
+  stopReason?: unknown;
+  timestamp?: unknown;
 };
 export type ScheduleRunnerDeps = {
   store: Store;

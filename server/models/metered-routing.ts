@@ -3,6 +3,7 @@ import type { AssistantMessageEvent, Context } from '@earendil-works/pi-ai';
 import type { CostMeta } from '../spend/index.ts';
 import {
   classifyModelFailure,
+  isProviderExhausted,
   resetAfterMs,
   MAX_ATTEMPTS,
   MAX_TRIES,
@@ -118,10 +119,12 @@ export function createMeteredRouting({ fallback, start, started, record }: Routi
       const engage = async () => (engaged ||= (await loadRoutes()).length > 0);
       if (history.length) await expand();
       const tried = new Set(history.filter((row) => row.outcome !== 'skipped').map(key));
+      const exhaustedProviders = new Map<string, string>();
       function otherCanStart(ref: ModelRef): boolean {
         return [primary, ...(routes ?? []), ...chain].some(
           (other) =>
             key(other) !== key(ref) &&
+            !exhaustedProviders.has(other.provider) &&
             !failed.has(key(other)) &&
             !tried.has(key(other)) &&
             !held(fallback!.resolve(who.account, other, context), other).skip,
@@ -141,6 +144,12 @@ export function createMeteredRouting({ fallback, start, started, record }: Routi
         }
         const ref = order[i]!;
         if (rest.signal?.aborted) return finishAborted(lastMessage ?? errorOf(ref, 'Stopped.'));
+        const exhaustedKind = exhaustedProviders.get(ref.provider);
+        if (exhaustedKind) {
+          if (engaged)
+            ledger.record(who.runId, { ...ref, outcome: 'skipped', failure: exhaustedKind });
+          continue;
+        }
         if (!tried.has(key(ref))) {
           const models = new Set([...tried].map(modelOf));
           if (
@@ -183,11 +192,11 @@ export function createMeteredRouting({ fallback, start, started, record }: Routi
         try {
           begun = start(who, candidate, context, rest);
         } catch (error) {
-          const failure = classifyModelFailure(
-            errorOf(ref, error instanceof Error ? error.message : String(error)),
-          );
-          if (!failure.nextModel || !(await engage()))
-            return finish(errorOf(ref, error instanceof Error ? error.message : String(error)));
+          const message = errorOf(ref, error instanceof Error ? error.message : String(error));
+          const failure = classifyModelFailure(message);
+          if (isProviderExhausted(message, failure))
+            exhaustedProviders.set(ref.provider, failure.kind);
+          if (!failure.nextModel || !(await engage())) return finish(message);
           ledger.record(who.runId, { ...ref, outcome: 'skipped', failure: failure.kind });
           failures.push({ ref, reason: failure.reason });
           continue;
@@ -249,6 +258,8 @@ export function createMeteredRouting({ fallback, start, started, record }: Routi
           }
           const failure = classifyModelFailure(result.message);
           if (failure.kind === 'quota') limited(ref, result.message);
+          if (isProviderExhausted(result.message, failure))
+            exhaustedProviders.set(ref.provider, failure.kind);
           lastMessage = result.message;
           if (!(await engage())) {
             record(who, begun, result.message, kind, null);
