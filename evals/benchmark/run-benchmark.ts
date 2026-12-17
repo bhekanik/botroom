@@ -10,6 +10,7 @@ import {
 import { createBenchmarkEnv } from './harness.ts';
 import { gradeTaskWithJudge } from './judge.ts';
 import { BENCHMARK_TASKS } from './tasks.ts';
+import { benchGatewayFromEnv } from '../support/bench-gateway.ts';
 import type { BenchmarkReport, PassKStats, TaskResult } from './types.ts';
 
 function parseArgs(argv: string[]) {
@@ -112,11 +113,14 @@ async function main() {
   const selected = BENCHMARK_TASKS.filter((task) => !only || only.has(task.id));
   const startedAt = new Date().toISOString();
 
-  const subRuntime = useJudge ? await createSubscriptionRuntime() : null;
+  const gatewayJudge = useJudge ? benchGatewayFromEnv('BOTROOM_BENCH_JUDGE_MODEL') : null;
+  const subRuntime = useJudge && !gatewayJudge ? await createSubscriptionRuntime() : null;
   const subChoices = subRuntime ? await subscriptionChoices(subRuntime) : [];
   const chosenRef = strongDefault(subChoices) ?? subChoices[0] ?? null;
-  const judgeModel =
-    subRuntime && chosenRef
+  const judgeModels = gatewayJudge ? gatewayJudge.models : subRuntime;
+  const judgeModel = gatewayJudge
+    ? gatewayJudge.model
+    : subRuntime && chosenRef
       ? (subRuntime
           .getModels()
           .find((m) => m.provider === chosenRef.provider && m.id === chosenRef.id) ?? null)
@@ -126,10 +130,10 @@ async function main() {
 
   for (let runIndex = 0; runIndex < runs; runIndex += 1) {
     if (runs > 1) console.log(`\n=== Run ${runIndex + 1} / ${runs} ===`);
-    const env = await createBenchmarkEnv();
     const results: TaskResult[] = [];
-    try {
-      for (const task of selected) {
+    for (const task of selected) {
+      const env = await createBenchmarkEnv();
+      try {
         process.stdout.write(`Running ${task.id} (${task.title})... `);
         const { prompt, telemetry, checks } = await task.run(env);
         const deterministicMax =
@@ -139,9 +143,9 @@ async function main() {
           10;
 
         const judge =
-          useJudge && subRuntime && judgeModel
+          useJudge && judgeModels && judgeModel
             ? await gradeTaskWithJudge({
-                models: subRuntime,
+                models: judgeModels,
                 model: judgeModel,
                 taskTitle: task.title,
                 dimension: task.dimension,
@@ -175,9 +179,9 @@ async function main() {
         console.log(
           `${totalScore}/${maxScore} (det ${deterministicScore}/${deterministicMax}, judge ${judgeScore}/${judgeMax}, cards=${telemetry.approvalCards.length}, asks=${asks}, stalls=${telemetry.stallNotices}, ${Math.round(telemetry.durationMs / 1000)}s)`,
         );
+      } finally {
+        await env.close();
       }
-    } finally {
-      await env.close();
     }
     allRuns.push(results);
   }

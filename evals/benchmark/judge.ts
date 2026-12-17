@@ -108,7 +108,7 @@ export async function gradeTaskWithJudge({
           systemPrompt,
           messages: [{ role: 'user', content: userText, timestamp: Date.now() }],
         },
-        { signal: controller.signal, maxTokens: 450, reasoning: 'medium' },
+        { signal: controller.signal, maxTokens: 1600, reasoning: 'medium' },
       )
       .result();
     const raw = extractText(response.content);

@@ -241,7 +241,7 @@ export function evaluatePaDatabase(
     ...options.profile,
   };
   const paName = (profile.paBotName ?? 'pa').toLowerCase();
-  const inboxBotName = (profile.inboxBotName ?? 'inbox pa').toLowerCase();
+  const explicitInboxBotName = profile.inboxBotName?.toLowerCase() ?? null;
   const careerName = (profile.careerBotName ?? 'careerbot').toLowerCase();
   const devName = (profile.devBotName ?? 'devbot').toLowerCase();
   const parentingName = (profile.parentingBotName ?? 'parentingbot').toLowerCase();
@@ -258,6 +258,9 @@ export function evaluatePaDatabase(
     .all() as { id: string; name: string; instructions: string; created: string }[];
   const botById = new Map(botRows.map((b) => [b.id, b]));
   const botByLower = new Map(botRows.map((b) => [b.name.toLowerCase(), b]));
+  const inboxBotName =
+    explicitInboxBotName ??
+    (botByLower.has('inbox pa') ? 'inbox pa' : botByLower.has(paName) ? paName : 'inbox pa');
 
   const chatToBot = new Map<string, string>();
   if (safeTableExists(db, 'chats')) {
