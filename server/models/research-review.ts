@@ -62,6 +62,35 @@ export function researchTurn(context: Context) {
       ),
   );
   if (start < 0) return null;
+  const lastSlice = context.messages.findLastIndex(
+    (m, index) =>
+      index > start &&
+      m.role === 'user' &&
+      /Botroom slice \d+ of the person's request \(automatic continuation, not a new request\)/.test(
+        text(m),
+      ),
+  );
+  if (
+    lastSlice > start &&
+    text(context.messages[lastSlice]!).includes('This is one bounded recovery attempt')
+  ) {
+    const sliceTools = context.messages.slice(lastSlice + 1).filter((m) => m.role === 'toolResult');
+    const sliceHasWeb = sliceTools.some(
+      (m) =>
+        m.toolName === 'web_read' ||
+        m.toolName === 'web_search' ||
+        (m.toolName === 'cloud_action' &&
+          m.content.some(
+            (p) => p.type === 'text' && /"op":"(read|open|click|fill|back)"/.test(p.text),
+          )),
+    );
+    const priorAnswered = context.messages
+      .slice(start + 1, lastSlice)
+      .some(
+        (m) => m.role === 'assistant' && m.stopReason !== 'toolUse' && text(m).trim().length > 0,
+      );
+    if (!sliceHasWeb && priorAnswered) return null;
+  }
   const request = context.messages[start]!;
   const tools = context.messages.slice(start + 1).filter((m) => m.role === 'toolResult');
   const hasWebTool = tools.some(
@@ -118,7 +147,7 @@ async function checkedAnswer(
   signal?: AbortSignal,
 ) {
   const draft = text(answer);
-  if (!draft.trim()) return answer;
+  if (!draft.trim() || draft.trim() === 'SILENT_OK') return answer;
   const images = [...imageParts(turn.request), ...turn.sources.flatMap(imageParts)].slice(0, 8);
   if (images.length && !model.input?.includes('image')) return answer;
   const lines = draft.split('\n');
@@ -131,7 +160,7 @@ async function checkedAnswer(
         : value;
     })
     .filter(Boolean);
-  const timeout = AbortSignal.timeout(30_000);
+  const timeout = AbortSignal.timeout(45_000);
   const stop = signal ? AbortSignal.any([signal, timeout]) : timeout;
   let output: string;
   try {
@@ -162,7 +191,7 @@ async function checkedAnswer(
             messages: [{ role: 'user', content: userContent, timestamp: Date.now() }],
             tools: [CHECK],
           },
-          { signal: stop, reasoning: 'medium', maxTokens: 2048 },
+          { signal: stop, reasoning: 'low', maxTokens: 4096 },
         )
         .result(),
       stop,

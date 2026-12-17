@@ -116,6 +116,30 @@ test('a continued request keeps its source pages and ignores a rejected contact 
   );
 });
 
+test('outcome repair bookkeeping slices skip source review when slice 1 already answered', () => {
+  const repairSlice = {
+    ...request,
+    content:
+      "Botroom slice 2 of the person's request (automatic continuation, not a new request). This is one bounded recovery attempt, not proof of completion. Record run_outcome.",
+  };
+  const priorAnswer = fake<AssistantMessage>({
+    role: 'assistant',
+    stopReason: 'stop',
+    content: [{ type: 'text', text: 'Basic costs £20.' }],
+  });
+  assert.equal(
+    researchTurn({
+      messages: [
+        ...context.messages,
+        priorAnswer,
+        repairSlice,
+        result('run_outcome', '{"ok":true}'),
+      ],
+    }),
+    null,
+  );
+});
+
 test('a spreadsheet receipt and readback can confirm delivery in this request', () => {
   const receipt = result('sheet_create', 'New sheet link');
   const readback = result('sheet_read', 'Comparison rows');

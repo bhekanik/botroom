@@ -57,7 +57,19 @@ const record = (value: unknown): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : {};
 
-type PostOutcome = { json: Record<string, unknown> | null; upstreamError: boolean };
+type PostOutcome = {
+  json: Record<string, unknown> | null;
+  upstreamError: boolean;
+  endpointMissing?: boolean;
+};
+
+function relaxSiteQuery(query: string): string | null {
+  if (!/\bsite:[a-z0-9.-]+\b/i.test(query)) return null;
+  return query
+    .replace(/\bsite:([a-z0-9.-]+)\b/gi, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 export class HomeFirecrawl {
   readonly #base: string;
@@ -67,6 +79,7 @@ export class HomeFirecrawl {
   readonly #maxBytes: number;
   readonly #maxConcurrentSearches: number;
   #activeSearches = 0;
+  #v1SearchMissing = false;
   readonly #searchWaiters: Array<() => void> = [];
 
   constructor({
@@ -134,12 +147,13 @@ export class HomeFirecrawl {
         });
         if (!response.ok || !response.body) {
           await response.body?.cancel().catch(() => {});
-          const endpointMissing = response.status === 404 || response.status === 405;
+          const endpointMissing =
+            response.status === 404 || response.status === 405 || response.status === 410;
           if (attempt < retries && response.status >= 500) {
             await new Promise((r) => setTimeout(r, 500));
             continue;
           }
-          return { json: null, upstreamError: !endpointMissing };
+          return { json: null, upstreamError: !endpointMissing, endpointMissing };
         }
         const chunks: Uint8Array[] = [];
         let total = 0;
@@ -221,51 +235,79 @@ export class HomeFirecrawl {
     });
   }
 
+  async #searchOnce(
+    query: string,
+    site: string | null,
+    maxResults: number,
+    signal?: AbortSignal,
+  ): Promise<ProviderResult[] | null> {
+    const v2Body = {
+      query,
+      limit: maxResults,
+      sources: ['web'],
+    };
+    let v2SucceededEmpty = false;
+    const v2Attempts = this.#v1SearchMissing ? 1 : 2;
+    for (let attempt = 0; attempt < v2Attempts; attempt++) {
+      const outcome = await this.#postDetailed(
+        '/v2/search',
+        v2Body,
+        this.#searchTimeoutMs,
+        signal,
+        0,
+      );
+      if (outcome.upstreamError) return null;
+      const web = record(outcome.json?.data).web;
+      if (Array.isArray(web)) return this.#parseSearchItems(web, site);
+      if (outcome.json?.success === true) v2SucceededEmpty = true;
+      if (attempt + 1 < v2Attempts) {
+        signal?.throwIfAborted();
+        await new Promise((r) => setTimeout(r, 300));
+      }
+    }
+    if (this.#v1SearchMissing) return v2SucceededEmpty ? [] : null;
+    const v1Outcome = await this.#postDetailed(
+      '/v1/search',
+      {
+        query,
+        limit: maxResults,
+      },
+      this.#searchTimeoutMs,
+      signal,
+      0,
+    );
+    if (v1Outcome.endpointMissing) {
+      this.#v1SearchMissing = true;
+      return v2SucceededEmpty ? [] : null;
+    }
+    if (v1Outcome.upstreamError) return null;
+    const v1Items = Array.isArray(v1Outcome.json?.data)
+      ? v1Outcome.json.data
+      : record(v1Outcome.json?.data).web;
+    if (Array.isArray(v1Items)) return this.#parseSearchItems(v1Items, site);
+    if (v1Outcome.json?.success === true || v2SucceededEmpty) return [];
+    return null;
+  }
+
   async search(
     { query, site, maxResults }: { query: string; site: string | null; maxResults: number },
     signal?: AbortSignal,
   ): Promise<ProviderResult[] | null> {
     await this.#acquireSearchSlot(signal);
     try {
-      const v2Body = {
-        query,
-        limit: maxResults,
-        sources: ['web'],
-        ...(site ? { includeDomains: [site] } : {}),
-      };
-      for (let attempt = 0; attempt < 2; attempt++) {
-        const outcome = await this.#postDetailed(
-          '/v2/search',
-          v2Body,
-          this.#searchTimeoutMs,
-          signal,
-          0,
-        );
-        if (outcome.upstreamError) return null;
-        const web = record(outcome.json?.data).web;
-        if (Array.isArray(web)) return this.#parseSearchItems(web, site);
-        if (attempt === 0) {
-          signal?.throwIfAborted();
-          await new Promise((r) => setTimeout(r, 300));
-        }
+      const scopedQuery =
+        site && !new RegExp(`\\bsite:${site.replace(/\./g, '\\.')}\\b`, 'i').test(query)
+          ? `site:${site} ${query}`
+          : query;
+      const first = await this.#searchOnce(scopedQuery, site, maxResults, signal);
+      if (first === null) return null;
+      if (first.length > 0) return first;
+      const relaxedQuery = relaxSiteQuery(scopedQuery);
+      if (relaxedQuery && relaxedQuery !== scopedQuery) {
+        const relaxed = await this.#searchOnce(relaxedQuery, site, maxResults, signal);
+        if (relaxed && relaxed.length > 0) return relaxed;
       }
-      const v1Outcome = await this.#postDetailed(
-        '/v1/search',
-        {
-          query,
-          limit: maxResults,
-          ...(site ? { includeDomains: [site] } : {}),
-        },
-        this.#searchTimeoutMs,
-        signal,
-        0,
-      );
-      if (v1Outcome.upstreamError) return null;
-      const v1Items = Array.isArray(v1Outcome.json?.data)
-        ? v1Outcome.json.data
-        : record(v1Outcome.json?.data).web;
-      if (!Array.isArray(v1Items)) return null;
-      return this.#parseSearchItems(v1Items, site);
+      return [];
     } finally {
       this.#releaseSearchSlot();
     }

@@ -23,6 +23,7 @@ import { observeAU17Planning } from './au17-planning.ts';
 import type { AU17Planning, BaselineRead } from './au17-planning.ts';
 import type { AssistantMessage, Context } from '@earendil-works/pi-ai';
 import type { ModelSet } from '../../server/models/index.ts';
+import { selectTurnReply } from '../../server/conversation/record/reply-text.ts';
 import type { ApprovalCard, PiEntry, PiMessage } from '../../server/conversation/index.ts';
 import type { ReplayCase } from './cases.ts';
 import type { CassetteModel } from './cassette.ts';
@@ -72,15 +73,14 @@ const textOf = (content: PiMessage['content'] | undefined) =>
         .join('\n');
 
 function replyTo(prompt: string, entries: readonly PiEntry[]) {
-  let said: string[] | null = null;
-  for (const entry of entries)
-    for (const message of entry.model ?? []) {
-      const text = textOf(message?.content);
-      if (message?.role === 'user' && text.includes(prompt)) said = [];
-      else if (said && message?.role === 'assistant' && !message.errorMessage && text.trim())
-        said.push(text);
+  let start = -1;
+  for (let i = 0; i < entries.length; i++) {
+    for (const message of entries[i]!.model ?? []) {
+      if (message?.role === 'user' && textOf(message?.content).includes(prompt)) start = i;
     }
-  return (said ?? []).join('\n');
+  }
+  if (start < 0) return '';
+  return selectTurnReply(entries.slice(start + 1), new Map())?.text ?? '';
 }
 
 const idScopes = new AsyncLocalStorage<{ next: number; nextBytes: number }>();

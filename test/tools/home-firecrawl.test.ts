@@ -201,7 +201,7 @@ test('a Tavily failure, its used allowance and the monthly limit each fall back 
   }
 });
 
-test('site holds on home results, and an empty home answer keeps the Tavily failure', async () => {
+test('site holds on home results, an empty home answer returns no_results, and upstream failure keeps Tavily error', async () => {
   const down = () => new Response('{}', { status: 500 });
   const sited = searchSetup(down, found);
   sited.keys.set('a', 'tavily', KEY);
@@ -212,7 +212,24 @@ test('site holds on home results, and an empty home answer keeps the Tavily fail
   );
   const none = searchSetup(down, []);
   none.keys.set('a', 'tavily', KEY);
-  assert.equal((await none.search.search('a', { query: 'q' })).status, 'provider_error');
+  const emptyRes = await none.search.search('a', { query: 'q' });
+  assert.equal(emptyRes.status, 'no_results');
+  assert.equal(emptyRes.provider, 'home_firecrawl');
+
+  const db = new DatabaseSync(':memory:');
+  const keys = new ProviderKeys(db, 'test-secret-that-is-long-enough-1234');
+  keys.set('a', 'tavily', KEY);
+  const { firecrawl } = home(() => new Response('down', { status: 502 }));
+  const broken = new HomeBackedSearch(
+    {
+      keys,
+      costs: new Costs(db),
+      budgets: new CostBudgets(db),
+      fetch: (async () => down()) as typeof globalThis.fetch,
+    },
+    firecrawl,
+  );
+  assert.equal((await broken.search('a', { query: 'q' })).status, 'provider_error');
 });
 
 test('a missing or rejected Tavily key falls back to home Firecrawl when configured', async () => {
@@ -285,17 +302,87 @@ test('home Firecrawl stops immediately on anti-bot block and caps concurrent sea
   assert.equal(peakInFlight, 2);
   assert.ok(all.every((items) => items && items.length === 2));
 
-  const failed = searchSetup(() => new Response('{}', { status: 503 }), []);
-  failed.keys.set('a', 'tavily', KEY);
-  const firstFail = await failed.search.search('a', { query: 'q1' }, { rootRunId: 'run-breaker' });
+  const db = new DatabaseSync(':memory:');
+  const keys = new ProviderKeys(db, 'test-secret-that-is-long-enough-1234');
+  keys.set('a', 'tavily', KEY);
+  const { calls: breakerCalls, firecrawl: failingHome } = home(() =>
+    Response.json({ success: false, error: 'upstream error' }, { status: 502 }),
+  );
+  const failedSearch = new HomeBackedSearch(
+    {
+      keys,
+      costs: new Costs(db),
+      budgets: new CostBudgets(db),
+      fetch: (async () => new Response('{}', { status: 503 })) as typeof globalThis.fetch,
+    },
+    failingHome,
+  );
+  const firstFail = await failedSearch.search('a', { query: 'q1' }, { rootRunId: 'run-breaker' });
   assert.equal(firstFail.status, 'provider_error');
   assert.ok(Array.isArray(firstFail.tried) && firstFail.tried.includes('home_firecrawl'));
-  const secondFail = await failed.search.search('a', { query: 'q2' }, { rootRunId: 'run-breaker' });
+  const secondFail = await failedSearch.search('a', { query: 'q2' }, { rootRunId: 'run-breaker' });
   assert.equal(secondFail.retryable, false);
-  const callsAfterSecond = failed.calls.length;
-  const thirdFail = await failed.search.search('a', { query: 'q3' }, { rootRunId: 'run-breaker' });
+  const callsAfterSecond = breakerCalls.length;
+  const thirdFail = await failedSearch.search('a', { query: 'q3' }, { rootRunId: 'run-breaker' });
   assert.equal(thirdFail.retryable, false);
-  assert.equal(failed.calls.length, callsAfterSecond);
-  await failed.search.search('a', { query: 'q4' }, { rootRunId: 'run-other' });
-  assert.ok(failed.calls.length > callsAfterSecond);
+  assert.equal(breakerCalls.length, callsAfterSecond);
+  await failedSearch.search('a', { query: 'q4' }, { rootRunId: 'run-other' });
+  assert.ok(breakerCalls.length > callsAfterSecond);
+});
+
+test('home Firecrawl relaxes inline site: filter when strict site query returns empty data', async () => {
+  const seen: string[] = [];
+  const firecrawl = new HomeFirecrawl({
+    base: BASE,
+    fetch: (async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(init.body as string) as { query: string };
+      seen.push(body.query);
+      if (body.query.includes('site:')) return Response.json({ success: true, data: {} });
+      return Response.json({ success: true, data: { web: found } });
+    }) as typeof globalThis.fetch,
+  });
+  const items = await firecrawl.search({
+    query: 'site:docs.example.com widget guide',
+    site: null,
+    maxResults: 5,
+  });
+  assert.ok(items && items.length === 2);
+  assert.ok(seen.includes('docs.example.com widget guide'));
+});
+
+test('home Firecrawl treats 410 /v1/search after empty /v2/search as empty results without tripping breaker', async () => {
+  const paths: string[] = [];
+  const firecrawl = new HomeFirecrawl({
+    base: BASE,
+    fetch: (async (url: string) => {
+      const pathname = new URL(url).pathname;
+      paths.push(pathname);
+      if (pathname === '/v1/search')
+        return Response.json({ success: false, code: 'ENDPOINT_REMOVED' }, { status: 410 });
+      return Response.json({ success: true, data: {} });
+    }) as typeof globalThis.fetch,
+  });
+  const first = await firecrawl.search({ query: 'rare query', site: null, maxResults: 5 });
+  assert.deepEqual(first, []);
+  const second = await firecrawl.search({ query: 'another rare query', site: null, maxResults: 5 });
+  assert.deepEqual(second, []);
+  assert.deepEqual(paths, ['/v2/search', '/v2/search', '/v1/search', '/v2/search']);
+});
+
+test('HomeBackedSearch short-circuits after three consecutive empty home searches in one run', async () => {
+  const empty = searchSetup(() => new Response('{}', { status: 503 }), []);
+  empty.keys.set('a', 'tavily', KEY);
+  const r1 = await empty.search.search('a', { query: 'q1' }, { rootRunId: 'run-empty' });
+  const r2 = await empty.search.search('a', { query: 'q2' }, { rootRunId: 'run-empty' });
+  const r3 = await empty.search.search('a', { query: 'q3' }, { rootRunId: 'run-empty' });
+  assert.equal(r1.status, 'no_results');
+  assert.equal(r1.retryable, undefined);
+  assert.equal(r2.status, 'no_results');
+  assert.equal(r2.retryable, undefined);
+  assert.equal(r3.status, 'no_results');
+  assert.equal(r3.retryable, false);
+  const callsAtThree = empty.calls.length;
+  const r4 = await empty.search.search('a', { query: 'q4' }, { rootRunId: 'run-empty' });
+  assert.equal(r4.retryable, false);
+  assert.equal(empty.calls.length, callsAtThree);
 });

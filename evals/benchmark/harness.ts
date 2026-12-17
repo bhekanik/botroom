@@ -9,10 +9,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { WORKSPACE_OWNER } from '../../server/access/index.ts';
+import { selectTurnReply } from '../../server/conversation/record/reply-text.ts';
+import type { PiEntry } from '../../server/conversation/record/pi-entry.ts';
 import { createHttpServer } from '../../server/entry/index.ts';
 import { createRuntime } from '../../server/runtime/index.ts';
 import { WorkerAgent } from '../../workers/agent.mjs';
 import { createLocalComputerProvider } from './local-computer.ts';
+import { benchGatewayFromEnv } from '../support/bench-gateway.ts';
 import type { RunTelemetry, ToolCallTrace } from './types.ts';
 
 export type Runtime = Awaited<ReturnType<typeof createRuntime>>;
@@ -171,8 +174,9 @@ export async function createBenchmarkEnv(
 
   const computerHome = join(directory, 'computer-home');
   const cloudProvider = options.enableComputer ? createLocalComputerProvider(computerHome) : null;
+  const gateway = benchGatewayFromEnv();
 
-  const runtime = await createRuntime(join(directory, 'coordinator'), {
+  const baseRuntimeOptions = {
     keySecret: randomBytes(32).toString('hex'),
     prepareRequests: true,
     toolsOnDemand: true,
@@ -190,7 +194,7 @@ export async function createBenchmarkEnv(
     webSearch: tavilyKey
       ? {}
       : {
-          fetch: async (input) => {
+          fetch: async (input: string | URL | Request) => {
             const url = String(input);
             if (url.endsWith('/usage')) {
               return new Response(JSON.stringify({ ok: true }), {
@@ -201,7 +205,21 @@ export async function createBenchmarkEnv(
             return new Response('tavily unavailable in benchmark', { status: 503 });
           },
         },
-  });
+  };
+  const runtime = await createRuntime(
+    join(directory, 'coordinator'),
+    gateway
+      ? {
+          ...baseRuntimeOptions,
+          models: gateway.models as Parameters<typeof createRuntime>[1] extends infer R
+            ? R extends { models: infer M }
+              ? M
+              : never
+            : never,
+          modelChoices: [gateway.choice],
+        }
+      : baseRuntimeOptions,
+  );
 
   if (!runtime.models.length) {
     await runtime.close();
@@ -299,7 +317,12 @@ export async function runBotTurn(
       words: 'person',
       account: 'owner',
     });
-    const settled = await submitted.wait(BACKGROUND_CONTEXT);
+    const settled = await Promise.race([
+      submitted.wait(BACKGROUND_CONTEXT),
+      new Promise<{ status: string }>((resolve) =>
+        setTimeout(() => resolve({ status: 'timeout' }), timeoutMs + 10_000),
+      ),
+    ]);
     status = String(settled?.status ?? 'done');
     const deadline = started + timeoutMs;
     while (Date.now() < deadline) {
@@ -562,6 +585,18 @@ export async function collectTelemetry(
     thinkingLevel = 'unknown';
   }
 
+  const mainEntries = (view.entries ?? []) as PiEntry[];
+  const slicePrefix =
+    /Botroom slice \d+ of the person's request \(automatic continuation, not a new request\)/;
+  let turnStart = -1;
+  for (let i = 0; i < mainEntries.length; i++) {
+    const entry = mainEntries[i]!;
+    const userMsg = (entry.model ?? []).find((m) => m?.role === 'user');
+    if (userMsg && !slicePrefix.test(extractMessageText(userMsg.content))) turnStart = i;
+  }
+  const currentTurnEntries = turnStart >= 0 ? mainEntries.slice(turnStart + 1) : mainEntries;
+  const selectedReply = selectTurnReply(currentTurnEntries, new Map())?.text ?? '';
+
   return {
     chatId,
     botId,
@@ -570,7 +605,7 @@ export async function collectTelemetry(
     thinkingLevel,
     status,
     durationMs,
-    reply: assistantTexts[assistantTexts.length - 1] ?? '',
+    reply: selectedReply || assistantTexts[assistantTexts.length - 1] || '',
     allAssistantText: assistantTexts.join('\n\n'),
     toolCalls,
     approvalCards,

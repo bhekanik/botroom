@@ -11,6 +11,7 @@ import { CASES } from '../replay/cases.ts';
 import { outsideIdScope, runCase } from '../replay/run.ts';
 import { recordingModels } from '../replay/cassette.ts';
 import { promptFor, tasks } from './tasks.ts';
+import { benchGatewayFromEnv } from '../support/bench-gateway.ts';
 import type { ReplayCase } from '../replay/cases.ts';
 import type { ModelSet } from '../../server/models/index.ts';
 
@@ -72,11 +73,20 @@ const definition: ReplayCase | undefined = task
     ? quotes
     : CASES.find((c) => c.id === id && (id === 'AU-36' || id === 'AU-61'));
 if (!definition || !output) throw new Error('Expected case and result path');
-const sub = await createSubscriptionRuntime();
-const choices = await subscriptionChoices(sub);
-const modelChoice = strongDefault(choices) ?? choices[0];
-if (!modelChoice) throw new Error('No local subscription available');
-const real = subscriptionModels(sub);
+const gateway = benchGatewayFromEnv();
+let modelChoice: { provider: string; id: string; name?: string; input?: ('text' | 'image')[] };
+let real: ModelSet;
+if (gateway) {
+  modelChoice = gateway.choice;
+  real = gateway.models;
+} else {
+  const sub = await createSubscriptionRuntime();
+  const choices = await subscriptionChoices(sub);
+  const picked = strongDefault(choices) ?? choices[0];
+  if (!picked) throw new Error('No local subscription available');
+  modelChoice = picked;
+  real = subscriptionModels(sub);
+}
 const stream: ModelSet['streamSimple'] = (model, context, options) =>
   outsideIdScope(() => real.streamSimple(model, context, options));
 const models = new Proxy(real, {
