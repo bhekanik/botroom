@@ -84,7 +84,13 @@ export function createStreamingCascadeDriver(options: StreamingCascadeOptions): 
     turnRunning = true;
     callbacks.onPhase('speaking');
     try {
-      await tts.speakChunk(config.opening ?? `Hello, it's ${config.botName}.`, ac.signal);
+      await tts.speakChunk(
+        config.opening ??
+          (config.personName?.trim()
+            ? `Hey ${config.personName.trim()}, what's up?`
+            : 'Hey, what can I do for you?'),
+        ac.signal,
+      );
       if (!ac.signal.aborted && !closed) callbacks.onAudioDone();
     } catch (error) {
       if (!ac.signal.aborted && !closed) {

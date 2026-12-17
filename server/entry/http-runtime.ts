@@ -107,7 +107,17 @@ export type ServerRuntime = Pick<
   | 'heartbeatRunner'
   | 'workControls'
 > &
-  Partial<Pick<Runtime, 'pendingTeammateTask' | 'chatRows'>>;
+  Partial<
+    Pick<
+      Runtime,
+      | 'pendingTeammateTask'
+      | 'chatRows'
+      | 'people'
+      | 'workItems'
+      | 'userRequests'
+      | 'conversationGoals'
+    >
+  >;
 export type HttpRuntime = Omit<ApplicationRuntime, 'transcript' | 'connections'> & ServerRuntime;
 export type TrustEntries = Parameters<typeof replyTrust>[0];
 export type ReplyTrust = ReturnType<typeof replyTrust>;
