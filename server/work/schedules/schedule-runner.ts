@@ -132,12 +132,16 @@ export function createScheduleRunner(deps: ScheduleRunnerDeps) {
     }
     const reminder = deps.reminderRequests.isOccurrence(requestId);
     const manual = requestId.startsWith(`schedule-${row.scheduleId}-run-`);
+    const activeDeskRun = reminder ? undefined : store.run(row.deliveryChatId);
+    const activeDeskRunId = activeDeskRun?.status === 'running' ? activeDeskRun.id : null;
     const desk = reminder
       ? []
       : recentDeskContext(
           await monitor(row.deliveryChatId)
             .then((view) => view.entries ?? [])
             .catch(() => []),
+          Date.now(),
+          activeDeskRunId,
         );
     const prompt = recurringMessage(row, reminder, manual)
       ? scheduledMessagePrompt(row.prompt, scheduleRuns.recentReplies(row), desk)

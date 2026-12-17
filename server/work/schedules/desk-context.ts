@@ -40,12 +40,14 @@ function cleanText(raw: string, attached: boolean): string {
 export function recentDeskContext(
   entries: readonly TurnEntry[],
   now = Date.now(),
+  activeRunId: string | null = null,
 ): DeskContextEntry[] {
   const cutoff = now - WINDOW_MS;
   const collected: DeskContextEntry[] = [];
   for (const entry of entries) {
     const model = entry.model?.[0];
     if (entry.kind === 'botroom.input') {
+      if (activeRunId && entry.data?.runId === activeRunId) continue;
       const at = typeof model?.timestamp === 'number' ? model.timestamp : null;
       if (at === null || at < cutoff) continue;
       const { text: raw, attached } = extractText(model?.content);

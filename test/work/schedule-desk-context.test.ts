@@ -74,8 +74,20 @@ test('recentDeskContext keeps 24h desk messages, replies, and schedule alerts wh
         },
         model: [{ role: 'assistant', content: [], timestamp: recent + 1_200_000 }],
       },
+      {
+        kind: 'botroom.input',
+        data: { runId: 'run-in-flight' },
+        model: [
+          {
+            role: 'user',
+            content: 'In-flight concurrent owner request',
+            timestamp: recent + 1_300_000,
+          },
+        ],
+      },
     ],
     now,
+    'run-in-flight',
   );
 
   assert.deepEqual(items, [
