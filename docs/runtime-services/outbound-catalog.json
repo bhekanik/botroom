@@ -122,9 +122,10 @@
       "id": "search",
       "sourceFiles": [
         "server/tools/web-search.ts",
+        "server/tools/exa-search.ts",
         "server/spend/personal-spend-holds.ts"
       ],
-      "operations": "Tavily /usage key check; POST /search",
+      "operations": "Tavily /usage key check; POST /search; optional Exa POST /search",
       "credentialSource": "account encrypted Tavily key",
       "policyOwner": "search-registry.ts; web-search.ts policy; server account scope",
       "usageOwner": "web-search.ts caps/reservation/cache/cost record",
@@ -739,6 +740,18 @@
       "source": "server/tools/web-search.ts",
       "line": 390,
       "call": "response = await hold.fetch(this.fetchImpl)(`${this.base(spec)}/search`, {"
+    },
+    {
+      "family": "search",
+      "source": "server/tools/exa-search.ts",
+      "line": 68,
+      "call": "fetch = (...args) => globalThis.fetch(...args),"
+    },
+    {
+      "family": "search",
+      "source": "server/tools/exa-search.ts",
+      "line": 104,
+      "call": "response = await this.#fetch(`${this.#base}/search`, {"
     },
     {
       "family": "job-search",

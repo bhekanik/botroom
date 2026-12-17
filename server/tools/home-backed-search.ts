@@ -1,26 +1,58 @@
 import { WebSearch } from './web-search.ts';
 import { LIMITS, UNTRUSTED_NOTE, checkArgs } from './web-search-query.ts';
-import type { SearchOutcome, SearchScope, WebSearchInput } from './web-search-query.ts';
+import type {
+  ProviderResult,
+  SearchOutcome,
+  SearchResult,
+  SearchScope,
+  WebSearchInput,
+} from './web-search-query.ts';
 import type { HomeFirecrawl } from './home-firecrawl.ts';
+import { EXA_SEARCH } from './exa-search.ts';
+import type { ExaSearch } from './exa-search.ts';
 import { fenceSafe } from '../trust/index.ts';
 
 export const HOME_SEARCH = 'home_firecrawl';
 const FALLS_BACK = new Set(['no_key', 'provider_error', 'over_cap']);
+const EXA_FALLS_BACK = new Set(['no_key', 'provider_error', 'over_cap', 'no_results']);
 const MAX_RUN_HOME_FAILURES = 2;
 const MAX_RUN_HOME_EMPTY = 3;
 const MAX_TRACKED_RUNS = 256;
 
+function interleaveProviderResults(
+  primary: readonly SearchResult[],
+  secondary: readonly ProviderResult[],
+): ProviderResult[] {
+  const primaryAsRaw: ProviderResult[] = primary.map((item) => ({
+    url: item.url,
+    title: item.title,
+    published_date: item.published,
+    content: item.snippet,
+  }));
+  const merged: ProviderResult[] = [];
+  const total = Math.max(primaryAsRaw.length, secondary.length);
+  for (let i = 0; i < total; i++) {
+    if (i < primaryAsRaw.length) merged.push(primaryAsRaw[i]!);
+    if (i < secondary.length) merged.push(secondary[i]!);
+  }
+  return merged;
+}
+
 export class HomeBackedSearch extends WebSearch {
   readonly #home: Pick<HomeFirecrawl, 'search'> | null;
+  readonly #exa: Pick<ExaSearch, 'search'> | null;
   readonly #runHomeFailures = new Map<string, number>();
   readonly #runHomeEmpty = new Map<string, number>();
+  readonly #runExaFailures = new Map<string, number>();
 
   constructor(
     options: ConstructorParameters<typeof WebSearch>[0],
     home: Pick<HomeFirecrawl, 'search'> | null,
+    exa: Pick<ExaSearch, 'search'> | null = null,
   ) {
     super(options);
     this.#home = home;
+    this.#exa = exa;
   }
 
   #recordRunCount(map: Map<string, number>, runKey: string | null): number {
@@ -40,11 +72,58 @@ export class HomeBackedSearch extends WebSearch {
     args: WebSearchInput | null | undefined,
     scope: SearchScope = {},
   ): Promise<SearchOutcome> {
-    const first = await super.search(account, args, scope);
-    if (!this.#home || !FALLS_BACK.has(String(first.status))) return first;
     const checked = checkArgs(args);
-    if (checked.problem) return first;
+    if (checked.problem) return super.search(account, args, scope);
     const runKey = scope.rootRunId ?? scope.runId ?? null;
+    const canTryExa =
+      Boolean(this.#exa) &&
+      (!runKey || (this.#runExaFailures.get(runKey) ?? 0) < MAX_RUN_HOME_FAILURES);
+    const exaPromise = canTryExa
+      ? this.#exa!.search(checked, scope.signal).catch((error) => {
+          scope.signal?.throwIfAborted();
+          return error ? null : null;
+        })
+      : Promise.resolve(null);
+    const [first, exaRaw] = await Promise.all([super.search(account, args, scope), exaPromise]);
+    scope.signal?.throwIfAborted();
+
+    if (canTryExa) {
+      if (exaRaw === null) {
+        this.#recordRunCount(this.#runExaFailures, runKey);
+      } else if (runKey) {
+        this.#runExaFailures.delete(runKey);
+      }
+    }
+
+    if (first.status === 'ok' && Array.isArray(first.results)) {
+      if (exaRaw && exaRaw.length > 0) {
+        const merged = this.listResults(
+          interleaveProviderResults(first.results, exaRaw),
+          runKey,
+          checked.maxResults,
+        );
+        if (merged.length > 0) {
+          return { ...first, results: merged };
+        }
+      }
+      return first;
+    }
+
+    if (EXA_FALLS_BACK.has(String(first.status)) && exaRaw && exaRaw.length > 0) {
+      const exaResults = this.listResults(exaRaw, runKey, checked.maxResults);
+      if (exaResults.length > 0) {
+        return {
+          status: 'ok',
+          query: fenceSafe(checked.query, LIMITS.queryChars),
+          provider: EXA_SEARCH,
+          cached: false,
+          results: exaResults,
+          note: UNTRUSTED_NOTE,
+        };
+      }
+    }
+
+    if (!this.#home || !FALLS_BACK.has(String(first.status))) return first;
     const withHomeTried = (exhausted: boolean): SearchOutcome => {
       const tried = Array.isArray(first.tried)
         ? [...new Set([...first.tried.map(String), HOME_SEARCH])]

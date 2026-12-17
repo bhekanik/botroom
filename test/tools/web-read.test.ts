@@ -231,3 +231,49 @@ test('isHomeHost accepts built-in home suffixes and configured BOTROOM_HOME_DOMA
   assert.equal(isHomeHost('custom.example', ['custom.example']), true);
   assert.equal(isHomeHost('notcustom.example', ['custom.example']), false);
 });
+
+test('web_read extracts application/pdf pages via render and falls back to 415 without render', async () => {
+  const pdfResponse = () =>
+    new Response('%PDF-1.7 binary', {
+      status: 200,
+      headers: { 'content-type': 'application/pdf' },
+    });
+  const withoutRender = createWebRead({
+    fetchImpl: (async () => pdfResponse()) as unknown as FetchImpl,
+  });
+  await assert.rejects(
+    withoutRender('https://example.com/policy.pdf'),
+    /That address is application\/pdf, not a readable page\./,
+  );
+
+  let renderedUrl: string | null = null;
+  const withRender = createWebRead({
+    fetchImpl: (async () => pdfResponse()) as unknown as FetchImpl,
+    render: async (url) => {
+      renderedUrl = url;
+      return {
+        status: 200,
+        contentType: 'text/markdown',
+        body: '# Policy Booklet\nAnnual cover limit £20m.',
+        markdown: '# Policy Booklet\nAnnual cover limit £20m.',
+        title: 'Policy Booklet',
+      };
+    },
+  });
+  const ok = await withRender('https://example.com/policy.pdf');
+  assert.equal(renderedUrl, 'https://example.com/policy.pdf');
+  assert.equal(ok.status, 'ok');
+  if (ok.status === 'ok') {
+    assert.equal(ok.contentType, 'text/markdown');
+    assert.match(ok.text, /Annual cover limit £20m\./);
+  }
+
+  const failingRender = createWebRead({
+    fetchImpl: (async () => pdfResponse()) as unknown as FetchImpl,
+    render: async () => null,
+  });
+  await assert.rejects(
+    failingRender('https://example.com/policy.pdf'),
+    /That address is application\/pdf, not a readable page\./,
+  );
+});

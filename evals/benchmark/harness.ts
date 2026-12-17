@@ -168,6 +168,10 @@ export async function createBenchmarkEnv(
   const localUrl = `http://127.0.0.1:${localPort}/health`;
 
   const tavilyKey = process.env.BOTROOM_BENCH_TAVILY_KEY?.trim() || null;
+  const exaKey = process.env.BOTROOM_BENCH_EXA_KEY?.trim() || null;
+  if (exaKey) {
+    process.env.BOTROOM_EXA_API_KEY = exaKey;
+  }
 
   process.env.BOTROOM_FIRECRAWL_URL =
     process.env.BOTROOM_FIRECRAWL_URL || 'https://firecrawl.example.com';

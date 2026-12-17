@@ -23,7 +23,13 @@ import {
 import { Costs, currentMonthStart, CostBudgets } from '../../spend/index.ts';
 import { Voice, OutboundPhone } from '../../voice/index.ts';
 import { KeyedLock } from '../../store/index.ts';
-import { createMediaProxy, HomeBackedSearch, homeFirecrawl, JobSearch } from '../../tools/index.ts';
+import {
+  createMediaProxy,
+  exaSearchFromEnv,
+  HomeBackedSearch,
+  homeFirecrawl,
+  JobSearch,
+} from '../../tools/index.ts';
 import type { Cloud } from '../../computers/index.ts';
 import type { ClientSurface } from '../../conversation/index.ts';
 import { parseClientSurface } from '../../conversation/index.ts';
@@ -244,6 +250,7 @@ export async function wireProviders(before: Before, late: Late) {
       ...webSearchOptions,
     },
     homeFirecrawl(),
+    exaSearchFromEnv(),
   );
   const jobSearch = new JobSearch({
     vault,

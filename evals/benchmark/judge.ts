@@ -89,6 +89,7 @@ export async function gradeTaskWithJudge({
     .join('\n---\n');
 
   const userText = [
+    `Evaluation date: ${new Date().toISOString().slice(0, 10)}`,
     `Task: ${taskTitle} (${dimension})`,
     `User prompt:\n${prompt}`,
     `Expected outcome:\n${expectation}`,
