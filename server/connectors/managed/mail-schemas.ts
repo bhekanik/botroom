@@ -49,7 +49,7 @@ export const Search = z.strictObject({
 export const Reference = z.strictObject({
   owner: z.string(),
   accountId: z.string(),
-  email: z.email(),
+  email: z.email().optional(),
   source: z.enum(['indexed', 'current']),
   binding: z.string(),
   bindingTag: z.string().optional(),

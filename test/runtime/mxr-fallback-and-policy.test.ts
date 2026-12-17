@@ -299,6 +299,19 @@ test('Mail falls back to mxr for search and opens mxr messages via localRead whe
   assert.equal(group.fallbackFrom, 'current');
   assert.equal(group.route, 'mxr');
   assert.equal(group.messages[0]!.subject, 'Invoice paid');
+  const refPayload = Buffer.from(
+    group.messages[0]!.messageRef.split('.')[0]!,
+    'base64url',
+  ).toString('utf8');
+  assert.equal(
+    refPayload.includes(OWN_EMAIL),
+    false,
+    'messageRef must omit raw mailbox email so vault secret redaction cannot corrupt it',
+  );
+  assert.equal(
+    group.messages[0]!.messageRef.includes(Buffer.from(OWN_EMAIL).toString('base64url')),
+    false,
+  );
 
   const opened = await mail.read(
     'owner',
@@ -310,7 +323,27 @@ test('Mail falls back to mxr for search and opens mxr messages via localRead whe
   );
   assert.equal(opened.status, 'ok');
   assert.equal((opened as { route?: string }).route, 'mxr');
+  assert.equal((opened as { email?: string }).email, OWN_EMAIL);
   assert.deepEqual(localReads, [`${OWN_EMAIL}:${MSG_UUID}`]);
+
+  const legacyRef = (
+    mail as unknown as { reference: (payload: Record<string, unknown>) => string }
+  ).reference({
+    owner: 'owner',
+    accountId: accounts[0]!.accountId,
+    email: OWN_EMAIL,
+    source: 'indexed',
+    binding: 'worker-mac',
+    nativeId: MSG_UUID,
+    expiresAt: Date.now() + 60_000,
+  });
+  const openedLegacy = await mail.read(
+    'owner',
+    { accountId: accounts[0]!.accountId, messageRef: legacyRef },
+    ctx(),
+  );
+  assert.equal(openedLegacy.status, 'ok');
+  assert.equal((openedLegacy as { email?: string }).email, OWN_EMAIL);
 
   const appsWithBroker = new AppConnections({
     db: new DatabaseSync(':memory:'),
