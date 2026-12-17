@@ -407,6 +407,19 @@ export function createWebRead({
         throw Object.assign(new Error(`The page answered ${response.status}.`), { status: 502 });
       }
       const contentType = response.headers.get('content-type') ?? '';
+      if (/^application\/pdf\b/i.test(contentType) && render) {
+        await response.body?.cancel().catch(() => {});
+        const pdfPage = await rendered(
+          needsBrowser(current, response.status, 'This PDF needs rendering.'),
+          offset,
+          callerSignal,
+        );
+        if (pdfPage.status === 'ok') return pdfPage;
+        throw Object.assign(
+          new Error(`That address is ${contentType.split(';')[0]}, not a readable page.`),
+          { status: 415 },
+        );
+      }
       if (
         /^image\/|^audio\/|^video\/|application\/octet-stream|application\/pdf|application\/zip/i.test(
           contentType,

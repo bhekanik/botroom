@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { CostBudgets } from '../../server/spend/cost-budgets.ts';
 import { Costs } from '../../server/spend/costs.ts';
+import { ExaSearch } from '../../server/tools/exa-search.ts';
 import { HomeBackedSearch } from '../../server/tools/home-backed-search.ts';
 import { HomeFirecrawl, homeFirecrawlBase } from '../../server/tools/home-firecrawl.ts';
 import { createWebRead } from '../../server/tools/web-read.ts';
@@ -385,4 +386,110 @@ test('HomeBackedSearch short-circuits after three consecutive empty home searche
   const r4 = await empty.search.search('a', { query: 'q4' }, { rootRunId: 'run-empty' });
   assert.equal(r4.retryable, false);
   assert.equal(empty.calls.length, callsAtThree);
+});
+
+test('ExaSearch sends x-api-key, maps freshness and site, caches results, and interleaves with Tavily in HomeBackedSearch', async () => {
+  const exaCalls: Array<{ url: string; key: string | null; body: Record<string, unknown> }> = [];
+  const exa = new ExaSearch({
+    apiKey: 'exa-test-key',
+    now: () => Date.UTC(2026, 11, 17, 0, 0, 0),
+    fetch: (async (url: string, init: RequestInit) => {
+      const headers = new Headers(init.headers);
+      const body = JSON.parse(init.body as string) as Record<string, unknown>;
+      exaCalls.push({ url, key: headers.get('x-api-key'), body });
+      return Response.json({
+        results: [
+          {
+            url: 'https://jobs.ashbyhq.com/acme/staff-ts',
+            title: 'Staff TypeScript Engineer',
+            publishedDate: '2026-12-15T00:00:00.000Z',
+            highlights: ['London hybrid', '£140,000 - £160,000'],
+          },
+          {
+            url: 'https://example.com/shared',
+            title: 'Duplicate URL from Exa',
+            highlights: ['duplicate'],
+          },
+        ],
+      });
+    }) as typeof globalThis.fetch,
+  });
+
+  const direct = await exa.search({
+    query: 'Staff TypeScript London',
+    freshness: 'week',
+    site: 'jobs.ashbyhq.com',
+    maxResults: 4,
+  });
+  assert.ok(direct && direct.length === 2);
+  assert.equal(exaCalls.length, 1);
+  assert.equal(exaCalls[0]?.key, 'exa-test-key');
+  assert.deepEqual(exaCalls[0]?.body.includeDomains, ['jobs.ashbyhq.com']);
+  assert.equal(exaCalls[0]?.body.startPublishedDate, '2026-12-10T00:00:00.000Z');
+  assert.equal(direct[0]?.content, 'London hybrid ... £140,000 - £160,000');
+
+  const cached = await exa.search({
+    query: 'Staff TypeScript London',
+    freshness: 'week',
+    site: 'jobs.ashbyhq.com',
+    maxResults: 4,
+  });
+  assert.equal(exaCalls.length, 1);
+  assert.deepEqual(cached, direct);
+
+  const db = new DatabaseSync(':memory:');
+  const keys = new ProviderKeys(db, 'test-secret-0123456789abcdef0123456789');
+  keys.set('a', 'tavily', KEY);
+  const blended = new HomeBackedSearch(
+    {
+      keys,
+      costs: new Costs(db),
+      budgets: new CostBudgets(db),
+      fetch: (async () =>
+        Response.json({
+          results: [
+            {
+              url: 'https://example.com/shared',
+              title: 'Primary Tavily Result',
+              content: 'Tavily snippet',
+            },
+            {
+              url: 'https://example.com/tavily-two',
+              title: 'Second Tavily Result',
+              content: 'Tavily snippet 2',
+            },
+          ],
+        })) as typeof globalThis.fetch,
+    },
+    null,
+    exa,
+  );
+  const merged = await blended.search('a', { query: 'Staff TypeScript London', max_results: 3 });
+  assert.equal(merged.status, 'ok');
+  assert.deepEqual(
+    (merged.results ?? []).map((r) => r.url),
+    [
+      'https://example.com/shared',
+      'https://jobs.ashbyhq.com/acme/staff-ts',
+      'https://example.com/tavily-two',
+    ],
+  );
+
+  const fallbackOnly = new HomeBackedSearch(
+    {
+      keys,
+      costs: new Costs(db),
+      budgets: new CostBudgets(db),
+      fetch: (async () => new Response('{}', { status: 503 })) as typeof globalThis.fetch,
+    },
+    null,
+    exa,
+  );
+  const viaExa = await fallbackOnly.search('no-key-account', {
+    query: 'Staff TypeScript London',
+    max_results: 2,
+  });
+  assert.equal(viaExa.status, 'ok');
+  assert.equal(viaExa.provider, 'exa');
+  assert.equal(viaExa.results?.[0]?.url, 'https://jobs.ashbyhq.com/acme/staff-ts');
 });

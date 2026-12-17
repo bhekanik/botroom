@@ -46,6 +46,7 @@ export type {
 export { codeModeTools } from './code-mode-tool.ts';
 export type { CodeModeToolDeps } from './code-mode-tool.ts';
 export { WeatherLookup } from './weather.ts';
+export { EXA_API_BASE, EXA_SEARCH, ExaSearch, exaSearchFromEnv } from './exa-search.ts';
 export { HomeBackedSearch } from './home-backed-search.ts';
 export { homeFirecrawl, homeFirecrawlBase } from './home-firecrawl.ts';
 export { createWebRead, isHomeHost } from './web-read.ts';
