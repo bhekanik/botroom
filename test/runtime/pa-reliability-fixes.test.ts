@@ -340,4 +340,61 @@ test('selectTurnReply omits interim toolUse holding lines when a final stop repl
     text: '# Recommendation\nPick Policy A.',
     piEntryId: '62',
   });
+
+  const outcomeRepairShorterRecap = selectTurnReply(
+    [
+      {
+        id: '70',
+        model: [
+          {
+            role: 'assistant',
+            stopReason: 'stop',
+            content: [
+              {
+                type: 'text',
+                text: '# Pick: Node.js 24 LTS\n\nVerified dates from https://nodejs.org/en/about/previous-releases show Node 24 EOL 2028-04-30 and Node 22 EOL 2027-04-30.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: '71',
+        model: [
+          {
+            role: 'user',
+            content:
+              "Botroom slice 2 of the person's request (automatic continuation, not a new request).\nThis is one bounded recovery attempt because the previous turn stopped without recording run_outcome.",
+          },
+        ],
+      },
+      {
+        id: '72',
+        model: [
+          {
+            role: 'assistant',
+            stopReason: 'toolUse',
+            content: [
+              { type: 'toolCall', id: 'tc2', name: 'run_outcome', arguments: { outcome: 'done' } },
+            ],
+          },
+        ],
+      },
+      {
+        id: '73',
+        model: [
+          {
+            role: 'assistant',
+            stopReason: 'stop',
+            content: [{ type: 'text', text: 'Pick: Node.js 24 LTS, as in my earlier reply.' }],
+          },
+        ],
+      },
+    ],
+    new Map(),
+  );
+  assert.deepEqual(outcomeRepairShorterRecap, {
+    text: '# Pick: Node.js 24 LTS\n\nVerified dates from https://nodejs.org/en/about/previous-releases show Node 24 EOL 2028-04-30 and Node 22 EOL 2027-04-30.',
+    piEntryId: '70',
+  });
 });

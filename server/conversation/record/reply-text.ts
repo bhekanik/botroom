@@ -30,9 +30,28 @@ function isBriefStub(text: string): boolean {
   return BRIEF_STUB_RE.test(trimmed);
 }
 
-function isSliceBoundary(entry: PiEntry): boolean {
-  return (entry.model || []).some(
-    (message) => message.role === 'user' && SLICE_CONTINUATION_RE.test(textOf(message)),
+function sliceBoundaryKind(entry: PiEntry): 'none' | 'continuation' | 'outcome_repair' {
+  for (const message of entry.model || []) {
+    if (message.role !== 'user') continue;
+    const body = textOf(message);
+    if (!SLICE_CONTINUATION_RE.test(body)) continue;
+    return body.includes('This is one bounded recovery attempt')
+      ? 'outcome_repair'
+      : 'continuation';
+  }
+  return 'none';
+}
+
+function sliceHasWorkTools(slice: readonly PiEntry[]): boolean {
+  return slice.some((entry) =>
+    (entry.model || []).some(
+      (message) =>
+        message.role === 'assistant' &&
+        Array.isArray(message.content) &&
+        message.content.some(
+          (part) => part?.type === 'toolCall' && part.name && part.name !== 'run_outcome',
+        ),
+    ),
   );
 }
 
@@ -89,15 +108,36 @@ export function selectTurnReply(
   turn: readonly PiEntry[],
   removed: ReadonlyMap<string, Parameters<typeof markUncheckedLinks>[1]>,
 ): { text: string; piEntryId: string } | null {
-  const slices: PiEntry[][] = [[]];
+  const slices: Array<{ entries: PiEntry[]; outcomeRepair: boolean }> = [
+    { entries: [], outcomeRepair: false },
+  ];
   for (const entry of turn) {
-    if (isSliceBoundary(entry)) slices.push([]);
-    else slices.at(-1)!.push(entry);
+    const boundary = sliceBoundaryKind(entry);
+    if (boundary !== 'none') {
+      slices.push({ entries: [], outcomeRepair: boundary === 'outcome_repair' });
+    } else {
+      slices.at(-1)!.entries.push(entry);
+    }
   }
-  const results = slices
-    .map((slice) => selectSliceReply(slice, removed))
-    .filter((item): item is { text: string; piEntryId: string } => item !== null);
-  if (!results.length) return null;
-  const substantive = results.filter((item) => !isBriefStub(item.text));
-  return (substantive.length ? substantive : results).at(-1)!;
+  let chosen: { text: string; piEntryId: string } | null = null;
+  for (const slice of slices) {
+    const reply = selectSliceReply(slice.entries, removed);
+    if (!reply) continue;
+    if (!chosen) {
+      chosen = reply;
+      continue;
+    }
+    if (
+      slice.outcomeRepair &&
+      !sliceHasWorkTools(slice.entries) &&
+      !isBriefStub(chosen.text) &&
+      (isBriefStub(reply.text) || reply.text.length < chosen.text.length)
+    ) {
+      continue;
+    }
+    if (!isBriefStub(reply.text) || isBriefStub(chosen.text)) {
+      chosen = reply;
+    }
+  }
+  return chosen;
 }
