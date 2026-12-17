@@ -53,7 +53,7 @@ export const FAILURE_CLASSES: readonly [FailureClass, ...FailureClass[]] = Objec
   {
     kind: 'quota',
     reason: 'usage limit reached',
-    test: /insufficient_quota|quota exceeded|exceeded your current quota|usage.?limit|usage_limit|subscription_sharing_[a-z_]*limit|monthly usage limit/i,
+    test: /insufficient_quota|quota exceeded|exceeded your current quota|usage.?limit|usage_limit|openrouter_key_limit|key limit exceeded|subscription_sharing_[a-z_]*limit|monthly usage limit/i,
   },
   {
     kind: 'cap',
@@ -100,6 +100,19 @@ function verdictOf({ kind, reason }: Pick<FailureVerdict, 'kind' | 'reason'>): F
 }
 
 export const UNKNOWN: FailureVerdict = verdictOf({ kind: 'unknown', reason: 'model error' });
+
+const PROVIDER_WIDE_LIMIT_RE =
+  /openrouter_key_limit|"scope"\s*:\s*"key_limit"|key limit exceeded|monthly openrouter limit|overall monthly limit/i;
+
+export function isProviderExhausted(
+  message: ModelCallEnd | null | undefined,
+  verdict: FailureVerdict,
+): boolean {
+  if (verdict.kind === 'cap' || verdict.kind === 'overall_cap') return true;
+  if (verdict.kind !== 'quota' && verdict.kind !== 'credits') return false;
+  const text = typeof message?.errorMessage === 'string' ? message.errorMessage.slice(0, 4000) : '';
+  return PROVIDER_WIDE_LIMIT_RE.test(text);
+}
 
 export function classifyModelFailure(message: ModelCallEnd | null | undefined): FailureVerdict {
   if (!message || typeof message !== 'object') return UNKNOWN;

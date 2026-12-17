@@ -12,7 +12,7 @@ const sheetsWrite = ['spreadsheets'];
 export type GoogleServiceName = z.infer<typeof GoogleService>;
 const serviceScopes = {
   gmail: ['gmail.readonly', 'gmail.send', 'gmail.modify'],
-  calendar: ['calendar.events.owned'],
+  calendar: ['calendar.events.owned', 'calendar.calendarlist.readonly'],
   drive: ['drive.metadata.readonly'],
   docs: ['documents'],
   sheets: ['spreadsheets'],

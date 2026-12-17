@@ -6,8 +6,10 @@ import {
   needsPerson,
   silentOk,
   scheduledMessagePrompt,
+  withDeskContext,
   withoutHandoffTail,
 } from '../silent-ok.ts';
+import { recentDeskContext } from './desk-context.ts';
 import { deliveredMessage, deliverySource } from './delivery-source.ts';
 import type { RunRow } from '../../store/index.ts';
 import type { ScheduleRunnerDeps, WriteSubmission } from './schedule-runner-contracts.ts';
@@ -130,9 +132,20 @@ export function createScheduleRunner(deps: ScheduleRunnerDeps) {
     }
     const reminder = deps.reminderRequests.isOccurrence(requestId);
     const manual = requestId.startsWith(`schedule-${row.scheduleId}-run-`);
+    const activeDeskRun = reminder ? undefined : store.run(row.deliveryChatId);
+    const activeDeskRunId = activeDeskRun?.status === 'running' ? activeDeskRun.id : null;
+    const desk = reminder
+      ? []
+      : recentDeskContext(
+          await monitor(row.deliveryChatId)
+            .then((view) => view.entries ?? [])
+            .catch(() => []),
+          Date.now(),
+          activeDeskRunId,
+        );
     const prompt = recurringMessage(row, reminder, manual)
-      ? scheduledMessagePrompt(row.prompt, scheduleRuns.recentReplies(row))
-      : row.prompt;
+      ? scheduledMessagePrompt(row.prompt, scheduleRuns.recentReplies(row), desk)
+      : withDeskContext(row.prompt, desk);
     return submit(row.taskChatId, prompt, requestId, null, {
       source: reminder ? 'reminder' : 'internal',
       account: row.account,

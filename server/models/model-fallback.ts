@@ -15,7 +15,7 @@ export type { FailureDescription } from './model-failure.ts';
 
 export { FAILURE_CLASSES } from './model-failure.ts';
 
-export { classifyModelFailure } from './model-failure.ts';
+export { classifyModelFailure, isProviderExhausted } from './model-failure.ts';
 
 export { providerName } from './model-failure.ts';
 
