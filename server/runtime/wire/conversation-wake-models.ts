@@ -402,6 +402,11 @@ export function wireConversationWakeModels(before: ConversationInput, late: Late
   openrouter.rankings.mode = () => modelSettings.ranking();
   preferences.choices = () => late.choices;
   preferences.paid = { knows: (account, id) => openrouter.knows(account, id) };
+  preferences.modelInfo = (account, provider, id) => {
+    if (provider !== 'openrouter') return null;
+    const found = openrouter.choices(account).find((choice) => choice.id === id);
+    return found ? { tier: found.tier, intelligence: found.intelligence } : null;
+  };
   preferences.custom = {
     knows: (account, provider, id) => customProviders.knows(account, provider, id),
   };

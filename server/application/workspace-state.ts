@@ -1,5 +1,5 @@
 import { WORKSPACE_OWNER, ApplicationFailure } from '../access/index.ts';
-import { annotateFailures } from '../models/index.ts';
+import { annotateFailures, orchestratorEligibility, type Tier } from '../models/index.ts';
 import {
   annotateJournal,
   annotateQuietReplies,
@@ -278,6 +278,26 @@ export function createWorkspaceReader({
             .choices(account)
             .map((model) => ({ ...model, curated: true, visible: true, older: false })),
         ];
+      }
+      if (Array.isArray(snapshot.models)) {
+        snapshot.models = snapshot.models.map((model) => {
+          const check = orchestratorEligibility({
+            provider: String(model.provider ?? ''),
+            id: String(model.id ?? ''),
+            tier:
+              model.tier === 'fast' || model.tier === 'strongest'
+                ? (model.tier as Tier)
+                : model.tier === null
+                  ? null
+                  : undefined,
+            intelligence: typeof model.intelligence === 'number' ? model.intelligence : null,
+          });
+          return {
+            ...model,
+            orchestratorEligible: check.eligible,
+            ...(check.reason ? { orchestratorBlockReason: check.reason } : {}),
+          };
+        });
       }
       if (runtime.backgroundModelView)
         snapshot.backgroundModels = runtime.backgroundModelView(account);

@@ -46,10 +46,10 @@ function parsedDoctor<B>(path: string, body: B): B {
 
 const B = 'account:b-account';
 type Choice = NonNullable<RuntimeOptions['modelChoices']>[number];
-const LUNA: Choice = {
+const ASTRA: Choice = {
   provider: 'openai',
-  id: 'gpt-6-luna',
-  name: 'GPT-6 Luna',
+  id: 'gpt-6-astra',
+  name: 'GPT-6 Astra',
   input: ['text', 'image'],
 };
 const SOL: Choice = {
@@ -60,7 +60,7 @@ const SOL: Choice = {
 };
 const QUOTA =
   'The ChatGPT user has reached their Subscription Sharing usage limit. Try again later.';
-const PLAN = 'The model gpt-6-luna is not included in your plan.';
+const PLAN = 'The model gpt-6-astra is not included in your plan.';
 const OUTAGE = '529 Provider at capacity';
 const REFUSAL = 'Blocked by the provider content policy.';
 const MIN = 60_000;
@@ -153,7 +153,7 @@ async function build(beforeAdmission?: RuntimeOptions['beforeAdmission']) {
     createRuntime(dir, {
       beforeAdmission,
       models: scripted(calls, script),
-      modelChoices: [LUNA, SOL],
+      modelChoices: [ASTRA, SOL],
       keySecret: 'test-secret-that-is-long-enough-1234',
       doctor: { now: () => clock.t, tickMs: 3_600_000, scanMs: 3_600_000 },
     });
@@ -222,7 +222,7 @@ async function build(beforeAdmission?: RuntimeOptions['beforeAdmission']) {
     },
     bot(account: string) {
       return (bots[account] ??= h.runtime.createBot(
-        { name: `Bot${randomUUID().slice(0, 4)}`, provider: 'openai', model: 'gpt-6-luna' },
+        { name: `Bot${randomUUID().slice(0, 4)}`, provider: 'openai', model: 'gpt-6-astra' },
         account,
       ));
     },
@@ -306,7 +306,7 @@ async function failedChat(
   const bot = h.bot(account);
   const chat = await h.runtime.createChat(bot.id, title, null, account);
   h.clock.t = Math.min(h.clock.t, Date.now());
-  h.script.current = (call) => (call.id === 'gpt-6-luna' ? { error } : undefined);
+  h.script.current = (call) => (call.id === 'gpt-6-astra' ? { error } : undefined);
   await h.send(account, chat.id, text);
   await settled(h, chat.id);
   return { bot, chat };
@@ -362,7 +362,7 @@ test('a model the plan doesn’t include, on a fresh direct chat, is retried by 
   );
   assert.deepEqual(
     h.calls.at(-1),
-    { provider: 'openai', id: 'gpt-6-luna', input: 'plan my week', step: 0 },
+    { provider: 'openai', id: 'gpt-6-astra', input: 'plan my week', step: 0 },
     'the same model, no model choice added',
   );
   assert.deepEqual(typesOf(h, waiting.id), [
@@ -481,7 +481,7 @@ test('a retry that fails on a used-up limit closes the case with the plain reaso
   const h = await shared();
   const { chat } = await failedChat(h, { error: PLAN });
   await until(() => caseOf(h, chat.id));
-  h.script.current = (call) => (call.id === 'gpt-6-luna' ? { error: QUOTA } : undefined);
+  h.script.current = (call) => (call.id === 'gpt-6-astra' ? { error: QUOTA } : undefined);
   h.clock.t += LADDER.slow[0]!;
   await h.runtime.doctor.tick();
   await settled(h, chat.id);
@@ -558,10 +558,10 @@ test('failures that are not the doctor’s: a used-up limit, a refusal and an un
 
 test('a failed reply can be retried after local arithmetic', async () => {
   const h = await shared();
-  const bot = h.runtime.createBot({ name: 'Arithmetic', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'Arithmetic', provider: 'openai', model: 'gpt-6-astra' });
   const chat = await h.runtime.createChat(bot.id, '');
   h.script.current = (call) =>
-    call.id === 'gpt-6-luna'
+    call.id === 'gpt-6-astra'
       ? call.step === 0
         ? { tool: ['calculate', { expression: '2+2' }] }
         : { error: OUTAGE }
@@ -655,7 +655,7 @@ test('Doctor never replays mixed writes or resurrects changed original admission
     const bot = h.runtime.createBot({
       name: `Guard ${mode}`,
       provider: 'openai',
-      model: 'gpt-6-luna',
+      model: 'gpt-6-astra',
     });
     const chat = await h.runtime.createChat(bot.id, mode);
     h.script.current = (call) =>
@@ -719,10 +719,10 @@ test('Doctor never replays mixed writes or resurrects changed original admission
 
 test('a reply that used a tool not approved for replay is not retried, and says why', async (t) => {
   const h = await shared();
-  const bot = h.runtime.createBot({ name: 'Tooly', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'Tooly', provider: 'openai', model: 'gpt-6-astra' });
   const chat = await h.runtime.createChat(bot.id, '');
   h.script.current = (call) =>
-    call.id === 'gpt-6-luna'
+    call.id === 'gpt-6-astra'
       ? call.step === 0
         ? { tool: ['list_bots', {}] }
         : { error: PLAN }
@@ -764,7 +764,7 @@ test('a doctor retry that itself uses tools and then fails is not retried again'
   const { chat } = await failedChat(h);
   await until(() => caseOf(h, chat.id));
   h.script.current = (call) =>
-    call.id === 'gpt-6-luna'
+    call.id === 'gpt-6-astra'
       ? call.step === 0
         ? { tool: ['list_bots', {}] }
         : { error: PLAN }
@@ -878,7 +878,7 @@ test('the switch: its route validates input, off ends waiting cases and starts n
 
 test('the switch is the workspace’s: off stops everyone’s chats, and no one but the owner can change it', async (t) => {
   const h = await shared();
-  const bot = h.runtime.createBot({ name: 'Shared', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'Shared', provider: 'openai', model: 'gpt-6-astra' });
   h.runtime.privacy.share({
     subject: 'bot',
     id: bot.id,
@@ -938,7 +938,7 @@ test('a person’s own Retry or a new message beats a waiting case', async (t) =
   assert.deepEqual([runsOf(h, one.id).length, caseOf(h, one.id)!.status], [2, 'superseded']);
   const two = (await failedChat(h, { text: 'two' })).chat;
   await until(() => caseOf(h, two.id));
-  h.script.current = (call) => ({ error: PLAN, ...(call.id === 'gpt-6-luna' ? {} : {}) });
+  h.script.current = (call) => ({ error: PLAN, ...(call.id === 'gpt-6-astra' ? {} : {}) });
   await h.send('owner', two.id, 'two again');
   await settled(h, two.id);
   await until(() => casesOf(h, two.id).length === 2);
@@ -1013,7 +1013,7 @@ test('polarity: a resolved chat, a chat that is read-only for the asker and a gr
   });
   await h.runtime.doctor.discover(again.chat.id);
   assert.deepEqual(casesOf(h, again.chat.id), [], 'a resolved conversation never gets a case');
-  const bot = h.runtime.createBot({ name: 'ShareMe', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'ShareMe', provider: 'openai', model: 'gpt-6-astra' });
   h.runtime.privacy.share({
     subject: 'bot',
     id: bot.id,
@@ -1056,7 +1056,7 @@ test('polarity: a resolved chat, a chat that is read-only for the asker and a gr
 
 test('a retry runs as the person who asked, with their own words', async (t) => {
   const h = await shared();
-  const bot = h.runtime.createBot({ name: 'ForB', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'ForB', provider: 'openai', model: 'gpt-6-astra' });
   h.runtime.privacy.share({
     subject: 'bot',
     id: bot.id,
@@ -1215,7 +1215,7 @@ test('Don’t retry ends the waiting case once, for its asker only, and a replay
 
 test('a normal account sees nothing of the doctor: no state key, 404 on every route, no activity, no marker in what it reads', async (t) => {
   const h = await shared();
-  const bot = h.runtime.createBot({ name: 'ForBQuiet', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'ForBQuiet', provider: 'openai', model: 'gpt-6-astra' });
   h.runtime.privacy.share({
     subject: 'bot',
     id: bot.id,

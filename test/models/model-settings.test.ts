@@ -74,4 +74,14 @@ test('only the owner undoes a model setting or removes the ranking key, and anot
     ).json()
   ).data;
   assert.deepEqual(Object.keys(other.rankings).sort(), ['fetched', 'mode', 'revision']);
+
+  assert.throws(
+    () => runtime.modelSettings.set('new_bot', { provider: 'openai', model: 'gpt-6-luna' }),
+    /main orchestrator/i,
+  );
+  runtime.modelSettings.set('dream', { provider: 'openai', model: 'gpt-6-luna' });
+  assert.deepEqual(runtime.modelSettings.job('dream'), {
+    provider: 'openai',
+    model: 'gpt-6-luna',
+  });
 });

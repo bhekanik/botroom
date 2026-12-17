@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { composeBotInstructions, findBotTemplate, inferBotProfile } from '../../contracts/index.ts';
 import { required, WORKSPACE_OWNER } from '../access/index.ts';
 import { deletePiConversations, piBusy } from '../store/index.ts';
-import { OWN_SIGN_IN, OPENROUTER } from '../models/index.ts';
+import { assertOrchestratorModel, OWN_SIGN_IN, OPENROUTER, type Tier } from '../models/index.ts';
 import { isCustomProvider } from '../vault/index.ts';
 import { validateFace } from './faces.ts';
 import { StarterBotState } from './starter-state.ts';
@@ -85,6 +85,9 @@ export type BotAdminDeps<Note extends KnowledgeNote = KnowledgeNote> = {
   openrouter: {
     catalog(account: string): Promise<unknown>;
     resolverModel?(id: string | null | undefined, account?: string): unknown;
+    choices?(
+      account: string,
+    ): Array<{ id: string; tier?: Tier | null; intelligence?: number | null }>;
   };
   preferences: {
     change(
@@ -256,6 +259,21 @@ export function createBotAdmin<Note extends KnowledgeNote>(deps: BotAdminDeps<No
       !(preferred?.viaSameModel && preferred.provider === provider && preferred.id === model)
     ) {
       validateModel(provider, model, account);
+    }
+    if (
+      (input.provider || input.model) &&
+      typeof provider === 'string' &&
+      typeof model === 'string'
+    ) {
+      const info =
+        provider === OPENROUTER
+          ? openrouter.choices?.(account).find((choice) => choice.id === model)
+          : null;
+      assertOrchestratorModel({
+        provider,
+        id: model,
+        ...(info ? { tier: info.tier, intelligence: info.intelligence } : {}),
+      });
     }
     const name = required(input.name, 'Name', 80);
     const taken = store.bots().find((bot) => bot.name.toLowerCase() === name.toLowerCase());

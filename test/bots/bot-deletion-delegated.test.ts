@@ -10,7 +10,7 @@ type Household = Awaited<ReturnType<typeof household>>;
 test('deleting a bot removes the delegated chat of its conversation, that chatâ€™s transcript and the teammate run, and keeps the other bot', async (t) => {
   const h = await household(t);
   const lead = h.runtime.createBot({ name: 'Lead', provider: 'openai', model: 'gpt-6-sol' });
-  const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-astra' });
   const chat = await h.runtime.createChat(lead.id);
   h.script.current = (call) =>
     call.step === 0 && /^ask/.test(call.input)
@@ -59,7 +59,7 @@ test('deleting a bot removes the delegated chat of its conversation, that chatâ€
 test('deleting a bot keeps what another bot made in the delegated chat', async (t) => {
   const h = await household(t);
   const lead = h.runtime.createBot({ name: 'Lead', provider: 'openai', model: 'gpt-6-sol' });
-  const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-astra' });
   const chat = await h.runtime.createChat(lead.id);
   h.script.current = (call) =>
     call.step === 0 && /^ask/.test(call.input)
@@ -92,7 +92,7 @@ const delegatedRows = (h: Household) =>
     .map((row) => ({ ...row }));
 async function delegate(h: Household) {
   const lead = h.runtime.createBot({ name: 'Lead', provider: 'openai', model: 'gpt-6-sol' });
-  const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-astra' });
   const chat = await h.runtime.createChat(lead.id);
   h.script.current = (call) =>
     call.step === 0 && /^ask/.test(call.input)
@@ -112,11 +112,11 @@ test('deleting the teammate removes the runs it was asked for, whose chat went w
   const h = await household(t);
   const { pa, chat, child } = await delegate(h);
   const theirs = h.runtime.createBot(
-    { name: 'Theirs', provider: 'openai', model: 'gpt-6-luna' },
+    { name: 'Theirs', provider: 'openai', model: 'gpt-6-astra' },
     B,
   );
   const deeper = await h.runtime.createChat(theirs.id, 'Deeper', child.id, B);
-  const third = h.runtime.createBot({ name: 'Third', provider: 'openai', model: 'gpt-6-luna' }, B);
+  const third = h.runtime.createBot({ name: 'Third', provider: 'openai', model: 'gpt-6-astra' }, B);
   const deepest = await h.runtime.createChat(third.id, 'Deepest', deeper.id, B);
   await h.runtime.deleteBot({
     botId: pa.id,

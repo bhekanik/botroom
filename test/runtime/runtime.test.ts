@@ -2963,18 +2963,15 @@ test(
       models: scriptedModels(plan),
       modelChoices: [
         ...CHOICES,
-        fake<Choice>({ provider: 'openai', id: 'gpt-4.1-mini', name: 'Other fixture' }),
+        fake<Choice>({ provider: 'openai', id: 'gpt-5', name: 'Other fixture' }),
       ],
     });
     const bot = runtime.createBot({ name: 'Preferences' });
     const other = runtime.createBot({ name: 'Other' });
     const chat = await runtime.createChat(bot.id);
-    plan.push(
-      ['app_status', {}],
-      ['set_model', { provider: 'openai', id: 'gpt-4.1-mini', scope: 'bot' }],
-    );
+    plan.push(['app_status', {}], ['set_model', { provider: 'openai', id: 'gpt-5', scope: 'bot' }]);
     await (await runtime.submit(chat.id, 'Change supported preferences', 'preferences')).wait(ctx);
-    assert.equal(runtime.store.bot(bot.id).model, 'gpt-4.1-mini');
+    assert.equal(runtime.store.bot(bot.id).model, 'gpt-5');
     assert.equal(runtime.store.bot(other.id).model, 'gpt-4.1');
     const audit = runtime.preferences.inspect(bot.id, chat.id).audit;
     assert.equal(audit.length, 1);

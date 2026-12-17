@@ -71,6 +71,7 @@ function entryOf(
   pinned: boolean,
   group?: ModelGroupId,
   includedReason?: string | null,
+  orchestrator = false,
 ): ModelEntry {
   const isCustom = m.custom === true,
     isPaid = paid(m) && !isCustom;
@@ -89,12 +90,16 @@ function entryOf(
           ? WORKSPACE_REASON.custom
           : isPaid
             ? WORKSPACE_REASON.paid
-            : null
+            : orchestrator && m.orchestratorEligible === false
+              ? (m.orchestratorBlockReason ?? 'Below the main orchestrator intelligence threshold')
+              : null
         : includedReason && !isPaid && !isCustom
           ? includedReason
           : m.overCap
             ? 'Over your monthly OpenRouter limit'
-            : null;
+            : orchestrator && m.orchestratorEligible === false
+              ? (m.orchestratorBlockReason ?? 'Below the main orchestrator intelligence threshold')
+              : null;
   return {
     value: modelValue(m.provider, m.id),
     ref: { provider: m.provider, model: m.id },
@@ -129,12 +134,14 @@ export function modelEntries(
     exclude,
     includedReason,
     strongFirst = false,
+    orchestrator = false,
   }: {
     current?: Array<ModelRef | null | undefined>;
     scope?: ModelScope;
     exclude?: ReadonlySet<string>;
     includedReason?: string | null;
     strongFirst?: boolean;
+    orchestrator?: boolean;
   } = {},
 ): ModelEntry[] {
   const inUse = new Set(
@@ -149,7 +156,14 @@ export function modelEntries(
     if (!visible && !m.older && !inUse.has(value)) continue;
     seen.add(value);
     entries.push(
-      entryOf(m, scope, inUse.has(value), visible ? undefined : 'older', includedReason),
+      entryOf(
+        m,
+        scope,
+        inUse.has(value),
+        visible ? undefined : 'older',
+        includedReason,
+        orchestrator,
+      ),
     );
   }
   for (const ref of current) {

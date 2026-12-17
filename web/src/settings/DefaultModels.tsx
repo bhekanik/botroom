@@ -102,6 +102,7 @@ function JobRow({
     current: [entry.chosen],
     scope: 'workspace',
     strongFirst: job === 'new_bot',
+    orchestrator: job === 'new_bot',
   });
   const selected = entry.chosen ? modelValue(entry.chosen.provider, entry.chosen.model) : FALLBACK;
   const shown = entry.unavailable ? null : selected;

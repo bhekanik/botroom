@@ -180,6 +180,8 @@ export const ModelSchema = z.looseObject({
   needsSignIn: bool,
   custom: bool,
   group: optText,
+  orchestratorEligible: flag,
+  orchestratorBlockReason: optText,
 });
 
 export const ContentBlock = z.looseObject({

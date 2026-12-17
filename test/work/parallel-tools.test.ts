@@ -25,10 +25,11 @@ const world = () =>
     const mates = Array.from(
       { length: 8 },
       (_, i) =>
-        h.runtime.createBot({ name: `Mate${i + 1}`, provider: 'openai', model: 'gpt-6-luna' }).name,
+        h.runtime.createBot({ name: `Mate${i + 1}`, provider: 'openai', model: 'gpt-6-astra' })
+          .name,
     );
     for (const name of ['PA', 'Chef'])
-      h.runtime.createBot({ name, provider: 'openai', model: 'gpt-6-luna' });
+      h.runtime.createBot({ name, provider: 'openai', model: 'gpt-6-astra' });
     return { h, lead, mates };
   })());
 after(async () => {

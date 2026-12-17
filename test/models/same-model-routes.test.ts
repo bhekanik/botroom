@@ -73,6 +73,18 @@ const CODEX_LUNA = fake<Choice>({
   name: 'GPT-6 Luna',
   input: ['text', 'image'],
 });
+const SOL61: Choice = {
+  provider: 'openai',
+  id: 'gpt-6.1-sol',
+  name: 'GPT-6.1 Sol',
+  input: ['text', 'image'],
+};
+const CODEX_SOL61 = fake<Choice>({
+  provider: 'openai-codex',
+  id: 'gpt-6.1-sol',
+  name: 'GPT-6.1 Sol',
+  input: ['text', 'image'],
+});
 const SOL = fake<Choice>({
   provider: 'openai',
   id: 'gpt-6-sol',
@@ -80,6 +92,7 @@ const SOL = fake<Choice>({
   input: ['text', 'image'],
 });
 const ROUTER_LUNA = 'openai/gpt-6-luna';
+const ROUTER_SOL61 = 'openai/gpt-6.1-sol';
 const OUT_OF_QUOTA = 'You have hit your ChatGPT usage limit (plus plan). Try again in ~120 min.';
 
 const router = (id: string, extra = {}) => {
@@ -516,7 +529,7 @@ async function reset(h: Household) {
 async function household(
   t: TestContext,
   {
-    choices = [LUNA, SOL],
+    choices = [LUNA, SOL61, SOL],
     isolated = false,
     memberSignedIn = true,
     own = false,
@@ -551,29 +564,29 @@ const reply = async (h: Household, chatId: string) =>
     .flatMap((e) => e.model || [])
     .findLast((m) => m.role === 'assistant') as Said;
 
-test('BK’s case: the subscription is out of quota, OpenRouter’s GPT-6 Luna answers, the list is untouched', async (t) => {
+test('BK’s case: the subscription is out of quota, OpenRouter’s GPT-6.1 Sol answers, the list is untouched', async (t) => {
   const h = await household(t);
   await h.owner.post('/api/v1/providers/openrouter/key', { key: KEY_A });
   await h.chain(h.owner, [{ provider: 'openai', model: 'gpt-6-sol' }]);
-  const bot = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6.1-sol' });
   const chat = await h.runtime.createChat(bot.id);
   h.script.current = (call) => (call.provider === 'openai' ? { error: OUT_OF_QUOTA } : undefined);
   assert.equal((await h.send('owner', chat.id, 'plan my week')).status, 'done');
   assert.deepEqual(
     h.calls.map((c) => [c.provider, c.id, c.apiKey]),
     [
-      ['openai', 'gpt-6-luna', undefined],
-      ['openrouter', ROUTER_LUNA, KEY_A],
+      ['openai', 'gpt-6.1-sol', undefined],
+      ['openrouter', ROUTER_SOL61, KEY_A],
     ],
   );
   assert.deepEqual(attempts(h, chat.id), [
-    ['openai', 'gpt-6-luna', 'failed', 'quota'],
-    ['openrouter', ROUTER_LUNA, 'answered', null],
+    ['openai', 'gpt-6.1-sol', 'failed', 'quota'],
+    ['openrouter', ROUTER_SOL61, 'answered', null],
   ]);
   const answered = await reply(h, chat.id);
   assert.deepEqual(
     [answered.provider, answered.model, answered.content[0].text],
-    ['openrouter', ROUTER_LUNA, 'Done.'],
+    ['openrouter', ROUTER_SOL61, 'Done.'],
   );
   const run = h.runtime.store.latestRun(chat.id)!;
   const paid = h.runtime.store.db
@@ -607,14 +620,14 @@ test('BK’s case: the subscription is out of quota, OpenRouter’s GPT-6 Luna a
   );
   assert.deepEqual(
     [h.runtime.store.bot(bot.id).provider, h.runtime.store.bot(bot.id).model],
-    ['openai', 'gpt-6-luna'],
+    ['openai', 'gpt-6.1-sol'],
   );
 });
 
 test('a used-up route is skipped on later turns until its reset time, but still tried when nothing else can answer; an answer clears it', async (t) => {
   const h = await household(t);
   await h.owner.post('/api/v1/providers/openrouter/key', { key: KEY_A });
-  const bot = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6.1-sol' });
   const chat = await h.runtime.createChat(bot.id);
   h.script.current = (call) => (call.provider === 'openai' ? { error: OUT_OF_QUOTA } : undefined);
   const before = Date.now();
@@ -627,7 +640,7 @@ test('a used-up route is skipped on later turns until its reset time, but still 
   }[];
   assert.deepEqual(
     limit.map((r) => [r.account, r.provider, r.model]),
-    [['owner', 'openai', 'gpt-6-luna']],
+    [['owner', 'openai', 'gpt-6.1-sol']],
   );
   assert.ok(
     limit[0]!.until - before >= 120 * 60_000 && limit[0]!.until - Date.now() <= 120 * 60_000,
@@ -636,19 +649,19 @@ test('a used-up route is skipped on later turns until its reset time, but still 
   assert.equal((await h.send('owner', chat.id, 'second')).status, 'done');
   assert.deepEqual(
     h.calls.map((c) => [c.provider, c.id]),
-    [['openrouter', ROUTER_LUNA]],
+    [['openrouter', ROUTER_SOL61]],
     'no request to the used-up route',
   );
   assert.deepEqual(attempts(h, chat.id), [
-    ['openai', 'gpt-6-luna', 'skipped', 'quota'],
-    ['openrouter', ROUTER_LUNA, 'answered', null],
+    ['openai', 'gpt-6.1-sol', 'skipped', 'quota'],
+    ['openrouter', ROUTER_SOL61, 'answered', null],
   ]);
   h.runtime.openrouter.removeKey('owner');
   h.calls.length = 0;
   await h.send('owner', chat.id, 'third');
   assert.deepEqual(
     h.calls.map((c) => [c.provider, c.id]),
-    [['openai', 'gpt-6-luna']],
+    [['openai', 'gpt-6.1-sol']],
     'never blocked outright: with no other route the request goes as before',
   );
   h.runtime.store.db.prepare('UPDATE route_limits SET until=?').run(Date.now() - 1);
@@ -657,7 +670,7 @@ test('a used-up route is skipped on later turns until its reset time, but still 
   assert.equal((await h.send('owner', chat.id, 'fourth')).status, 'done');
   assert.deepEqual(
     h.calls.map((c) => [c.provider, c.id]),
-    [['openai', 'gpt-6-luna']],
+    [['openai', 'gpt-6.1-sol']],
   );
   assert.equal(
     (h.runtime.store.db.prepare('SELECT COUNT(*) AS n FROM route_limits').get() as { n: number }).n,
@@ -672,14 +685,14 @@ test('turning same-model routes off sends a failure straight to the list, for th
   const off = await h.sameModel(h.owner, false);
   assert.equal(off.status, 200, JSON.stringify(off.body));
   await h.chain(h.owner, [{ provider: 'openai', model: 'gpt-6-sol' }]);
-  const bot = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6.1-sol' });
   h.script.current = (call) =>
-    call.provider === 'openai' && call.id === 'gpt-6-luna' ? { error: OUT_OF_QUOTA } : undefined;
+    call.provider === 'openai' && call.id === 'gpt-6.1-sol' ? { error: OUT_OF_QUOTA } : undefined;
   const mine = await h.runtime.createChat(bot.id);
   assert.equal((await h.send('owner', mine.id, 'mine')).status, 'done');
   assert.deepEqual(
     h.calls.map((c) => c.id),
-    ['gpt-6-luna', 'gpt-6-sol'],
+    ['gpt-6.1-sol', 'gpt-6-sol'],
     'straight to the list, as before',
   );
   h.calls.length = 0;
@@ -691,8 +704,8 @@ test('turning same-model routes off sends a failure straight to the list, for th
   assert.deepEqual(
     h.calls.map((c) => [c.id, c.apiKey]),
     [
-      ['gpt-6-luna', undefined],
-      [ROUTER_LUNA, KEY_B],
+      ['gpt-6.1-sol', undefined],
+      [ROUTER_SOL61, KEY_B],
     ],
     'B’s setting is B’s own',
   );
@@ -702,7 +715,7 @@ test('the requester’s own keys only: no OpenRouter key means no paid route, an
   const h = await household(t);
   await h.owner.post('/api/v1/providers/openrouter/key', { key: KEY_A });
   await h.owner.get('/api/state');
-  const bot = h.runtime.createBot({ name: 'Shared', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'Shared', provider: 'openai', model: 'gpt-6.1-sol' });
   h.runtime.store.db
     .prepare('INSERT OR IGNORE INTO bot_shares VALUES (?,?,?,?)')
     .run(bot.id, B, 'owner', Date.now());
@@ -727,7 +740,7 @@ test('delegated work uses the root requester’s routes and key', async (t) => {
   await h.partner.post('/api/v1/providers/openrouter/key', { key: KEY_B });
   await h.partner.get('/api/state');
   const lead = h.runtime.createBot({ name: 'Lead', provider: 'openai', model: 'gpt-6-sol' });
-  const teammate = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const teammate = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6.1-sol' });
   h.runtime.store.db
     .prepare('INSERT OR IGNORE INTO bot_shares VALUES (?,?,?,?)')
     .run(lead.id, B, 'owner', Date.now());
@@ -736,7 +749,7 @@ test('delegated work uses the root requester’s routes and key', async (t) => {
     .prepare('INSERT INTO bot_shares VALUES (?,?,?,?)')
     .run(teammate.id, B, 'owner', Date.now());
   h.script.current = (call) => {
-    if (call.provider === 'openai' && call.id === 'gpt-6-luna') return { error: OUT_OF_QUOTA };
+    if (call.provider === 'openai' && call.id === 'gpt-6.1-sol') return { error: OUT_OF_QUOTA };
     if (call.input.includes('ask PA') && call.step === 0)
       return { tool: ['message_bot', { bot: 'PA', message: 'Plan Saturday' }] };
     return undefined;
@@ -745,7 +758,7 @@ test('delegated work uses the root requester’s routes and key', async (t) => {
   const routed = h.calls.filter((c) => c.provider === 'openrouter');
   assert.deepEqual(
     routed.map((c) => [c.id, c.apiKey]),
-    [[ROUTER_LUNA, KEY_B]],
+    [[ROUTER_SOL61, KEY_B]],
     'B’s key, never the owner’s',
   );
   const child = h.runtime.store.chats().find((c) => c.parentId === chat.id)!;
@@ -766,34 +779,34 @@ test('delegated work uses the root requester’s routes and key', async (t) => {
 });
 
 test('subscription routes come before pay-per-use, and a route removed between attempts is skipped', async (t) => {
-  const h = await household(t, { choices: [LUNA, CODEX_LUNA, SOL] });
+  const h = await household(t, { choices: [SOL61, CODEX_SOL61, SOL] });
   await h.owner.post('/api/v1/providers/openrouter/key', { key: KEY_A });
   await h.owner.get('/api/state');
-  const bot = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const bot = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6.1-sol' });
   const chat = await h.runtime.createChat(bot.id);
   h.script.current = (call) => {
     if (call.provider === 'openai-codex') {
       const slot = h.runtime.openrouter.cache.get('owner')!;
       slot.list = {
-        curated: slot.list!.curated.filter((m) => m.id !== ROUTER_LUNA),
-        others: slot.list!.others.filter((m) => m.id !== ROUTER_LUNA),
+        curated: slot.list!.curated.filter((m) => m.id !== ROUTER_SOL61),
+        others: slot.list!.others.filter((m) => m.id !== ROUTER_SOL61),
       };
     }
-    return call.id === 'gpt-6-luna' ? { error: OUT_OF_QUOTA } : undefined;
+    return call.id === 'gpt-6.1-sol' ? { error: OUT_OF_QUOTA } : undefined;
   };
   assert.notEqual((await h.send('owner', chat.id, 'plan')).status, 'done');
   assert.ok(
     h.calls.every((c) => c.provider !== 'openrouter'),
-    'never sent to OpenRouter once it stopped offering Luna',
+    'never sent to OpenRouter once it stopped offering Astra',
   );
   assert.deepEqual(
     h.calls.slice(0, 2).map((c) => `${c.provider}:${c.id}`),
-    ['openai:gpt-6-luna', 'openai-codex:gpt-6-luna'],
+    ['openai:gpt-6.1-sol', 'openai-codex:gpt-6.1-sol'],
   );
   assert.deepEqual(attempts(h, chat.id), [
-    ['openai', 'gpt-6-luna', 'failed', 'quota'],
-    ['openai-codex', 'gpt-6-luna', 'failed', 'quota'],
-    ['openrouter', ROUTER_LUNA, 'skipped', 'not_offered'],
+    ['openai', 'gpt-6.1-sol', 'failed', 'quota'],
+    ['openai-codex', 'gpt-6.1-sol', 'failed', 'quota'],
+    ['openrouter', ROUTER_SOL61, 'skipped', 'not_offered'],
   ]);
 });
 
@@ -810,39 +823,39 @@ test('admission: a chosen route that can’t start is skipped without a request 
     amountMicros: 10_000,
     pricing: 'metered',
   });
-  const paid = h.runtime.createBot({ name: 'Paid', provider: 'openrouter', model: ROUTER_LUNA });
+  const paid = h.runtime.createBot({ name: 'Paid', provider: 'openrouter', model: ROUTER_SOL61 });
   const chat = await h.runtime.createChat(paid.id);
   assert.equal((await h.send('owner', chat.id, 'over the cap')).status, 'done');
   assert.deepEqual(
     h.calls.map((c) => `${c.provider}:${c.id}`),
-    ['openai:gpt-6-luna'],
+    ['openai:gpt-6.1-sol'],
   );
   assert.deepEqual(attempts(h, chat.id), [
-    ['openrouter', ROUTER_LUNA, 'skipped', 'cap'],
-    ['openai', 'gpt-6-luna', 'answered', null],
+    ['openrouter', ROUTER_SOL61, 'skipped', 'cap'],
+    ['openai', 'gpt-6.1-sol', 'answered', null],
   ]);
 
   await h.owner.post('/api/v1/budgets', { source: 'openrouter', monthlyUsd: null });
   h.calls.length = 0;
-  const lunaIndex = h.runtime.models.findIndex(
-    (m) => m.provider === 'openai' && m.id === 'gpt-6-luna',
+  const astraIndex = h.runtime.models.findIndex(
+    (m) => m.provider === 'openai' && m.id === 'gpt-6.1-sol',
   );
-  const [removed] = h.runtime.models.splice(lunaIndex, 1);
-  t.after(() => h.runtime.models.splice(lunaIndex, 0, removed!));
-  const own = h.runtime.createBot({ name: 'Own', provider: 'openrouter', model: ROUTER_LUNA });
+  const [removed] = h.runtime.models.splice(astraIndex, 1);
+  t.after(() => h.runtime.models.splice(astraIndex, 0, removed!));
+  const own = h.runtime.createBot({ name: 'Own', provider: 'openrouter', model: ROUTER_SOL61 });
   h.runtime.store.db
     .prepare('UPDATE bots SET provider=?, model=? WHERE id=?')
-    .run('openai', 'gpt-6-luna', own.id);
+    .run('openai', 'gpt-6.1-sol', own.id);
   const second = await h.runtime.createChat(own.id);
   assert.equal((await h.send('owner', second.id, 'signed out')).status, 'done');
   assert.deepEqual(
     h.calls.map((c) => `${c.provider}:${c.id}`),
-    [`openrouter:${ROUTER_LUNA}`],
+    [`openrouter:${ROUTER_SOL61}`],
     'the signed-out route is never sent',
   );
   assert.deepEqual(attempts(h, second.id), [
-    ['openai', 'gpt-6-luna', 'skipped', 'not_offered'],
-    ['openrouter', ROUTER_LUNA, 'answered', null],
+    ['openai', 'gpt-6.1-sol', 'skipped', 'not_offered'],
+    ['openrouter', ROUTER_SOL61, 'answered', null],
   ]);
 
   await h.sameModel(h.owner, false);
@@ -881,7 +894,7 @@ test('background models: B’s dream runs on B’s own Haiku 5.5 choice, on B’
     [{ provider: 'openrouter', model: HAIKU }, false, null, HAIKU],
   );
 
-  const bot = h.runtime.createBot({ name: 'B bot', provider: 'openai', model: 'gpt-6-luna' }, B);
+  const bot = h.runtime.createBot({ name: 'B bot', provider: 'openai', model: 'gpt-6.1-sol' }, B);
   const chat = await h.runtime.createChat(bot.id, '', null, B);
   h.script.current = () => ({ text: '{"notes":[],"reason":"nothing new"}' });
   const signal = new AbortController().signal;
@@ -898,7 +911,7 @@ test('background models: B’s dream runs on B’s own Haiku 5.5 choice, on B’
   );
 
   h.calls.length = 0;
-  const own = h.runtime.createBot({ name: 'Mine', provider: 'openai', model: 'gpt-6-luna' });
+  const own = h.runtime.createBot({ name: 'Mine', provider: 'openai', model: 'gpt-6.1-sol' });
   const ownChat = await h.runtime.createChat(own.id);
   await h.runtime.dream.generate({
     input: {},
@@ -944,7 +957,7 @@ test('background models: Automatic runs a member without a plan on the same mode
   const view = (await background(h.partner)).dream;
   assert.deepEqual([view.chosen, view.skip], [null, 'not_offered']);
   assert.equal(view.model?.id, ROUTER_LUNA);
-  const bot = h.runtime.createBot({ name: 'Member', provider: 'openai', model: LUNA.id }, B);
+  const bot = h.runtime.createBot({ name: 'Member', provider: 'openai', model: SOL61.id }, B);
   const chat = await h.runtime.createChat(bot.id, '', null, B);
   h.script.current = () => ({ text: '{"notes":[],"reason":"nothing new"}' });
   await h.runtime.dream.generate({ input: {}, cost: { chatId: chat.id, botId: bot.id } });
@@ -962,7 +975,7 @@ test('background models: a signed-in member uses their own subscription, and exp
     (await chooseBackground(h.partner, 'dream', { provider: 'openai', model: LUNA.id })).status,
     200,
   );
-  const bot = h.runtime.createBot({ name: 'Member', provider: 'openai', model: LUNA.id }, B);
+  const bot = h.runtime.createBot({ name: 'Member', provider: 'openai', model: SOL61.id }, B);
   const chat = await h.runtime.createChat(bot.id, 'Private', null, B);
   h.script.current = () => ({ text: '{"notes":[],"reason":"nothing new"}' });
   const cost = { chatId: chat.id, botId: bot.id };
@@ -994,7 +1007,7 @@ test('background models: monthly and overall limits apply only to the job owner'
   await h.partner.get('/api/state');
   await chooseBackground(h.partner, 'dream', { provider: 'openrouter', model: HAIKU });
   await h.chain(h.partner, [{ provider: 'openai', model: LUNA.id }]);
-  const bot = h.runtime.createBot({ name: 'Member', provider: 'openai', model: LUNA.id }, B);
+  const bot = h.runtime.createBot({ name: 'Member', provider: 'openai', model: SOL61.id }, B);
   const chat = await h.runtime.createChat(bot.id, 'Private', null, B);
   const cost = { botId: bot.id, chatId: chat.id };
   h.script.current = () => ({ text: '{"notes":[],"reason":"nothing new"}' });
@@ -1028,7 +1041,7 @@ test('background models: Stop during route lookup prevents a subsequent provider
   await h.partner.get('/api/state');
   await chooseBackground(h.partner, 'dream', { provider: 'openai', model: LUNA.id });
   await h.chain(h.partner, [{ provider: 'openrouter', model: HAIKU }]);
-  const bot = h.runtime.createBot({ name: 'Member', provider: 'openai', model: LUNA.id }, B);
+  const bot = h.runtime.createBot({ name: 'Member', provider: 'openai', model: SOL61.id }, B);
   const chat = await h.runtime.createChat(bot.id, 'Private', null, B);
   h.script.current = () => ({ error: OUT_OF_QUOTA });
   let enter!: (value?: unknown) => void, release!: (value?: unknown) => void;
@@ -1068,7 +1081,7 @@ test('background models: Stop during route lookup prevents a subsequent provider
 
 test('background models: a deleted chat cannot fall back to the surviving bot’s owner', async (t) => {
   const h = await household(t);
-  const bot = h.runtime.createBot({ name: 'Mine', provider: 'openai', model: LUNA.id });
+  const bot = h.runtime.createBot({ name: 'Mine', provider: 'openai', model: SOL61.id });
   const chat = await h.runtime.createChat(bot.id);
   h.runtime.store.db.prepare('DELETE FROM chats WHERE id=?').run(chat.id);
   await assert.rejects(

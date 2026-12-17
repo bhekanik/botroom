@@ -26,7 +26,7 @@ const callTo = (name: string, message: string): Step => ({
 test('message_bot continues the chat it already has with a teammate across turns', async (t) => {
   const h = await household(t);
   const lead = h.runtime.createBot({ name: 'Lead', provider: 'openai', model: 'gpt-6-sol' });
-  h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-astra' });
   const chat = await h.runtime.createChat(lead.id);
   h.script.current = (call) =>
     call.step === 0 && /^first/.test(call.input)
@@ -49,10 +49,10 @@ test('message_bot continues the chat it already has with a teammate across turns
 test('a task that fails on the teammate’s model is retried once on the sender’s model, and the sender is told', async (t) => {
   const h = await household(t);
   const lead = h.runtime.createBot({ name: 'Lead', provider: 'openai', model: 'gpt-6-sol' });
-  const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-astra' });
   const chat = await h.runtime.createChat(lead.id);
   h.script.current = (call) =>
-    call.id === 'gpt-6-luna'
+    call.id === 'gpt-6-astra'
       ? { error: OUT_OF_CREDITS }
       : call.step === 0 && /^ask/.test(call.input)
         ? callTo('PA', 'Plan my week')
@@ -60,7 +60,7 @@ test('a task that fails on the teammate’s model is retried once on the sender�
   assert.equal((await h.send('owner', chat.id, 'ask PA')).status, 'done');
   assert.deepEqual(
     h.calls.map((c) => c.id),
-    ['gpt-6-sol', 'gpt-6-luna', 'gpt-6-sol', 'gpt-6-sol'],
+    ['gpt-6-sol', 'gpt-6-astra', 'gpt-6-sol', 'gpt-6-sol'],
     'Lead, PA on its own model, PA retried on Lead’s model, Lead’s answer',
   );
   const result = await lastResult(h, chat.id);
@@ -69,10 +69,10 @@ test('a task that fails on the teammate’s model is retried once on the sender�
   assert.equal(body.rescue.notice, 'PA’s model failed (out of credits) · retried on GPT-6 Sol');
   assert.deepEqual(
     [body.rescue.failedModel.id, body.rescue.retriedOn.id, body.answeredBy.id],
-    ['gpt-6-luna', 'gpt-6-sol', 'gpt-6-sol'],
+    ['gpt-6-astra', 'gpt-6-sol', 'gpt-6-sol'],
   );
   assert.match(body.rescue.advice, /pass your own model with message_bot's model option/);
-  assert.equal(h.runtime.store.bot(pa.id).model, 'gpt-6-luna', 'PA’s own model is unchanged');
+  assert.equal(h.runtime.store.bot(pa.id).model, 'gpt-6-astra', 'PA’s own model is unchanged');
   const [child] = delegated(h, chat.id);
   assert.equal(delegated(h, chat.id).length, 1);
   assert.deepEqual(
@@ -110,7 +110,7 @@ test('a rescue spends nothing a person did not allow: pay per use only when a pe
     200,
   );
   const lead = h.runtime.createBot({ name: 'Grok Bot', provider: 'openai', model: 'gpt-6-sol' });
-  const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-luna' });
+  const pa = h.runtime.createBot({ name: 'PA', provider: 'openai', model: 'gpt-6-astra' });
   const chat = await h.runtime.createChat(lead.id);
   h.runtime.preferences.change(
     {
@@ -124,7 +124,7 @@ test('a rescue spends nothing a person did not allow: pay per use only when a pe
     { account: 'owner' },
   );
   h.script.current = (call) =>
-    call.id === 'gpt-6-luna'
+    call.id === 'gpt-6-astra'
       ? { error: OUT_OF_CREDITS }
       : call.step === 0 && /^ask/.test(call.input)
         ? callTo('PA', 'Plan my week')
@@ -145,7 +145,7 @@ test('a rescue spends nothing a person did not allow: pay per use only when a pe
 
   h.calls.length = 0;
   h.script.current = (call) =>
-    call.id === 'gpt-6-luna'
+    call.id === 'gpt-6-astra'
       ? { error: OUT_OF_CREDITS }
       : call.step === 0 && /^nightly/.test(call.input)
         ? callTo('PA', 'Nightly plan')
@@ -168,13 +168,13 @@ test('a rescue spends nothing a person did not allow: pay per use only when a pe
     0,
     'no paid retry of PA’s task',
   );
-  assert.equal(h.runtime.store.bot(pa.id).model, 'gpt-6-luna');
+  assert.equal(h.runtime.store.bot(pa.id).model, 'gpt-6-astra');
 });
 
 test('a rescue that fails too is never tried a third time', async (t) => {
   const h = await household(t);
   const lead = h.runtime.createBot({ name: 'Lead', provider: 'openai', model: 'gpt-6-sol' });
-  h.runtime.createBot({ name: 'Twice', provider: 'openai', model: 'gpt-6-luna' });
+  h.runtime.createBot({ name: 'Twice', provider: 'openai', model: 'gpt-6-astra' });
   const chat = await h.runtime.createChat(lead.id);
   h.script.current = (call) =>
     /Request from bot Lead/.test(call.input)

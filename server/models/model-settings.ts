@@ -1,5 +1,5 @@
 import { curateModels } from './model-curation.ts';
-import { modelTier } from './model-strength.ts';
+import { assertOrchestratorModel, modelTier } from './model-strength.ts';
 import { selectUtilityModel } from './utility-model.ts';
 import type {
   PreferenceAuditRow,
@@ -111,7 +111,7 @@ export class ModelSettings {
         : ref(this.raw(job) as ModelRefInput);
   }
 
-  validate(job: string, value: ModelSettingInput): ModelSettingValue {
+  validate(job: string, value: ModelSettingInput, actor?: string): ModelSettingValue {
     if (job === 'picker') {
       if (
         !value ||
@@ -148,9 +148,23 @@ export class ModelSettings {
       Object.keys(value).some((k) => !['provider', 'model'].includes(k))
     )
       throw new Error('Choose a model, or null to clear it.');
-    if (!has(this.choices(), ref(value)))
-      throw new Error('Choose a currently offered subscription model.');
-    return ref(value);
+    const chosen = ref(value);
+    const choices = this.choices();
+    if (!has(choices, chosen)) throw new Error('Choose a currently offered subscription model.');
+    if (job === 'new_bot' && chosen && actor !== 'undo') {
+      const offered = choices.find((c) => c.provider === chosen.provider && c.id === chosen.model);
+      const tier =
+        offered && 'tier' in offered ? (offered as { tier?: Tier | null }).tier : undefined;
+      assertOrchestratorModel({
+        provider: chosen.provider,
+        id: chosen.model,
+        ...(tier !== undefined ? { tier } : {}),
+        ...(offered && 'intelligence' in offered
+          ? { intelligence: (offered as { intelligence?: number | null }).intelligence }
+          : {}),
+      });
+    }
+    return chosen;
   }
 
   set(
@@ -158,7 +172,7 @@ export class ModelSettings {
     value: ModelSettingInput,
     { expectedRevision, actor = 'human' }: PreferenceChangeOptions = {},
   ): PreferenceChange<ModelSettingValue> {
-    const next = this.validate(job, value);
+    const next = this.validate(job, value, actor);
     const write = (v: ModelSettingValue) => {
       if (
         v === null ||

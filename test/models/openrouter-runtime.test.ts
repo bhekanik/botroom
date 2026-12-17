@@ -47,6 +47,7 @@ type Call = {
 };
 
 const B = 'account:b-account';
+const SONNET = 'anthropic/claude-sonnet-5.5';
 const HAIKU = 'anthropic/claude-haiku-5.5';
 const SUBSCRIPTION: Choice = {
   provider: 'openai',
@@ -190,7 +191,7 @@ test('a schedule on a bot the owner set to a paid model pays with the key of the
   await h.owner.post('/api/v1/preferences/change', {
     botId: router.id,
     setting: 'model',
-    value: { provider: 'openrouter', model: HAIKU },
+    value: { provider: 'openrouter', model: SONNET },
   });
   h.runtime.store.db
     .prepare('INSERT INTO bot_shares VALUES (?,?,?,?)')
@@ -227,7 +228,7 @@ test('a key removed mid-run stops the next paid request, and the run says so pla
   await h.owner.post('/api/v1/preferences/change', {
     botId: bot.id,
     setting: 'model',
-    value: { provider: 'openrouter', model: HAIKU },
+    value: { provider: 'openrouter', model: SONNET },
   });
   h.plans.set('look then answer', [
     () => {
@@ -251,7 +252,7 @@ test('the key never appears in state, events, logs, errors, snapshots, the ledge
   await h.owner.post('/api/v1/preferences/change', {
     botId: bot.id,
     setting: 'model',
-    value: { provider: 'openrouter', model: HAIKU },
+    value: { provider: 'openrouter', model: SONNET },
   });
   h.plans.set('inspect', [['app_status', {}]]);
   const chat = await h.runtime.createChat(bot.id);
@@ -329,7 +330,7 @@ test('a summary (compaction) of a paid chat uses the same requester’s key and 
   });
   metered.bindSession('session-1', 'chat');
   await metered.completeSimple(
-    fake<PiModel>({ provider: 'openrouter', id: HAIKU }),
+    fake<PiModel>({ provider: 'openrouter', id: SONNET }),
     { messages: [] },
     { sessionId: 'session-1', apiKey: 'caller-supplied' },
   );
@@ -341,7 +342,7 @@ test('a summary (compaction) of a paid chat uses the same requester’s key and 
   };
   assert.deepEqual([row.kind, row.account, row.amountMicros], ['compaction', B, 2]);
   const unknown = await metered.completeSimple(
-    fake<PiModel>({ provider: 'openrouter', id: HAIKU }),
+    fake<PiModel>({ provider: 'openrouter', id: SONNET }),
     { messages: [] },
     { sessionId: 'unbound' },
   );
@@ -358,7 +359,7 @@ test('a bot can’t pick a pay-per-use model itself, a person picks only from th
   assert.throws(
     () =>
       h.runtime.preferences.change(
-        { botId: bot.id, setting: 'model', value: { provider: 'openrouter', model: HAIKU } },
+        { botId: bot.id, setting: 'model', value: { provider: 'openrouter', model: SONNET } },
         'bot',
         { account: 'owner' },
       ),
@@ -367,11 +368,20 @@ test('a bot can’t pick a pay-per-use model itself, a person picks only from th
   assert.throws(
     () =>
       h.runtime.preferences.change(
-        { botId: bot.id, setting: 'model', value: { provider: 'openrouter', model: HAIKU } },
+        { botId: bot.id, setting: 'model', value: { provider: 'openrouter', model: SONNET } },
         'human',
         { account: B },
       ),
     /your own list/,
+  );
+  assert.throws(
+    () =>
+      h.runtime.preferences.change(
+        { botId: bot.id, setting: 'model', value: { provider: 'openrouter', model: HAIKU } },
+        'human',
+        { account: 'owner' },
+      ),
+    /orchestrator|Fast|Small/,
   );
   assert.equal(
     (await h.partner.post('/api/v1/providers/openrouter/key', { key: KEY_B })).status,
@@ -381,18 +391,18 @@ test('a bot can’t pick a pay-per-use model itself, a person picks only from th
   assert.ok(
     models.some(
       (m: { provider: string; id: string; payPerUse: boolean }) =>
-        m.provider === 'openrouter' && m.id === HAIKU && m.payPerUse === true,
+        m.provider === 'openrouter' && m.id === SONNET && m.payPerUse === true,
     ),
   );
   const created = await h.partner.post('/api/v1/bots', {
     name: 'Own Key Bot',
     instructions: '',
     provider: 'openrouter',
-    model: HAIKU,
+    model: SONNET,
   });
   assert.equal(created.status, 201, JSON.stringify(created.body));
   assert.equal(created.body.data.provider, 'openrouter');
-  assert.equal(created.body.data.model, HAIKU);
+  assert.equal(created.body.data.model, SONNET);
   const desk = await h.partner.post('/api/v1/desks', { botId: created.body.data.id });
   assert.equal(desk.status, 201);
 });

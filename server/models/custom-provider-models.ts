@@ -61,7 +61,7 @@ export function customProvidersStore(
     }
     customProviders.db
       .prepare(`INSERT INTO custom_provider_models VALUES (?,?,?,0,1,?,?,?) ON CONFLICT(provider, model) DO UPDATE SET
-        listed=1, contextWindow=excluded.contextWindow, vision=excluded.vision, updated=excluded.updated`)
+        listed=1, contextWindow=COALESCE(excluded.contextWindow, custom_provider_models.contextWindow), vision=COALESCE(excluded.vision, custom_provider_models.vision), updated=excluded.updated`)
       .run(id, entry.id, enabled, entry.contextWindow, bit(entry.vision), now);
   }
   customProviders.db
