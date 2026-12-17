@@ -181,7 +181,7 @@ export function wireAdmission(before: AdmissionInput, late: Late) {
     heartbeatRoot: (...a) => heartbeatRoot(...a),
     isHeartbeatTask: (chatId) => Boolean(late.heartbeats?.isHeartbeatTask(chatId)),
     heartbeatTaskTrigger: (chatId) => late.heartbeats?.heartbeatTaskTrigger(chatId) ?? null,
-    standingTools: (chatId) => late.arrivals.grants.toolsFor(chatId),
+    standingTools: (chatId) => late.arrivals?.grants.toolsFor(chatId) ?? [],
     get RETRY_FAILED() {
       return RETRY_FAILED;
     },
@@ -396,7 +396,7 @@ export function wireAdmission(before: AdmissionInput, late: Late) {
   } = createToolWrapper({
     savedInput,
     toolsOnDemand,
-    standingTools: (chatId) => late.arrivals.grants.toolsFor(chatId),
+    standingTools: (chatId) => late.arrivals?.grants.toolsFor(chatId) ?? [],
     isTrustedWebhookTask: (chatId) => Boolean(late.webhooks?.trustedTask(chatId)),
     isHeartbeatTask: (chatId) => Boolean(late.heartbeats?.isHeartbeatTask(chatId)),
     heartbeatTaskTrigger: (chatId) => late.heartbeats?.heartbeatTaskTrigger(chatId) ?? null,

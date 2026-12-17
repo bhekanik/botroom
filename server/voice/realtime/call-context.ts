@@ -81,6 +81,31 @@ export type RealtimeVoiceRuntime = {
       opts?: { limit?: number; scope?: { chatId?: string } },
     ) => Array<{ title?: string; content?: string; summary?: string }>;
   };
+  cloud?: {
+    manager?: { enabled?: boolean };
+    admits?: (botId: string) => boolean;
+    hostsAllowed?: (account: string) => boolean;
+  } | null;
+  execution?: {
+    workers?: () => Array<{
+      id: string;
+      name: string;
+      revoked?: number | boolean;
+      account?: string;
+      access?: string;
+      botIds?: string[];
+      online?: boolean;
+    }>;
+  } | null;
+  appConnections?: {
+    connected?: (account: string, toolName: string) => boolean;
+  } | null;
+  homeAssistant?: {
+    host?: (account: string) => unknown;
+  } | null;
+  appleHealth?: {
+    view?: (account: string) => { connected?: boolean };
+  } | null;
 };
 
 export function textFromModelContent(content: unknown): string {
@@ -158,6 +183,58 @@ export function extractReplyAfterRun(
   return assistantTexts(after, true) || assistantTexts(after, false);
 }
 
+function capabilitySummary(
+  runtime: RealtimeVoiceRuntime,
+  account: string,
+  botId: string,
+): string | null {
+  const lines: string[] = [];
+  try {
+    const cloudEnabled = Boolean(
+      runtime.cloud?.manager?.enabled &&
+      runtime.cloud.admits?.(botId) &&
+      (runtime.cloud.hostsAllowed ? runtime.cloud.hostsAllowed(account) : true),
+    );
+    if (cloudEnabled) {
+      lines.push(
+        '- Own cloud computer: available through botroom_act (isolated Linux desktop with browser and shell).',
+      );
+    }
+  } catch {}
+  try {
+    const workers = (runtime.execution?.workers?.() ?? []).filter(
+      (worker) =>
+        !worker.revoked &&
+        (!worker.account || worker.account === account) &&
+        worker.access !== 'off' &&
+        (!worker.botIds || worker.botIds.length === 0 || worker.botIds.includes(botId)),
+    );
+    if (workers.length > 0) {
+      const names = workers.map(
+        (worker) => `${worker.name} (${worker.online ? 'online' : 'offline'})`,
+      );
+      lines.push(`- Paired personal computers: ${names.join(', ')}.`);
+    }
+  } catch {}
+  try {
+    const apps: string[] = [];
+    if (runtime.appConnections?.connected?.(account, 'gmail_search')) apps.push('Gmail');
+    if (runtime.appConnections?.connected?.(account, 'google_calendar_events'))
+      apps.push('Google Calendar');
+    if (
+      runtime.appConnections?.connected?.(account, 'google_drive_search') ||
+      runtime.appConnections?.connected?.(account, 'google_docs_read') ||
+      runtime.appConnections?.connected?.(account, 'google_sheets_read')
+    )
+      apps.push('Google Drive/Docs/Sheets');
+    if (runtime.appConnections?.connected?.(account, 'github_list_repos')) apps.push('GitHub');
+    if (runtime.homeAssistant?.host?.(account)) apps.push('Home Assistant');
+    if (runtime.appleHealth?.view?.(account)?.connected) apps.push('Apple Health');
+    if (apps.length > 0) lines.push(`- Connected apps: ${apps.join(', ')}.`);
+  } catch {}
+  return lines.length > 0 ? lines.join('\n') : null;
+}
+
 export async function buildVoiceSystemPrompt(
   runtime: RealtimeVoiceRuntime,
   account: string,
@@ -169,9 +246,13 @@ export async function buildVoiceSystemPrompt(
   const sections: string[] = [
     `You are ${botName}, speaking on a live phone call inside Botroom.`,
     'Speak naturally, warmly, and concisely — 1 to 3 short spoken sentences per turn unless asked to explain more. Never output markdown, bullet lists, or raw URLs when speaking.',
-    'Whenever the person asks you to check real-time information, email, calendar, Home Assistant, files, web search, remember a fact, or take any action, call the botroom_act tool. For quick requests like sending a short message, noting a fact, or a single simple lookup, call botroom_act right away without saying "hold on" or "one minute". Only when a request clearly needs a slower multi-step lookup, say at most one short waiting line once for that turn, then stay silent until the result comes back or the caller speaks again. Never repeat filler lines like "one minute" or "hang tight" while waiting.',
+    'Whenever the person asks you to check real-time information, email, calendar, Home Assistant, files, web search, computers, browser tasks, remember a fact, or take any action, call the botroom_act tool. Never claim you lack a computer, browser, tool, or way to connect a service from memory alone; if the caller asks what you can access, whether you have a computer, or how to connect an app or account, call botroom_act so the full assistant runtime can check and give an accurate answer. For quick requests like sending a short message, noting a fact, or a single simple lookup, call botroom_act right away without saying "hold on" or "one minute". Only when a request clearly needs a slower multi-step lookup, say at most one short waiting line once for that turn, then stay silent until the result comes back or the caller speaks again. Never repeat filler lines like "one minute" or "hang tight" while waiting.',
     'When the caller says goodbye, asks you to hang up, or says they are done, say a brief friendly goodbye and call the end_call tool to hang up.',
   ];
+  const capabilities = capabilitySummary(runtime, account, botId);
+  if (capabilities) {
+    sections.push(`Available tools and computers:\n${capabilities}`);
+  }
   if (bot?.instructions?.trim()) {
     sections.push(`Bot instructions:\n${bot.instructions.trim().slice(0, 1500)}`);
   }

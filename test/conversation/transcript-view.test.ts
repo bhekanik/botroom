@@ -196,3 +196,65 @@ test('the default view keeps no mark for a search that ran, failed or is not one
   ]);
   assert.deepEqual(other, []);
 });
+
+test('the default view hides a preparation failure superseded by a steering follow-up, but keeps genuine failures', () => {
+  const superseded = defaultViewEntries([
+    {
+      id: 1,
+      kind: 'botroom.input',
+      model: [{ role: 'user', timestamp: 10, content: [{ type: 'text', text: 'Update' }] }],
+    },
+    {
+      id: 2,
+      kind: 'pi.assistant',
+      model: [
+        {
+          role: 'assistant',
+          timestamp: 15,
+          errorMessage: 'Private input preparation failed; no provider request was sent.',
+          content: [],
+        },
+      ],
+    },
+    {
+      id: 3,
+      kind: 'botroom.steer',
+      model: [
+        { role: 'user', timestamp: 16, content: [{ type: 'text', text: 'More context here' }] },
+      ],
+    },
+    {
+      id: 4,
+      kind: 'pi.assistant',
+      model: [{ role: 'assistant', timestamp: 20, content: [{ type: 'text', text: 'Got it.' }] }],
+    },
+  ]);
+  assert.deepEqual(
+    superseded.map((entry) => entry.id),
+    [1, 3, 4],
+  );
+
+  const genuine = defaultViewEntries([
+    {
+      id: 10,
+      kind: 'botroom.input',
+      model: [{ role: 'user', timestamp: 10, content: [{ type: 'text', text: 'Check brief' }] }],
+    },
+    {
+      id: 11,
+      kind: 'pi.assistant',
+      model: [
+        {
+          role: 'assistant',
+          timestamp: 15,
+          errorMessage: 'Private input preparation failed; no provider request was sent.',
+          content: [],
+        },
+      ],
+    },
+  ]);
+  assert.deepEqual(
+    genuine.map((entry) => entry.id),
+    [10, 11],
+  );
+});

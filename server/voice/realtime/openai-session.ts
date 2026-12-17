@@ -73,7 +73,7 @@ export function buildOpenAiCompatibleSessionUpdate(
           thinking: true,
           include_reasoning: false,
           audio_lead_ms: 100,
-          no_backchannel: false,
+          no_backchannel: true,
         },
       },
     };

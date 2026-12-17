@@ -153,10 +153,40 @@ function entryInView(
   return kept.length ? { ...entry, model: kept } : null;
 }
 
+const STEER_SUPERSEDED_ERRORS = new Set([
+  'Private input preparation failed; no provider request was sent.',
+  'A new message is waiting for the next step. No provider request was sent.',
+]);
+
+function isSteerSupersededFailure(
+  entries: readonly TranscriptEntry[],
+  index: number,
+  entry: TranscriptEntry,
+): boolean {
+  const messages = messagesOf(entry);
+  if (messages.length === 0) return false;
+  const onlyPrepFailure = messages.every(
+    (message) =>
+      message.role === 'assistant' &&
+      !hasText(message) &&
+      typeof message.errorMessage === 'string' &&
+      STEER_SUPERSEDED_ERRORS.has(message.errorMessage) &&
+      !parts(message).some((part) => part.type === 'toolCall'),
+  );
+  if (!onlyPrepFailure) return false;
+  for (let i = index + 1; i < entries.length; i += 1) {
+    const next = entries[i]!;
+    if (next.kind === 'botroom.steer') return true;
+    if (next.kind === 'botroom.input') return false;
+  }
+  return false;
+}
+
 export function defaultViewEntries<T extends TranscriptEntry>(entries: readonly T[]): T[] {
   const made = madeCalls(entries);
   const marked = markedCalls(entries);
-  return entries.flatMap((entry) => {
+  return entries.flatMap((entry, index) => {
+    if (isSteerSupersededFailure(entries, index, entry)) return [];
     const inView = entryInView(entry, made, marked);
     return inView ? [inView as T] : [];
   });
