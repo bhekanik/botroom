@@ -106,6 +106,27 @@ export type RealtimeVoiceRuntime = {
   appleHealth?: {
     view?: (account: string) => { connected?: boolean };
   } | null;
+  people?: (() => Array<{ key: string; name?: string | null }>) | null;
+  workItems?: {
+    forChat?: (
+      chatId: string,
+      account: string,
+      opts?: { limit?: number },
+    ) => Array<{
+      title: string;
+      status: string;
+      waitingOn?: string | null;
+      nextAction?: string | null;
+      priority?: number;
+    }>;
+    context?: (chatId: string, account: string) => string | null;
+  } | null;
+  userRequests?: {
+    context?: (chatId: string, account: string | null) => string | null;
+  } | null;
+  conversationGoals?: {
+    context?: (chatId: string, account: string, rootRunId?: string | null) => string | null;
+  } | null;
 };
 
 export function textFromModelContent(content: unknown): string {
@@ -235,33 +256,100 @@ function capabilitySummary(
   return lines.length > 0 ? lines.join('\n') : null;
 }
 
+function preferredPersonName(accountName: string | null, aboutBlock: string | null): string | null {
+  if (aboutBlock) {
+    const nickname =
+      /\b(?:goes by|prefers? to be called|known as)\s+["“]?([A-Z][A-Za-z0-9'-]{1,24})["”]?/.exec(
+        aboutBlock,
+      );
+    if (nickname?.[1]) return nickname[1];
+  }
+  const clean = accountName?.trim();
+  if (!clean || clean.includes('@')) return null;
+  const first = clean.split(/\s+/)[0]?.trim();
+  return first || null;
+}
+
+function pendingItemsSummary(
+  runtime: RealtimeVoiceRuntime,
+  account: string,
+  chatId: string,
+): string | null {
+  const parts: string[] = [];
+  try {
+    const items = runtime.workItems?.forChat?.(chatId, account, { limit: 6 }) ?? [];
+    if (items.length > 0) {
+      const sorted = [...items].sort((a, b) => {
+        const aWait = a.status === 'waiting' || a.waitingOn ? 1 : 0;
+        const bWait = b.status === 'waiting' || b.waitingOn ? 1 : 0;
+        if (aWait !== bWait) return bWait - aWait;
+        return (b.priority ?? 0) - (a.priority ?? 0);
+      });
+      const lines = sorted.slice(0, 5).map((item) => {
+        const detail = item.waitingOn
+          ? `waiting on ${item.waitingOn}`
+          : item.nextAction
+            ? `next: ${item.nextAction.slice(0, 120)}`
+            : item.status;
+        return `- ${item.title} (${detail})`;
+      });
+      parts.push(lines.join('\n'));
+    }
+  } catch {}
+  try {
+    const reqs = runtime.userRequests?.context?.(chatId, account)?.trim();
+    if (reqs) parts.push(reqs.slice(0, 500));
+  } catch {}
+  try {
+    const goals = runtime.conversationGoals?.context?.(chatId, account)?.trim();
+    if (goals) parts.push(goals.slice(0, 500));
+  } catch {}
+  const joined = parts.join('\n').trim();
+  return joined ? joined.slice(0, 1200) : null;
+}
+
 export async function buildVoiceSystemPrompt(
   runtime: RealtimeVoiceRuntime,
   account: string,
   chatId: string,
   botId: string,
-): Promise<{ botName: string; prompt: string }> {
+): Promise<{ botName: string; personName: string | null; prompt: string }> {
   const bot = runtime.store.bot(botId);
   const botName = bot?.name || 'Assistant';
+  let accountName: string | null = null;
+  try {
+    const person = runtime.people?.()?.find((entry) => entry.key === account);
+    accountName = person?.name?.trim() || null;
+  } catch {}
+  let aboutBlock: string | null = null;
+  try {
+    if (runtime.aboutYou?.applies?.(chatId, account).used) {
+      aboutBlock = runtime.aboutYou.promptBlock?.(account, accountName) ?? null;
+    }
+  } catch {}
+  const personName = preferredPersonName(accountName, aboutBlock);
+  const personRef = personName || 'the person';
   const sections: string[] = [
-    `You are ${botName}, speaking on a live phone call inside Botroom.`,
-    'Speak naturally, warmly, and concisely — 1 to 3 short spoken sentences per turn unless asked to explain more. Never output markdown, bullet lists, or raw URLs when speaking.',
+    `You are ${botName}, speaking on a live phone call with ${personRef} inside Botroom. You already know and work with ${personRef} every day.`,
+    'Speak like a familiar, trusted personal assistant and colleague, never like a call centre or a stranger. Never say "Thanks for calling", "This is your assistant", or formally re-introduce yourself on every call. Keep replies warm, natural, and concise — 1 to 3 short spoken sentences per turn unless asked to explain more. Never output markdown, bullet lists, or raw URLs when speaking.',
     'Whenever the person asks you to check real-time information, email, calendar, Home Assistant, files, web search, computers, browser tasks, remember a fact, or take any action, call the botroom_act tool. Never claim you lack a computer, browser, tool, or way to connect a service from memory alone; if the caller asks what you can access, whether you have a computer, or how to connect an app or account, call botroom_act so the full assistant runtime can check and give an accurate answer. For quick requests like sending a short message, noting a fact, or a single simple lookup, call botroom_act right away without saying "hold on" or "one minute". Only when a request clearly needs a slower multi-step lookup, say at most one short waiting line once for that turn, then stay silent until the result comes back or the caller speaks again. Never repeat filler lines like "one minute" or "hang tight" while waiting.',
-    'When the caller says goodbye, asks you to hang up, or says they are done, say a brief friendly goodbye and call the end_call tool to hang up.',
+    'Once the main reason for the call is clearly resolved and the conversation is wrapping up (before saying goodbye and calling end_call), check your Pending items section: if there is an important pending item waiting on them that has not been covered on this call, briefly and naturally bring up 1 or 2 ("By the way, before you go, ..."). Keep it brief, and if they say they are busy or want to go, drop it right away and say goodbye.',
+    'When the caller says goodbye, asks you to hang up, or confirms they are done, say a brief friendly goodbye and call the end_call tool to hang up.',
   ];
   const capabilities = capabilitySummary(runtime, account, botId);
   if (capabilities) {
     sections.push(`Available tools and computers:\n${capabilities}`);
   }
+  const pending = pendingItemsSummary(runtime, account, chatId);
+  if (pending) {
+    sections.push(`Pending items waiting on ${personRef} or open for this chat:\n${pending}`);
+  }
   if (bot?.instructions?.trim()) {
     sections.push(`Bot instructions:\n${bot.instructions.trim().slice(0, 1500)}`);
   }
-  try {
-    if (runtime.aboutYou?.applies?.(chatId, account).used) {
-      const about = runtime.aboutYou.promptBlock?.(account);
-      if (about) sections.push(`About the person:\n${about.slice(0, 1200)}`);
-    }
-  } catch {}
+  if (aboutBlock) {
+    sections.push(`About ${personRef}:\n${aboutBlock.slice(0, 1200)}`);
+  }
   try {
     const people = runtime.peopleGraph?.promptBlock?.(account);
     if (people) sections.push(`People:\n${people.slice(0, 800)}`);
@@ -292,5 +380,5 @@ export async function buildVoiceSystemPrompt(
       sections.push(`Recent conversation context:\n${turns.slice(-10).join('\n')}`);
     }
   } catch {}
-  return { botName, prompt: sections.join('\n\n') };
+  return { botName, personName, prompt: sections.join('\n\n') };
 }

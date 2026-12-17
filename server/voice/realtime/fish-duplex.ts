@@ -150,7 +150,11 @@ export function createFishDuplexDriver(
 
   const greet = (): void => {
     const replyId = `r-greet-${Date.now()}`;
-    const text = config.opening?.trim() || `Hi, this is ${config.botName}. What can I do for you?`;
+    const text =
+      config.opening?.trim() ||
+      (config.personName?.trim()
+        ? `Hey ${config.personName.trim()}, what's up?`
+        : 'Hey, what can I do for you?');
     const reply = replyFor(replyId);
     reply.text = text;
     sendText(replyId, text, { last: true });

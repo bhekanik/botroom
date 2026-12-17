@@ -428,7 +428,7 @@ test('Gemini greets once and accepts microphone audio before and after setup', a
   await until(() => replies.length >= 2);
   ws.send(later);
   await until(() => replies.length >= 3);
-  assert.match(inputs[0]?.text ?? '', /hello/i);
+  assert.match(inputs[0]?.text ?? '', /greeting/i);
   assert.deepEqual(
     inputs.slice(1),
     [early, later].map((pcm) => ({
@@ -483,7 +483,7 @@ for (const opening of [
         if (binary && pcm.equals(data as Buffer)) received = true;
       });
       await until(() => words.length > 0);
-      assert.deepEqual(words, [opening ?? "Hello, it's PA."]);
+      assert.deepEqual(words, [opening ?? 'Hey, what can I do for you?']);
       playback.open();
       await until(() => received);
       ws.close();
@@ -667,9 +667,9 @@ test('Fish Audio duplex negotiates one session, speaks the bot answer, plays its
   assert.equal((ready as unknown as { outputSampleRate: number }).outputSampleRate, 24000);
 
   await until(() => texts.length >= 2);
-  assert.equal(texts[0]?.text, 'Hi, this is Butler. What can I do for you?');
+  assert.equal(texts[0]?.text, 'Hey, what can I do for you?');
   assert.equal(texts[1]?.last, true);
-  assert.deepEqual(assistant[0], ['Hi, this is Butler. What can I do for you?', true]);
+  assert.deepEqual(assistant[0], ['Hey, what can I do for you?', true]);
 
   driver.sendAudio(Buffer.alloc(600, 7));
   await until(() => audioFrames.some((frame) => frame.length === 640 && frame[0] === 7));
@@ -1108,7 +1108,10 @@ test('Fish Audio Realtime1-Mini negotiates OpenAI GA session, forwards 16k PCM, 
   const greetingCreate = received.find((msg) => msg.type === 'response.create') as {
     response?: { instructions?: string };
   };
-  assert.match(greetingCreate.response?.instructions ?? '', /introduce yourself as PA/i);
+  assert.match(
+    greetingCreate.response?.instructions ?? '',
+    /do not say "thanks for calling".*familiar greeting/is,
+  );
 
   const sample16k = Buffer.alloc(640, 5);
   driver.sendAudio(sample16k);
@@ -1630,12 +1633,34 @@ test('buildVoiceSystemPrompt lists live computers and apps and forbids denying c
       },
       homeAssistant: { host: () => 'http://ha.local:8123' },
       appleHealth: { view: () => ({ connected: true }) },
+      people: () => [{ key: ACCOUNT, name: 'Bhekani Khumalo' }],
+      aboutYou: {
+        applies: () => ({ used: true }),
+        promptBlock: () => 'Bhekani Khumalo goes by BK.',
+      },
+      workItems: {
+        forChat: () => [
+          {
+            title: 'Reply to HMRC penalty notice',
+            status: 'waiting',
+            waitingOn: 'BK confirmation',
+            priority: 2,
+          },
+          {
+            title: 'Check BA refund status',
+            status: 'open',
+            nextAction: 'Verify claim email',
+            priority: 1,
+          },
+        ],
+      },
     },
     ACCOUNT,
     'chat-1',
     'bot-pa',
   );
   assert.equal(botName, 'PA');
+  assert.match(prompt, /speaking on a live phone call with BK inside Botroom/);
   assert.match(prompt, /Own cloud computer: available through botroom_act/);
   assert.match(prompt, /Hume MacBook \(online\), Descartes \(offline\)/);
   assert.doesNotMatch(prompt, /Revoked Laptop|Disabled Box|Other Bot Box/);
@@ -1644,17 +1669,38 @@ test('buildVoiceSystemPrompt lists live computers and apps and forbids denying c
     /Connected apps: Gmail, Google Calendar, GitHub, Home Assistant, Apple Health/,
   );
   assert.match(prompt, /Never claim you lack a computer, browser, tool, or way to connect/);
-  assert.match(
-    openingPrompt({
-      engine: 'fish-realtime',
-      model: 'realtime-1-mini',
-      voice: 'reese',
-      botName: 'PA',
-      systemPrompt: prompt,
-      language: 'en-GB',
-      apiKey: 'k',
-      providerConfig: {},
-    }),
-    /introduce yourself as PA/,
-  );
+  assert.match(prompt, /Pending items waiting on BK/);
+  assert.match(prompt, /Reply to HMRC penalty notice \(waiting on BK confirmation\)/);
+  assert.match(prompt, /By the way, before you go/);
+
+  const inbound = openingPrompt({
+    engine: 'fish-realtime',
+    model: 'realtime-1-mini',
+    voice: 'reese',
+    botName: 'PA',
+    personName: 'BK',
+    systemPrompt: prompt,
+    language: 'en-GB',
+    apiKey: 'k',
+    providerConfig: {},
+  });
+  assert.match(inbound, /BK just called you/);
+  assert.match(inbound, /Hey BK, what's up\?/);
+  assert.match(inbound, /do not say "thanks for calling"/i);
+
+  const outbound = openingPrompt({
+    engine: 'fish-realtime',
+    model: 'realtime-1-mini',
+    voice: 'reese',
+    botName: 'PA',
+    personName: 'BK',
+    opening: 'Flight BA 56 is delayed by two hours.',
+    systemPrompt: prompt,
+    language: 'en-GB',
+    apiKey: 'k',
+    providerConfig: {},
+  });
+  assert.match(outbound, /You called BK and they just picked up/);
+  assert.match(outbound, /do not formally introduce yourself or ask "how can I help you\?"/i);
+  assert.match(outbound, /Flight BA 56 is delayed by two hours/);
 });
