@@ -207,7 +207,7 @@ const GH_READ_SUBCOMMANDS: Readonly<Record<string, ReadonlySet<string>>> = Objec
 });
 const GH_API_MUTATING_FLAGS = new Set(['-f', '--raw-field', '-F', '--field', '--input']);
 const GIT_READ_VERBS = new Set(['status', 'log', 'branch', 'diff', 'show', 'rev-parse']);
-const SAFE_COMPANION_READS = new Set(['echo', 'ls', 'pwd', 'head', 'tail', 'wc', 'sort', 'uniq']);
+const SAFE_COMPANION_READS = new Set('echo printf ls pwd head tail wc sort uniq'.split(' '));
 
 function isReadOnlyGhSegment(words: string[]): boolean {
   const [, sub, verb] = words;

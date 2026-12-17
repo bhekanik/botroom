@@ -49,6 +49,7 @@ test('readOnlyCliTarget permits read-only gh and mxr inspection and blocks mutat
     'mxr accounts --format json',
     'mxr drafts list',
     'mxr --help; ls -ld ~/accountant',
+    "mxr --local-read cat --help; printf '\\n---SEARCH---\\n'; mxr --local-read search --help",
     'gh pr view 1177 --repo planetaryescape/mxr && git status',
   ]) {
     assert.equal(readOnlyCliTarget(cmd), true, cmd);
