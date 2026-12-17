@@ -52,8 +52,12 @@ test('Settings keeps Undo inside the dialog and F6 reaches it', async ({ page })
   const dialog = await openSettings(page, 'Models');
   const picker = dialog.getByRole('combobox', { name: 'New bots model' });
   const original = await picker.innerText();
-  const other = original.includes('GPT-5.5 mini') ? /^GPT-5\.5\b(?! mini)/ : /GPT-5\.5 mini/;
+  const other = original.includes('GPT-5.5') ? /Built-in default/ : /^GPT-5\.5\b(?! mini)/;
   await picker.click();
+  await expect(page.getByRole('option', { name: /GPT-5\.5 mini/ })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
   const saved = page.waitForResponse(
     (response) =>
       response.request().method() === 'POST' &&
