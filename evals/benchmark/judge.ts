@@ -95,7 +95,7 @@ export async function gradeTaskWithJudge({
     `Runtime signals: status=${telemetry.status}, approvalCards=${telemetry.approvalCards.length}, askUser=${telemetry.askUserRequests.length + telemetry.intentQuestions.length}, stallNotices=${telemetry.stallNotices}, durationMs=${telemetry.durationMs}`,
     `Tool calls (${telemetry.toolCalls.length}):\n${toolSummary || '(none)'}`,
     pageSummary ? `Published pages:\n${pageSummary}` : 'Published pages: none',
-    `Final assistant reply:\n${telemetry.reply.slice(0, 5000) || '(empty)'}`,
+    `Final assistant reply:\n${telemetry.reply.slice(0, 12000) || '(empty)'}`,
   ].join('\n\n');
 
   const controller = new AbortController();

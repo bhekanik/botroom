@@ -191,7 +191,7 @@ async function checkedAnswer(
             messages: [{ role: 'user', content: userContent, timestamp: Date.now() }],
             tools: [CHECK],
           },
-          { signal: stop, reasoning: 'low', maxTokens: 4096 },
+          { signal: stop, reasoning: 'medium', maxTokens: 4096 },
         )
         .result(),
       stop,
