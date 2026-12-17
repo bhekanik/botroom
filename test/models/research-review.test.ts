@@ -2,7 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAssistantMessageEventStream } from '@earendil-works/pi-ai/utils/event-stream';
 import type { AssistantMessage, Context, AssistantMessageEvent } from '@earendil-works/pi-ai';
-import { researchTurn, reviewResearch } from '../../server/models/research-review.ts';
+import {
+  allocateObservationSlices,
+  researchTurn,
+  reviewResearch,
+} from '../../server/models/research-review.ts';
 import type { PiModel } from '../../server/models/model-ref.ts';
 import { fake } from '../support/fake.ts';
 
@@ -278,4 +282,42 @@ test('research turns with screenshots pass images to vision reviewers and skip b
       nonVisionEvents[0]!.message.content[0]!.text,
     'Your screenshot quote is £540. Competitor is £480.',
   );
+});
+
+test('allocateObservationSlices preserves short sources intact and gives surplus budget to long pages', () => {
+  const shortA = 'a'.repeat(100);
+  const shortB = 'b'.repeat(200);
+  const longC = 'c'.repeat(900);
+  const slices = allocateObservationSlices([shortA, longC, shortB], 1000);
+  assert.equal(slices[0], shortA);
+  assert.equal(slices[2], shortB);
+  assert.equal(slices[1]?.length, 700);
+
+  const fitsAll = allocateObservationSlices([shortA, longC, shortB], 1500);
+  assert.deepEqual(fitsAll, [shortA, longC, shortB]);
+});
+
+test('researchTurn skips source review on slice_budget handoff turns and includes code_mode sources', () => {
+  const budgetError = result(
+    'web_read',
+    'The 50 tool calls of this slice are used. The request is not over: its next slice starts at once.',
+    true,
+  );
+  assert.equal(researchTurn({ messages: [...context.messages, budgetError] }), null);
+
+  const sliceTwo = {
+    ...request,
+    content: "Botroom slice 2 of the person's request (automatic continuation, not a new request).",
+  };
+  const localCodeResult = result('code_mode', '{"ok":true,"toolCalls":0,"result":{"total":42}}');
+  const webCodeResult = result(
+    'code_mode',
+    '{"ok":true,"toolCalls":1,"result":{"eol":"2028-04-30"}}',
+  );
+  const resumed = researchTurn({
+    messages: [...context.messages, budgetError, sliceTwo, localCodeResult, webCodeResult],
+  });
+  assert.ok(resumed);
+  assert.ok(!resumed.sources.includes(localCodeResult));
+  assert.ok(resumed.sources.includes(webCodeResult));
 });

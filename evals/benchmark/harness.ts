@@ -232,11 +232,7 @@ export async function createBenchmarkEnv(
     throw new Error('No subscription models loaded. Check ~/.pi/agent/auth.json.');
   }
 
-  await runtime.webSearch.addKey(
-    WORKSPACE_OWNER,
-    'tavily',
-    tavilyKey ?? 'tvly-bench-fallback-trigger',
-  );
+  runtime.webSearch.keys.set(WORKSPACE_OWNER, 'tavily', tavilyKey ?? 'tvly-bench-fallback-trigger');
 
   const server = createHttpServer(runtime, { token: 'benchmark-local-owner' });
   server.listen(0, '127.0.0.1');

@@ -20,6 +20,7 @@ For each price, specification, limit, rating, exclusion and factual basis for a 
 const WEB_RESEARCH_TOOLS = new Set([
   'web_search',
   'web_read',
+  'code_mode',
   'cloud_acquire',
   'cloud_action',
   'cloud_release',
@@ -32,6 +33,37 @@ const WEB_RESEARCH_TOOLS = new Set([
   'run_outcome',
   'ask_user',
 ]);
+
+const OBSERVATION_BUDGET_CHARS = 240_000;
+const SLICE_BUDGET_RE = /The \d+ tool calls of this slice are used\. The request is not over/;
+
+export function allocateObservationSlices(
+  observations: readonly string[],
+  budget = OBSERVATION_BUDGET_CHARS,
+): string[] {
+  if (!observations.length) return [];
+  const total = observations.reduce((sum, source) => sum + source.length, 0);
+  if (total <= budget) return [...observations];
+  const order = observations
+    .map((_, index) => index)
+    .sort((a, b) => observations[a]!.length - observations[b]!.length);
+  const sliced = new Array<string>(observations.length);
+  let remainingBudget = budget;
+  let remainingCount = observations.length;
+  for (const index of order) {
+    const source = observations[index]!;
+    const allowance = Math.floor(remainingBudget / remainingCount);
+    if (source.length <= allowance) {
+      sliced[index] = source;
+      remainingBudget -= source.length;
+    } else {
+      sliced[index] = source.slice(0, allowance);
+      remainingBudget -= allowance;
+    }
+    remainingCount -= 1;
+  }
+  return sliced;
+}
 
 type ImagePart = { type: 'image'; data: string; mimeType: string };
 
@@ -70,12 +102,17 @@ export function researchTurn(context: Context) {
         text(m),
       ),
   );
+  const currentSliceStart = lastSlice > start ? lastSlice : start;
+  const currentSliceTools = context.messages
+    .slice(currentSliceStart + 1)
+    .filter((m) => m.role === 'toolResult');
+  const lastTool = currentSliceTools.at(-1);
+  if (lastTool && SLICE_BUDGET_RE.test(text(lastTool))) return null;
   if (
     lastSlice > start &&
     text(context.messages[lastSlice]!).includes('This is one bounded recovery attempt')
   ) {
-    const sliceTools = context.messages.slice(lastSlice + 1).filter((m) => m.role === 'toolResult');
-    const sliceHasWeb = sliceTools.some(
+    const sliceHasWeb = currentSliceTools.some(
       (m) =>
         m.toolName === 'web_read' ||
         m.toolName === 'web_search' ||
@@ -127,6 +164,8 @@ export function researchTurn(context: Context) {
       !m.isError &&
       (m.toolName === 'web_read' ||
         m.toolName === 'calculate' ||
+        (m.toolName === 'code_mode' &&
+          m.content.some((p) => p.type === 'text' && /"toolCalls":[1-9]/.test(p.text))) ||
         m.toolName === 'sheet_create' ||
         (m.toolName === 'sheet_read' && createdSheet >= 0 && index > createdSheet) ||
         m.toolName === 'cloud_action' ||
@@ -168,9 +207,7 @@ async function checkedAnswer(
     const input = {
       request: text(turn.request).slice(0, 6000),
       answer: lines.map((line, i) => [i + 1, line]),
-      observations: observations.map((source) =>
-        source.slice(0, Math.floor(120000 / observations.length)),
-      ),
+      observations: allocateObservationSlices(observations),
     };
     const userContent = images.length
       ? [
