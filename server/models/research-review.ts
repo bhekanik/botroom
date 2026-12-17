@@ -25,6 +25,7 @@ const WEB_RESEARCH_TOOLS = new Set([
   'cloud_action',
   'cloud_release',
   'calculate',
+  'publish_page',
   'sheet_create',
   'sheet_read',
   'result_read',
@@ -166,6 +167,7 @@ export function researchTurn(context: Context) {
         m.toolName === 'calculate' ||
         (m.toolName === 'code_mode' &&
           m.content.some((p) => p.type === 'text' && /"toolCalls":[1-9]/.test(p.text))) ||
+        m.toolName === 'publish_page' ||
         m.toolName === 'sheet_create' ||
         (m.toolName === 'sheet_read' && createdSheet >= 0 && index > createdSheet) ||
         m.toolName === 'cloud_action' ||
@@ -193,10 +195,18 @@ async function checkedAnswer(
   const observations = turn.sources
     .map((m) => {
       const value = text(m);
-      return value && (m.toolName === 'sheet_create' || m.toolName === 'sheet_read')
-        ? 'Spreadsheet evidence for delivery and contents only. It cannot independently verify claims about providers.\n' +
-            value
-        : value;
+      if (!value) return '';
+      if (m.toolName === 'sheet_create' || m.toolName === 'sheet_read')
+        return (
+          'Spreadsheet evidence for delivery and contents only. It cannot independently verify claims about providers.\n' +
+          value
+        );
+      if (m.toolName === 'publish_page')
+        return (
+          'Published page receipt for delivery and link confirmation only. It cannot independently verify claims about providers.\n' +
+          value
+        );
+      return value;
     })
     .filter(Boolean);
   const timeout = AbortSignal.timeout(45_000);
@@ -238,8 +248,15 @@ async function checkedAnswer(
       throw new Error('Missing source check');
     const { unsupported }: { unsupported: number[] } = validateToolArguments(CHECK, calls[0]);
     if (unsupported.some((n) => n > lines.length)) throw new Error('Invalid line');
-    if (!unsupported.length) return answer;
-    for (const n of new Set(unsupported)) {
+    const flagged = [...new Set(unsupported)].filter((n) => {
+      const line = lines[n - 1] ?? '';
+      return (
+        !/^\s*#{1,6}\s/.test(line) &&
+        !/^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/.test(line)
+      );
+    });
+    if (!flagged.length) return answer;
+    for (const n of flagged) {
       const line = lines[n - 1]!;
       lines[n - 1] = line.replace(
         /^(\s*(?:\|\s*|(?:#{1,6}|[-*+]|\d+\.)\s+)?)/,

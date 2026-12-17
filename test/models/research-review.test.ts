@@ -321,3 +321,51 @@ test('researchTurn skips source review on slice_budget handoff turns and include
   assert.ok(!resumed.sources.includes(localCodeResult));
   assert.ok(resumed.sources.includes(webCodeResult));
 });
+
+test('review includes publish_page delivery receipts and never flags Markdown headings or table separators', async () => {
+  const pageReceipt = result(
+    'publish_page',
+    '{"status":"published","url":"/p/abc123/","title":"Comparison"}',
+  );
+  const turn = researchTurn({ messages: [...context.messages, pageReceipt] });
+  assert.ok(turn);
+  assert.ok(turn.sources.includes(pageReceipt));
+
+  const headingDraft = '# Pick: Plan A\n| Plan | Price |\n|---|---|\n| Plan A | £20 |';
+  const answer = fake<AssistantMessage>({
+    role: 'assistant',
+    stopReason: 'stop',
+    content: [{ type: 'text', text: headingDraft }],
+  });
+  let seenPrompt = '';
+  const events: AssistantMessageEvent[] = [];
+  for await (const event of reviewResearch(turn, streamOf(answer), fake<PiModel>({}), {
+    getModel: () => undefined,
+    streamSimple: (_model, ctx) => {
+      seenPrompt = String(ctx.messages[0]?.content ?? '');
+      return streamOf(
+        fake<AssistantMessage>({
+          stopReason: 'toolUse',
+          content: [
+            {
+              type: 'toolCall',
+              name: 'check_sources',
+              id: 'check',
+              arguments: { unsupported: [1, 3] },
+            },
+          ],
+        }),
+      );
+    },
+  })) {
+    events.push(event);
+  }
+  assert.match(seenPrompt, /Published page receipt for delivery and link confirmation only/);
+  assert.equal(events.length, 1);
+  assert.equal(
+    events[0]!.type === 'done' &&
+      events[0]!.message.content[0]!.type === 'text' &&
+      events[0]!.message.content[0]!.text,
+    headingDraft,
+  );
+});
