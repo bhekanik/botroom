@@ -117,7 +117,7 @@ export function wireToolPrompt(before: ToolsInput, late: Late) {
     understandingModels: createUnderstandingGenerator((scope) =>
       metered.utility(scope, 'understanding'),
     ),
-    people: () => late.people(),
+    people: () => late.people?.() ?? [],
     get acknowledgements() {
       return late.acknowledgements;
     },

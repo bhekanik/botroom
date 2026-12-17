@@ -387,3 +387,25 @@ test('without its own choice, preparation is off: no understanding call or cost,
     'off is not a failure',
   );
 });
+
+test('live voice botroom_act turns skip understanding and text-chat acknowledgements', async (t) => {
+  const h = await fixture(t);
+  const outcome = await (
+    await h.runtime.submit(h.chat.id, 'Check my brief for today.', `voice_${randomUUID()}`, null, {
+      source: 'owner',
+      words: 'person',
+      account: 'owner',
+    })
+  ).wait(ctx);
+  assert.equal(outcome.status, 'done');
+  assert.equal(
+    h.calls.filter((call) => call.kind === 'understanding').length,
+    0,
+    'voice calls go straight to the bot model without understanding delay',
+  );
+  assert.equal(
+    h.calls.filter((call) => call.kind === 'conversation').length,
+    1,
+    'the bot still answers the live voice turn',
+  );
+});

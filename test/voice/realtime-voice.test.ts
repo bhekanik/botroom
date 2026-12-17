@@ -11,7 +11,12 @@ import type {
   RealtimeSessionConfig,
 } from '../../server/voice/realtime/protocol.ts';
 import type { CreateRealtimeDriver } from '../../server/voice/realtime/relay.ts';
-import { extractReplyAfterRun, liveTextFromDoc } from '../../server/voice/realtime/call-context.ts';
+import {
+  buildVoiceSystemPrompt,
+  extractReplyAfterRun,
+  liveTextFromDoc,
+} from '../../server/voice/realtime/call-context.ts';
+import { openingPrompt } from '../../server/voice/realtime/protocol.ts';
 import {
   RealtimeVoiceRelay,
   createFishDuplexDriver,
@@ -1088,7 +1093,7 @@ test('Fish Audio Realtime1-Mini negotiates OpenAI GA session, forwards 16k PCM, 
         input: { format: { rate: number }; transcription: { language: string } };
         output: { format: { rate: number }; voice: string };
       };
-      fish: { language: string; clock: string; thinking: boolean };
+      fish: { language: string; clock: string; thinking: boolean; no_backchannel: boolean };
     };
   };
   assert.equal(update.session.audio.input.format.rate, 16_000);
@@ -1098,7 +1103,12 @@ test('Fish Audio Realtime1-Mini negotiates OpenAI GA session, forwards 16k PCM, 
   assert.equal(update.session.fish.language, 'en-GB');
   assert.equal(update.session.fish.clock, 'wall');
   assert.equal(update.session.fish.thinking, true);
+  assert.equal(update.session.fish.no_backchannel, true);
   await until(() => received.some((msg) => msg.type === 'response.create'));
+  const greetingCreate = received.find((msg) => msg.type === 'response.create') as {
+    response?: { instructions?: string };
+  };
+  assert.match(greetingCreate.response?.instructions ?? '', /introduce yourself as PA/i);
 
   const sample16k = Buffer.alloc(640, 5);
   driver.sendAudio(sample16k);
@@ -1546,4 +1556,105 @@ test('RealtimeVoiceRelay saves retained call transcript on hangup and handles bo
       ],
     },
   ]);
+});
+
+test('buildVoiceSystemPrompt lists live computers and apps and forbids denying capabilities from memory', async () => {
+  const { botName, prompt } = await buildVoiceSystemPrompt(
+    {
+      store: {
+        chat: () => ({ id: 'chat-1', botId: 'bot-pa', title: 'Desk' }),
+        bot: () => ({ id: 'bot-pa', name: 'PA', instructions: 'Be helpful.' }),
+      },
+      transcript: async () => ({ entries: [] }),
+      submit: async () => ({ id: '1', wait: async () => {} }),
+      monitor: async () => ({}),
+      cloud: {
+        manager: { enabled: true },
+        admits: (id) => id === 'bot-pa',
+        hostsAllowed: () => true,
+      },
+      execution: {
+        workers: () => [
+          {
+            id: 'w1',
+            name: 'Hume MacBook',
+            revoked: 0,
+            account: ACCOUNT,
+            access: 'full',
+            botIds: [],
+            online: true,
+          },
+          {
+            id: 'w2',
+            name: 'Descartes',
+            revoked: 0,
+            account: ACCOUNT,
+            access: 'ask',
+            botIds: ['bot-pa'],
+            online: false,
+          },
+          {
+            id: 'w3',
+            name: 'Revoked Laptop',
+            revoked: 1,
+            account: ACCOUNT,
+            access: 'full',
+            botIds: [],
+            online: true,
+          },
+          {
+            id: 'w4',
+            name: 'Disabled Box',
+            revoked: 0,
+            account: ACCOUNT,
+            access: 'off',
+            botIds: [],
+            online: true,
+          },
+          {
+            id: 'w5',
+            name: 'Other Bot Box',
+            revoked: 0,
+            account: ACCOUNT,
+            access: 'full',
+            botIds: ['bot-other'],
+            online: true,
+          },
+        ],
+      },
+      appConnections: {
+        connected: (_acct, tool) =>
+          tool === 'gmail_search' ||
+          tool === 'google_calendar_events' ||
+          tool === 'github_list_repos',
+      },
+      homeAssistant: { host: () => 'http://ha.local:8123' },
+      appleHealth: { view: () => ({ connected: true }) },
+    },
+    ACCOUNT,
+    'chat-1',
+    'bot-pa',
+  );
+  assert.equal(botName, 'PA');
+  assert.match(prompt, /Own cloud computer: available through botroom_act/);
+  assert.match(prompt, /Hume MacBook \(online\), Descartes \(offline\)/);
+  assert.doesNotMatch(prompt, /Revoked Laptop|Disabled Box|Other Bot Box/);
+  assert.match(
+    prompt,
+    /Connected apps: Gmail, Google Calendar, GitHub, Home Assistant, Apple Health/,
+  );
+  assert.match(prompt, /Never claim you lack a computer, browser, tool, or way to connect/);
+  assert.match(
+    openingPrompt({
+      engine: 'fish-realtime',
+      model: 'realtime-1-mini',
+      voice: 'reese',
+      botName: 'PA',
+      systemPrompt: prompt,
+      language: 'en-GB',
+      apiKey: 'k',
+      providerConfig: {},
+    }),
+    /introduce yourself as PA/,
+  );
 });

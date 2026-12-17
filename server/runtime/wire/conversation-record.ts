@@ -118,7 +118,7 @@ export function wireConversationRecord(before: ConversationInput, late: Late, ex
       if (
         scope &&
         purpose === 'proposal' &&
-        late.dream.homeChat(scope.botId, { eligible: true })?.id !== chatId
+        late.dream?.homeChat(scope.botId, { eligible: true })?.id !== chatId
       )
         return null;
       return scope;
