@@ -126,3 +126,132 @@ test('a spreadsheet receipt and readback can confirm delivery in this request', 
     readback,
   ]);
 });
+
+test('non-research lookups with screenshots, private tools, or prior chat skip source review while standalone web lookups still qualify', () => {
+  const webLookup = [result('web_search', 'caa rules'), result('web_read', 'UK261 delays')];
+  const plainQuestion = {
+    role: 'user' as const,
+    content: 'How much more delay before BA owes Nobue and Minnie money',
+    timestamp: 1,
+  };
+  assert.ok(researchTurn({ messages: [plainQuestion, ...webLookup] }));
+
+  const screenshotQuestion = {
+    role: 'user' as const,
+    content: [
+      { type: 'text' as const, text: 'How much more delay before BA owes Nobue and Minnie money' },
+      { type: 'image' as const, data: 'aW1hZ2U=', mimeType: 'image/jpeg' },
+    ],
+    timestamp: 1,
+  };
+  assert.equal(researchTurn({ messages: [screenshotQuestion, ...webLookup] }), null);
+
+  assert.equal(
+    researchTurn({
+      messages: [plainQuestion, result('mail_read', 'BA 56 delayed'), ...webLookup],
+    }),
+    null,
+  );
+
+  assert.equal(
+    researchTurn({
+      messages: [
+        { role: 'user' as const, content: 'Check BA 56 passengers', timestamp: 0 },
+        plainQuestion,
+        ...webLookup,
+      ],
+    }),
+    null,
+  );
+});
+
+test('research turns with screenshots pass images to vision reviewers and skip blind text-only reviewers', async () => {
+  const screenshotCompare = {
+    role: 'user' as const,
+    content: [
+      { type: 'text' as const, text: 'Compare this renewal quote with other UK insurers' },
+      { type: 'image' as const, data: 'cXVvdGU=', mimeType: 'image/jpeg' },
+    ],
+    timestamp: 1,
+  };
+  const input: Context = {
+    messages: [
+      screenshotCompare,
+      result('web_search', 'uk insurers'),
+      result('web_read', 'Competitor quote £480'),
+    ],
+  };
+  const turn = researchTurn(input);
+  assert.ok(turn);
+
+  const answer = fake<AssistantMessage>({
+    role: 'assistant',
+    stopReason: 'stop',
+    content: [{ type: 'text', text: 'Your screenshot quote is £540. Competitor is £480.' }],
+  });
+
+  let seenContent: unknown = null;
+  let called = 0;
+  for await (const event of reviewResearch(
+    turn!,
+    streamOf(answer),
+    fake<PiModel>({ input: ['text', 'image'] }),
+    {
+      getModel: () => undefined,
+      streamSimple: (_model, reviewContext) => {
+        called += 1;
+        seenContent = reviewContext.messages[0]?.content;
+        return streamOf(
+          fake<AssistantMessage>({
+            stopReason: 'toolUse',
+            content: [
+              {
+                type: 'toolCall',
+                name: 'check_sources',
+                id: 'check',
+                arguments: { unsupported: [] },
+              },
+            ],
+          }),
+        );
+      },
+    },
+  )) {
+    assert.equal(event.type, 'done');
+  }
+  assert.equal(called, 1);
+  assert.ok(Array.isArray(seenContent));
+  assert.ok(
+    seenContent.some(
+      (part) =>
+        part &&
+        typeof part === 'object' &&
+        (part as { type?: string }).type === 'image' &&
+        (part as { data?: string }).data === 'cXVvdGU=',
+    ),
+  );
+
+  let nonVisionCalled = 0;
+  const nonVisionEvents: AssistantMessageEvent[] = [];
+  for await (const event of reviewResearch(
+    turn!,
+    streamOf(answer),
+    fake<PiModel>({ input: ['text'] }),
+    {
+      getModel: () => undefined,
+      streamSimple: () => {
+        nonVisionCalled += 1;
+        return streamOf(answer);
+      },
+    },
+  ))
+    nonVisionEvents.push(event);
+  assert.equal(nonVisionCalled, 0);
+  assert.equal(nonVisionEvents.length, 1);
+  assert.equal(
+    nonVisionEvents[0]!.type === 'done' &&
+      nonVisionEvents[0]!.message.content[0]!.type === 'text' &&
+      nonVisionEvents[0]!.message.content[0]!.text,
+    'Your screenshot quote is £540. Competitor is £480.',
+  );
+});

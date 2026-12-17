@@ -648,9 +648,9 @@ If the saved request asks to compare quotes, Botroom checks for contact details 
 
 ## What an Unverified label means
 
-In a conversation run, [the source check](../../server/models/research-review.ts) looks for search, page reads or supported browser actions alongside a research request or the evidence research skill. Search and page read together also qualify. A successful request for user input skips review. A redirect to another provider lets review continue.
+In a conversation run, [the source check](../../server/models/research-review.ts) looks for search, page reads or supported browser actions alongside a research request or the evidence research skill. A standalone search and page read without a research request also qualifies when the turn has no attachments, non-web private tools or prior conversation messages. A successful request for user input skips review. A redirect to another provider lets review continue.
 
-The reviewer sees the draft, up to 6,000 characters of the request and up to 120,000 characters divided evenly among observations. It can use page reads, browser results, retrieved web or computer output and calculations. Search snippets alone supply no evidence. A spreadsheet receipt and subsequent reads can show what the bot delivered. They cannot confirm a provider's price.
+The reviewer sees the draft, up to 6,000 characters of the request and up to 120,000 characters divided evenly among observations, plus image attachments from the request or observations when the review model supports images. If images are present and the review model cannot read images, review is skipped rather than flagging unseen image facts. It can use page reads, browser results, retrieved web or computer output and calculations. Search snippets alone supply no evidence. A spreadsheet receipt and subsequent reads can show what the bot delivered. They cannot confirm a provider's price.
 
 The reviewer marks unsupported lines **Unverified**. If it has no usable observations, times out after 30 seconds or returns an invalid check, Botroom puts a warning above the draft. The original claims stay in place. Open the source before relying on a disputed figure. A truncated page can hide the relevant passage, and an unmarked answer can still contain a mistake.
 
