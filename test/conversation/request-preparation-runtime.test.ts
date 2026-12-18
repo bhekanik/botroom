@@ -394,7 +394,7 @@ test('without its own choice, preparation is off: no understanding call or cost,
   );
 });
 
-test('live voice botroom_act turns skip understanding and text-chat acknowledgements', async (t) => {
+test('live voice botroom_act turns skip understanding and inject live voice call guidance', async (t) => {
   const h = await fixture(t);
   const outcome = await (
     await h.runtime.submit(h.chat.id, 'Check my brief for today.', `voice_${randomUUID()}`, null, {
@@ -409,9 +409,22 @@ test('live voice botroom_act turns skip understanding and text-chat acknowledgem
     0,
     'voice calls go straight to the bot model without understanding delay',
   );
-  assert.equal(
-    h.calls.filter((call) => call.kind === 'conversation').length,
-    1,
-    'the bot still answers the live voice turn',
-  );
+  const voiceCalls = h.calls.filter((call) => call.kind === 'conversation');
+  assert.equal(voiceCalls.length, 1, 'the bot still answers the live voice turn');
+  const voiceExecutor = `${voiceCalls[0]!.system}\n${JSON.stringify(voiceCalls[0]!.messages)}`;
+  assert.match(voiceExecutor, /<live_voice_call>/);
+  assert.match(voiceExecutor, /live phone call/i);
+
+  const textOutcome = await (
+    await h.runtime.submit(h.chat.id, 'Write a detailed summary.', `text_${randomUUID()}`, null, {
+      source: 'owner',
+      words: 'person',
+      account: 'owner',
+    })
+  ).wait(ctx);
+  assert.equal(textOutcome.status, 'done');
+  const textCalls = h.calls.filter((call) => call.kind === 'conversation');
+  assert.equal(textCalls.length, 2);
+  const textExecutor = `${textCalls[1]!.system}\n${JSON.stringify(textCalls[1]!.messages)}`;
+  assert.doesNotMatch(textExecutor, /<live_voice_call>/);
 });

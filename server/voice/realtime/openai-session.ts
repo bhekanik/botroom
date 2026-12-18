@@ -8,6 +8,47 @@ import {
 
 export type RealtimeProviderVariant = 'openai-live' | 'grok-voice' | 'fish-realtime';
 
+export type RealtimeServerEvent = {
+  type?: string;
+  delta?: string;
+  transcript?: string;
+  call_id?: string;
+  name?: string;
+  arguments?: string;
+  response?: {
+    status?: string;
+    status_details?: {
+      error?: { message?: string; code?: string };
+    };
+  };
+  error?: { message?: string; code?: string };
+};
+
+export function resolveOpenAiCompatibleProvider(
+  variant: RealtimeProviderVariant,
+  configuredModel: string,
+) {
+  const isGrok = variant === 'grok-voice';
+  const isFish = variant === 'fish-realtime';
+  const modelFallbacks = isFish
+    ? [configuredModel, 'realtime-1-mini']
+    : isGrok
+      ? [configuredModel, 'grok-voice-latest', 'grok-voice-3.0']
+      : [configuredModel, 'gpt-live-1.1', 'gpt-realtime-2.1-mini', 'gpt-realtime-2.1'];
+  return {
+    isGrok,
+    isFish,
+    providerName: isFish ? 'Fish Audio' : isGrok ? 'Grok Voice' : 'OpenAI Live',
+    missingKeyMessage: `${isFish ? 'Fish Audio' : isGrok ? 'xAI' : 'OpenAI'} API key is missing.`,
+    wsBase: isFish
+      ? 'wss://api.fish.audio/v1/realtime'
+      : isGrok
+        ? 'wss://api.x.ai/v1/realtime'
+        : 'wss://api.openai.com/v1/realtime',
+    uniqueModels: [...new Set(modelFallbacks.filter(Boolean))],
+  };
+}
+
 const FISH_REALTIME_VOICE_RE = /^[0-9a-f]{32}$/;
 
 export function fishRealtimeUpgradeProblem(status: number | undefined): string | null {
