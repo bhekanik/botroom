@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { cn } from '@/lib';
-import { cancelJob, chatAttempts, retryLine } from '@/data';
+import { cancelJob, chatAttempts, dismissConversationRequest, retryLine } from '@/data';
 import { waitingCards, workFeedback, type FeedbackInput, type PendingFeedback } from '@/transcript';
 import { useLive } from '@/live';
 import { Face } from '@/workspace-context';
@@ -213,8 +213,9 @@ function PendingStatusActions({
   pending: PendingFeedback | undefined;
   onShowAsk: (() => void) | undefined;
 }) {
-  const { bot, chat, state } = useWorkspace();
+  const { bot, chat, state, refresh } = useWorkspace();
   const navigate = useNavigate();
+  const [dismissing, setDismissing] = useState(false);
   if (!pending) return null;
   const openRequests = () =>
     void navigate({ to: '.', search: (prev) => ({ ...prev, panel: 'work', card: undefined }) });
@@ -237,11 +238,33 @@ function PendingStatusActions({
     }
     openRequests();
   };
+  const canDismiss = pending.target.startsWith('conversation-');
+  const dismissItem = async () => {
+    if (dismissing || !canDismiss) return;
+    setDismissing(true);
+    try {
+      await dismissConversationRequest(pending.chatId, pending.target);
+      await refresh(chat?.id ?? pending.chatId);
+    } finally {
+      setDismissing(false);
+    }
+  };
   return (
     <span className="flex shrink-0 items-center gap-1">
       <button type="button" className={ACTION} onClick={openItem}>
         {pending.actionLabel}
       </button>
+      {canDismiss && (
+        <button
+          type="button"
+          className={ACTION}
+          disabled={dismissing}
+          aria-label="Dismiss question"
+          onClick={() => void dismissItem()}
+        >
+          {dismissing ? 'Dismissing…' : 'Dismiss'}
+        </button>
+      )}
       {pending.count > 1 && (
         <button type="button" className={ACTION} onClick={openRequests}>
           {pending.count} waiting

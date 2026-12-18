@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { age, panelSnapshot, type Bot, type WorkItem } from '@/data';
 import { WorkControls } from './WorkControls';
 import { observeWorkItems, useConfirmedWork } from './confirmed-work';
@@ -68,6 +69,32 @@ function GoalLines({ goal, zone }: { goal: Goal; zone?: string | null }) {
   );
 }
 
+function compactSummary(text: string | null | undefined, max = 96): string {
+  const clean = (text ?? '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  if (clean.length <= max) return clean;
+  const slice = clean.slice(0, max - 1);
+  const boundary = slice.lastIndexOf(' ');
+  const trimmed = (boundary > Math.floor(max / 2) ? slice.slice(0, boundary) : slice)
+    .replace(/[,:;.\-\u2014]+$/, '')
+    .trimEnd();
+  return `${trimmed}…`;
+}
+
+function workRowLead(item: WorkItem): string {
+  if (item.waitingOn) return `Waiting on: ${compactSummary(item.waitingOn)}`;
+  if (item.nextActionAt) return `Next check: ${new Date(item.nextActionAt).toLocaleString()}`;
+  if (item.watch) return `Watching ${watchHost(item.watch.url)}`;
+  if (item.doneWhen) return compactSummary(item.doneWhen);
+  return `Updated ${age(item.updated)}`;
+}
+
+function statusPillClass(status: string): string {
+  if (status === 'blocked')
+    return 'shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-400';
+  return 'shrink-0 rounded-full bg-background px-2 py-0.5 text-xs text-muted-foreground';
+}
+
 function watchHost(url: string) {
   try {
     return new URL(url).host;
@@ -107,6 +134,12 @@ export function WorkTab({ bot }: { bot: Bot }) {
     <div className="flex flex-col gap-4">
       {waiting.length > 0 && <WaitingSections sections={waiting} />}
       <Section title={items.length > 0 ? `Open work (${items.length})` : 'Open work'}>
+        {items.length > 0 && (
+          <p className="px-1 text-xs text-muted-foreground">
+            What {bot.name} is tracking in the background. Pausing stops automatic checks until you
+            resume.
+          </p>
+        )}
         {items.length ? (
           <Group>
             {items.map((current) => {
@@ -128,43 +161,27 @@ export function WorkTab({ bot }: { bot: Bot }) {
                       !current.pauseProblem
                     ? { ...current, pauseProblem: receipt.pauseProblem }
                     : current;
+              const hasDetails = Boolean(
+                item.doneWhen ||
+                item.nextAction ||
+                item.waitingOn ||
+                item.nextActionAt ||
+                item.watch ||
+                item.evidence ||
+                item.authority,
+              );
               return (
                 <Row
                   key={item.id}
                   label={item.title}
-                  help={item.doneWhen}
+                  help={workRowLead(item)}
                   below={
                     <>
                       {item.ending && <EndingNote ending={item.ending} />}
-                      <div className="flex flex-col gap-1 pt-1 text-sm text-muted-foreground">
-                        {item.goal && item.goal.state !== 'ended' && (
+                      {item.goal && item.goal.state !== 'ended' && (
+                        <div className="flex flex-col gap-1 pt-1 text-sm text-muted-foreground">
                           <GoalLines goal={item.goal} zone={state.settings.timezone} />
-                        )}
-                        {item.nextAction && <span>Next: {item.nextAction}</span>}
-                        {item.waitingOn && <span>Waiting on: {item.waitingOn}</span>}
-                        {item.nextActionAt ? (
-                          <span>Wake: {new Date(item.nextActionAt).toLocaleString()}</span>
-                        ) : null}
-                        {item.watch ? (
-                          <span>
-                            Watching: {watchHost(item.watch.url)} · every {item.watch.everyMinutes}{' '}
-                            min
-                            {item.watch.lastChanged
-                              ? ` · changed ${age(item.watch.lastChanged)}`
-                              : ' · no change yet'}
-                            {item.watch.failures
-                              ? ` · ${item.watch.failures} failed check${item.watch.failures === 1 ? '' : 's'}`
-                              : ''}
-                          </span>
-                        ) : null}
-                        <span>
-                          {AUTHORITY_WORDS[item.authority] ?? item.authority.replaceAll('_', ' ')} ·
-                          updated {age(item.updated)}
-                        </span>
-                        {item.evidence && <span>Evidence: {item.evidence}</span>}
-                        {item.goal &&
-                          item.goal.state !== 'ended' &&
-                          (() => {
+                          {(() => {
                             const card = goalCardFor(item.id);
                             return card ? (
                               <span>
@@ -180,16 +197,53 @@ export function WorkTab({ bot }: { bot: Bot }) {
                               </span>
                             ) : null;
                           })()}
-                      </div>
+                        </div>
+                      )}
+                      {hasDetails && (
+                        <details className="group pt-1">
+                          <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                            <ChevronRight
+                              aria-hidden
+                              className="size-3.5 shrink-0 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
+                              strokeWidth={1.75}
+                            />
+                            Details
+                          </summary>
+                          <div className="flex flex-col gap-1 pt-1.5 text-sm text-muted-foreground">
+                            {item.doneWhen && <span>Done when: {item.doneWhen}</span>}
+                            {item.nextAction && <span>Next: {item.nextAction}</span>}
+                            {item.waitingOn && <span>Waiting on: {item.waitingOn}</span>}
+                            {item.nextActionAt ? (
+                              <span>Wake: {new Date(item.nextActionAt).toLocaleString()}</span>
+                            ) : null}
+                            {item.watch ? (
+                              <span>
+                                Watching: {watchHost(item.watch.url)} · every{' '}
+                                {item.watch.everyMinutes} min
+                                {item.watch.lastChanged
+                                  ? ` · changed ${age(item.watch.lastChanged)}`
+                                  : ' · no change yet'}
+                                {item.watch.failures
+                                  ? ` · ${item.watch.failures} failed check${item.watch.failures === 1 ? '' : 's'}`
+                                  : ''}
+                              </span>
+                            ) : null}
+                            <span>
+                              {AUTHORITY_WORDS[item.authority] ??
+                                item.authority.replaceAll('_', ' ')}{' '}
+                              · updated {age(item.updated)}
+                            </span>
+                            {item.evidence && <span>Evidence: {item.evidence}</span>}
+                          </div>
+                        </details>
+                      )}
                       {item.canControl === true &&
                         item.closed == null &&
                         item.goal?.state !== 'ended' && <WorkControls item={item} />}
                     </>
                   }
                 >
-                  <span className="shrink-0 rounded-full bg-background px-2 py-0.5 text-xs text-muted-foreground">
-                    {goalStatus(item)}
-                  </span>
+                  <span className={statusPillClass(item.status)}>{goalStatus(item)}</span>
                 </Row>
               );
             })}

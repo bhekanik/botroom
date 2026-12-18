@@ -426,3 +426,71 @@ test('missing transcript card falls back deterministically to the bot Work/Reque
   fireEvent.click(screen.getByRole('button', { name: 'Review rule' }));
   await waitFor(() => expect(router.state.location.search).toMatchObject({ panel: 'work' }));
 }, 15_000);
+
+test('conversation question summary prefers the question sentence, trims on word boundaries, and offers Dismiss', async () => {
+  const longQuestion =
+    'The first attempt and retry both failed without a report, so I cannot verify any UI fix. Would you like me to open the repository directly instead? If yes, tell me which machine to use.';
+  const feedback = workFeedback(
+    feedbackInput({
+      userRequests: {
+        requests: [
+          {
+            id: 'conversation-req-1',
+            kind: 'conversation',
+            title: longQuestion,
+            status: 'pending',
+          },
+        ],
+      },
+    }),
+  );
+  expect(feedback.label).toBe(
+    'Needs you: Would you like me to open the repository directly instead?',
+  );
+  expect(feedback.pending?.target).toBe('conversation-req-1');
+
+  const calls: string[] = [];
+  let dismissed = false;
+  stubFetch((path) => {
+    calls.push(path);
+    if (path.endsWith('/conversation-requests/conversation-req-1/dismiss')) {
+      dismissed = true;
+      return { id: 'req-1', status: 'withdrawn', dismissed: true };
+    }
+    if (path.startsWith('/api/v1/workspace')) {
+      return snapshot({
+        bots: [{ id: 'bot', name: 'PA', model: 'm', provider: 'openai', instructions: '' }],
+        chats: [{ id: 'here', botId: 'bot', title: 'PA', kind: 'desk', busy: false }],
+        userRequests: {
+          requests: dismissed
+            ? []
+            : [
+                {
+                  id: 'conversation-req-1',
+                  kind: 'conversation',
+                  title: longQuestion,
+                  status: 'pending',
+                },
+              ],
+        },
+      });
+    }
+    return {};
+  });
+
+  await open('/b/bot/c/here');
+  const dismissButton = await screen.findByRole(
+    'button',
+    { name: 'Dismiss question' },
+    { timeout: 8000 },
+  );
+  fireEvent.click(dismissButton);
+  await waitFor(() =>
+    expect(
+      calls.some((path) => path.endsWith('/conversation-requests/conversation-req-1/dismiss')),
+    ).toBe(true),
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Dismiss question' })).toBeNull(),
+  );
+}, 15_000);

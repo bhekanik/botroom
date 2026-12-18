@@ -242,6 +242,26 @@ export function corePaths(json: (name: string) => unknown) {
         },
       },
     },
+    '/api/v1/chats/{chatId}/conversation-requests/{requestId}/dismiss': {
+      post: {
+        operationId: 'conversation_request.dismiss',
+        parameters: [
+          chatIdParameter,
+          {
+            name: 'requestId',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', minLength: 1, maxLength: 200 },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'The pending question is dismissed',
+            content: json('ConversationRequestDismissedEnvelope'),
+          },
+        },
+      },
+    },
     '/api/v1/resources/{resourceId}/content': {
       get: {
         operationId: 'resource.read',

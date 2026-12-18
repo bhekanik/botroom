@@ -108,6 +108,18 @@ export function wireSweeps(before: Before, late: Late) {
       return null;
     }
   };
+  const sweepConversationRequests = () => {
+    try {
+      return late.conversationRequests.expire();
+    } catch (error) {
+      store.log(
+        null,
+        'error',
+        `Conversation question retention: ${String((error as Error).message).slice(0, 300)}`,
+      );
+      return null;
+    }
+  };
   const sweepJournalRetention = () => {
     try {
       return sweepJournal(store.db, { log: (text) => store.log(null, 'retention', text) });
@@ -126,6 +138,7 @@ export function wireSweeps(before: Before, late: Late) {
     proposals: sweepProposals(),
     skillProposals: sweepSkillProposals(),
     constraintProposals: sweepConstraintProposals(),
+    conversationRequests: sweepConversationRequests(),
     journal: sweepJournalRetention(),
   });
   const trustSweep = setInterval(sweepRetention, TRUST_RETENTION_SWEEP_MS);
@@ -204,6 +217,7 @@ export function wireSweeps(before: Before, late: Late) {
       store.log(null, 'error', `Open approvals: ${String((error as Error).message).slice(0, 300)}`);
     }
     sweepConstraintProposals();
+    sweepConversationRequests();
   }, OPEN_CARD_CHECK_MS);
   openCardCheck.unref();
   const firstTrustSweep = setTimeout(sweepTrust, 60_000);

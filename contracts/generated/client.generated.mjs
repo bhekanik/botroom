@@ -23,7 +23,7 @@ export { parseMessageTarget, parseMessageQuote } from '../schemas/message-target
 export { ReactionSet as ReactionSetSchema, parseMessageInteractions, parseReactionReceipt } from '../schemas/message-interactions.ts';
 export { parseOperationReceipt } from '../schemas/operations.ts';
 export { parseApprovalDecisionReceipt, parseApprovalRecheckReceipt, parseRunStopReceipt } from '../schemas/decisions.ts';
-export { parseDeskReceipt, parseAttachmentReceipt } from '../schemas/conversation.ts';
+export { parseDeskReceipt, parseAttachmentReceipt, parseConversationRequestDismissed } from '../schemas/conversation.ts';
 export { parseChatRetried } from '../schemas/conversation-actions.ts';
 export { parseQuestionFeedbackReceipt } from '../schemas/user-requests.ts';
 export { parseWorkControlled } from '../schemas/work-controls.ts';

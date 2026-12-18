@@ -143,7 +143,7 @@ export { parseMessageTarget, parseMessageQuote } from '../schemas/message-target
 export { ReactionSet as ReactionSetSchema, parseMessageInteractions, parseReactionReceipt } from '../schemas/message-interactions.ts';
 export { parseOperationReceipt } from '../schemas/operations.ts';
 export { parseApprovalDecisionReceipt, parseApprovalRecheckReceipt, parseRunStopReceipt } from '../schemas/decisions.ts';
-export { parseDeskReceipt, parseAttachmentReceipt } from '../schemas/conversation.ts';
+export { parseDeskReceipt, parseAttachmentReceipt, parseConversationRequestDismissed } from '../schemas/conversation.ts';
 export { parseChatRetried } from '../schemas/conversation-actions.ts';
 export { parseQuestionFeedbackReceipt } from '../schemas/user-requests.ts';
 export { parseWorkControlled } from '../schemas/work-controls.ts';
@@ -210,6 +210,7 @@ export declare function parseApprovalDecisionReceipt(input: unknown): import('./
 export declare function parseApprovalRecheckReceipt(input: unknown): import('./api-types.generated.ts').ApprovalRecheckReceipt;
 export declare function parseRunStopReceipt(input: unknown): import('./api-types.generated.ts').RunStopReceipt;
 export declare function parseAttachmentReceipt(input: unknown): import('./api-types.generated.ts').AttachmentEnvelope['data'];
+export declare function parseConversationRequestDismissed(input: unknown): import('./api-types.generated.ts').ConversationRequestDismissedEnvelope['data'];
 export declare function parseDeskReceipt(input: unknown): import('./api-types.generated.ts').DeskEnvelope['data'];
 export declare function parseChatRetried(input: unknown): import('./api-types.generated.ts').ChatRetried;
 export declare function parseQuestionFeedbackReceipt(input: unknown): import('./api-types.generated.ts').QuestionFeedbackReceipt;

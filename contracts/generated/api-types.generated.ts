@@ -1813,6 +1813,23 @@ export interface AttachmentEnvelope {
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "ConversationRequestDismissedEnvelope".
+ */
+export interface ConversationRequestDismissedEnvelope {
+  data: {
+    id: string;
+    status: string;
+    dismissed: boolean;
+  };
+  meta: {
+    requestId: string;
+    contractVersion: "1";
+    epoch?: string;
+    cursor?: string;
+  };
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
  * via the `definition` "Mention".
  */
 export interface Mention {

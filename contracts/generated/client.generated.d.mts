@@ -115,6 +115,7 @@ export declare function parseApprovalDecisionReceipt(input: unknown): import('./
 export declare function parseApprovalRecheckReceipt(input: unknown): import('./api-types.generated.ts').ApprovalRecheckReceipt;
 export declare function parseRunStopReceipt(input: unknown): import('./api-types.generated.ts').RunStopReceipt;
 export declare function parseAttachmentReceipt(input: unknown): import('./api-types.generated.ts').AttachmentEnvelope['data'];
+export declare function parseConversationRequestDismissed(input: unknown): import('./api-types.generated.ts').ConversationRequestDismissedEnvelope['data'];
 export declare function parseDeskReceipt(input: unknown): import('./api-types.generated.ts').DeskEnvelope['data'];
 export declare function parseChatRetried(input: unknown): import('./api-types.generated.ts').ChatRetried;
 export declare function parseQuestionFeedbackReceipt(input: unknown): import('./api-types.generated.ts').QuestionFeedbackReceipt;

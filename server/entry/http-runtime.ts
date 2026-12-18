@@ -115,6 +115,7 @@ export type ServerRuntime = Pick<
       | 'people'
       | 'workItems'
       | 'userRequests'
+      | 'conversationRequests'
       | 'conversationGoals'
     >
   >;

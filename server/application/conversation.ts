@@ -2,6 +2,7 @@ import {
   DeskOpen,
   DeskReceipt,
   AttachmentReceipt,
+  ConversationRequestDismissed,
   ResourceId,
   TranscriptPage,
   TranscriptView,
@@ -42,6 +43,11 @@ export type ConversationDependencies = {
     chatId: string,
     attachmentId: string,
   ) => Promise<StoredAttachment & Record<string, unknown>>;
+  dismissConversationRequest?: (
+    chatId: string,
+    account: string,
+    requestId: string,
+  ) => { id: string; status: string; dismissed: boolean };
   resourceChat: (kind: 'attachment' | 'artifact', id: string) => string | null;
   readResource: (
     kind: 'attachment' | 'artifact',
@@ -179,6 +185,27 @@ export function createConversationApplication(deps: ConversationDependencies) {
     return receiptOf(await deps.deleteAttachment(chatId, id.data).catch(failure));
   }
 
+  async function dismissConversationRequest(
+    principal: Principal,
+    chatId: string,
+    requestId: string,
+  ) {
+    const id = requestId.trim();
+    if (!id || id.length > 200)
+      throw new ApplicationFailure('invalid_input', 'Use a valid request id.');
+    if (!deps.dismissConversationRequest)
+      throw new ApplicationFailure('unavailable', 'Request dismissal is unavailable.');
+    await deps.assertPrincipal(principal);
+    deps.assertChat(principal, chatId, 'send');
+    try {
+      return ConversationRequestDismissed.parse(
+        deps.dismissConversationRequest(chatId, principal.account, id),
+      );
+    } catch (error) {
+      return failure(error);
+    }
+  }
+
   async function readResource(principal: Principal, resourceId: string): Promise<ResourceBytes> {
     const parsed = ResourceId.safeParse(resourceId);
     const missing = () => new ApplicationFailure('not_found', 'Resource not found.');
@@ -230,6 +257,7 @@ export function createConversationApplication(deps: ConversationDependencies) {
     readTranscript,
     uploadAttachment,
     deleteAttachment,
+    dismissConversationRequest,
     readResource,
     readRunDetails,
   };

@@ -169,6 +169,7 @@ export {
 export * as computers from './schemas/computers.ts';
 export {
   AttachmentReceipt,
+  ConversationRequestDismissed,
   DESK_MAX_UPLOAD_BYTES,
   DeskOpen,
   DeskReceipt,

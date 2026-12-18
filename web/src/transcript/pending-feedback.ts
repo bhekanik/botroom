@@ -61,10 +61,23 @@ function settingChangeTitle(payload: unknown): string | null {
   return typeof title === 'string' ? title : null;
 }
 
-export function shortSummary(text: string | null | undefined, max = 90): string {
+export function shortSummary(text: string | null | undefined, max = 68): string {
   const clean = (text ?? '').replace(/\s+/g, ' ').trim();
   if (!clean) return '';
-  return clean.length <= max ? clean : `${clean.slice(0, max - 1).trimEnd()}…`;
+  if (clean.length <= max) return clean;
+  const slice = clean.slice(0, max - 1);
+  const boundary = slice.lastIndexOf(' ');
+  const trimmed = (boundary > Math.floor(max / 2) ? slice.slice(0, boundary) : slice)
+    .replace(/[,:;.\-\u2014]+$/, '')
+    .trimEnd();
+  return `${trimmed}…`;
+}
+
+export function questionSummary(text: string | null | undefined, max = 68): string {
+  const clean = (text ?? '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  const question = clean.match(/[^.!?]*\?/)?.[0]?.trim();
+  return shortSummary(question || clean, max);
 }
 
 export function isLivePolicy(card: WorkspaceState['policyCards'][number], now: number): boolean {
@@ -160,7 +173,7 @@ function summarizeAttentionInput(
   body: string | null,
   inOtherChat: boolean,
 ): { label: string; actionLabel: string } {
-  const detail = shortSummary(body);
+  const detail = target.startsWith('conversation-') ? questionSummary(body) : shortSummary(body);
   if (target.startsWith('constraint-')) {
     const base = detail ? `Proposed rule: “${detail}”` : 'Proposed rule needs your decision';
     return {

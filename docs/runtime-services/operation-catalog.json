@@ -6388,6 +6388,31 @@
       "release_slice": "rung 2c",
       "source_refs": [
         "server/http/app.ts",
+        "server/http/conversation-routes.ts",
+        "server/application/conversation.ts",
+        "contracts/schemas/conversation.ts"
+      ],
+      "status": "v1",
+      "tests": [
+        "test/application/conversation-http.test.ts"
+      ],
+      "method": "POST",
+      "path": "/api/v1/chats/{chatId}/conversation-requests/{requestId}/dismiss",
+      "operation": "conversation_request.dismiss",
+      "input_schema_ref": "none",
+      "query_schema_ref": "none; any query is invalid_input",
+      "body_limit_ref": "no request body consumed",
+      "identity_permission_ref": "http/app.ts principal; application/conversation.ts verifies principal and send access to the chat",
+      "effect": "conversation",
+      "revision_idempotency_ref": "a second dismiss of the same id returns dismissed=false",
+      "status_representation_ref": "http/app.ts 200 ConversationRequestDismissedEnvelope; 400 invalid_input; 403 operation_denied"
+    },
+    {
+      "channel": "user_api",
+      "application_owner": "server/application/conversation.ts",
+      "release_slice": "rung 2c",
+      "source_refs": [
+        "server/http/app.ts",
         "server/application/conversation.ts",
         "contracts/schemas/conversation.ts",
         "server.mjs"

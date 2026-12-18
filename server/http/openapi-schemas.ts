@@ -38,7 +38,13 @@ import {
   envelope,
 } from '../../contracts/index.ts';
 import { Invalidation } from '../../contracts/index.ts';
-import { DeskOpen, DeskReceipt, TranscriptPage, AttachmentReceipt } from '../../contracts/index.ts';
+import {
+  DeskOpen,
+  DeskReceipt,
+  TranscriptPage,
+  AttachmentReceipt,
+  ConversationRequestDismissed,
+} from '../../contracts/index.ts';
 import { RunDetails } from '../../contracts/index.ts';
 import {
   AliasRelease,
@@ -128,6 +134,7 @@ const DeskEnvelope = envelope(DeskReceipt);
 const TranscriptEnvelope = envelope(TranscriptPage);
 const RunDetailsEnvelope = envelope(RunDetails);
 const AttachmentEnvelope = envelope(AttachmentReceipt);
+const ConversationRequestDismissedEnvelope = envelope(ConversationRequestDismissed);
 const BotListEnvelope = envelope(BotList);
 const BotDetailEnvelope = envelope(BotDetail);
 const BotSuggestionEnvelope = envelope(BotSuggestion);
@@ -175,6 +182,7 @@ export function openApiSchemas() {
     TranscriptEnvelope,
     RunDetailsEnvelope,
     AttachmentEnvelope,
+    ConversationRequestDismissedEnvelope,
     Mention,
     BotListItem,
     BotDetail,

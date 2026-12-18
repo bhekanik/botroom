@@ -200,6 +200,36 @@ export class ConversationRequests {
       revision=revision+1,updated=? WHERE chatId=? AND status IN ('draft','pending')`)
       .run(Date.now(), chatId);
   }
+  dismiss(
+    chatId: string,
+    account: string,
+    requestId: string,
+  ): { id: string; status: string; dismissed: boolean } {
+    const id = required(requestId, 'Request', 200).replace(/^conversation-/, '');
+    const row = this.db
+      .prepare('SELECT * FROM conversation_requests WHERE id=? AND chatId=? AND account=?')
+      .get(id, chatId, account) as ConversationRequestRow | undefined;
+    if (!row || ['draft', 'not_asked'].includes(row.status))
+      throw new Error('That question is not in this conversation.');
+    if (row.status !== 'pending') return { id: row.id, status: row.status, dismissed: false };
+    const updated = Date.now();
+    this.db
+      .prepare(
+        "UPDATE conversation_requests SET status='withdrawn',revision=revision+1,lastResolution='dismissed_by_person',updated=? WHERE id=? AND status='pending'",
+      )
+      .run(updated, row.id);
+    return { id: row.id, status: 'withdrawn', dismissed: true };
+  }
+  expire(maxAgeDays = 7): number {
+    const at = Date.now(),
+      cutoff = at - maxAgeDays * 86_400_000;
+    const result = this.db
+      .prepare(
+        "UPDATE conversation_requests SET status='withdrawn',revision=revision+1,lastResolution='expired',updated=? WHERE status='pending' AND updated<=?",
+      )
+      .run(at, cutoff);
+    return Number(result.changes);
+  }
   resolve(
     input: ConversationRequestResolution,
     chatId: string,
