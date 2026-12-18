@@ -20,6 +20,7 @@ import {
 } from './app-connection-state.ts';
 import { bounded } from './app-connection-output.ts';
 import { dispatchAppWrite, resolveGmailWriteAccount } from './mxr-fallback.ts';
+import { botChatUrl, isOwnOnlyEmail, withBotroomEmailFooter } from './gmail-attribution.ts';
 import { ConnectionAccounts } from './connection-accounts.ts';
 import {
   availableComposioTriggers,
@@ -398,8 +399,15 @@ export class AppConnections extends ConnectionAccounts {
         account: account.label,
         message: `${decision?.reason ?? 'This change cannot be approved here.'} Nothing was sent.`,
       };
+    const rawApproved = name === 'gmail_send' && decision.emailEdit ? decision.emailEdit : change;
     const approvedChange =
-      name === 'gmail_send' && decision.emailEdit ? decision.emailEdit : change;
+      name === 'gmail_send' &&
+      isOwnOnlyEmail(rawApproved, [...this.mailAddresses(owner), account.label])
+        ? withBotroomEmailFooter(rawApproved, {
+            botName: context.botName,
+            chatUrl: botChatUrl(this.options.publicOrigin, context.botId),
+          })
+        : rawApproved;
     const cardId = decision.cardId,
       now = this.now();
     if (

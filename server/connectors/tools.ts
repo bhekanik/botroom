@@ -20,7 +20,7 @@ type AssertPrivateConnection = (
 ) => void;
 import { GOOGLE_READ_TEXT } from './google-read-tool-schemas.ts';
 type ToolChat = { id: string; lineage: string[] };
-type ToolBot = { id: string };
+type ToolBot = { id: string; name?: string };
 type ToolCapture = { run: RunRow; stopEpoch: number; route: string };
 export type ToolFactory<Tool> = <Args>(
   name: string,
@@ -459,6 +459,8 @@ export function connectorTools<Tool>({
             const rootRunId = capture.run.rootRunId;
             const result = await appConnections.write(accountOf(chat), entry.name, args, {
               botIds: [...chat.lineage, bot.id],
+              botId: bot.id,
+              botName: bot.name,
               chatId: chat.id,
               signal: toolContext.abortSignal,
               taskId: api.taskId,

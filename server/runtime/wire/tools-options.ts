@@ -28,6 +28,7 @@ export type ToolsInput = Pick<
     | 'peopleGraph'
     | 'memoryProposals'
     | 'libraryLinks'
+    | 'pagesConfig'
     | 'pages'
     | 'accountOf'
     | 'preferences'

@@ -16,5 +16,6 @@ export const search = z.object({
     .regex(/^entry-\S{1,200}$/)
     .optional()
     .catch(undefined),
+  draft: z.string().max(4000).optional().catch(undefined),
 });
 export type WorkspaceSearch = z.infer<typeof search>;

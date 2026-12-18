@@ -59,7 +59,7 @@ type Before = Pick<
   | 'mediaOptions'
   | 'clock'
 > &
-  Pick<StoresStage, 'store' | 'execution' | 'policy' | 'requesters' | 'privacy'> &
+  Pick<StoresStage, 'store' | 'execution' | 'policy' | 'requesters' | 'privacy' | 'pagesConfig'> &
   Pick<ComputersStage, 'cloud' | 'connectors'>;
 
 export async function wireProviders(before: Before, late: Late) {
@@ -84,6 +84,7 @@ export async function wireProviders(before: Before, late: Late) {
     policy,
     requesters,
     privacy,
+    pagesConfig,
     cloud,
     connectors,
   } = before;
@@ -311,6 +312,7 @@ export async function wireProviders(before: Before, late: Late) {
     authorizeWrite: authorizeConnectionWrite('write'),
     onWriteOutcome: (cardId, outcome) => policy.noteToolOutcome(cardId, outcome),
     mailSendFallback,
+    publicOrigin: pagesConfig.appOrigin || process.env.BOTROOM_PUBLIC_ORIGIN || '',
     place: reconnectPlace(store.db, privacy),
     changed: () => late.live?.touch(),
     onReconnected: (connection) => {

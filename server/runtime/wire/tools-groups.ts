@@ -41,6 +41,7 @@ export function wireToolGroups(before: ToolsInput, late: Late) {
     peopleGraph,
     memoryProposals,
     libraryLinks,
+    pagesConfig,
     pages,
     accountOf,
     preferences,
@@ -205,6 +206,7 @@ export function wireToolGroups(before: ToolsInput, late: Late) {
     accountOf,
     visibleIn,
     appGuide,
+    appOrigin: pagesConfig.appOrigin || process.env.BOTROOM_PUBLIC_ORIGIN || '',
     createBot: (input, account) => {
       const created = createBot(input, account) as { id?: string };
       if (created?.id && late.heartbeats?.hasAnyRows()) {
