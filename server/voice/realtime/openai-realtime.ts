@@ -14,18 +14,11 @@ import {
   buildOpenAiCompatibleSessionUpdate,
   fishRealtimeCloseProblem,
   fishRealtimeUpgradeProblem,
+  resolveOpenAiCompatibleProvider,
   type RealtimeProviderVariant,
+  type RealtimeServerEvent,
 } from './openai-session.ts';
-
-type RealtimeServerEvent = {
-  type?: string;
-  delta?: string;
-  transcript?: string;
-  call_id?: string;
-  name?: string;
-  arguments?: string;
-  error?: { message?: string; code?: string };
-};
+import { createToolWaitGate } from './tool-wait-gate.ts';
 
 export function createOpenAiCompatibleRealtimeDriver(
   variant: RealtimeProviderVariant,
@@ -49,15 +42,9 @@ export function createOpenAiCompatibleRealtimeDriver(
   const pendingToolOutputs: Array<{ callId: string; output: string }> = [];
   const pendingAudio: Buffer[] = [];
 
-  const isGrok = variant === 'grok-voice';
-  const isFish = variant === 'fish-realtime';
-  const providerName = isFish ? 'Fish Audio' : isGrok ? 'Grok Voice' : 'OpenAI Live';
-  const modelFallbacks = isFish
-    ? [config.model, 'realtime-1-mini']
-    : isGrok
-      ? [config.model, 'grok-voice-latest', 'grok-voice-3.0']
-      : [config.model, 'gpt-live-1.1', 'gpt-realtime-2.1-mini', 'gpt-realtime-2.1'];
-  const uniqueModels = [...new Set(modelFallbacks.filter(Boolean))];
+  const { isGrok, isFish, providerName, missingKeyMessage, wsBase, uniqueModels } =
+    resolveOpenAiCompatibleProvider(variant, config.model);
+  const toolWaitGate = createToolWaitGate(isFish);
 
   function sendJson(payload: unknown): void {
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -179,6 +166,7 @@ export function createOpenAiCompatibleRealtimeDriver(
         ? parsed.status_label.trim()
         : `Working with ${config.botName}`;
 
+    toolWaitGate.toolStarted(speaking);
     callbacks.onToolStatus(statusLabel);
     if (!speaking) callbacks.onPhase('thinking');
     let output: string;
@@ -187,7 +175,7 @@ export function createOpenAiCompatibleRealtimeDriver(
     } catch (error) {
       output = `Error: ${error instanceof Error ? error.message : 'Action failed.'}`;
     } finally {
-      callbacks.onToolStatus(null);
+      if (toolWaitGate.toolFinished()) callbacks.onToolStatus(null);
     }
 
     if (closed) return;
@@ -205,17 +193,10 @@ export function createOpenAiCompatibleRealtimeDriver(
   function connectModel(model: string): Promise<void> {
     return new Promise((resolve, reject) => {
       if (!config.apiKey) {
-        reject(
-          new Error(`${isFish ? 'Fish Audio' : isGrok ? 'xAI' : 'OpenAI'} API key is missing.`),
-        );
+        reject(new Error(missingKeyMessage));
         return;
       }
-      const base = isFish
-        ? 'wss://api.fish.audio/v1/realtime'
-        : isGrok
-          ? 'wss://api.x.ai/v1/realtime'
-          : 'wss://api.openai.com/v1/realtime';
-      const url = `${base}?model=${encodeURIComponent(model)}`;
+      const url = `${wsBase}?model=${encodeURIComponent(model)}`;
       const headers: Record<string, string> = {
         Authorization: `Bearer ${config.apiKey}`,
       };
@@ -292,9 +273,15 @@ export function createOpenAiCompatibleRealtimeDriver(
           return;
         }
 
+        if (type === 'response.created') {
+          toolWaitGate.responseCreated();
+          return;
+        }
+
         if (type === 'input_audio_buffer.speech_started') {
           userTranscript = '';
           spokeSinceUser = false;
+          toolWaitGate.resetOnBargeIn();
           if (speaking) {
             speaking = false;
             flushAssistantTranscript();
@@ -329,6 +316,7 @@ export function createOpenAiCompatibleRealtimeDriver(
           (type === 'response.output_audio.delta' || type === 'response.audio.delta') &&
           event.delta
         ) {
+          if (!toolWaitGate.allowOutput()) return;
           spokeSinceUser = true;
           if (!speaking) {
             speaking = true;
@@ -343,6 +331,7 @@ export function createOpenAiCompatibleRealtimeDriver(
             type === 'response.audio_transcript.delta') &&
           event.delta
         ) {
+          if (!toolWaitGate.allowOutput()) return;
           spokeSinceUser = true;
           assistantTranscript += event.delta;
           callbacks.onAssistantTranscript(assistantTranscript.trim(), false);
@@ -354,6 +343,18 @@ export function createOpenAiCompatibleRealtimeDriver(
           type === 'response.audio.done' ||
           type === 'response.done'
         ) {
+          if (type === 'response.done' && event.response?.status === 'failed') {
+            const detail =
+              event.response.status_details?.error?.message?.trim() ||
+              `${providerName} could not complete that reply.`;
+            callbacks.onError(detail, false);
+          }
+          const { suppressed } = toolWaitGate.finishResponse();
+          if (suppressed) {
+            flushPendingToolOutputs();
+            callbacks.onPhase(toolWaitGate.hasActiveTool() ? 'thinking' : 'listening');
+            return;
+          }
           flushAssistantTranscript();
           const wasSpeaking = speaking;
           if (speaking) {
@@ -368,7 +369,7 @@ export function createOpenAiCompatibleRealtimeDriver(
             return;
           }
           flushPendingToolOutputs();
-          callbacks.onPhase('listening');
+          callbacks.onPhase(toolWaitGate.hasActiveTool() ? 'thinking' : 'listening');
           return;
         }
 
@@ -460,6 +461,7 @@ export function createOpenAiCompatibleRealtimeDriver(
     bargeIn() {
       if (closed) return;
       speaking = false;
+      toolWaitGate.resetOnBargeIn();
       sendJson({ type: 'response.cancel' });
       callbacks.onAudioClear();
       flushPendingToolOutputs();
@@ -468,6 +470,7 @@ export function createOpenAiCompatibleRealtimeDriver(
     close() {
       closed = true;
       ready = false;
+      toolWaitGate.resetAll();
       clearTimers();
       pendingToolOutputs.length = 0;
       flushAssistantTranscript();

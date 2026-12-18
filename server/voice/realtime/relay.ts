@@ -17,8 +17,11 @@ import { createStreamingCascadeDriver } from './streaming-cascade.ts';
 import { resolveCallEngineChain, type ResolvedCallEngine } from './resolve-engine.ts';
 import {
   buildVoiceSystemPrompt,
+  DEFAULT_TOOL_CALL_TIMEOUT_MS,
   extractReplyAfterRun,
   liveTextFromDoc,
+  TOOL_TIMEOUT_HANDOFF,
+  waitForVoiceTurn,
   type RealtimeVoiceRuntime,
 } from './call-context.ts';
 
@@ -61,14 +64,20 @@ export class RealtimeVoiceRelay {
   private runtime: RealtimeVoiceRuntime;
   private createDriverOverride: CreateRealtimeDriver | null;
   private hangupDelayMs: number;
+  private toolTimeoutMs: number;
 
   constructor(
     runtime: RealtimeVoiceRuntime,
-    options: { createDriver?: CreateRealtimeDriver; hangupDelayMs?: number } = {},
+    options: {
+      createDriver?: CreateRealtimeDriver;
+      hangupDelayMs?: number;
+      toolTimeoutMs?: number;
+    } = {},
   ) {
     this.runtime = runtime;
     this.createDriverOverride = options.createDriver ?? null;
     this.hangupDelayMs = options.hangupDelayMs ?? 1200;
+    this.toolTimeoutMs = options.toolTimeoutMs ?? DEFAULT_TOOL_CALL_TIMEOUT_MS;
   }
 
   connect(
@@ -237,6 +246,7 @@ export class RealtimeVoiceRelay {
       promptText: string,
       onDeltaText: (fullSoFar: string) => void,
       signal: AbortSignal,
+      timeoutMs?: number,
     ): Promise<string> => {
       const requestId = `voice_${randomUUID()}`;
       let latestLive = '';
@@ -272,7 +282,13 @@ export class RealtimeVoiceRelay {
             void pollLive();
           }, 120);
         }
-        await accepted.wait(BACKGROUND_CONTEXT);
+        const waitPromise = Promise.resolve(accepted.wait(BACKGROUND_CONTEXT));
+        const outcome = await waitForVoiceTurn(waitPromise, signal, timeoutMs);
+        if (outcome === 'aborted') return '';
+        if (outcome === 'timeout') {
+          void waitPromise.catch(() => {});
+          return TOOL_TIMEOUT_HANDOFF;
+        }
         const after = await this.runtime.transcript(params.chatId);
         const committed = extractReplyAfterRun(after.entries, accepted.id);
         return committed || latestLive || 'Done.';
@@ -343,7 +359,7 @@ export class RealtimeVoiceRelay {
         const ac = new AbortController();
         toolCalls.add(ac);
         try {
-          return await runBotroomTurn(call.request, () => {}, ac.signal);
+          return await runBotroomTurn(call.request, () => {}, ac.signal, this.toolTimeoutMs);
         } finally {
           toolCalls.delete(ac);
         }

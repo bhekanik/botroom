@@ -12,6 +12,7 @@ const CHANGING_LAST = [
   'late_task_results',
   'about_you_proposals',
   'request_brief',
+  'voice_call',
   'watches',
   'heartbeat',
   'open_work',

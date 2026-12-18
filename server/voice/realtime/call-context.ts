@@ -178,6 +178,51 @@ function assistantTexts(entries: TranscriptEntryLike[], onlyFinal: boolean): str
   return parts.join('\n').trim();
 }
 
+export const DEFAULT_TOOL_CALL_TIMEOUT_MS = 90_000;
+export const TOOL_TIMEOUT_HANDOFF =
+  'This lookup is still running in the background because it needs more time than a live call allows. Tell the caller you are finishing it in the background and will post the full answer in chat shortly, and ask if they need anything else in the meantime.';
+
+export async function waitForVoiceTurn(
+  waitPromise: Promise<unknown>,
+  signal: AbortSignal,
+  timeoutMs?: number,
+): Promise<'done' | 'timeout' | 'aborted'> {
+  let timeoutTimer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    return await new Promise<'done' | 'timeout' | 'aborted'>((resolve, reject) => {
+      let settled = false;
+      const finish = (value: 'done' | 'timeout' | 'aborted') => {
+        if (settled) return;
+        settled = true;
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      };
+      const onAbort = () => finish('aborted');
+      if (signal.aborted) {
+        finish('aborted');
+        return;
+      }
+      signal.addEventListener('abort', onAbort, { once: true });
+      if (timeoutMs !== undefined && timeoutMs > 0) {
+        timeoutTimer = setTimeout(() => finish('timeout'), timeoutMs);
+        timeoutTimer.unref?.();
+      }
+      waitPromise.then(
+        () => finish('done'),
+        (err) => {
+          if (!settled) {
+            settled = true;
+            signal.removeEventListener('abort', onAbort);
+            reject(err);
+          }
+        },
+      );
+    });
+  } finally {
+    if (timeoutTimer) clearTimeout(timeoutTimer);
+  }
+}
+
 export function extractReplyAfterRun(
   entries: TranscriptEntryLike[] | undefined,
   runId: string | number,
