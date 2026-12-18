@@ -80,6 +80,7 @@ public final class CallCoordinator: NSObject {
 
   public var onStartVoiceMode: (@MainActor (_ botId: String, _ chatId: String) -> Void)?
   public var onStopVoiceMode: (@MainActor () -> Void)?
+  public var onMuteChange: (@MainActor (_ muted: Bool) -> Void)?
   public var onLiveActivityChange: (@MainActor (_ botName: String, _ triggerLabel: String?, _ phase: LiveCallActivityPhase, _ startedAt: Date?) -> Void)?
 
   nonisolated static let logger = Logger(subsystem: "xyz.planetaryescape.Botroom", category: "call")
@@ -87,6 +88,8 @@ public final class CallCoordinator: NSObject {
   @ObservationIgnored private let account: AccountStore
   @ObservationIgnored private weak var notifications: NotificationCoordinator?
   @ObservationIgnored private let client: CallsClient
+  @ObservationIgnored private let isAppLockEnabled: @MainActor () -> Bool
+  @ObservationIgnored private let isProtectedDataAvailable: @MainActor () -> Bool
   @ObservationIgnored private var handledCallIds: [String] = []
   @ObservationIgnored private var ringTimeoutTask: Task<Void, Never>?
   @ObservationIgnored private var unlockObserver: NSObjectProtocol?
@@ -100,10 +103,26 @@ public final class CallCoordinator: NSObject {
   @ObservationIgnored private var bluetoothOutputAtCallStart: String?
   #endif
 
-  public init(account: AccountStore, notifications: NotificationCoordinator? = nil, client: CallsClient = CallsClient()) {
+  public init(
+    account: AccountStore,
+    notifications: NotificationCoordinator? = nil,
+    client: CallsClient = CallsClient(),
+    isAppLockEnabled: (@MainActor () -> Bool)? = nil,
+    isProtectedDataAvailable: (@MainActor () -> Bool)? = nil
+  ) {
     self.account = account
     self.notifications = notifications
     self.client = client
+    self.isAppLockEnabled = isAppLockEnabled ?? {
+      AppLockCoordinator.installed?.enabled ?? UserDefaults.standard.bool(forKey: AppLockPolicy.storageKey)
+    }
+    self.isProtectedDataAvailable = isProtectedDataAvailable ?? {
+      #if os(iOS)
+      UIApplication.shared.isProtectedDataAvailable
+      #else
+      true
+      #endif
+    }
     super.init()
   }
 
@@ -112,6 +131,29 @@ public final class CallCoordinator: NSObject {
     #if os(iOS)
     installCallKitAndPushKit()
     #endif
+  }
+
+  public func bindVoice(to rooms: RoomHub) {
+    onStartVoiceMode = { [weak self, weak rooms] botId, chatId in
+      guard let self, let rooms, let room = rooms.ensureRoomForCall() else {
+        Self.logger.error("Could not start call voice: no signed-in room available")
+        return
+      }
+      room.voicePreferences.activateForCall()
+      let voiceMode = room.voicePreferences.voiceMode
+      let expectedKey = "bot:\(botId)"
+      voiceMode.onRealtimeEnded = { [weak self] endedKey in
+        guard let self, endedKey == expectedKey, self.activeBotId == botId, self.isConnected else { return }
+        self.endCall()
+      }
+      voiceMode.startCall(botId: botId, chatId: chatId, muted: self.isMuted)
+    }
+    onStopVoiceMode = { [weak rooms] in
+      rooms?.room?.voicePreferences.voiceMode.stop()
+    }
+    onMuteChange = { [weak rooms] muted in
+      rooms?.room?.voicePreferences.voiceMode.setHidden(muted)
+    }
   }
 
   public func dismissError() {
@@ -129,11 +171,11 @@ public final class CallCoordinator: NSObject {
   }
 
   public func openVoiceMode(botId: String, chatId: String?) {
-    pendingVoiceBotId = botId
     if let chatId {
       notifications?.pendingLink = .conversation(botId: botId, chatId: chatId, card: nil)
-      onStartVoiceMode?(botId, chatId)
+      startConnectedVoice(botId: botId, chatId: chatId)
     } else {
+      pendingVoiceBotId = botId
       notifications?.pendingLink = .bot(botId: botId)
     }
   }
@@ -216,12 +258,14 @@ public final class CallCoordinator: NSObject {
     if let uuid = callUUID, provider != nil {
       let action = CXSetMutedCallAction(call: uuid, muted: muted)
       isMuted = muted
+      onMuteChange?(muted)
       notifyMuteLiveActivity()
       Task { _ = await requestTransaction(CXTransaction(action: action)) }
       return
     }
     #endif
     isMuted = muted
+    onMuteChange?(muted)
     notifyMuteLiveActivity()
   }
 
@@ -255,13 +299,24 @@ public final class CallCoordinator: NSObject {
     notifications?.pendingLink = .conversation(botId: botId, chatId: chatId, card: nil)
     #if os(iOS)
     if provider != nil && !isAudioActivated {
+      Self.logger.info("Deferring voice start until CallKit audio session activates")
       waitingForAudioTarget = (botId, chatId)
       return
     }
     #endif
     waitingForAudioTarget = nil
-    pendingVoiceBotId = botId
-    onStartVoiceMode?(botId, chatId)
+    startConnectedVoice(botId: botId, chatId: chatId)
+  }
+
+  private func startConnectedVoice(botId: String, chatId: String) {
+    if let onStartVoiceMode {
+      pendingVoiceBotId = nil
+      Self.logger.info("Starting voice mode directly for connected call")
+      onStartVoiceMode(botId, chatId)
+    } else {
+      Self.logger.warning("onStartVoiceMode not wired; deferring to pendingVoiceBotId")
+      pendingVoiceBotId = botId
+    }
   }
 
   private func finishActiveCall(reportToCallKit reason: Any?) async {
@@ -419,10 +474,11 @@ public final class CallCoordinator: NSObject {
     }
   }
 
-  private func answerIncoming() async {
+  func answerIncoming() async {
     guard case .incoming(let callId, let botName) = machine.phase, machine.answerRequested() else { return }
     ringTimeoutTask?.cancel()
     guard let signIn = account.storedSignIn() else {
+      Self.logger.error("Cannot answer incoming call: no stored sign-in available")
       speakOffline("Can't reach Botroom. Check that you are signed in.")
       await finishActiveCall(reportToCallKit: CXCallEndedReason.failed)
       return
@@ -432,15 +488,19 @@ public final class CallCoordinator: NSObject {
     case .success(let reply):
       switch reply.outcome {
       case "accepted":
-        let unlocked = UIApplication.shared.isProtectedDataAvailable
-        machine.answerAccepted(botId: reply.call.botId, chatId: reply.call.chatId, unlocked: unlocked)
+        let holdForUnlock = IncomingCallRules.shouldHoldForUnlock(
+          deviceUnlocked: isProtectedDataAvailable(),
+          appLockEnabled: isAppLockEnabled()
+        )
+        Self.logger.info("Incoming call accepted (holdForUnlock=\(holdForUnlock, privacy: .public), audioActivated=\(self.isAudioActivated, privacy: .public))")
+        machine.answerAccepted(botId: reply.call.botId, chatId: reply.call.chatId, unlocked: !holdForUnlock)
         context = CallContext(
           trigger: CallReason(rawValue: reply.call.trigger),
           reason: reply.call.reason,
           connectedAt: Date()
         )
         onLiveActivityChange?(botName, context.trigger?.bannerTitle, .live, context.connectedAt)
-        if unlocked {
+        if !holdForUnlock {
           beginConnectedVoice(botId: reply.call.botId, chatId: reply.call.chatId)
         } else {
           speakOffline("It's \(botName). Unlock your iPhone to hear it.")
@@ -452,6 +512,7 @@ public final class CallCoordinator: NSObject {
         await finishActiveCall(reportToCallKit: CXCallEndedReason.remoteEnded)
       }
     case .failure:
+      Self.logger.error("Incoming call answer request failed")
       speakOffline("Can't reach Botroom. Check that Tailscale is on.")
       await finishActiveCall(reportToCallKit: CXCallEndedReason.failed)
     }
@@ -465,15 +526,23 @@ public final class CallCoordinator: NSObject {
       queue: .main
     ) { [weak self] _ in
       Task { @MainActor [weak self] in
-        guard let self, self.machine.deviceUnlocked() else { return }
-        if let observer = self.unlockObserver {
-          NotificationCenter.default.removeObserver(observer)
-          self.unlockObserver = nil
-        }
-        self.context = CallContext(trigger: self.context.trigger, reason: self.context.reason, connectedAt: Date())
-        self.beginConnectedVoice(botId: botId, chatId: chatId)
+        self?.resumeAfterUnlock(botId: botId, chatId: chatId)
       }
     }
+    if isProtectedDataAvailable() {
+      resumeAfterUnlock(botId: botId, chatId: chatId)
+    }
+  }
+
+  private func resumeAfterUnlock(botId: String, chatId: String) {
+    guard machine.deviceUnlocked() else { return }
+    if let observer = unlockObserver {
+      NotificationCenter.default.removeObserver(observer)
+      unlockObserver = nil
+    }
+    synthesizer?.stopSpeaking(at: .immediate)
+    context = CallContext(trigger: context.trigger, reason: context.reason, connectedAt: Date())
+    beginConnectedVoice(botId: botId, chatId: chatId)
   }
 
   private func speakOffline(_ text: String) {
@@ -583,6 +652,7 @@ extension CallCoordinator: @preconcurrency CXProviderDelegate {
       return
     }
     isMuted = action.isMuted
+    onMuteChange?(action.isMuted)
     notifyMuteLiveActivity()
     action.fulfill()
   }
@@ -599,17 +669,18 @@ extension CallCoordinator: @preconcurrency CXProviderDelegate {
   }
 
   public func provider(_: CXProvider, didActivate session: AVAudioSession) {
+    Self.logger.info("CallKit activated audio session")
     configureAudioSession(session)
     restoreActiveBluetoothOutput(session)
     isAudioActivated = true
     if let target = waitingForAudioTarget {
       waitingForAudioTarget = nil
-      pendingVoiceBotId = target.botId
-      onStartVoiceMode?(target.botId, target.chatId)
+      startConnectedVoice(botId: target.botId, chatId: target.chatId)
     }
   }
 
   public func provider(_: CXProvider, didDeactivate _: AVAudioSession) {
+    Self.logger.info("CallKit deactivated audio session")
     isAudioActivated = false
     VoiceAudioOwnership.callKitActive = false
     onStopVoiceMode?()

@@ -62,6 +62,17 @@ public final class AccountStore {
     await refresh()
   }
 
+  public func restoreStoredSessionIfLaunching() {
+    guard phase == .launching else { return }
+    let stored = profiles.load()
+    lastAddress = stored.lastAddress
+    guard let profile = stored.active,
+          (try? vault.read(origin: profile.address.originHeader, accountId: profile.account.id)) != nil else {
+      return
+    }
+    commit(.storedSessionFound(profile))
+  }
+
   public func refresh() async {
     guard let profile = currentProfile,
           let cookie = try? vault.read(origin: profile.address.originHeader, accountId: profile.account.id) else { return }

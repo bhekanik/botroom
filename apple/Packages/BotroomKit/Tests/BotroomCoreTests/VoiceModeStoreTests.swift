@@ -59,11 +59,58 @@ private actor TranscriptionServer: HTTPClient {
   }
 }
 
-private func voice(sttReady: Bool = true, cap: String = "ok") -> VoicePreferences? {
+private final class RealtimeTestAudio: VoiceModeAudio, @unchecked Sendable {
+  private let lock = NSLock()
+  var permission: MicrophonePermission = .granted
+  var supportsRealtimeStreaming: Bool { true }
+  private(set) var openedCount = 0
+  private(set) var listening = false
+  private(set) var closedCount = 0
+
+  func requestPermission() async -> Bool { true }
+  func open(capture: @escaping @Sendable (AVAudioPCMBuffer) -> Void, ended: @escaping @Sendable (VoiceAudioEnd) -> Void) async throws(DictationRecorderFailure) {
+    lock.withLock { openedCount += 1 }
+  }
+  func listen(_ on: Bool) { lock.withLock { listening = on } }
+  func close() { lock.withLock { closedCount += 1; listening = false } }
+  func play(_ data: Data, rate: Double) async throws(ReadAloudFailure) {}
+  func speak(_ text: String, voice: String?, rate: Double) async throws(ReadAloudFailure) {}
+  func pausePlayback() {}
+  func resumePlayback() {}
+  func stopPlayback() {}
+  func setRate(_ rate: Double) {}
+}
+
+private final class FakeRealtimeTransport: RealtimeCallTransport, @unchecked Sendable {
+  private let lock = NSLock()
+  let chatId: String
+  let handlers: RealtimeCallClient.Handlers
+  private(set) var started = false
+  private(set) var closed = false
+  private(set) var muteChanges: [Bool] = []
+
+  init(chatId: String, handlers: RealtimeCallClient.Handlers) {
+    self.chatId = chatId
+    self.handlers = handlers
+  }
+
+  func start() {
+    lock.withLock { started = true }
+    handlers.onReady("fish-realtime", "realtime-1-mini", "voice", 24_000)
+  }
+
+  func sendMicBuffer(_ buffer: AVAudioPCMBuffer) -> Double { 0 }
+  func setMuted(_ on: Bool) { lock.withLock { muteChanges.append(on) } }
+  func commit() {}
+  func bargeIn() {}
+  func close() { lock.withLock { closed = true } }
+}
+
+private func voice(sttReady: Bool = true, cap: String = "ok", callEngine: String = "call-auto") -> VoicePreferences? {
   let tts = #"{"id":"browser","kind":"tts","label":"Device voice","price":"Free","privacy":{"status":"no-processor","note":"On this device."},"ownerOnly":false,"selfHosted":false,"builtIn":true,"optionalCredential":false,"deprecation":null,"caveat":null,"languages":null,"credential":null,"credentialLabel":null,"tokenHelp":null,"fields":[],"setup":{"steps":[],"cost":"Free"},"state":"ready","reason":null,"config":{},"isDefault":true,"isFallback":false}"#
   let stt = #"{"id":"groq","kind":"stt","label":"Groq Whisper (whisper-large-v3-turbo)","price":"Paid","privacy":{"status":"dpa","note":""},"ownerOnly":false,"selfHosted":false,"builtIn":false,"optionalCredential":false,"deprecation":null,"caveat":null,"languages":null,"credential":"groq","credentialLabel":"Groq key","tokenHelp":null,"fields":[],"setup":{"steps":[],"cost":"Paid"},"state":"ready","reason":null,"config":{},"isDefault":true,"isFallback":false}"#
   let ready = sttReady ? #"{"provider":"groq","ok":true,"state":"ready","reason":null}"# : #"{"provider":"groq","ok":false,"state":"not-set-up","reason":"Add a key."}"#
-  let json = #"{"storage":true,"premiumAllowed":true,"sttProvider":"groq","ttsEngine":"browser","callEngine":"call-auto","sttFallback":null,"ttsFallback":null,"callFallback":"call-cascade","language":"auto","voice":"aura","speed":1,"autoRead":false,"voices":[],"languages":[],"providers":[\#(tts),\#(stt)],"keys":{},"ready":{"stt":\#(ready),"tts":{"provider":"browser","ok":true,"state":"ready","reason":null},"call":{"provider":"call-auto","ok":true,"state":"ready","reason":null}},"limits":{"maxRecordingSeconds":120,"maxSpeakChars":1800},"cap":{"capMicros":1000000,"spentMicros":900000,"state":"\#(cap)"}}"#
+  let json = #"{"storage":true,"premiumAllowed":true,"sttProvider":"groq","ttsEngine":"browser","callEngine":"\#(callEngine)","sttFallback":null,"ttsFallback":null,"callFallback":"call-cascade","language":"auto","voice":"aura","speed":1,"autoRead":false,"voices":[],"languages":[],"providers":[\#(tts),\#(stt)],"keys":{},"ready":{"stt":\#(ready),"tts":{"provider":"browser","ok":true,"state":"ready","reason":null},"call":{"provider":"call-auto","ok":true,"state":"ready","reason":null}},"limits":{"maxRecordingSeconds":120,"maxSpeakChars":1800},"cap":{"capMicros":1000000,"spentMicros":900000,"state":"\#(cap)"}}"#
   return (try? JSONDecoder().decode(Components.Schemas.Voice.self, from: Data(json.utf8))).flatMap(VoicePreferences.init)
 }
 
@@ -257,5 +304,43 @@ private final class EndingAudio: VoiceModeAudio, @unchecked Sendable {
 
     store.stop()
     #expect(store.callTranscript.isEmpty)
+  }
+
+  @Test func startCallOpensRealtimeWithoutTargetAfterBackgroundSuspensionAndClearsHiddenMute() async throws {
+    let audio = RealtimeTestAudio()
+    let address = try BotroomAddress.parse("http://127.0.0.1:9", allowLoopbackHTTP: true)
+    let store = VoiceModeStore(address: address, cookie: "c", http: TranscriptionServer(words: ""), isCurrent: { true }, onSignedOut: {},
+                               settings: { voice(callEngine: "call-classic") }, makeAudio: { audio })
+    var created: FakeRealtimeTransport?
+    store.makeRealtime = { chatId, handlers in
+      let transport = FakeRealtimeTransport(chatId: chatId, handlers: handlers)
+      created = transport
+      return transport
+    }
+    var endedKeys: [String] = []
+    store.onRealtimeEnded = { endedKeys.append($0) }
+
+    store.setHidden(true)
+    store.end()
+
+    store.startCall(botId: "pa", chatId: "chat-checkin", muted: false)
+    try await wait("realtime ready") { store.activeEngine == "fish-realtime" && store.state.phase == .listening }
+
+    let transport = try #require(created)
+    #expect(transport.chatId == "chat-checkin")
+    #expect(transport.started)
+    #expect(transport.muteChanges == [false])
+    #expect(audio.listening)
+
+    let chat = Conversation()
+    store.attach(chat.target())
+    #expect(store.active && !transport.closed)
+
+    store.detach("bot:other")
+    #expect(store.active && !transport.closed)
+
+    transport.handlers.onClosed(nil)
+    try await wait("realtime ended callback") { endedKeys == ["bot:pa"] }
+    #expect(!store.active)
   }
 }

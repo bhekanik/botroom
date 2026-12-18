@@ -62,6 +62,13 @@ struct CallingTests {
     #expect(IncomingCallRules.ringDuration(for: almostExpired, now: now) == 1)
   }
 
+  @Test func lockScreenHoldsForUnlockOnlyWhenAppLockIsEnabled() {
+    #expect(IncomingCallRules.shouldHoldForUnlock(deviceUnlocked: false, appLockEnabled: false) == false)
+    #expect(IncomingCallRules.shouldHoldForUnlock(deviceUnlocked: true, appLockEnabled: false) == false)
+    #expect(IncomingCallRules.shouldHoldForUnlock(deviceUnlocked: false, appLockEnabled: true) == true)
+    #expect(IncomingCallRules.shouldHoldForUnlock(deviceUnlocked: true, appLockEnabled: true) == false)
+  }
+
   @Test func callStateMachineHandlesLockedAndUnlockedAnswerFlow() {
     var machine = CallStateMachine()
     #expect(machine.phase == .idle)

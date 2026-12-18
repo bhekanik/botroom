@@ -88,13 +88,16 @@ public final class VoiceModeStore: VoiceSessionEffects {
   @ObservationIgnored private let onSignedOut: @MainActor () -> Void
   @ObservationIgnored private let settings: @MainActor () async -> VoicePreferences?
   @ObservationIgnored private let refreshSettings: @MainActor () -> Void
+  @ObservationIgnored public var onRealtimeEnded: (@MainActor (_ key: String) -> Void)?
   @ObservationIgnored var context: @MainActor () -> String? = { nil }
   @ObservationIgnored var makeAudio: @MainActor () -> any VoiceModeAudio
+  @ObservationIgnored var makeRealtime: (@MainActor (_ chatId: String, _ handlers: RealtimeCallClient.Handlers) -> (any RealtimeCallTransport)?)?
   @ObservationIgnored private let options: VoiceSessionOptions
   @ObservationIgnored private let folder: URL
   @ObservationIgnored private var session: VoiceSession!
   @ObservationIgnored private var audio: (any VoiceModeAudio)?
-  @ObservationIgnored private var realtime: RealtimeCallClient?
+  @ObservationIgnored private var realtime: (any RealtimeCallTransport)?
+  @ObservationIgnored private var callChatId: String?
   @ObservationIgnored private var realtimeTurns = 0
   @ObservationIgnored private var realtimeHeard = false
   @ObservationIgnored private var realtimeCallEngine: String?
@@ -155,7 +158,7 @@ public final class VoiceModeStore: VoiceSessionEffects {
 
   public func attach(_ target: VoiceModeTarget, restoresPrevious: Bool = false) {
     if let current = self.target, current.key != target.key {
-      if active { stop() }
+      if active && wanted != target.key { stop() }
       previousTarget = restoresPrevious ? current : nil
     }
     self.target = target
@@ -164,9 +167,27 @@ public final class VoiceModeStore: VoiceSessionEffects {
   public func detach(_ key: String) {
     if previousTarget?.key == key { previousTarget = nil }
     guard target?.key == key else { return }
-    if active { stop() }
+    if active && wanted == key { stop() }
     target = previousTarget
     previousTarget = nil
+  }
+
+  public func startCall(botId: String, chatId: String, muted: Bool = false) {
+    let key = "bot:\(botId)"
+    if ended { resume() }
+    guard isCurrent() else { return }
+    if active && wanted == key {
+      setHidden(muted)
+      return
+    }
+    if active { stop() }
+    starts = starts.filter { $0.value.owner != nil }
+    for start in starts.values { start.action() }
+    hidden = muted
+    callChatId = chatId
+    wanted = key
+    setNotice(nil, for: key)
+    begin(key)
   }
 
   public func toggle(_ key: String) { request(isOn(key) ? nil : key) }
@@ -288,7 +309,8 @@ public final class VoiceModeStore: VoiceSessionEffects {
       destination = value?.dictationDestination
       capState = value?.speechCapState
       realtimeCallEngine = value?.callEngine
-      let willUseRealtime = audio(for: key).supportsRealtimeStreaming && (value?.callEngine ?? "call-auto") != "call-classic" && target?.chatId() != nil
+      let resolvedChatId = callChatId ?? target?.chatId()
+      let willUseRealtime = audio(for: key).supportsRealtimeStreaming && ((value?.callEngine ?? "call-auto") != "call-classic" || callChatId != nil) && resolvedChatId != nil
       if !willUseRealtime, let problem = value?.dictation.voiceModeProblem {
         return refuse(key, DictationNotice(message: problem, action: .voiceSettings))
       }
@@ -310,7 +332,8 @@ public final class VoiceModeStore: VoiceSessionEffects {
 
   private func open(_ key: String, _ mine: Int) async {
     let audio = audio(for: key)
-    if audio.supportsRealtimeStreaming, (realtimeCallEngine ?? "call-auto") != "call-classic", let chatId = target?.chatId() {
+    if audio.supportsRealtimeStreaming, let chatId = callChatId ?? target?.chatId(),
+       (realtimeCallEngine ?? "call-auto") != "call-classic" || target == nil {
       await openRealtime(key, mine, chatId: chatId, audio: audio)
       return
     }
@@ -403,10 +426,7 @@ public final class VoiceModeStore: VoiceSessionEffects {
           self.remoteHangup = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(900))
             guard let self, !Task.isCancelled, mine == self.starting, self.wanted == key else { return }
-            self.wanted = nil
-            self.shutDown()
-            self.state = .idle
-            self.meter.level = 0
+            self.finishRealtime(key)
           }
         }
       },
@@ -416,25 +436,24 @@ public final class VoiceModeStore: VoiceSessionEffects {
           let action: DictationNotice.Action? = message.localizedCaseInsensitiveContains("key") || message.localizedCaseInsensitiveContains("Settings") ? .voiceSettings : nil
           self.setNotice(DictationNotice(message: message, action: action), for: key)
           if fatal {
-            self.wanted = nil
-            self.shutDown()
-            self.state = .idle
-            self.meter.level = 0
+            self.finishRealtime(key)
           }
         }
       },
       onClosed: { [weak self] _ in
         Task { @MainActor in
           guard let self, mine == self.starting, self.wanted == key else { return }
-          self.wanted = nil
-          self.shutDown()
-          self.state = .idle
-          self.meter.level = 0
+          self.finishRealtime(key)
         }
       }
     )
 
-    guard let client = RealtimeCallClient(address: address, cookie: cookie, chatId: chatId, handlers: handlers) else {
+    let client: any RealtimeCallTransport
+    if let injected = makeRealtime?(chatId, handlers) {
+      client = injected
+    } else if let live = RealtimeCallClient(address: address, cookie: cookie, chatId: chatId, handlers: handlers) {
+      client = live
+    } else {
       return refuse(key, DictationNotice(message: VoiceModeCopy.notStarted))
     }
 
@@ -451,10 +470,7 @@ public final class VoiceModeStore: VoiceSessionEffects {
           guard let self, mine == self.starting, self.wanted == key else { return }
           self.audioEnded(end)
           if self.realtime != nil {
-            self.wanted = nil
-            self.shutDown()
-            self.state = .idle
-            self.meter.level = 0
+            self.finishRealtime(key)
           }
         }
       })
@@ -468,7 +484,7 @@ public final class VoiceModeStore: VoiceSessionEffects {
       return refuse(key, notice)
     }
 
-    guard mine == starting, wanted == key, target?.key == key else {
+    guard mine == starting, wanted == key, (callChatId != nil || target?.key == key) else {
       audio.close()
       return
     }
@@ -484,11 +500,23 @@ public final class VoiceModeStore: VoiceSessionEffects {
     client.start()
   }
 
+  private func finishRealtime(_ key: String) {
+    wanted = nil
+    shutDown()
+    state = .idle
+    meter.level = 0
+    onRealtimeEnded?(key)
+  }
+
   private func refuse(_ key: String, _ notice: DictationNotice) {
+    let wasCall = callChatId != nil
     setNotice(notice, for: key)
     wanted = nil
     asking = false
     shutDown()
+    if wasCall {
+      onRealtimeEnded?(key)
+    }
   }
 
   private func setNotice(_ notice: DictationNotice?, for key: String) {
@@ -535,6 +563,7 @@ public final class VoiceModeStore: VoiceSessionEffects {
     limitClip = nil
     realtime?.close()
     realtime = nil
+    callChatId = nil
     realtimeTurns = 0
     realtimeHeard = false
     toolStatus = nil

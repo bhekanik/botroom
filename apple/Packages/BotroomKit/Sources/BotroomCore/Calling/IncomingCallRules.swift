@@ -112,6 +112,10 @@ public enum IncomingCallRules {
     let remaining = push.expiresAt.timeIntervalSince(now)
     return max(1, min(maxRingSeconds, remaining))
   }
+
+  public static func shouldHoldForUnlock(deviceUnlocked: Bool, appLockEnabled: Bool) -> Bool {
+    appLockEnabled && !deviceUnlocked
+  }
 }
 
 public struct CallStateMachine: Equatable, Sendable {

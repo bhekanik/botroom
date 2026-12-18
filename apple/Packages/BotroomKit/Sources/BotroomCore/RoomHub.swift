@@ -10,6 +10,7 @@ public final class RoomHub {
   private let makeRoom: @MainActor (ConnectionProfile, String) -> RoomStore
   @ObservationIgnored private var watching: Task<Void, Never>?
   @ObservationIgnored private var endingRoom: Task<Void, Never>?
+  @ObservationIgnored private var roomStarted = false
 
   public convenience init(account: AccountStore) {
     self.init(account: account) { [weak account] profile, cookie in
@@ -25,6 +26,7 @@ public final class RoomHub {
     account.willEndSignIn = { [weak self] in
       guard let self, let ended = self.room else { return }
       self.room = nil
+      self.roomStarted = false
       ended.endSession()
       let previous = self.endingRoom
       self.endingRoom = Task { await previous?.value; await ended.stop() }
@@ -33,6 +35,19 @@ public final class RoomHub {
 
   public func room(for profile: ConnectionProfile) -> RoomStore? {
     room?.profile == profile ? room : nil
+  }
+
+  @discardableResult
+  public func ensureRoomForCall() -> RoomStore? {
+    if let room { return room }
+    if account.phase == .launching {
+      account.restoreStoredSessionIfLaunching()
+    }
+    guard let wanted = signedIn, let cookie = account.sessionCookie() else { return nil }
+    let next = makeRoom(wanted, cookie)
+    room = next
+    roomStarted = false
+    return next
   }
 
   public func begin() {
@@ -57,14 +72,22 @@ public final class RoomHub {
     while true {
       await endingRoom?.value
       let wanted = signedIn
-      if room?.profile == wanted { return }
+      if let existing = room, existing.profile == wanted {
+        if !roomStarted {
+          roomStarted = true
+          await existing.start()
+        }
+        return
+      }
       let old = room
       room = nil
+      roomStarted = false
       await old?.stop()
       guard signedIn == wanted else { continue }
       guard let wanted, let cookie = account.sessionCookie() else { return }
       let next = makeRoom(wanted, cookie)
       room = next
+      roomStarted = true
       await next.start()
     }
   }
