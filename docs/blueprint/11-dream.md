@@ -21,7 +21,7 @@ Five kinds of change, plus two actions and one internal note (D-227). The kind d
 | `knowledge` | L3 | Applied to the staged store, then published, if low-risk and provenance-backed with `sourceTrust` of `owner` or `tool` (D-513); otherwise a proposal | Memory tab; read by recall |
 | `work` | L2 open loops | Applied only as evidence or a next action on an existing item, or a new item whose source is the person's own instruction; never resolves an item | Work tab, conversation |
 | `profile` | L1 About you | Applied when the person stated it or the bot's own note states it; a proposal when inferred (D-1003, D-1163) | An applied line is in Settings → About you with Undo and Forget; a proposal is an ordinary reply that asks "I noticed you …, is that right?" (D-1004) |
-| `constraint` | L2 | Proposal only, inserted `pending` | One quiet desk line, answered in the person's own words (D-220) |
+| `constraint` | L2 | Proposal only, inserted `pending` (one-off schedule/task/run stop commands excluded in `server/memory/dream-generator.ts`; vague pre-guard proposals and pending proposals older than 14 days auto-rejected by `Constraints.expire` in post-boot and retention sweeps, D-1250) | One quiet desk line, answered in the person's own words (D-220) |
 | `skill` | L5 | Proposal only, a draft card | Library tab, skill draft card (D-234) |
 | supersede | L3 | Applied with the knowledge effect that replaces the note | Memory tab shows both, linked |
 | forget | L3 | Applied to a note the pass names, on the person's own words or an outcome or file record, never on a helper report or recap alone (D-1081) | Memory tab tombstone (D-204) |
