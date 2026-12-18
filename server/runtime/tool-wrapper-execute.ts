@@ -89,16 +89,22 @@ export function createToolExecutor<Args>(
           name === 'datetime',
       });
     } catch (error) {
-      if (
-        (error as CodedError).code === 'slice_budget' &&
-        continuesAtSliceEnd(
-          chat,
-          store.db.prepare('SELECT * FROM runs WHERE id=?').get((error as CodedError).runId) as
-            | RunRow
-            | undefined,
-        )
-      )
-        endedSlices.set((error as CodedError).runId, 'budget');
+      if ((error as CodedError).code === 'slice_budget') {
+        const runId = (error as CodedError).runId;
+        const row = store.db.prepare('SELECT * FROM runs WHERE id=?').get(runId) as
+          | RunRow
+          | undefined;
+        if (continuesAtSliceEnd(chat, row)) {
+          endedSlices.set(runId, 'budget');
+          throw error;
+        }
+        throw Object.assign(
+          new Error(
+            'The tool-call budget for this turn is reached. Finish now with the verified facts you have, complete any required delivery or outcome, and note anything you could not check.',
+          ),
+          { code: 'slice_budget', runId },
+        );
+      }
       throw error;
     }
     if (deps.reminderRequests.notificationOnly(chat.id))

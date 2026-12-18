@@ -57,6 +57,7 @@ export type BotToolDeps<Tool> = {
   accountOf: (chat: ToolChat) => string;
   visibleIn: (chat: ToolChat) => ChatVisibility;
   appGuide: (account: string) => unknown;
+  appOrigin?: string;
   createBot: (input: CreateBotInput, account: string) => unknown;
   readonly userRequests: { list(chatId: string, account: string): unknown };
   readonly automation: {
@@ -82,8 +83,20 @@ export function botTools<Tool>(deps: BotToolDeps<Tool>) {
     accountOf,
     visibleIn,
     appGuide,
+    appOrigin,
     createBot,
   } = deps;
+  const chatUrlOf = (botId: string): string | null => {
+    const origin = appOrigin?.trim();
+    if (!origin) return null;
+    try {
+      const parsed = new URL(origin);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+      return `${parsed.origin}/b/${encodeURIComponent(botId)}`;
+    } catch {
+      return null;
+    }
+  };
   return {
     appStatus: [
       tool(
@@ -92,8 +105,15 @@ export function botTools<Tool>(deps: BotToolDeps<Tool>) {
         Type.Object({}),
         (_args, _api, _ctx, chat, bot) => {
           const visible = visibleIn(chat);
+          const botChatUrl = chatUrlOf(bot.id);
           return {
             settings: store.settings(),
+            ...(botChatUrl
+              ? {
+                  botChatUrl,
+                  replyLinkTemplate: `${botChatUrl}?draft=<url-encoded reply>`,
+                }
+              : {}),
             appGuide: appGuide(accountOf(chat)),
             userRequests: deps.userRequests.list(chat.id, accountOf(chat)),
             skills: skills.discovery(store.run(chat.id)?.id, bot.id),
@@ -154,12 +174,16 @@ export function botTools<Tool>(deps: BotToolDeps<Tool>) {
           store
             .bots()
             .filter((b) => privacy.botUsableIn(chat.id, b.id))
-            .map((b) => ({
-              id: b.id,
-              name: b.name,
-              formerNames: botNames.formerNames(b.id),
-              responsibility: b.instructions,
-            })),
+            .map((b) => {
+              const chatUrl = chatUrlOf(b.id);
+              return {
+                id: b.id,
+                name: b.name,
+                ...(chatUrl ? { chatUrl } : {}),
+                formerNames: botNames.formerNames(b.id),
+                responsibility: b.instructions,
+              };
+            }),
         true,
       ),
       tool(

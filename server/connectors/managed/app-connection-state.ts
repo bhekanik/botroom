@@ -18,6 +18,8 @@ export type WriteContext = Context & {
   rootRunId: string;
   deadline: number;
   trust: Record<string, unknown>;
+  botId?: string;
+  botName?: string;
 };
 export type WriteRequest = {
   name: string;
@@ -61,6 +63,7 @@ export type Options = {
   place?: ReconnectPlace;
   changed?: () => void;
   onReconnected?: (connection: Connection) => void;
+  publicOrigin?: string;
   clock?: () => number;
 };
 export const WriteRow = z.object({

@@ -365,6 +365,7 @@ export function createRunTracking<Scheduled extends ScheduledTask>(
             String(run.requestId),
           ) || String(run.requestId).endsWith(RESULT_SUFFIX);
         if (
+          !sliceEnd &&
           originOf(run.id) === 'internal' &&
           !resultDelivery &&
           !run.requestId.startsWith('heartbeat-') &&

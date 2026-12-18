@@ -84,6 +84,35 @@ export const Read = z.strictObject({
   messageRef: z.string().min(1).max(2048),
 });
 export const GmailId = z.string().regex(/^[a-f0-9]{1,64}$/i);
+export function gmailWebUrl(email: string, nativeId: string, threadId?: string): string {
+  return `https://mail.google.com/mail/?authuser=${encodeURIComponent(email)}#all/${encodeURIComponent(threadId ?? nativeId)}`;
+}
+export function trimMailGroup<T>(
+  input: {
+    accountId: string;
+    email: string;
+    freshness: 'indexed' | 'current';
+    messages: T[];
+    hasMore: boolean;
+    now: number;
+  },
+  budget: number,
+) {
+  const group = {
+    accountId: input.accountId,
+    email: input.email,
+    freshness: input.freshness,
+    status: 'ok' as const,
+    messages: input.messages,
+    hasMore: input.hasMore,
+    freshnessCheckedAt: input.freshness === 'current' ? input.now : null,
+  };
+  while (Buffer.byteLength(JSON.stringify(group)) > budget && group.messages.length) {
+    group.messages.pop();
+    group.hasMore = true;
+  }
+  return group;
+}
 const clip = (value: unknown, max: number) =>
   typeof value === 'string' ? value.slice(0, max) : '';
 export function gmailMatches(data: unknown): Matches {

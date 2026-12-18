@@ -22,13 +22,25 @@ const words = z
     (value) => (value.match(/"/g) ?? []).length % 2 === 0,
     'Close every quoted phrase in the search text.',
   );
+const blankToUndefined = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+const isoDateOnly = z.preprocess((value) => {
+  if (typeof value !== 'string') return value;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  const isoMatch =
+    /^(\d{4}-\d{2}-\d{2})(?:[T\s]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i.exec(
+      trimmed,
+    );
+  return isoMatch ? isoMatch[1] : trimmed;
+}, z.iso.date().optional());
 export const MailQuery = z
   .strictObject({
-    text: words.optional(),
-    from: email.optional(),
-    subject: text.optional(),
-    after: z.iso.date().optional(),
-    before: z.iso.date().optional(),
+    text: z.preprocess(blankToUndefined, words.optional()),
+    from: z.preprocess(blankToUndefined, email.optional()),
+    subject: z.preprocess(blankToUndefined, text.optional()),
+    after: isoDateOnly,
+    before: isoDateOnly,
   })
   .refine((value) => Object.values(value).some(Boolean), 'Give at least one mail search filter.')
   .refine(
