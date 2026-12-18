@@ -111,6 +111,8 @@ public final class VoicePreferencesStore {
 
   func activate() { page.activate(); dictation.resume(); voiceMode.resume() }
 
+  public func activateForCall() { activate() }
+
   func invalidate() async { await page.invalidate(unwatched: true) }
 
   public func refresh() async { await page.refresh() }

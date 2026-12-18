@@ -93,9 +93,6 @@ struct VoiceModeVisit: ViewModifier {
     content
       .onAppear {
         attach()
-        calls?.onStopVoiceMode = { [weak store] in
-          store?.stop()
-        }
         startCallVoiceIfPending()
       }
       .onChange(of: target?.key) { old, _ in
@@ -132,7 +129,7 @@ struct VoiceModeVisit: ViewModifier {
       .onChange(of: scenePhase) { _, phase in
         guard target != nil else { return }
         if CallCoordinator.installed?.isCallActive == true {
-          store?.setHidden(false)
+          store?.setHidden(calls?.isMuted ?? false)
           return
         }
         switch phase {

@@ -67,10 +67,11 @@ struct BotroomApp: App {
       bundleId: Bundle.main.bundleIdentifier ?? "xyz.planetaryescape.Botroom",
       appBuild: info["CFBundleVersion"] as? String ?? "0"))
     notifications.install()
-    let calls = CallCoordinator(account: account, notifications: notifications)
-    calls.install()
     let appLock = AppLockCoordinator()
     appLock.install()
+    let calls = CallCoordinator(account: account, notifications: notifications)
+    calls.bindVoice(to: rooms)
+    calls.install()
     let meetingRecorder = MeetingRecorder()
     meetingRecorder.install()
     _notifications = State(initialValue: notifications)

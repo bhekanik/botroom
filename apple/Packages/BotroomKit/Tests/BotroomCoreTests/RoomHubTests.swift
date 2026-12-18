@@ -127,6 +127,21 @@ final class StreamLog: @unchecked Sendable {
     #expect(streams().count == 2)
   }
 
+  @Test func ensureRoomForCallHydratesColdLaunchAndSyncKeepsSameRoom() async throws {
+    let (account, hub, _, streams) = try setUp(signedIn: bk)
+    #expect(account.phase == .launching)
+    #expect(hub.room == nil)
+    let callRoom = try #require(hub.ensureRoomForCall())
+    #expect(hub.room === callRoom)
+    #expect(account.currentProfile == callRoom.profile)
+    #expect(streams().isEmpty)
+    await account.launch()
+    await hub.sync()
+    #expect(hub.room === callRoom)
+    #expect(streams().count == 1)
+    #expect(await streams()[0].started == 1)
+  }
+
   @Test func theUpdateGateHasNoRoom() async throws {
     let (account, hub, server, streams) = try setUp(signedIn: bk)
     server.replies["GET /api/v1/capabilities"] = FakeServer.capabilities(minimumBuild: "209901010000")

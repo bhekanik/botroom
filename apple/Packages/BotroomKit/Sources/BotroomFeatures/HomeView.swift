@@ -52,6 +52,9 @@ struct HomeView: View {
   #endif
   @Environment(\.scenePhase) private var scenePhase
   @Environment(NotificationCoordinator.self) private var notifications: NotificationCoordinator?
+  @Environment(CallCoordinator.self) private var envCalls: CallCoordinator?
+
+  private var activeCalls: CallCoordinator? { envCalls ?? CallCoordinator.installed }
 
   var body: some View {
     Group {
@@ -93,7 +96,9 @@ struct HomeView: View {
       Task {
         if phase == .active {
           await room.start()
-        } else if phase == .background, room.voicePreferences.voiceMode.state.phase != .speaking {
+        } else if phase == .background,
+                  room.voicePreferences.voiceMode.state.phase != .speaking,
+                  activeCalls?.isCallActive != true {
           await room.stop()
         }
       }
@@ -101,7 +106,13 @@ struct HomeView: View {
     }
     #if os(iOS)
     .onChange(of: room?.voicePreferences.voiceMode.state.phase) { _, phase in
-      guard scenePhase == .background, let room, phase != .speaking else { return }
+      guard scenePhase == .background, let room, phase != .speaking,
+            activeCalls?.isCallActive != true else { return }
+      Task { await room.stop() }
+    }
+    .onChange(of: activeCalls?.isCallActive) { wasActive, isActive in
+      guard wasActive == true, isActive == false, scenePhase == .background, let room,
+            room.voicePreferences.voiceMode.state.phase != .speaking else { return }
       Task { await room.stop() }
     }
     #endif

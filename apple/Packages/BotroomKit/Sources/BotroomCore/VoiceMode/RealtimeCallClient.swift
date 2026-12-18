@@ -1,7 +1,16 @@
 import AVFoundation
 import Foundation
 
-final class RealtimeCallClient: @unchecked Sendable {
+protocol RealtimeCallTransport: AnyObject, Sendable {
+  func start()
+  func sendMicBuffer(_ buffer: AVAudioPCMBuffer) -> Double
+  func setMuted(_ on: Bool)
+  func commit()
+  func bargeIn()
+  func close()
+}
+
+final class RealtimeCallClient: RealtimeCallTransport, @unchecked Sendable {
   struct Handlers: Sendable {
     let onReady: @Sendable (String, String, String, Double) -> Void
     let onPhase: @Sendable (VoicePhase) -> Void
