@@ -108,7 +108,6 @@ export function wireSweeps(before: Before, late: Late) {
       return null;
     }
   };
-  sweepConstraintProposals();
   const sweepJournalRetention = () => {
     try {
       return sweepJournal(store.db, { log: (text) => store.log(null, 'retention', text) });
@@ -204,6 +203,7 @@ export function wireSweeps(before: Before, late: Late) {
     } catch (error) {
       store.log(null, 'error', `Open approvals: ${String((error as Error).message).slice(0, 300)}`);
     }
+    sweepConstraintProposals();
   }, OPEN_CARD_CHECK_MS);
   openCardCheck.unref();
   const firstTrustSweep = setTimeout(sweepTrust, 60_000);
