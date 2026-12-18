@@ -642,8 +642,14 @@
     {
       "family": "speech",
       "source": "server/voice/realtime/streaming-tts.ts",
-      "line": 254,
+      "line": 267,
       "call": "const response = await fetch('https://api.openai.com/v1/audio/speech', {"
+    },
+    {
+      "family": "speech",
+      "source": "server/voice/realtime/streaming-tts.ts",
+      "line": 313,
+      "call": "const response = await transport.fetch(`${cfg.baseUrl}/v1/audio/speech`, {"
     },
     {
       "family": "speech",

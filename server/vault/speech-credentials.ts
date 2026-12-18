@@ -1,5 +1,6 @@
 export const CREDENTIALS = Object.freeze([
   'kokoro',
+  'caramel',
   'gemini',
   'google-cloud',
   'deepgram',
@@ -11,4 +12,4 @@ export const CREDENTIALS = Object.freeze([
   'fish',
   'whisper-local',
 ]);
-export const TOKEN_CREDENTIALS = Object.freeze(new Set(['kokoro', 'whisper-local']));
+export const TOKEN_CREDENTIALS = Object.freeze(new Set(['kokoro', 'caramel', 'whisper-local']));

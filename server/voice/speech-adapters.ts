@@ -40,6 +40,7 @@ type AdapterConfig = {
   model: string;
   voiceId: string;
   region: string;
+  tone: string;
 };
 export type AdapterContext = Omit<SpeechContext, 'key' | 'config'> & {
   key: string;
@@ -384,6 +385,25 @@ export const TTS: Readonly<Record<string, TtsAdapter>> = {
     });
     if (!response.ok) throw await ctx.fail(response);
     return audioOf(response, 'Your speech server');
+  },
+  async caramel(ctx, text) {
+    const response = await ctx.call(`${ctx.config.baseUrl}/v1/audio/speech`, {
+      method: 'POST',
+      headers: {
+        ...(ctx.key ? bearer(ctx.key) : {}),
+        'content-type': 'application/json',
+        accept: 'audio/mpeg',
+      },
+      body: JSON.stringify({
+        model: ctx.config.model || 'caramel-2',
+        voice: ctx.config.voice || 'caramel-2-female',
+        input: text,
+        response_format: 'mp3',
+        tone: ctx.config.tone || 'normal',
+      }),
+    });
+    if (!response.ok) throw await ctx.fail(response);
+    return audioOf(response, 'Caramel-2');
   },
 };
 

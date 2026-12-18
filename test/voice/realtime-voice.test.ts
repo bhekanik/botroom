@@ -18,6 +18,10 @@ import {
 } from '../../server/voice/realtime/call-context.ts';
 import { openingPrompt } from '../../server/voice/realtime/protocol.ts';
 import {
+  createStreamingTtsPlayer,
+  pickStreamingTtsBackend,
+} from '../../server/voice/realtime/streaming-tts.ts';
+import {
   RealtimeVoiceRelay,
   createFishDuplexDriver,
   createGeminiLiveDriver,
@@ -1703,4 +1707,80 @@ test('buildVoiceSystemPrompt lists live computers and apps and forbids denying c
   assert.match(outbound, /You called BK and they just picked up/);
   assert.match(outbound, /do not formally introduce yourself or ask "how can I help you\?"/i);
   assert.match(outbound, /Flight BA 56 is delayed by two hours/);
+});
+
+test('Streaming Cascade picks caramel-pcm and streams aligned 24kHz PCM chunks with tone and bearer auth', async (t) => {
+  const requests: Array<{ path: string; auth: string | undefined; body: Record<string, unknown> }> =
+    [];
+  const chunkA = Buffer.from([1, 2, 3, 4, 5]);
+  const chunkB = Buffer.from([6, 7, 8, 9, 10]);
+  const server = http.createServer(async (req, res) => {
+    if (req.url === '/health') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ status: 'ok' }));
+      return;
+    }
+    const parts: Buffer[] = [];
+    for await (const part of req) parts.push(Buffer.from(part));
+    requests.push({
+      path: req.url ?? '',
+      auth: req.headers.authorization,
+      body: JSON.parse(Buffer.concat(parts).toString('utf8')) as Record<string, unknown>,
+    });
+    res.writeHead(200, { 'content-type': 'audio/pcm; rate=24000; channels=1' });
+    res.write(chunkA);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    res.end(chunkB);
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const port = (server.address() as { port: number }).port;
+
+  const db = new DatabaseSync(':memory:');
+  const voice = new Voice({
+    db,
+    keys: new ProviderKeys(db, SECRET),
+    costs: new Costs(db),
+  });
+  await voice.saveProvider(
+    ACCOUNT,
+    'caramel',
+    {
+      baseUrl: `http://127.0.0.1:${port}/v1`,
+      voice: 'caramel-2-male',
+      tone: 'excited',
+      model: 'caramel-2',
+    },
+    'gateway-secret-token',
+  );
+  voice.configure(ACCOUNT, { ttsEngine: 'caramel' });
+
+  assert.equal(pickStreamingTtsBackend(voice, ACCOUNT, 'auto'), 'caramel-pcm');
+  assert.equal(pickStreamingTtsBackend(voice, ACCOUNT, 'caramel-pcm'), 'caramel-pcm');
+
+  const received: Buffer[] = [];
+  const player = createStreamingTtsPlayer({
+    voice,
+    account: ACCOUNT,
+    botVoice: 'aura-2-thalia-en',
+    preferred: 'auto',
+    onPcm24k: (pcm) => received.push(Buffer.from(pcm)),
+  });
+  assert.equal(player.backend, 'caramel-pcm');
+
+  await player.speakChunk('Hey, um, this is Caramel live.', new AbortController().signal);
+  player.close();
+
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0]!.path, '/v1/audio/speech');
+  assert.equal(requests[0]!.auth, 'Bearer gateway-secret-token');
+  assert.deepEqual(requests[0]!.body, {
+    model: 'caramel-2',
+    voice: 'caramel-2-male',
+    input: 'Hey, um, this is Caramel live.',
+    response_format: 'pcm',
+    tone: 'excited',
+  });
+  assert.ok(received.every((buf) => buf.length % 2 === 0));
+  assert.deepEqual(Buffer.concat(received), Buffer.concat([chunkA, chunkB]));
 });

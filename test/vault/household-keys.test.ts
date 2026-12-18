@@ -315,6 +315,7 @@ test('K2 only credentials that pay for a call fall back; nothing that opens the 
       'vault',
       'home-assistant',
       'kokoro',
+      'caramel',
       'whisper-local',
       'ollama',
     ],

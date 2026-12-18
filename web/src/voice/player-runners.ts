@@ -9,7 +9,7 @@ import {
   type PlayerState,
   type PlayRequest,
 } from './player-types';
-import { chunkSpeech } from './speech-text';
+import { chunkSpeech, stripCaramelAnnotations } from './speech-text';
 
 export type BrowserChunkOutcome = 'done' | 'restart' | 'jump' | 'failed' | 'cancelled';
 
@@ -43,9 +43,11 @@ export type RunnerHost = {
 };
 
 function speakBrowserChunk(host: RunnerHost, text: string): Promise<BrowserChunkOutcome> {
+  const spoken = stripCaramelAnnotations(text);
+  if (!spoken) return Promise.resolve('done');
   const env = host.env;
   return new Promise<BrowserChunkOutcome>((resolve) => {
-    const utterance = new env.Utterance!(text);
+    const utterance = new env.Utterance!(spoken);
     utterance.rate = host.rate;
     const voice = pickVoice(env.synth!.getVoices(), host.request.voiceName, env.lang?.() ?? 'en');
     if (voice) {

@@ -18,6 +18,8 @@ Fish Audio Realtime1-Mini (`fish-realtime`, `server/voice/realtime/openai-realti
 
 Fish Audio Live (`fish-live`, `server/voice/realtime/fish-duplex.ts`) is the other half of a duplex call: Fish hears the caller, decides the turn, and speaks while the driver sends the bot's own words as `reply.text` frames and runs every committed turn through the bot (`D-1243`). Its audio clock runs whether or not the microphone is speaking, because Fish closes a session after 30 s without caller audio. Silence is sent at a fixed 20 ms cadence. Eager turns are off, so a turn that the caller resumes never starts a Botroom run or a tool. The vendor caps one Duplex session at 30 minutes and bills $1.00 an hour, per second.
 
+Streaming Cascade (`server/voice/realtime/streaming-tts.ts`) supports a self-hosted Caramel-2 backend (`caramel-pcm`) alongside ElevenLabs, Deepgram, and Cartesia. When an account selects the `caramel` provider (`server/voice/speech-registry.ts`, `server/voice/speech-adapters.ts`), the cascade streams chunked 24 kHz signed 16-bit mono PCM from `POST /v1/audio/speech` with `response_format: "pcm"`, using the saved `voice` (`caramel-2-female` or `caramel-2-male`) and `tone` (`normal`, `thinking`, `happy`, `excited`, `serious`, or `shout`). The `realtime-voice.test.ts` suite pins the chunked PCM framing and abort handling.
+
 ```
       you, across the room                     the bot
 
@@ -221,7 +223,7 @@ A room of colleagues who all speak in the same voice is a call centre. So each b
   2. the account's read-aloud default;
   3. the account's read-aloud fallback;
   4. the browser voice (always the terminal step for a self-hosted voice that is not answering).
-- **When the bot's voice becomes unusable** (its key removed, its server forgotten), the bot keeps its choice and falls to step 2. The panel row then reads "Falls back to your voice" with the reason. Silently rewriting a person's choice is worse than a visible fallback.
+- **When the bot's voice becomes unusable** (its key removed, its server forgotten), the bot keeps its choice and falls to step 2. The panel row then reads "Falls back to your voice" with the reason. Silently rewriting a person's choice is worse than a visible fallback. For a provider whose `voice` field is a fixed `select` list (such as `caramel`), `read-aloud.ts` applies a per-bot voice override only when the override value is in that provider's `options`, so a saved `aura-2-*` override cannot break a Caramel-2 voice selection.
 - **The picker** is in the bot panel's Details tab, one row "Voice", opening a list of every provider the account can use, each with its voices. Every row has a speaker to hear it. It ends with "Same as yours" to clear. Two bots on the same voice get a quiet line: "ButlerBot and ResearchBot both use af_heart." Nothing is blocked.
 - **A bot cannot change its own voice.** It has no tool for it. A bot reads untrusted content, and a voice is recognition: a swapped voice is a way to be mistaken for another bot, and no task needs it.
 - **Cache.** The read-aloud cache key includes the voice, so per-bot voices never serve each other's audio and each keeps its own cache.
@@ -235,6 +237,7 @@ The registry is data, one entry per provider, and one adapter each. Nothing that
 |---|---|---|---|---|---|
 | Browser voice (`browser`) | read aloud | none | no processor (a few Chrome voices are cloud voices) | free | **default** |
 | Kokoro / any OpenAI-compatible server (`kokoro`) | read aloud | server address, optional bearer | no processor | free | — |
+| Caramel-2, Apple Silicon MLX (`caramel`) | read aloud, live cascade PCM | server address, optional bearer | no processor | free | — |
 | Gemini TTS (`gemini-tts`) | read aloud | Gemini key (billed project) | DPA on paid keys; free tier may train | $16.50 / 1M chars (Flash), $11.00 (Flash-Lite) | — |
 | Google Cloud TTS, Chirp 3 HD (`google-tts`) | read aloud | service-account JSON | Cloud DPA | $30 / 1M chars, first 1M free each month | — |
 | Deepgram Aura (`deepgram`) | read aloud | key | **no public DPA: owner only** | $30 / 1M chars (Aura-2), $15 (Aura-1) | — |
@@ -320,7 +323,8 @@ Two servers on BK's Mac ("MacBook", an M3 Max) give Botroom private speech with 
 | `provider-calls.ts` | The transport and health of a self-hosted server, the context an adapter gets, failure words, the gates before a call, the chain and its fallbacks. |
 | `dictation.ts` | Speech to text: the input limits, the one-recording slot, and the call with its hold and cost row. |
 | `read-aloud.ts` | Text to speech: the cache, the sharing of an identical request, the parallel limit, and the call with its hold and cost row. |
-| `narration.ts` | Pre-synthesis spoken narration: plain-prose passthrough, LLM adaptation of code/tables/dense syntax with leak validation, deterministic fallback, and 120-entry 30-minute memory cache. |
+| `narration.ts` | Pre-synthesis spoken narration: plain-prose passthrough, LLM adaptation of code/tables/dense syntax with leak validation (including Caramel-2 pause token guidance when `caramel` is the active TTS engine), deterministic fallback, and 120-entry 30-minute memory cache keyed per target engine. |
+| `caramel-text.ts` | Deterministic Caramel-2 formatting (paragraph `<p:500>` and line `<p:200>` pacing plus version, range, and unit expansion) applied only on `caramel` and `caramel-pcm`, paired with `stripCaramelAnnotations` enforced before every non-Caramel TTS fallback, browser speechSynthesis, Spoken Script drawer, and Apple `AVSpeechUtterance`. |
 | `narration-markdown.ts` | Markdown block extraction, syntax-leak checks, and deterministic code and table narration fallbacks. |
 
 The adapter contract is small on purpose: `ctx.call(url, init)`, `ctx.fail(response)`, `ctx.key`, `ctx.config`, `ctx.base(name)`, `ctx.language`. Failure modes are created in one place, so every provider reads the same to the person: the provider's body is never echoed, because it can quote the request. Every call is one crossing of the `speech` outbound family, so its credential owner, policy owner and usage owner are named once in that catalogue rather than per provider ([23](23-application-contract.md)).
@@ -460,7 +464,7 @@ A row opens that provider's sheet:
 
 Below the lists: the browser voice (kept on this device), speed with a Preview, the dictation language, "Read replies aloud automatically", "Say something while it works", and this month's speech spend with its limit. A row is only shown when it is relevant: the spend line appears once the account has a speech key, a limit or any spend.
 
-Where each key is made, with the link the sheet shows: Groq `console.groq.com/keys`, OpenAI `platform.openai.com/api-keys`, Gemini `aistudio.google.com/apikey`, Google Cloud service accounts `console.cloud.google.com/iam-admin/serviceaccounts`, Deepgram `console.deepgram.com`, ElevenLabs `elevenlabs.io/app/developers/api-keys`, Cartesia `play.cartesia.ai/keys`, Kokoro-FastAPI and speaches on GitHub. A person is never left at a key box without a link, short steps and a price (D-099, and D-253's key flow).
+Where each key is made, with the link the sheet shows: Groq `console.groq.com/keys`, OpenAI `platform.openai.com/api-keys`, Gemini `aistudio.google.com/apikey`, Google Cloud service accounts `console.cloud.google.com/iam-admin/serviceaccounts`, Deepgram `console.deepgram.com`, ElevenLabs `elevenlabs.io/app/developers/api-keys`, Cartesia `play.cartesia.ai/keys`, and Kokoro-FastAPI, Caramel-2 (`github.com/naklecha/caramel-2`) and speaches on GitHub. A person is never left at a key box without a link, short steps and a price (D-099, and D-253's key flow).
 
 ## Not in voice yet
 

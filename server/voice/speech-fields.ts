@@ -69,6 +69,18 @@ export const DEEPGRAM_VOICES = Object.freeze([
   { id: 'aura-2-orion-en', label: 'Orion' },
   { id: 'aura-asteria-en', label: 'Asteria (classic)' },
 ]);
+export const CARAMEL_VOICES: FieldOption[] = [
+  { value: 'caramel-2-female', label: 'Caramel Female' },
+  { value: 'caramel-2-male', label: 'Caramel Male' },
+];
+export const CARAMEL_TONES: FieldOption[] = [
+  { value: 'normal', label: 'Normal' },
+  { value: 'thinking', label: 'Thinking' },
+  { value: 'happy', label: 'Happy' },
+  { value: 'excited', label: 'Excited' },
+  { value: 'serious', label: 'Serious' },
+  { value: 'shout', label: 'Shout' },
+];
 export const GROK_VOICES = ['eve', 'ara', 'rex', 'sal', 'leo'];
 export const FISH_VOICES: FieldOption[] = [
   { value: '1c8ce946e6c847e6a3b32a88cce2a1e4', label: 'Clara' },
@@ -112,6 +124,7 @@ export const CASCADE_STT_OPTIONS: FieldOption[] = [
 ];
 export const CASCADE_TTS_OPTIONS: FieldOption[] = [
   { value: 'auto', label: 'Automatic (fastest ready streaming TTS)' },
+  { value: 'caramel-pcm', label: 'Caramel-2 (self-hosted 24kHz PCM stream)' },
   { value: 'deepgram-ws', label: 'Deepgram Aura-2 WebSocket (live PCM)' },
   { value: 'cartesia-ws', label: 'Cartesia Sonic WebSocket (~80ms PCM)' },
   { value: 'elevenlabs-ws', label: 'ElevenLabs Flash WebSocket (~90ms PCM)' },

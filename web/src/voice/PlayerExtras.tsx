@@ -5,6 +5,7 @@ import { IconTip } from '@/components';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { player, RATES, type PlayerState } from './player';
 import { formatClock, type SpeechSection } from './player-timeline';
+import { stripCaramelAnnotations } from './speech-text';
 import { voiceMode } from './voice-mode-store';
 
 export function SpeedPicker({
@@ -149,7 +150,7 @@ export function SpokenScriptDrawer({
               <span className="tabular shrink-0 text-[10px] text-muted-foreground">
                 {formatClock(section.startSec)}
               </span>
-              <span className="min-w-0 flex-1">{section.text}</span>
+              <span className="min-w-0 flex-1">{stripCaramelAnnotations(section.text)}</span>
             </button>
           );
         })}

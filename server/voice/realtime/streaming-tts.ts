@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
+import { formatTextForCaramel, stripCaramelAnnotations } from '../caramel-text.ts';
 import { CARTESIA_VERSION } from '../speech-adapters.ts';
 import type { Voice } from '../voice.ts';
 import { CLIENT_OUTPUT_RATE, resamplePcm16, stripWavHeaderIfPresent } from './protocol.ts';
 import { readSpeechCredential } from './resolve-engine.ts';
 
 export type StreamingTtsBackend =
+  | 'caramel-pcm'
   | 'deepgram-ws'
   | 'cartesia-ws'
   | 'elevenlabs-ws'
@@ -34,6 +36,8 @@ export function pickStreamingTtsBackend(
   preferred: string,
 ): StreamingTtsBackend {
   const has = (cred: string) => !!readSpeechCredential(voice, account, cred);
+  const hasCaramel = Boolean(voice.providerConfig(account, 'caramel').baseUrl);
+  if (preferred === 'caramel-pcm' && hasCaramel) return 'caramel-pcm';
   if (preferred === 'deepgram-ws' && has('deepgram')) return 'deepgram-ws';
   if (preferred === 'cartesia-ws' && has('cartesia')) return 'cartesia-ws';
   if (preferred === 'elevenlabs-ws' && has('elevenlabs')) return 'elevenlabs-ws';
@@ -41,6 +45,7 @@ export function pickStreamingTtsBackend(
   if (preferred === 'configured') return 'configured';
 
   const s = voice.settings(account);
+  if (s.ttsEngine === 'caramel' && hasCaramel) return 'caramel-pcm';
   if (s.ttsEngine === 'cartesia' && has('cartesia')) return 'cartesia-ws';
   if (s.ttsEngine === 'elevenlabs' && has('elevenlabs')) return 'elevenlabs-ws';
   if (s.ttsEngine === 'deepgram' && has('deepgram')) return 'deepgram-ws';
@@ -50,6 +55,7 @@ export function pickStreamingTtsBackend(
   if (has('elevenlabs')) return 'elevenlabs-ws';
   if (has('deepgram')) return 'deepgram-ws';
   if (has('openai')) return 'openai-pcm';
+  if (hasCaramel) return 'caramel-pcm';
   return 'configured';
 }
 
@@ -293,6 +299,52 @@ export function createStreamingTtsPlayer(options: StreamingTtsOptions): Streamin
     }
   }
 
+  async function speakCaramelPcm(text: string, signal: AbortSignal): Promise<void> {
+    const cfg = voice.providerConfig(account, 'caramel');
+    if (!cfg.baseUrl) throw new Error('Caramel-2 server address missing.');
+    const key = readSpeechCredential(voice, account, 'caramel');
+    const selectedVoice =
+      botVoice === 'caramel-2-female' || botVoice === 'caramel-2-male'
+        ? botVoice
+        : cfg.voice || 'caramel-2-female';
+    const transport = voice.transport({
+      baseUrl: cfg.baseUrl,
+      reachVia: cfg.reachVia || null,
+    });
+    const response = await transport.fetch(`${cfg.baseUrl}/v1/audio/speech`, {
+      method: 'POST',
+      headers: {
+        ...(key ? { authorization: `Bearer ${key}` } : {}),
+        'content-type': 'application/json',
+        accept: 'audio/pcm',
+      },
+      body: JSON.stringify({
+        model: cfg.model || 'caramel-2',
+        voice: selectedVoice,
+        input: text,
+        response_format: 'pcm',
+        tone: cfg.tone || 'normal',
+      }),
+      signal,
+    });
+    if (!response.ok || !response.body) {
+      throw new Error(`Caramel-2 TTS failed (${response.status}).`);
+    }
+    const reader = response.body.getReader();
+    let carry = Buffer.alloc(0);
+    while (!signal.aborted && !closed) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (!value || value.length === 0) continue;
+      const combined = carry.length
+        ? Buffer.concat([carry, Buffer.from(value)])
+        : Buffer.from(value);
+      const evenLen = combined.length - (combined.length % 2);
+      if (evenLen > 0) onPcm24k(combined.subarray(0, evenLen));
+      carry = combined.subarray(evenLen);
+    }
+  }
+
   async function speakConfiguredFallback(text: string, signal: AbortSignal): Promise<void> {
     const result = await voice.speak(account, {
       chatId: options.chatId ?? null,
@@ -312,10 +364,17 @@ export function createStreamingTtsPlayer(options: StreamingTtsOptions): Streamin
     async speakChunk(text, signal) {
       const cleaned = text.trim();
       if (!cleaned || signal.aborted || closed) return;
-      if (backend === 'deepgram-ws') return await speakDeepgramWs(cleaned, signal);
-      if (backend === 'cartesia-ws') return await speakCartesiaWs(cleaned, signal);
-      if (backend === 'elevenlabs-ws') return await speakElevenLabsWs(cleaned, signal);
-      if (backend === 'openai-pcm') return await speakOpenAiPcm(cleaned, signal);
+      if (backend === 'caramel-pcm') {
+        const formatted = formatTextForCaramel(cleaned);
+        if (!formatted) return;
+        return await speakCaramelPcm(formatted, signal);
+      }
+      const plain = stripCaramelAnnotations(cleaned);
+      if (!plain) return;
+      if (backend === 'deepgram-ws') return await speakDeepgramWs(plain, signal);
+      if (backend === 'cartesia-ws') return await speakCartesiaWs(plain, signal);
+      if (backend === 'elevenlabs-ws') return await speakElevenLabsWs(plain, signal);
+      if (backend === 'openai-pcm') return await speakOpenAiPcm(plain, signal);
       return await speakConfiguredFallback(cleaned, signal);
     },
     clear() {
