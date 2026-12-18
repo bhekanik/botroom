@@ -1,17 +1,23 @@
 import type { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Voice } from '../voice.ts';
+import {
+  DEFAULT_TOOL_CALL_TIMEOUT_MS,
+  TOOL_TIMEOUT_HANDOFF,
+  extractReplyAfterRun,
+  liveTextFromDoc,
+  textFromModelContent,
+  waitForVoiceTurn,
+  type TranscriptEntryLike,
+} from './call-turns.ts';
 
-export type TranscriptEntryLike = {
-  id?: unknown;
-  byTaskId?: unknown;
-  kind?: string;
-  data?: Record<string, unknown> | null;
-  model?: Array<{
-    role?: string;
-    content?: unknown;
-    stopReason?: string;
-    errorMessage?: unknown;
-  }> | null;
+export {
+  DEFAULT_TOOL_CALL_TIMEOUT_MS,
+  TOOL_TIMEOUT_HANDOFF,
+  extractReplyAfterRun,
+  liveTextFromDoc,
+  textFromModelContent,
+  waitForVoiceTurn,
+  type TranscriptEntryLike,
 };
 
 export type RealtimeVoiceRuntime = {
@@ -41,7 +47,21 @@ export type RealtimeVoiceRuntime = {
   store: {
     chat: (chatId: string) => { id: string; botId: string; title?: string | null } | undefined;
     bot: (botId: string) => { id: string; name: string; instructions?: string | null } | undefined;
+    bots?: () => Array<{ id: string; name: string }>;
+    chats?: () => Array<{ id: string; botId: string; kind?: string | null }>;
   };
+  privacy?: {
+    canSeeBot?: (account: string, botId: string) => boolean;
+    canSeeChat?: (account: string, chatId: string) => boolean;
+  } | null;
+  attention?: {
+    pending?: () => Array<{
+      chatId: string;
+      kind: string;
+      body?: string | null;
+      subtitle?: string | null;
+    }>;
+  } | null;
   transcript: (chatId: string) => Promise<{
     entries: TranscriptEntryLike[];
   }>;
@@ -128,126 +148,6 @@ export type RealtimeVoiceRuntime = {
     context?: (chatId: string, account: string, rootRunId?: string | null) => string | null;
   } | null;
 };
-
-export function textFromModelContent(content: unknown): string {
-  if (typeof content === 'string') return content;
-  if (!Array.isArray(content)) return '';
-  return content
-    .map((part) => {
-      if (typeof part === 'string') return part;
-      if (part && typeof part === 'object' && 'text' in part && typeof part.text === 'string') {
-        return part.text;
-      }
-      return '';
-    })
-    .filter(Boolean)
-    .join('\n')
-    .trim();
-}
-
-export function liveTextFromDoc(doc: unknown): string {
-  if (!doc || typeof doc !== 'object') return '';
-  const record = doc as Record<string, unknown>;
-  if (record.generation && typeof record.generation === 'object') {
-    const genMsg = (record.generation as Record<string, unknown>).message;
-    if (genMsg && typeof genMsg === 'object') {
-      const text = textFromModelContent((genMsg as Record<string, unknown>).content);
-      if (text) return text;
-    }
-  }
-  if (typeof record.text === 'string') return record.text;
-  if (Array.isArray(record.parts)) return textFromModelContent(record.parts);
-  if (Array.isArray(record.content)) return textFromModelContent(record.content);
-  if (record.message && typeof record.message === 'object') {
-    const msg = record.message as Record<string, unknown>;
-    return textFromModelContent(msg.content);
-  }
-  return '';
-}
-
-function assistantTexts(entries: TranscriptEntryLike[], onlyFinal: boolean): string {
-  const parts: string[] = [];
-  for (const entry of entries) {
-    for (const msg of entry.model ?? []) {
-      if (msg.role !== 'assistant' || msg.errorMessage) continue;
-      if (onlyFinal && msg.stopReason === 'toolUse') continue;
-      const text = textFromModelContent(msg.content);
-      if (text) parts.push(text);
-    }
-  }
-  return parts.join('\n').trim();
-}
-
-export const DEFAULT_TOOL_CALL_TIMEOUT_MS = 90_000;
-export const TOOL_TIMEOUT_HANDOFF =
-  'This lookup is still running in the background because it needs more time than a live call allows. Tell the caller you are finishing it in the background and will post the full answer in chat shortly, and ask if they need anything else in the meantime.';
-
-export async function waitForVoiceTurn(
-  waitPromise: Promise<unknown>,
-  signal: AbortSignal,
-  timeoutMs?: number,
-): Promise<'done' | 'timeout' | 'aborted'> {
-  let timeoutTimer: ReturnType<typeof setTimeout> | null = null;
-  try {
-    return await new Promise<'done' | 'timeout' | 'aborted'>((resolve, reject) => {
-      let settled = false;
-      const finish = (value: 'done' | 'timeout' | 'aborted') => {
-        if (settled) return;
-        settled = true;
-        signal.removeEventListener('abort', onAbort);
-        resolve(value);
-      };
-      const onAbort = () => finish('aborted');
-      if (signal.aborted) {
-        finish('aborted');
-        return;
-      }
-      signal.addEventListener('abort', onAbort, { once: true });
-      if (timeoutMs !== undefined && timeoutMs > 0) {
-        timeoutTimer = setTimeout(() => finish('timeout'), timeoutMs);
-        timeoutTimer.unref?.();
-      }
-      waitPromise.then(
-        () => finish('done'),
-        (err) => {
-          if (!settled) {
-            settled = true;
-            signal.removeEventListener('abort', onAbort);
-            reject(err);
-          }
-        },
-      );
-    });
-  } finally {
-    if (timeoutTimer) clearTimeout(timeoutTimer);
-  }
-}
-
-export function extractReplyAfterRun(
-  entries: TranscriptEntryLike[] | undefined,
-  runId: string | number,
-): string {
-  if (!Array.isArray(entries)) return '';
-  const key = String(runId);
-  const byTask = entries.filter(
-    (entry) =>
-      entry.byTaskId !== undefined && entry.byTaskId !== null && String(entry.byTaskId) === key,
-  );
-  if (byTask.length > 0) {
-    return assistantTexts(byTask, true) || assistantTexts(byTask, false);
-  }
-  const start = entries.findLastIndex(
-    (entry) => entry.kind === 'botroom.input' && String(entry.data?.runId ?? '') === key,
-  );
-  if (start < 0) return '';
-  const after: TranscriptEntryLike[] = [];
-  for (let i = start + 1; i < entries.length; i += 1) {
-    const entry = entries[i]!;
-    if (entry.kind === 'botroom.input') break;
-    after.push(entry);
-  }
-  return assistantTexts(after, true) || assistantTexts(after, false);
-}
 
 function capabilitySummary(
   runtime: RealtimeVoiceRuntime,
@@ -353,6 +253,66 @@ function pendingItemsSummary(
   return joined ? joined.slice(0, 1200) : null;
 }
 
+function otherBotsSummary(
+  runtime: RealtimeVoiceRuntime,
+  account: string,
+  currentBotId: string,
+  personRef: string,
+): string | null {
+  try {
+    const canSeeBot = (id: string) =>
+      runtime.privacy?.canSeeBot ? runtime.privacy.canSeeBot(account, id) : true;
+    const canSeeChat = (id: string) =>
+      runtime.privacy?.canSeeChat ? runtime.privacy.canSeeChat(account, id) : true;
+    const allBots = runtime.store.bots?.() ?? [];
+    const teammates = allBots.filter((b) => b.id !== currentBotId && canSeeBot(b.id));
+    if (teammates.length === 0) return null;
+    const botById = new Map(teammates.map((b) => [b.id, b.name]));
+    const flagged: string[] = [];
+    const seen = new Set<string>();
+
+    const addFlag = (botName: string, text: string) => {
+      const clean = text.replace(/\s+/g, ' ').trim().slice(0, 140);
+      if (!clean) return;
+      const key = `${botName}:${clean.toLowerCase()}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      flagged.push(`- ${botName}: ${clean}`);
+    };
+
+    for (const item of runtime.attention?.pending?.() ?? []) {
+      if (item.kind !== 'input' && item.kind !== 'failure' && item.kind !== 'escalation') continue;
+      if (!canSeeChat(item.chatId)) continue;
+      const chat = runtime.store.chat(item.chatId);
+      if (!chat || chat.botId === currentBotId) continue;
+      const name = botById.get(chat.botId);
+      if (!name) continue;
+      const detail = item.body?.trim() || item.subtitle?.trim() || item.kind;
+      addFlag(name, detail);
+    }
+
+    for (const chat of runtime.store.chats?.() ?? []) {
+      if (chat.botId === currentBotId || !canSeeChat(chat.id)) continue;
+      const name = botById.get(chat.botId);
+      if (!name) continue;
+      const items = runtime.workItems?.forChat?.(chat.id, account, { limit: 4 }) ?? [];
+      for (const item of items) {
+        if (item.status !== 'waiting' && !item.waitingOn) continue;
+        const detail = item.waitingOn ? `${item.title} (waiting on ${item.waitingOn})` : item.title;
+        addFlag(name, detail);
+      }
+    }
+
+    const roster = teammates.map((b) => b.name).join(', ');
+    if (flagged.length === 0) {
+      return `Teammate bots: ${roster}.\nNothing is currently flagged as waiting on ${personRef} from other bots.`;
+    }
+    return `Teammate bots: ${roster}.\nCurrently waiting on ${personRef} from other bots:\n${flagged.slice(0, 6).join('\n')}`;
+  } catch {
+    return null;
+  }
+}
+
 export async function buildVoiceSystemPrompt(
   runtime: RealtimeVoiceRuntime,
   account: string,
@@ -377,8 +337,9 @@ export async function buildVoiceSystemPrompt(
   const sections: string[] = [
     `You are ${botName}, speaking on a live phone call with ${personRef} inside Botroom. You already know and work with ${personRef} every day.`,
     'Speak like a familiar, trusted personal assistant and colleague, never like a call centre or a stranger. Never say "Thanks for calling", "This is your assistant", or formally re-introduce yourself on every call. Keep replies warm, natural, and concise — 1 to 3 short spoken sentences per turn unless asked to explain more. Never output markdown, bullet lists, or raw URLs when speaking.',
-    'Whenever the person asks you to check real-time information, email, calendar, Home Assistant, files, web search, computers, browser tasks, remember a fact, or take any action, call the botroom_act tool. Never claim you lack a computer, browser, tool, or way to connect a service from memory alone; if the caller asks what you can access, whether you have a computer, or how to connect an app or account, call botroom_act so the full assistant runtime can check and give an accurate answer. For quick requests like sending a short message, noting a fact, or a single simple lookup, call botroom_act right away without saying "hold on" or "one minute". Only when a request clearly needs a slower multi-step lookup, say at most one short waiting line once for that turn, then stay silent until the result comes back or the caller speaks again. Never repeat filler lines like "one minute" or "hang tight" while waiting.',
-    'Once the main reason for the call is clearly resolved and the conversation is wrapping up (before saying goodbye and calling end_call), check your Pending items section: if there is an important pending item waiting on them that has not been covered on this call, briefly and naturally bring up 1 or 2 ("By the way, before you go, ..."). Keep it brief, and if they say they are busy or want to go, drop it right away and say goodbye.',
+    'Whenever the person asks you to check real-time information, email, calendar, Home Assistant, files, web search, computers, browser tasks, other bots, remember a fact, or take any action, call the botroom_act tool. Never claim you lack a computer, browser, tool, or way to connect a service from memory alone; if the caller asks what you can access, whether you have a computer, or how to connect an app or account, call botroom_act so the full assistant runtime can check and give an accurate answer. When the caller asks for today\'s brief or a daily rundown, check Recent conversation context first so you can summarize a brief already in chat right away; if you need to call botroom_act for a brief, pass the full broad request (latest brief, calendar, urgent emails/messages, tasks, and pending items) instead of narrowing it to calendar only. Whenever the caller shares a new fact, confirmation, or partial clue about an open work item or pending question (even if incomplete), call botroom_act immediately without a waiting line to record that update so it is not lost after the call. For quick requests like sending a short message, noting a fact, or a single simple lookup, call botroom_act right away without saying "hold on" or "one minute". Only when a request clearly needs a slower multi-step lookup, say at most one short waiting line once for that turn, then stay silent until the result comes back or the caller speaks again. Never repeat filler lines like "one minute" or "hang tight" while waiting.',
+    'Live phone speech-to-text sometimes mishears Botroom terms or product names phonetically (for example "bots" heard as "pots" or "box", or a service name split into similar-sounding words). Interpret ambiguous phrases in the context of Botroom, the teammate bots listed under Other bots in this workspace, and the caller\'s connected tools. If the caller asks whether other bots have anything for them, answer from Other bots in this workspace and call botroom_act if they want a live check with a teammate.',
+    'Once the main reason for the call is clearly resolved and the conversation is wrapping up (before saying goodbye and calling end_call), check your Pending items section: if there is an important pending item waiting on them that has not been covered on this call, briefly and naturally bring up at most 1 or 2 ("By the way, before you go, ..."). Mention pending items at most once per call and cite only the exact items listed in Pending items — never claim there are multiple items when only one is listed, and never repeat an item you already mentioned on this call even when the caller later says "okay", "we\'re good", or says goodbye. If they say they do not remember, are busy, or will check later, accept that in one short sentence and move on immediately without pressing again.',
     'When the caller says goodbye, asks you to hang up, or confirms they are done, say a brief friendly goodbye and call the end_call tool to hang up.',
   ];
   const capabilities = capabilitySummary(runtime, account, botId);
@@ -388,6 +349,10 @@ export async function buildVoiceSystemPrompt(
   const pending = pendingItemsSummary(runtime, account, chatId);
   if (pending) {
     sections.push(`Pending items waiting on ${personRef} or open for this chat:\n${pending}`);
+  }
+  const otherBots = otherBotsSummary(runtime, account, botId, personRef);
+  if (otherBots) {
+    sections.push(`Other bots in this workspace:\n${otherBots}`);
   }
   if (bot?.instructions?.trim()) {
     sections.push(`Bot instructions:\n${bot.instructions.trim().slice(0, 1500)}`);
@@ -412,17 +377,28 @@ export async function buildVoiceSystemPrompt(
   } catch {}
   try {
     const history = await runtime.transcript(chatId);
-    const turns: string[] = [];
+    const rawTurns: Array<{ role: 'user' | 'assistant'; text: string }> = [];
     for (const entry of history.entries.slice(-16)) {
       for (const msg of entry.model ?? []) {
         if (msg.role === 'user' || msg.role === 'assistant') {
           const text = textFromModelContent(msg.content);
-          if (text) turns.push(`${msg.role === 'user' ? 'User' : botName}: ${text.slice(0, 400)}`);
+          if (text) rawTurns.push({ role: msg.role, text });
         }
       }
     }
-    if (turns.length > 0) {
-      sections.push(`Recent conversation context:\n${turns.slice(-10).join('\n')}`);
+    const recentTurns = rawTurns.slice(-10);
+    let recentAssistantBudgetLeft = 2;
+    const formatted: string[] = new Array(recentTurns.length);
+    for (let i = recentTurns.length - 1; i >= 0; i -= 1) {
+      const turn = recentTurns[i]!;
+      const limit =
+        turn.role === 'assistant' && recentAssistantBudgetLeft > 0
+          ? ((recentAssistantBudgetLeft -= 1), 1000)
+          : 400;
+      formatted[i] = `${turn.role === 'user' ? 'User' : botName}: ${turn.text.slice(0, limit)}`;
+    }
+    if (formatted.length > 0) {
+      sections.push(`Recent conversation context:\n${formatted.join('\n')}`);
     }
   } catch {}
   return { botName, personName, prompt: sections.join('\n\n') };

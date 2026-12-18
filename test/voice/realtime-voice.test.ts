@@ -16,7 +16,7 @@ import {
   extractReplyAfterRun,
   liveTextFromDoc,
 } from '../../server/voice/realtime/call-context.ts';
-import { openingPrompt } from '../../server/voice/realtime/protocol.ts';
+import { BOTROOM_ACT_TOOL, openingPrompt } from '../../server/voice/realtime/protocol.ts';
 import {
   createStreamingTtsPlayer,
   pickStreamingTtsBackend,
@@ -2065,4 +2065,135 @@ test('RealtimeVoiceRelay hands off slow botroom_act calls before toolTimeoutMs w
   assert.equal(runStarted, true);
   finishRun();
   await new Promise((resolve) => setTimeout(resolve, 20));
+});
+
+test('buildVoiceSystemPrompt includes visible teammate bots, keeps recent brief text, and prevents repeated pending nudges', async () => {
+  const longBrief =
+    'Daily noon brief: ' +
+    'A'.repeat(420) +
+    ' Important tail detail about invoice verification and travel window.';
+  const { prompt } = await buildVoiceSystemPrompt(
+    {
+      store: {
+        chat: (id) => {
+          if (id === 'chat-pa') return { id, botId: 'bot-pa', title: 'Desk' };
+          if (id === 'chat-fin') return { id, botId: 'bot-fin', title: 'Finance Desk' };
+          if (id === 'chat-sec') return { id, botId: 'bot-sec', title: 'Private Desk' };
+          return undefined;
+        },
+        bot: (id) => {
+          if (id === 'bot-pa') return { id, name: 'PA', instructions: 'Coordinate the day.' };
+          if (id === 'bot-fin') return { id, name: 'FinanceBot', instructions: 'Track bills.' };
+          return undefined;
+        },
+        bots: () => [
+          { id: 'bot-pa', name: 'PA' },
+          { id: 'bot-fin', name: 'FinanceBot' },
+          { id: 'bot-dev', name: 'DevBot' },
+          { id: 'bot-sec', name: 'HiddenBot' },
+        ],
+        chats: () => [
+          { id: 'chat-pa', botId: 'bot-pa', kind: 'desk' },
+          { id: 'chat-fin', botId: 'bot-fin', kind: 'desk' },
+          { id: 'chat-sec', botId: 'bot-sec', kind: 'desk' },
+        ],
+      },
+      privacy: {
+        canSeeBot: (_acct, id) => id !== 'bot-sec',
+        canSeeChat: (_acct, id) => id !== 'chat-sec',
+      },
+      attention: {
+        pending: () => [
+          {
+            chatId: 'chat-fin',
+            kind: 'input',
+            body: 'Approve utility transfer',
+          },
+          {
+            chatId: 'chat-sec',
+            kind: 'input',
+            body: 'Secret household note',
+          },
+        ],
+      },
+      workItems: {
+        forChat: (chatId) => {
+          if (chatId === 'chat-pa') {
+            return [
+              {
+                title: 'Confirm login provider',
+                status: 'waiting',
+                waitingOn: 'site URL',
+                priority: 2,
+              },
+            ];
+          }
+          if (chatId === 'chat-fin') {
+            return [
+              {
+                title: 'Reconcile monthly statement',
+                status: 'waiting',
+                waitingOn: 'receipt upload',
+                priority: 1,
+              },
+            ];
+          }
+          return [];
+        },
+      },
+      transcript: async () => ({
+        entries: [
+          {
+            model: [{ role: 'assistant', content: longBrief }],
+          },
+        ],
+      }),
+      submit: async () => ({ id: '1', wait: async () => {} }),
+      monitor: async () => ({}),
+    },
+    ACCOUNT,
+    'chat-pa',
+    'bot-pa',
+  );
+
+  assert.match(prompt, /Other bots in this workspace:/);
+  assert.match(prompt, /Teammate bots: FinanceBot, DevBot\./);
+  assert.match(prompt, /- FinanceBot: Approve utility transfer/);
+  assert.match(prompt, /- FinanceBot: Reconcile monthly statement \(waiting on receipt upload\)/);
+  assert.doesNotMatch(prompt, /HiddenBot|Secret household note/);
+  assert.match(prompt, /Important tail detail about invoice verification and travel window\./);
+  assert.match(prompt, /Mention pending items at most once per call/);
+  assert.match(prompt, /never repeat an item you already mentioned on this call/i);
+  assert.match(prompt, /instead of narrowing it to calendar only/i);
+  assert.match(prompt, /mishears Botroom terms or product names phonetically/i);
+  assert.match(prompt, /record that update so it is not lost after the call/i);
+  assert.match(BOTROOM_ACT_TOOL.description, /rather than narrowing to calendar only/i);
+  assert.match(BOTROOM_ACT_TOOL.description, /recording new facts or partial updates/i);
+});
+
+test('buildVoiceSystemPrompt states clearly when no other bots have waiting items', async () => {
+  const { prompt } = await buildVoiceSystemPrompt(
+    {
+      store: {
+        chat: () => ({ id: 'chat-pa', botId: 'bot-pa', title: 'Desk' }),
+        bot: () => ({ id: 'bot-pa', name: 'PA' }),
+        bots: () => [
+          { id: 'bot-pa', name: 'PA' },
+          { id: 'bot-dev', name: 'DevBot' },
+        ],
+        chats: () => [{ id: 'chat-dev', botId: 'bot-dev', kind: 'desk' }],
+      },
+      attention: { pending: () => [] },
+      workItems: { forChat: () => [] },
+      transcript: async () => ({ entries: [] }),
+      submit: async () => ({ id: '1', wait: async () => {} }),
+      monitor: async () => ({}),
+    },
+    ACCOUNT,
+    'chat-pa',
+    'bot-pa',
+  );
+
+  assert.match(prompt, /Teammate bots: DevBot\./);
+  assert.match(prompt, /Nothing is currently flagged as waiting on the person from other bots\./);
 });
