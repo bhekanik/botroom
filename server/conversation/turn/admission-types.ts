@@ -148,7 +148,7 @@ export type AdmissionDeps<
   scheduleRuns: {
     forTask(chatId: string): Scheduled | null | undefined;
     get(requestId: string): Scheduled | null | undefined;
-    admitted(requestId: string, runId: string): unknown;
+    admitted(requestId: string, runId: string, supersededRunId?: string | null): void;
   };
   vault: {
     leaks(account: string, content: string): boolean;

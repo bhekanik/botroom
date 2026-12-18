@@ -443,7 +443,7 @@ export function createPerformSubmission<
         store.markLabels(run.rootRunId, { integrity: 'untrusted', confidentiality: 'public' });
       }
       const scheduled = scheduleRuns.forTask(id);
-      if (scheduled) scheduleRuns.admitted(scheduled.requestId, run.id);
+      if (scheduled) scheduleRuns.admitted(scheduled.requestId, run.id, endedSlice);
       notifyAdmission(onAdmitted, {
         kind: 'run',
         inputKind: 'botroom.input',
