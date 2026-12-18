@@ -184,7 +184,10 @@ export function wireSurface(before: SurfaceInput, late: Late) {
     clearConversation,
     credentials,
     userRequests,
-    conversationRequests,
+    conversationRequests: (() => {
+      live.after(conversationRequests, 'dismiss', () => live.touch());
+      return conversationRequests;
+    })(),
     media,
     pages,
     pagesConfig,

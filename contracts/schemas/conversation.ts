@@ -48,6 +48,18 @@ export function parseAttachmentReceipt(
   if (!result.success) throw new Error('Could not confirm this file. Try again before sending.');
   return result.data;
 }
+export const ConversationRequestDismissed = z.object({
+  id: z.string().min(1),
+  status: z.string().min(1),
+  dismissed: z.boolean(),
+});
+export function parseConversationRequestDismissed(
+  input: unknown,
+): import('../generated/api-types.generated.ts').ConversationRequestDismissedEnvelope['data'] {
+  const result = ConversationRequestDismissed.safeParse(input);
+  if (!result.success) throw new Error('Could not dismiss this request. Try again.');
+  return result.data;
+}
 export const ResourceId = z.string().regex(/^(attachment|artifact):[A-Za-z0-9_.-]{1,120}$/);
 
 export const DESK_MAX_UPLOAD_BYTES = 25 * 1024 * 1024;

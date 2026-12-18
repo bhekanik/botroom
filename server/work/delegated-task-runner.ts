@@ -113,13 +113,23 @@ export function createDelegatedTaskRunner(deps: TaskRunnerDeps) {
     if (await deps.busy(child)) return;
     if (deps.closing || held(row)) return;
     row = tasks.assertTask(row);
-    const run = store.db
+    const startRun = store.db
       .prepare(
-        'SELECT * FROM runs WHERE chatId=? AND rootRunId=? ORDER BY created DESC,rowid DESC LIMIT 1',
+        'SELECT *, rowid FROM runs WHERE chatId=? AND requestId=? ORDER BY created DESC,rowid DESC LIMIT 1',
       )
-      .get(child, row.rootRunId) as RunRow | undefined;
+      .get(child, row.requestId) as (RunRow & { rowid: number }) | undefined;
+    const run = startRun
+      ? (store.db
+          .prepare(
+            'SELECT * FROM runs WHERE chatId=? AND rootRunId=? AND (created>? OR (created=? AND rowid>=?)) ORDER BY created DESC,rowid DESC LIMIT 1',
+          )
+          .get(child, row.rootRunId, startRun.created, startRun.created, startRun.rowid) as
+          | RunRow
+          | undefined)
+      : undefined;
     if (!row.resultJson) {
       if (
+        !startRun ||
         !run ||
         (run.requestId === row.requestId && !(await deps.accepted(child, row.requestId)))
       ) {
@@ -161,23 +171,42 @@ export function createDelegatedTaskRunner(deps: TaskRunnerDeps) {
       if (deps.closing || held(row)) return;
       row = tasks.assertTask(row);
       if (row.continuationRunId || store.latestRun(child)?.id !== run.id) return;
+      const textOfMessage = (message: { content?: unknown }): string =>
+        typeof message.content === 'string'
+          ? message.content
+          : Array.isArray(message.content)
+            ? message.content
+                .filter(
+                  (part): part is { type: 'text'; text?: string } =>
+                    Boolean(part) &&
+                    typeof part === 'object' &&
+                    (part as { type?: unknown }).type === 'text',
+                )
+                .map((part) => part.text ?? '')
+                .join('\n')
+            : '';
+      const lastNonEmpty = (fromIndex: number): string => {
+        if (fromIndex < 0) return '';
+        const messages = entries
+          .slice(fromIndex + 1)
+          .flatMap((entry) => entry.model ?? [])
+          .filter((message) => message.role === 'assistant');
+        for (let i = messages.length - 1; i >= 0; i--) {
+          const text = textOfMessage(messages[i]!);
+          if (text.trim()) return text;
+        }
+        return '';
+      };
       const start = entries.findLastIndex(
         (entry) => entry.kind === 'botroom.input' && entry.data?.runId === run.id,
       );
-      const last =
-        start < 0
-          ? undefined
-          : entries
-              .slice(start + 1)
-              .flatMap((entry) => entry.model ?? [])
-              .findLast((message) => message.role === 'assistant');
-      const reply =
-        typeof last?.content === 'string'
-          ? last.content
-          : last?.content
-              ?.filter((part) => part.type === 'text')
-              .map((part) => part.text ?? '')
-              .join('\n');
+      const taskStart =
+        startRun.id !== run.id
+          ? entries.findLastIndex(
+              (entry) => entry.kind === 'botroom.input' && entry.data?.runId === startRun.id,
+            )
+          : start;
+      const reply = lastNonEmpty(start) || lastNonEmpty(taskStart);
       const blocked = outcome && ['wait', 'ask', 'blocked'].includes(outcome.outcome);
       tasks.settleTask(row.requestId, {
         status: !blocked && reply?.trim() ? run.status : 'failed',

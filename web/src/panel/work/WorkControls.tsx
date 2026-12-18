@@ -123,18 +123,25 @@ export function WorkControls({ item }: { item: WorkItem }) {
   const label = controlLabel(entry, item.status);
   return (
     <div className="flex flex-col items-start gap-2 pt-2">
-      <Button
-        variant="outline"
-        size="sm"
-        className="min-h-11"
-        aria-label={`${label} ${item.title}`}
-        aria-disabled={pending || refused || (pausing && entry?.phase !== 'failed')}
-        onClick={(event) => {
-          if (event.detail <= 1) send();
-        }}
-      >
-        {label}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="min-h-11"
+          aria-label={`${label} ${item.title}`}
+          aria-disabled={pending || refused || (pausing && entry?.phase !== 'failed')}
+          onClick={(event) => {
+            if (event.detail <= 1) send();
+          }}
+        >
+          {label}
+        </Button>
+        <span className="text-xs text-muted-foreground">
+          {paused
+            ? 'Automatic checks are paused until you resume.'
+            : 'Stops automatic checks until you resume.'}
+        </span>
+      </div>
       {pending && (
         <p role="status" className="text-sm text-muted-foreground">
           Waiting for the server to confirm {entry.payload.action}.

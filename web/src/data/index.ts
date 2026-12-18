@@ -108,7 +108,7 @@ export {
   takeOverBotComputer,
   undoComputerTools,
 } from './computers-api';
-export { attachmentDeletePath, deskOpen, resourcePath, transcriptPath } from './conversation-api';
+export * from './conversation-api';
 export { conversationOf, conversationPreview } from './conversation';
 export { age, dateInfo, deadlineWords, rosterMessageTime, shortTime, type DateInfo } from './dates';
 export { answerKey, composerKey, drafts } from './drafts';

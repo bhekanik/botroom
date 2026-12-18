@@ -9209,6 +9209,64 @@
         ],
         "type": "object"
       },
+      "ConversationRequestDismissedEnvelope": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "data": {
+            "properties": {
+              "dismissed": {
+                "type": "boolean"
+              },
+              "id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "status": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "status",
+              "dismissed"
+            ],
+            "type": "object"
+          },
+          "meta": {
+            "properties": {
+              "contractVersion": {
+                "const": "1",
+                "type": "string"
+              },
+              "cursor": {
+                "pattern": "^\\d{1,16}$",
+                "type": "string"
+              },
+              "epoch": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "requestId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "contractVersion"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
       "CredentialRequestAnswer": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
@@ -51830,6 +51888,43 @@
               }
             },
             "description": "No such chat, no session of the person's own running in it, or a file that is not part of the viewer"
+          }
+        }
+      }
+    },
+    "/api/v1/chats/{chatId}/conversation-requests/{requestId}/dismiss": {
+      "post": {
+        "operationId": "conversation_request.dismiss",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chatId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationRequestDismissedEnvelope"
+                }
+              }
+            },
+            "description": "The pending question is dismissed"
           }
         }
       }

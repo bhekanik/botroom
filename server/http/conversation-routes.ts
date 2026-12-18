@@ -31,6 +31,7 @@ export function registerConversationRoutes(app: Hono<Environment>, ctx: HttpRout
       deleteAttachment: application.deleteAttachment,
       readResource: application.readResource,
       readRunDetails: application.readRunDetails,
+      dismissConversationRequest: application.dismissConversationRequest,
     };
   };
   app.post('/api/v1/desks', bodyLimit({ maxSize: 65536 }), async (c) => {
@@ -119,6 +120,21 @@ export function registerConversationRoutes(app: Hono<Environment>, ctx: HttpRout
         principal(c.env.principal),
         c.req.param('chatId'),
         c.req.param('attachmentId'),
+      ),
+      meta: meta(c.get('requestId')),
+    });
+  });
+  app.post('/api/v1/chats/:chatId/conversation-requests/:requestId/dismiss', async (c) => {
+    const ops = conversation();
+    if (!ops.dismissConversationRequest)
+      throw new ApplicationFailure('unavailable', 'Request dismissal is unavailable.');
+    if (new URL(c.req.url).search)
+      throw new ApplicationFailure('invalid_input', 'Unsupported request query.');
+    return c.json({
+      data: await ops.dismissConversationRequest(
+        principal(c.env.principal),
+        c.req.param('chatId'),
+        c.req.param('requestId'),
       ),
       meta: meta(c.get('requestId')),
     });

@@ -340,6 +340,10 @@ export function composeChatApplications({
           },
           deleteAttachment: (chatId, attachmentId) =>
             runtime.attachments.remove(chatId, attachmentId),
+          dismissConversationRequest: runtime.conversationRequests
+            ? (chatId, account, requestId) =>
+                runtime.conversationRequests!.dismiss(chatId, account, requestId)
+            : undefined,
           resourceChat: (kind, id) =>
             kind === 'attachment'
               ? ((
