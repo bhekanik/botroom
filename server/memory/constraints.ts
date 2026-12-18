@@ -399,6 +399,25 @@ export class Constraints {
       .all() as { id: string; botId: string; account: string; created: number }[];
   }
 
+  expire(isValid?: (value: string) => boolean, maxAgeDays = 14): number {
+    const at = this.now(),
+      cutoff = at - maxAgeDays * 86_400_000;
+    const stale = (
+      this.db.prepare("SELECT id,text,created FROM constraints WHERE status='pending'").all() as {
+        id: string;
+        text: string;
+        created: number;
+      }[]
+    ).filter((row) => row.created <= cutoff || (isValid ? !isValid(row.text) : false));
+    for (const row of stale)
+      this.db
+        .prepare(
+          "UPDATE constraints SET status='rejected',revision=revision+1,updated=? WHERE id=? AND status='pending'",
+        )
+        .run(at, row.id);
+    return stale.length;
+  }
+
   decide(
     chatId: string,
     account: string,

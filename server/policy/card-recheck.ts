@@ -1,7 +1,9 @@
 import { WORKSPACE_OWNER } from '../access/index.ts';
+import { isPublicLookupTool } from '../tools/index.ts';
 import { capabilityMatches } from '../trust/index.ts';
 import type { Capability } from '../trust/index.ts';
 import { ownMailCrossing } from './connection-writes.ts';
+import { applyHomeOrPublicExemption, isHomeWebRead } from './home-read-exemption.ts';
 import { settleCardNotNeeded } from './policy-card-states.ts';
 import type { CardPayload, RequestTrust, StoredCard } from './policy-records.ts';
 import type { Policy } from './policy.ts';
@@ -34,7 +36,7 @@ function noLongerAsked(policy: Policy, card: StoredCard, trustOf: Recheck['trust
     !botId ||
     !principals ||
     typeof rootRunId !== 'string' ||
-    !fixedRead(name)
+    (!fixedRead(name) && name !== 'web_read')
   )
     return false;
   const account = payload.account ?? WORKSPACE_OWNER;
@@ -43,10 +45,16 @@ function noLongerAsked(policy: Policy, card: StoredCard, trustOf: Recheck['trust
     marked: markedRequest(trust),
     ...policy.toolContext(account),
   });
-  if (!crossing) return false;
+  if (!crossing || (!fixedRead(name) && !isHomeWebRead(name, crossing))) return false;
   const bound = { ...crossing, workItem: rootRunId };
   const subject = toolSubject({ name, args, chatId: card.chatId, botId, account, trust }, bound);
-  const decision = policy.decideCrossing(subject, bound, principals, null, null);
+  const decision = applyHomeOrPublicExemption(
+    policy.decideCrossing(subject, bound, principals, null, null),
+    name,
+    bound,
+    trust,
+    isPublicLookupTool(name),
+  );
   return decision.decision === 'allow' && !decision.capabilityId;
 }
 

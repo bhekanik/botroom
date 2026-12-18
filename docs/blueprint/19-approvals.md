@@ -36,7 +36,7 @@ These acts raise no approval card (D-676, D-761, D-763, D-773, D-833, D-912, D-9
 - a bot's own computer starting, working, browsing public HTTPS sites under `egress:public-web` and `block_private`, and pausing (D-682, D-763);
 - a typed read of an account or home service the person connected in Settings (`ownAccount: true`), while the run holds no vault `secret` (D-912);
 - a single-request `curl -q --noproxy '*'` GET/HEAD with inline `{{secret:name}}` to a host every referenced secret declares in `use.hosts`, on Full access while the run holds no vault `secret` label (D-914);
-- a public lookup (`web_search`, `weather`, `convert_currency`) or home `web_read` on a non-initiative, non-secret run (`server/policy/tool-decisions.ts`), or a `public_research` brief that passes D-761's public-data check;
+- a public lookup (`web_search`, `weather`, `convert_currency`) or home `web_read` on a non-secret run (`server/policy/home-read-exemption.ts`, `server/policy/tool-decisions.ts`), or a `public_research` brief that passes D-761's public-data check;
 - own-account connected writes (`google_docs_*`, `google_sheets_*`, `google_calendar_*` without external attendees, `github_create_issue`) and `gmail_send` solely to the account's own addresses on non-initiative, non-secret runs (`server/policy/connection-writes.ts`);
 - a read of an address that was given to the bot and not composed by it (including canonical `apex ↔ www.` and trailing `/` self-redirects, D-677, D-914), or a `web_read` of a non-given URL that returns `needs_browser` so the bot reads it on its own computer (D-833);
 - a new private item in the person's own account, made by a create-only tool, and a later write to an item the same request created (D-678);

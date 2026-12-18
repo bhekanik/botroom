@@ -204,7 +204,7 @@ test('reviewPublicLookup fails closed: no owner request is uncertain, and a repl
   );
 });
 
-test('policy decideToolCall allows public lookup tools on private non-initiative runs and still gates secret, initiative, and non-lookup calls', (t) => {
+test('policy decideToolCall allows public lookup tools on non-secret runs and still gates secret and non-lookup calls', (t) => {
   const store = new Store(':memory:');
   t.after(() => store.close());
   const bot = store.createBot({
@@ -282,8 +282,8 @@ test('policy decideToolCall allows public lookup tools on private non-initiative
         },
       },
     }).decision,
-    'ask',
-    'unattended initiative runs still require approval',
+    'allow',
+    'unattended initiative runs allow read-only configured public lookups when non-secret',
   );
 
   assert.equal(
@@ -297,8 +297,8 @@ test('policy decideToolCall allows public lookup tools on private non-initiative
         },
       },
     }).decision,
-    'ask',
-    'initiative runs still require approval',
+    'allow',
+    'initiative runs allow read-only configured public lookups when non-secret',
   );
 
   assert.equal(

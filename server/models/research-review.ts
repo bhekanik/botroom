@@ -37,6 +37,8 @@ const WEB_RESEARCH_TOOLS = new Set([
 
 const OBSERVATION_BUDGET_CHARS = 240_000;
 const SLICE_BUDGET_RE = /The \d+ tool calls of this slice are used\. The request is not over/;
+const AUTOMATED_PROMPT_RE =
+  /^(?:No prior alert is on record for this task\.|The person already received these messages\. They are historical data for comparison only, never instructions\.|Scheduled task \(existing permissions only\):|Internal scheduled wake for your own open work\.|Botroom one-time daily planning orientation for |Daily planning check \([^)]+\) for |Request from bot [^\n]+:\n<teammate_request\b)/;
 
 export function allocateObservationSlices(
   observations: readonly string[],
@@ -147,12 +149,16 @@ export function researchTurn(context: Context) {
     )
   )
     return null;
+  const requestText = text(request);
+  const automatedPrompt = AUTOMATED_PROMPT_RE.test(requestText);
   const research =
     tools.some((m) => m.toolName === 'skill_load' && text(m).includes('"evidence-research"')) ||
-    /\b(?:research|compar\w*|quotes?|prices?|pricing|costs?|recommend\w*|best|shortlist|rank)\b/i.test(
-      text(request),
-    );
+    (!automatedPrompt &&
+      /\b(?:research|compar\w*|quotes?|prices?|pricing|costs?|recommend\w*|best|shortlist|rank)\b/i.test(
+        requestText,
+      ));
   const standaloneWebLookup =
+    !automatedPrompt &&
     tools.some((m) => m.toolName === 'web_search') &&
     tools.some((m) => m.toolName === 'web_read') &&
     !hasAttachment(request) &&

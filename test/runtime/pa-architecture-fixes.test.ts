@@ -59,7 +59,7 @@ test('isDuplicateBlocker suppresses repeated schedule blockers and passes genuin
   );
 });
 
-test('applyHomeOrPublicExemption permits non-secret public lookups on heartbeats while gating arrivals and secrets', () => {
+test('applyHomeOrPublicExemption permits non-secret public lookups across runs while gating secrets and explicit denies', () => {
   const ask = { step: 9, decision: 'ask', reason: 'Private taint', capabilityId: null };
   const heartbeatAllowed = applyHomeOrPublicExemption(
     ask,
@@ -74,14 +74,23 @@ test('applyHomeOrPublicExemption permits non-secret public lookups on heartbeats
   );
   assert.equal(heartbeatAllowed.decision, 'allow');
 
-  const arrivalGated = applyHomeOrPublicExemption(
+  const arrivalAllowed = applyHomeOrPublicExemption(
     ask,
     'web_search',
     null,
     { initiative: true, labels: { confidentiality: 'private', integrity: 'untrusted' } },
     true,
   );
-  assert.equal(arrivalGated.decision, 'ask');
+  assert.equal(arrivalAllowed.decision, 'allow');
+
+  const explicitDeny = applyHomeOrPublicExemption(
+    { step: 3, decision: 'deny', reason: 'Explicit deny', capabilityId: null },
+    'web_search',
+    null,
+    { initiative: true, labels: { confidentiality: 'private', integrity: 'untrusted' } },
+    true,
+  );
+  assert.equal(explicitDeny.decision, 'deny');
 
   const secretGated = applyHomeOrPublicExemption(
     ask,

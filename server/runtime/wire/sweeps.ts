@@ -1,4 +1,5 @@
 import { ATTENTION_FIRST_SWEEP_MS } from '../../notifications/index.ts';
+import { hasConcreteConstraintObject } from '../../memory/index.ts';
 import { sweepTrustRetention, SWEEP_MS as TRUST_RETENTION_SWEEP_MS } from '../../trust/index.ts';
 import { settleUnneededCards } from '../../policy/index.ts';
 import { sweepJournal } from '../../store/index.ts';
@@ -17,7 +18,10 @@ type Before = Pick<
 > &
   Pick<AdmissionStage, 'advanceFollowThroughs' | 'deliverHelperResults' | 'trustOfRoot'> &
   Pick<BackgroundStage, 'attention'> &
-  Pick<ConversationStage, 'goalRuns' | 'workControls' | 'compactions' | 'settleCompactions'> &
+  Pick<
+    ConversationStage,
+    'constraints' | 'goalRuns' | 'workControls' | 'compactions' | 'settleCompactions'
+  > &
   Pick<ProvidersStage, 'appConnections'>;
 
 export function wireSweeps(before: Before, late: Late) {
@@ -27,6 +31,7 @@ export function wireSweeps(before: Before, late: Late) {
     pages,
     memoryProposals,
     skillProposals,
+    constraints,
     advanceFollowThroughs,
     deliverHelperResults,
     trustOfRoot,
@@ -91,6 +96,19 @@ export function wireSweeps(before: Before, late: Late) {
       return null;
     }
   };
+  const sweepConstraintProposals = () => {
+    try {
+      return constraints.expire(hasConcreteConstraintObject);
+    } catch (error) {
+      store.log(
+        null,
+        'error',
+        `Constraint proposal retention: ${String((error as Error).message).slice(0, 300)}`,
+      );
+      return null;
+    }
+  };
+  sweepConstraintProposals();
   const sweepJournalRetention = () => {
     try {
       return sweepJournal(store.db, { log: (text) => store.log(null, 'retention', text) });
@@ -108,6 +126,7 @@ export function wireSweeps(before: Before, late: Late) {
     attention: sweepAttention(),
     proposals: sweepProposals(),
     skillProposals: sweepSkillProposals(),
+    constraintProposals: sweepConstraintProposals(),
     journal: sweepJournalRetention(),
   });
   const trustSweep = setInterval(sweepRetention, TRUST_RETENTION_SWEEP_MS);
