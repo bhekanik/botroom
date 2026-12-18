@@ -176,12 +176,16 @@ export function botTools<Tool>(deps: BotToolDeps<Tool>) {
             .filter((b) => privacy.botUsableIn(chat.id, b.id))
             .map((b) => {
               const chatUrl = chatUrlOf(b.id);
+              const responsibility =
+                b.instructions.length > 360
+                  ? `${b.instructions.slice(0, 359).trimEnd()}…`
+                  : b.instructions;
               return {
                 id: b.id,
                 name: b.name,
                 ...(chatUrl ? { chatUrl } : {}),
                 formerNames: botNames.formerNames(b.id),
-                responsibility: b.instructions,
+                responsibility,
               };
             }),
         true,

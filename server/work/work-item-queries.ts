@@ -117,6 +117,59 @@ export function due(work: WorkReader, now: Timestamp, limit = 10): WorkItem[] {
     .map((row) => work.present(row as WorkItemRow));
 }
 
+export type TeamWorkSummary = {
+  id: string;
+  botId: string;
+  botName: string;
+  title: string;
+  status: string;
+  waitingOn: string | null;
+  nextAction: string | null;
+  nextActionAt: string | null;
+  updated: string;
+};
+
+type TeamWorkRow = Pick<
+  WorkItemRow,
+  'id' | 'botId' | 'title' | 'status' | 'waitingOn' | 'nextAction' | 'nextActionAt' | 'updated'
+> & { botName: string };
+
+const trimText = (value: string | null | undefined, max: number): string | null => {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed.length > max ? `${trimmed.slice(0, max - 1).trimEnd()}…` : trimmed;
+};
+
+export function teamCatalog(
+  work: WorkReader,
+  chatId: string,
+  account: string,
+  limit = 25,
+): TeamWorkSummary[] {
+  const scope = work.scope(chatId, account);
+  if (!scope) throw new Error('Open work is available only in the bot owner’s own private chat.');
+  const rows = work.db
+    .prepare(
+      `SELECT w.id, w.botId, b.name AS botName, w.title, w.status, w.waitingOn, w.nextAction, w.nextActionAt, w.updated
+       FROM work_items w JOIN bots b ON b.id=w.botId
+       WHERE w.account=? AND w.botId!=? AND w.status IN (${ACTIVE_STATUS_SQL})
+       ORDER BY w.priority DESC, COALESCE(w.nextActionAt, 9223372036854775807) ASC, w.updated DESC LIMIT ?`,
+    )
+    .all(scope.account, scope.botId, ...WORK_ACTIVE, limit) as TeamWorkRow[];
+  return rows.map((item) => ({
+    id: item.id,
+    botId: item.botId,
+    botName: item.botName,
+    title: item.title,
+    status: item.status,
+    waitingOn: trimText(item.waitingOn, 200),
+    nextAction: trimText(item.nextAction, 160),
+    nextActionAt: item.nextActionAt ? new Date(item.nextActionAt).toISOString() : null,
+    updated: new Date(item.updated).toISOString(),
+  }));
+}
+
 export function catalog(work: WorkReader, chatId: string, account: string) {
   const scope = work.scope(chatId, account);
   if (!scope) throw new Error('Open work is available only in the bot owner’s own private chat.');

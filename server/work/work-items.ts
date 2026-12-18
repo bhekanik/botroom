@@ -152,6 +152,10 @@ export class WorkItems {
     return queries.catalog(this, chatId, account);
   }
 
+  teamCatalog(chatId: string, account: string) {
+    return queries.teamCatalog(this, chatId, account);
+  }
+
   forPanel(chatId: string, account: string) {
     return suspension.forPanel(this, chatId, account);
   }

@@ -59,7 +59,7 @@ export function withBotroomEmailFooter(
     const link = chatUrl
       ? ` &middot; <a href="${escapeHtml(chatUrl)}" style="color:#1a5fb4;text-decoration:none;">Open ${safeBot} in Botroom</a>`
       : '';
-    const footer = `<div style="margin-top:20px;padding-top:12px;border-top:1px solid #e2e2de;color:#777;font-size:12px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;">Sent by ${safeBot} via Botroom${link}</div>`;
+    const footer = `<div style="max-width:560px;margin:16px auto 0;padding:12px 16px 0;border-top:1px solid #e2e2de;color:#777;font-size:12px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;">Sent by ${safeBot} via Botroom${link}</div>`;
     const nextBody = /<\/body>/i.test(body)
       ? body.replace(/<\/body>/i, `${footer}</body>`)
       : `${body}\n${footer}`;

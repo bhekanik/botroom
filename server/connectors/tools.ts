@@ -1,7 +1,12 @@
 import { starlingTool } from './starling/tool.ts';
 import type { Vault } from '../vault/index.ts';
 import { ApplicationFailure } from '../access/index.ts';
-import { GOOGLE_READS, connectAppWay, type GoogleRead } from './google-reads.ts';
+import {
+  GOOGLE_READS,
+  connectAppWay,
+  isGoogleReadUnavailable,
+  type GoogleRead,
+} from './google-reads.ts';
 import { READ_TOOLS, WRITE_TOOLS } from './managed/catalog.ts';
 import type { TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
 import type { RunRow } from '../store/index.ts';
@@ -167,13 +172,8 @@ export function connectorTools<Tool>({
         });
         const answer = { ...result, route: `${job.appName} through App connections` };
         if (!result) return answer;
-        const unavailable =
-          ['needs_reconnect', 'usage_cap', 'not_connected', 'account_not_found'].includes(
-            result.status,
-          ) ||
-          ('code' in result &&
-            (result.code === 'provider_unavailable' || result.code === 'rate_limited'));
-        if (!job.computer || !unavailable || !active(chat, capture)()) return answer;
+        if (!job.computer || !isGoogleReadUnavailable(result) || !active(chat, capture)())
+          return answer;
         toolContext.abortSignal?.throwIfAborted();
         const fallbackArgs = result.account ? { ...args, account: result.account } : args;
         if (!connectors.servesNow(job.computer, fallbackArgs, computerContext)) return answer;
