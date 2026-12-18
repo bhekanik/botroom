@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../../server/store/store.ts';
 import { Constraints } from '../../server/memory/constraints.ts';
+import { hasConcreteConstraintObject } from '../../server/memory/dream-proposal.ts';
 import type { TestContext } from 'node:test';
 
 function fixture(t: TestContext) {
@@ -111,5 +112,61 @@ test('the desk keeps every pending rule when newer decisions fill the history', 
   assert.deepEqual(
     constraints.dreamProposals('desk', 'owner', 1_001).map((rule) => rule.id),
     [first, last],
+  );
+});
+
+test('expire rejects vague or overdue pending dream proposals while keeping fresh concrete and active rules', (t) => {
+  let clock = 1_000_000;
+  const store = new Store(':memory:');
+  const constraints = new Constraints(store, {
+    scopeOf: (chatId, account) =>
+      chatId === 'desk' && account === 'owner' ? { botId: 'bot', account } : null,
+    assertCurrent: () => {},
+    now: () => clock,
+  });
+  t.after(() => store.close());
+  const meta = { account: 'owner', runId: 'run', stopEpoch: 0, human: true };
+  constraints.add('desk', 'owner', { text: 'Never email external contacts without review.' }, meta);
+  const vague = constraints.addFromDream(
+    'bot',
+    'owner',
+    { text: "Don't read mine.", kind: 'do_not' },
+    'vague-1',
+  ).constraint;
+  const oldConcrete = constraints.addFromDream(
+    'bot',
+    'owner',
+    { text: 'Do not read the archive label.', kind: 'do_not' },
+    'old-1',
+  ).constraint;
+  clock += 15 * 86_400_000;
+  const freshConcrete = constraints.addFromDream(
+    'bot',
+    'owner',
+    { text: 'Always include UTC timestamps.', kind: 'always' },
+    'fresh-1',
+  ).constraint;
+
+  assert.equal(constraints.expire(hasConcreteConstraintObject), 2);
+  assert.deepEqual(
+    constraints.pending('desk', 'owner').map((rule) => rule.id),
+    [freshConcrete.id],
+  );
+  assert.equal(constraints.forChat('desk', 'owner').length, 1);
+  assert.equal(
+    (
+      store.db.prepare('SELECT status FROM constraints WHERE id=?').get(vague.id) as {
+        status: string;
+      }
+    ).status,
+    'rejected',
+  );
+  assert.equal(
+    (
+      store.db.prepare('SELECT status FROM constraints WHERE id=?').get(oldConcrete.id) as {
+        status: string;
+      }
+    ).status,
+    'rejected',
   );
 });

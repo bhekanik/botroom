@@ -189,11 +189,14 @@ test('an open card that the current rules no longer ask for is settled without r
     action: { type: 'browse', op: 'open', url: PAGE },
   });
   const grantOnly = open('job_search', jobs, { grantOnly: true });
-  const trustOf = (labels: typeof MAIL) => () => ({
-    labels,
-    untrusted: true,
-    unattended: true,
-  });
+  const trustOf =
+    (labels: typeof MAIL, initiative = false) =>
+    () => ({
+      labels,
+      untrusted: true,
+      unattended: true,
+      initiative,
+    });
   const later = Date.now() + 1;
   assert.deepEqual(
     settleUnneededCards(h.policy, { createdBefore: stale.created, trustOf: trustOf(MAIL) }),
@@ -201,17 +204,19 @@ test('an open card that the current rules no longer ask for is settled without r
     'only cards older than this start',
   );
   assert.deepEqual(
-    settleUnneededCards(h.policy, { createdBefore: later, trustOf: trustOf(SECRET) }),
+    settleUnneededCards(h.policy, { createdBefore: later, trustOf: trustOf(SECRET, true) }),
     [],
     'a run that holds a secret still asks',
   );
   assert.deepEqual(
-    settleUnneededCards(h.policy, { createdBefore: later, trustOf: trustOf(MAIL) }),
-    [stale.id],
+    settleUnneededCards(h.policy, { createdBefore: later, trustOf: trustOf(MAIL, true) }),
+    [stale.id, search.id],
   );
   assert.equal(h.policy.card(stale.id)!.status, 'invalidated');
   assert.equal(h.policy.outcome(stale.id)!.decision, 'not_needed');
-  for (const card of [search, read, step, grantOnly])
+  assert.equal(h.policy.card(search.id)!.status, 'invalidated');
+  assert.equal(h.policy.outcome(search.id)!.decision, 'not_needed');
+  for (const card of [read, step, grantOnly])
     assert.equal(h.policy.card(card.id)!.status, 'pending', card.payload.tool ?? card.id);
   assert.throws(() => h.answer(stale), /stale, settled/);
   assert.equal(h.decide('job_search', jobs, MAIL).decision, 'allow');
