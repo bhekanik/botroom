@@ -11,7 +11,7 @@ Run `npm run check:runtime-catalog` to reject unclassified direct call sites, th
 | Ollama | Account endpoint, runner-local resolution/reachVia/TLS | Endpoint and model validation; preserve unmetered/unknown distinction | 9b |
 | OpenAI-compatible providers | Account-added base URL and API key (provider-key store); the household owner's while shared | Address rules as Ollama's; model filter at catalogue, admission and call; tokens recorded with no money amount | 9b |
 | Speech | Account keys or structured Google service account; local endpoints | Registry eligibility, formats/limits, per-provider estimates/observations; STT/TTS differ | 10/10b |
-| Tavily | Account key; current owner-only default eligibility | Policy, cache/source IDs, concurrency/reservation/caps | 11 |
+| Search (Tavily and Exa) | Account Tavily key; optional server `BOTROOM_EXA_API_KEY` | Policy, cache/source IDs, concurrency/reservation/caps | 11 |
 | FX | Frankfurter/ECB public reference rates | Input/date/size/time validation; existing cache and attribution | 11b successor |
 | Weather | Open-Meteo or explicitly configured hosts | Processor gate, place validation, bounded fetch/cache | 11c |
 | Media | Signed image/poster proxy with no viewer credentials upstream | Public-address pinning on every redirect, MIME/size/cache/concurrency | 11d |

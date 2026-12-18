@@ -182,8 +182,8 @@ A `worker_command` may pin a narrower sink in its registration when the configur
 
 | Tool | What it does | Sink · class |
 |---|---|---|
-| `web_search` | Tavily search with automatic `HomeBackedSearch` fallback to home Firecrawl, source ids, fenced | `net.read` · public |
-| `web_read` | Read one public `https` page or home/Tailscale/loopback `http`/`https` endpoint server-side (up to 2 MiB fetch, 32 KiB text, extracted `links`) | `net.read` · public |
+| `web_search` | Tavily search with optional parallel Exa blending/fallback (`BOTROOM_EXA_API_KEY`) and automatic `HomeBackedSearch` fallback to home Firecrawl, source ids, fenced | `net.read` · public |
+| `web_read` | Read one public `https` page or home/Tailscale/loopback `http`/`https` endpoint server-side (up to 2 MiB fetch, 32 KiB text, extracted `links`, and home Firecrawl PDF extraction) | `net.read` · public |
 | `job_search` | One Firecrawl Alexandria call: roles, employers, contacts, team, one work email, or public context; fenced | `net.read` · private |
 | `home_assistant` | The account's own Home Assistant: entity states, one entity's state, or one service call on one entity; fenced. A call asks unless a grant covers its domain; locks, alarms, garage doors and scripts ask every time (D-566) | `net.read` · private for reads, `net.send` · private for a call |
 | `apple_health` | The account's own deterministic Apple Health briefing, sleep, HRV, readiness, training load, deduplicated workouts, and daily session recommendation ([connect Apple Health](../apple-health.md)); private 1:1 chats and scheduled morning briefings only | `local_read` · private |
@@ -598,9 +598,9 @@ Provider-native search was rejected because it works only for that provider's mo
 
 **The call.** `web_search {query, freshness?, site?, max_results?}`: `query` 1–400 characters with whitespace collapsed, `freshness` one of `day`, `week`, `month`, `year`, `site` one bare hostname with no scheme or path, `max_results` 1–10 (5 by default). One basic Tavily search of one credit, with Tavily's own answer switched off.
 
-**The provider** is data in a registry, as speech providers are, so a second one is an entry. Tavily is the only entry: keys start `tvly-`, a search costs $0.008, and the free allowance is 1,000 searches a month. Setup copies the key, turns off "Allow use of query data", and pastes it.
+**The provider** is data in a registry, as speech providers are, so a second one is an entry. Tavily is the account-configured entry in Settings: keys start `tvly-`, a search costs $0.008, and the free allowance is 1,000 searches a month. Setup copies the key, turns off "Allow use of query data", and pastes it.
 
-**Home search is the backup (`HomeBackedSearch`).** When no Tavily key is saved (`no_key`), Tavily errors (`provider_error`), or a monthly cap stops the search (`over_cap`), `web_search` falls back to the workspace's own Firecrawl (`BOTROOM_FIRECRAWL_URL`) and the result reports `provider: home_firecrawl`. It is free, writes no cost row and is not cached. Home results have no dates and no freshness filter, and the result says so. A Deny rule on web search stops both.
+**Exa blending and home Firecrawl backup (`HomeBackedSearch`).** When `BOTROOM_EXA_API_KEY` is configured on the server (`server/tools/exa-search.ts`), `HomeBackedSearch` runs Exa neural search in parallel with Tavily and interleaves Exa results into `ok` Tavily responses (deduplicated by normalised URL up to `max_results`). When Tavily returns `no_key`, `provider_error`, `over_cap`, or `no_results`, Exa serves the query directly (`provider: exa`). If Exa is unset or returns nothing and Tavily hit `no_key`, `provider_error`, or `over_cap`, `web_search` falls back to the workspace's own Firecrawl (`BOTROOM_FIRECRAWL_URL`, `provider: home_firecrawl`, calling `/v2/search` with `/v1/search` fallback and `site:` query relaxation). Per-run failure and empty-result circuit breakers stop repeated broken fallbacks within a run. Home Firecrawl is free, writes no cost row, is not cached, and reports that it has no dates or freshness filter. A Deny rule on web search stops all providers.
 
 **Owner's key, any household member.** Each household member can search on the workspace owner's key, and their own key wins once added (D-646, D-820). (Q76)
 
@@ -648,11 +648,11 @@ If the saved request asks to compare quotes, Botroom checks for contact details 
 
 ## What an Unverified label means
 
-In a conversation run, [the source check](../../server/models/research-review.ts) looks for search, page reads or supported browser actions alongside a research request or the evidence research skill. A standalone search and page read without a research request also qualifies when the turn has no attachments, non-web private tools or prior conversation messages. A successful request for user input skips review. A redirect to another provider lets review continue.
+In a conversation run, [the source check](../../server/models/research-review.ts) looks for search, page reads or supported browser actions alongside a research request or the evidence research skill. A standalone search and page read without a research request also qualifies when the turn has no attachments, non-web private tools or prior conversation messages. A successful request for user input or a mid-work `slice_budget` handoff skips review. A redirect to another provider lets review continue.
 
-The reviewer sees the draft, up to 6,000 characters of the request and up to 120,000 characters divided evenly among observations, plus image attachments from the request or observations when the review model supports images. If images are present and the review model cannot read images, review is skipped rather than flagging unseen image facts. It can use page reads, browser results, retrieved web or computer output and calculations. Search snippets alone supply no evidence. A spreadsheet receipt and subsequent reads can show what the bot delivered. They cannot confirm a provider's price.
+The reviewer sees the draft, up to 6,000 characters of the request and up to 240,000 characters of observations allocated via water-filling (`allocateObservationSlices`, keeping shorter observations intact first and redistributing unused budget to longer primary pages), plus image attachments from the request or observations when the review model supports images. If images are present and the review model cannot read images, review is skipped rather than flagging unseen image facts. It can use page reads, browser results, retrieved web or computer output, tool-calling `code_mode` outputs, and calculations. Search snippets alone supply no evidence. A spreadsheet receipt (`sheet_create` and subsequent `sheet_read`) or a `publish_page` receipt can confirm what the bot delivered and its link, but cannot confirm a provider's price.
 
-The reviewer marks unsupported lines **Unverified**. If it has no usable observations, times out after 30 seconds or returns an invalid check, Botroom puts a warning above the draft. The original claims stay in place. Open the source before relying on a disputed figure. A truncated page can hide the relevant passage, and an unmarked answer can still contain a mistake.
+The reviewer marks unsupported lines **Unverified**, deterministically excluding Markdown `#` headings and table separator rows from flagged line numbers. If it has no usable observations, times out after 45 seconds or returns an invalid check, Botroom puts a warning above the draft. The original claims stay in place. Open the source before relying on a disputed figure. A truncated page can hide the relevant passage, and an unmarked answer can still contain a mistake.
 
 ## Web read fetches one public or home page at a time
 
@@ -660,7 +660,7 @@ The reviewer marks unsupported lines **Unverified**. If it has no usable observa
 
 `web_read` exists so a bot does not have to run `curl` on a person's computer to look something up. Hosted page readers (Jina, Firecrawl cloud, Exa contents) stay off by default and are not offered as a route, because BK preferred his own server to a third party in the path (D-263, D-054). The workspace's own Firecrawl is not one of those.
 
-**A page the plain read cannot get is tried on the home Firecrawl first.** When `BOTROOM_FIRECRAWL_URL` is set, a read that returns an empty page, a bot check, `403`, `429`, or `503` falls back to home Firecrawl rendering. The address sent is the one Botroom's own hops ended on, so every hop was checked and decided. The returned HTML/Markdown goes through the same extraction, 2 MiB bound, link extraction, and bot-check test. If it fails, the bot gets `needs_browser` as before.
+**A page or PDF the plain read cannot get is tried on the home Firecrawl first.** When `BOTROOM_FIRECRAWL_URL` is set, a read that returns an empty page, a bot check, `403`, `429`, `503`, or `application/pdf` falls back to home Firecrawl (`/v2/scrape`). The address sent is the one Botroom's own hops ended on, so every hop was checked and decided. The returned HTML/Markdown goes through the same extraction, 2 MiB bound, link extraction, and bot-check test. If Firecrawl is unset or cannot extract readable text, web pages return `needs_browser` and PDFs return `415`.
 
 | Bound | Value |
 |---|---|
