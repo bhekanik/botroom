@@ -65,6 +65,8 @@ test('Work pause controls keep honest states and inline recovery @visual', async
   await page.goto(url.toString());
   const pause = page.getByRole('button', { name: 'Pause Compare train fares' });
   await expect(pause).toBeVisible();
+  await expect(page.getByText('Evidence: First comparison saved')).toBeHidden();
+  await page.getByText('Details', { exact: true }).click();
   await expect(page.getByText('Evidence: First comparison saved')).toBeVisible();
   await page.screenshot({ path: info.outputPath('work-open.png'), fullPage: true });
   await pause.focus();
