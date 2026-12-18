@@ -360,7 +360,8 @@ Environment carries deployment identity and paths. Everything a person changes i
 | `BOTROOM_BROWSE_ORIGINS` | owner browse origins folded into the controlled-profile allowlist grammar (unused on regular D-763 bot-owned computers) |
 | `E2B_API_KEY`, `BOTROOM_E2B_TEMPLATE` | the dormant E2B adapter only (D-398) |
 | `BOTROOM_WEATHER_URL`, `BOTROOM_GEOCODING_URL`, `BOTROOM_FX_PROVIDER`, `BOTROOM_FX_URL` | self-hosted weather and FX, which is also what removes the owner-only restriction |
-| `BOTROOM_FIRECRAWL_URL` | the workspace's own Firecrawl, an https origin: backup page reader and backup search. Unset means off (D-1097) |
+| `BOTROOM_FIRECRAWL_URL` | the workspace's own Firecrawl origin (`https`, or `http` on loopback, LAN, or Tailscale hosts): backup page and PDF reader (`/v2/scrape`) and backup search (`/v2/search`). Unset means off (D-1097, D-1249) |
+| `BOTROOM_EXA_API_KEY` | optional server-level Exa API key (`api.exa.ai/search`) for parallel search blending with Tavily and fallback when Tavily returns no key, errors, caps out, or returns no results (D-1249) |
 | an OpenTelemetry exporter endpoint | the one variable the target adds, for spans (D-396) |
 
 ### Paths
