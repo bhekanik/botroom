@@ -69,13 +69,14 @@ export type RealtimeDriver = {
 export const BOTROOM_ACT_TOOL = Object.freeze({
   name: 'botroom_act',
   description:
-    'Run an action, lookup, memory update, web search, calendar/email/Home Assistant check, computer or browser task, capability/integration check, or deep reasoning task using the full Botroom assistant runtime. Use this whenever the user asks for real-time data, personal records, sending/creating things, remembering facts, using a computer or browser, connecting an app or service, checking what tools or computers you have, or any tool action. For quick, simple actions, call it right away without saying a waiting line. Only for slower multi-step checks, say at most one brief waiting line once and stay silent until the result returns.',
+    'Run an action, lookup, memory or work-item update, teammate-bot check, web search, calendar/email/Home Assistant check, computer or browser task, capability/integration check, or deep reasoning task using the full Botroom assistant runtime. Use this whenever the user asks for real-time data, personal records, sending/creating things, checking with other bots, remembering facts, recording new facts or partial updates about an open task or pending item, using a computer or browser, connecting an app or service, checking what tools or computers you have, or any tool action. Preserve the full scope of what the user asked: for a daily brief or status rundown, request the full briefing (latest brief, calendar, urgent email/messages, tasks, and pending items) rather than narrowing to calendar only. For quick, simple actions like noting a fact or saving a work-item update, call it right away without saying a waiting line. Only for slower multi-step checks, say at most one brief waiting line once and stay silent until the result returns.',
   parameters: {
     type: 'object',
     properties: {
       request: {
         type: 'string',
-        description: 'Clear summary of what the user asked you to look up, check, remember, or do.',
+        description:
+          'Complete summary of what the user asked you to look up, check, update, remember, or do, preserving the full scope without narrowing broad briefing requests to a single source.',
       },
       status_label: {
         type: 'string',
