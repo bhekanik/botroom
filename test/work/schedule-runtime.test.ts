@@ -31,9 +31,10 @@ import type { Schedule } from '../../server/work/schedules/automation.ts';
 import type { PiEntry, PiMessage, PiPart } from '../../server/conversation/record/pi-entry.ts';
 import type { Access } from '../../server/access/index.ts';
 import type { Runtime } from '../../server/runtime/compose.ts';
-import type {
-  ScheduleDeliveryRow,
-  ScheduleRunRow,
+import {
+  ScheduleRuns,
+  type ScheduleDeliveryRow,
+  type ScheduleRunRow,
 } from '../../server/work/schedules/schedule-runs.ts';
 import type { RunRow } from '../../server/store/rows.ts';
 
@@ -1207,5 +1208,48 @@ test(
     assert.match(results[0]!, /"status":"ok"/);
     assert.match(results[1]!, /"status":"ok"/);
     assert.equal(broker.executed('GOOGLESUPER_FETCH_EMAILS').length, 2);
+  },
+);
+
+test(
+  'a scheduled slice settles its superseded slice delivery row so boot recovery leaves schedule_deliveries untouched',
+  { timeout: 15000 },
+  async (t) => {
+    const h = await workspace(t);
+    const scheduleRuns = new ScheduleRuns(h.runtime.store);
+    const requestId = `schedule-slice-${randomUUID()}`;
+    const taskChat = h.runtime.store.addChat(h.bot.id, 'Scheduled task', h.desk.id);
+    scheduleRuns.prepare({
+      requestId,
+      scheduleId: 'sched-slice',
+      deliveryChatId: h.desk.id,
+      taskChatId: taskChat.id,
+      account: 'owner',
+      scope: 'private:owner',
+      scheduleState: 'active',
+      prompt: 'Check inbox',
+      model: { provider: 'openai', model: 'gpt-6-luna' },
+    });
+
+    const slice1 = h.runtime.store.beginRun(taskChat.id, requestId);
+    scheduleRuns.admitted(requestId, slice1.id);
+    h.runtime.store.finishSlice(slice1.id);
+
+    const slice2 = h.runtime.store.beginRun(taskChat.id, `slice-${slice1.rootRunId}-1`, {
+      rootRunId: slice1.rootRunId,
+      deadline: slice1.deadline,
+    });
+    scheduleRuns.admitted(requestId, slice2.id, slice1.id);
+
+    assert.equal(scheduleRuns.delivery(slice1.id)?.status, 'quiet');
+    assert.equal(scheduleRuns.delivery(slice2.id)?.status, 'running');
+    assert.deepEqual(
+      scheduleRuns.pendingDeliveries().map((row) => row.id),
+      [slice2.id],
+    );
+
+    h.runtime.store.finishRun(slice2.id, 'completed');
+    scheduleRuns.finish(requestId, 'quiet', null, slice2.id);
+    assert.deepEqual(scheduleRuns.pendingDeliveries(), []);
   },
 );

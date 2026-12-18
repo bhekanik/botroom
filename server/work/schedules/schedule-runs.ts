@@ -264,9 +264,17 @@ export class ScheduleRuns {
       );
     return this.get(row.requestId) as ScheduleRunRow;
   }
-  admitted(requestId: string, runId: string): void {
+  admitted(requestId: string, runId: string, supersededRunId: string | null = null): void {
     const row = this.get(requestId);
     if (!row || row.status === 'cancelled') throw new Error('This scheduled occurrence stopped.');
+    if (supersededRunId && supersededRunId !== runId)
+      this.move(
+        'schedule_deliveries',
+        'settle',
+        'quiet',
+        'runId=? AND requestId=? AND message IS NULL',
+        [supersededRunId, requestId],
+      );
     const inserted = this.db
       .prepare(`INSERT OR IGNORE INTO schedule_deliveries(runId,requestId,botId,chatId,status,piRequestId)
       VALUES (?,?,?,?,'running',?)`)
@@ -299,6 +307,13 @@ export class ScheduleRuns {
     const placed = entryId === null ? null : String(entryId);
     if (runId)
       this.move('schedule_deliveries', 'settle', status, 'runId=?', [runId], { entryId: placed });
+    this.move(
+      'schedule_deliveries',
+      'settle',
+      'quiet',
+      'requestId=? AND (? IS NULL OR runId!=?) AND message IS NULL',
+      [requestId, runId, runId],
+    );
     const moved = this.move(
       'schedule_runs',
       'settle',
