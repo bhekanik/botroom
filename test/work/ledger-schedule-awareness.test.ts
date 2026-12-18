@@ -27,13 +27,18 @@ function makeFixture(schedules: Schedule[], requesterMap: Record<string, string>
   const deps = {
     workItems: {
       catalog: () => ({ items: [], total: 0 }),
+      teamCatalog: () => [],
       close: (_chatId: string, _account: string, args: { id: string; status: string }) => ({
         item: { id: args.id, status: args.status },
       }),
     },
     watches: { attach: <T>(items: T) => items },
     accountOf: () => 'owner',
-    privacy: { chatAudience: () => new Set(['owner']) },
+    privacy: {
+      chatAudience: () => new Set(['owner']),
+      ownsBot: () => true,
+      botUsableIn: () => true,
+    },
     visibleIn: () => ({ schedules: (list: Schedule[]) => list }),
     automation: {
       list: () => schedules,

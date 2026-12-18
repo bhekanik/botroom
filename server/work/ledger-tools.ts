@@ -132,12 +132,16 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
       (_args, _api, _ctx, chat, bot, capture) => {
         const account = accountOf(chat);
         const catalog = workItems.catalog(chat.id, account);
-        const teamOpenWork = workItems
-          .teamCatalog(chat.id, account)
-          .filter(
-            (item) =>
-              privacy.ownsBot(account, item.botId) && privacy.botUsableIn(chat.id, item.botId),
-          );
+        const teamOpenWork =
+          typeof workItems.teamCatalog === 'function'
+            ? workItems
+                .teamCatalog(chat.id, account)
+                .filter(
+                  (item) =>
+                    privacy.ownsBot(account, item.botId) &&
+                    privacy.botUsableIn(chat.id, item.botId),
+                )
+            : [];
         const catalogConfidentiality =
           capture.run && store?.db
             ? maxConfidentiality([
