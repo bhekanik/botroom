@@ -437,7 +437,7 @@ test('the Composio client maps account status, never passes provider text on, an
             client_id: googleClient.clientId,
             client_secret: googleClient.clientSecret,
             scopes:
-              'https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/calendar.events.owned,https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+              'https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/calendar.events.owned,https://www.googleapis.com/auth/calendar.readonly',
           },
         },
       },

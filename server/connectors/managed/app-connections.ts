@@ -19,6 +19,7 @@ import {
   type GoogleAccess,
 } from './app-connection-state.ts';
 import { bounded } from './app-connection-output.ts';
+import { compactCalendarPayload, formatReadFailure } from './calendar-format.ts';
 import { dispatchAppWrite, resolveGmailWriteAccount } from './mxr-fallback.ts';
 import { botChatUrl, isOwnOnlyEmail, withBotroomEmailFooter } from './gmail-attribution.ts';
 import { ConnectionAccounts } from './connection-accounts.ts';
@@ -281,7 +282,16 @@ export class AppConnections extends ConnectionAccounts {
     const { account } = chosen;
     try {
       const result = bounded(
-        await this.execute(owner, account.connectionId, tool.slug, tool.args(parsed.data), context),
+        compactCalendarPayload(
+          tool.name,
+          await this.execute(
+            owner,
+            account.connectionId,
+            tool.slug,
+            tool.args(parsed.data),
+            context,
+          ),
+        ),
       );
       return {
         status: 'ok',
@@ -293,20 +303,7 @@ export class AppConnections extends ConnectionAccounts {
     } catch (error) {
       context.signal?.throwIfAborted();
       if (error instanceof ApplicationFailure && error.reason !== 'run_stopped')
-        return {
-          status:
-            error.reason === 'needs_reconnect' ||
-            error.reason === 'usage_cap' ||
-            error.reason === 'permission_missing'
-              ? error.reason
-              : 'failed',
-          account: account.identity ?? account.label,
-          code: error.reason,
-          message:
-            error.reason === 'permission_missing' && app.id === 'github'
-              ? `Your connected GitHub account (${account.label}) does not have permission for this request. Reauthorize GitHub in ${settings} or check organization OAuth access in GitHub settings.`
-              : error.message,
-        };
+        return formatReadFailure(error.reason, app.id, account, settings, error.message);
       throw error;
     }
   }

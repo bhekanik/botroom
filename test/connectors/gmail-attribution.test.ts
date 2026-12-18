@@ -42,7 +42,7 @@ test('withBotroomEmailFooter stamps HTML and plain-text own emails once without 
   );
   assert.match(
     String(html.body),
-    /Sent by PA via Botroom.*https:\/\/botroom\.example\.com\/b\/pa-1.*<\/body>/s,
+    /max-width:560px;margin:16px auto 0;.*Sent by PA via Botroom.*https:\/\/botroom\.example\.com\/b\/pa-1.*<\/body>/s,
   );
   const twice = withBotroomEmailFooter(html, {
     botName: 'PA',

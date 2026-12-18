@@ -66,7 +66,7 @@ type WorkToolsDeps = {
   piStorage: { task(taskId: string, context: Context): Promise<PiTask | null | undefined> };
   conversationGoals: Pick<ConversationGoals, 'capture' | 'replace' | 'row' | 'forChat'>;
   live: { touch(): void };
-  workItems: Pick<WorkItems, 'catalog' | 'open' | 'update' | 'close' | 'outcome'>;
+  workItems: Pick<WorkItems, 'catalog' | 'teamCatalog' | 'open' | 'update' | 'close' | 'outcome'>;
   watches: Pick<WorkWatches, 'attach' | 'set' | 'remove'>;
   accountOf: (chat: { id: string }) => string;
   store: Store;

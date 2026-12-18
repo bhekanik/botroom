@@ -135,3 +135,16 @@ export const connectAppWay = (appName: string) => ({
   where: 'Settings → Tools → App connections',
   steps: `Or, without a computer: open Settings → Tools → App connections, select Connect Google, choose ${appName}, and approve access in Google.`,
 });
+
+const UNAVAILABLE_STATUSES = new Set([
+  'needs_reconnect',
+  'permission_missing',
+  'usage_cap',
+  'not_connected',
+  'account_not_found',
+]);
+const UNAVAILABLE_CODES = new Set(['provider_unavailable', 'rate_limited', 'permission_missing']);
+
+export const isGoogleReadUnavailable = (result: { status?: unknown; code?: unknown }): boolean =>
+  (typeof result.status === 'string' && UNAVAILABLE_STATUSES.has(result.status)) ||
+  (typeof result.code === 'string' && UNAVAILABLE_CODES.has(result.code));
