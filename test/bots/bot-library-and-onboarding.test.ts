@@ -276,7 +276,8 @@ describe('starter bot state and bot admin synthesis', () => {
 
     const pa = admin.createBot({ name: 'PA', templateId: 'pa' }, 'owner');
     assert.match(pa.instructions, /personal assistant/i);
-    assert.match(pa.instructions, /even when you need to do nothing/i);
+    assert.match(pa.instructions, /reconcile failed-payment or issue alerts/i);
+    assert.match(pa.instructions, /decisions and deadlines first/i);
     assert.match(pa.instructions, /stay quiet/i);
     assert.match(pa.instructions, /stop checking/i);
     assert.match(pa.instructions, /explicit approval/i);
