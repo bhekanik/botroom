@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { CostMeta, SpendHoldHandle } from '../spend/index.ts';
 import { viaMeta } from '../vault/index.ts';
+import { formatTextForCaramel, stripCaramelAnnotations } from './caramel-text.ts';
 import { TTS } from './speech-adapters.ts';
 import type { SpeechAudio } from './speech-adapters.ts';
 import { LIMITS, VoiceError } from './speech-errors.ts';
@@ -76,9 +77,12 @@ export async function speakWith(
   if (overrideVoice && voiceAllowed) {
     prepared.config = { ...prepared.config, voice: overrideVoice };
   }
+  const spokenText =
+    spec.id === 'caramel' ? formatTextForCaramel(text) : stripCaramelAnnotations(text);
+  if (!spokenText) throw new VoiceError('There is nothing to read.');
   signal?.throwIfAborted();
   const hash = createHash('sha256')
-    .update(JSON.stringify([account, spec.id, prepared.keyId, prepared.config, text]))
+    .update(JSON.stringify([account, spec.id, prepared.keyId, prepared.config, spokenText]))
     .digest('hex');
   const hit = voice.cache.get(hash),
     fresh = hit !== undefined && voice.now() - hit.at < CACHE_MS;
@@ -104,7 +108,7 @@ export async function speakWith(
       status: 429,
       code: 'busy',
     });
-  const estimate = ttsMicros(spec.id, prepared.config, text.length);
+  const estimate = ttsMicros(spec.id, prepared.config, spokenText.length);
   const hold = needsSpendHold(spec.id)
     ? voice.reserveFor(account, prepared.via, estimate, spec.id)
     : null;
@@ -118,7 +122,7 @@ export async function speakWith(
         account,
         spec,
         prepared,
-        text,
+        spokenText,
         { botId, chatId },
         hold,
         providerSignal,

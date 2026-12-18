@@ -180,7 +180,9 @@ export class Voice {
     if (typeof text !== 'string' || !text.trim()) {
       return { text: '', segments: [], mode: 'passthrough', cached: false, specialBlocks: 0 };
     }
-    const cacheKey = this.narrationCache.key(account, mode, text);
+    const activeTts = this.chain(account, 'tts', null)[0];
+    const target = activeTts === 'caramel' ? 'caramel' : 'default';
+    const cacheKey = this.narrationCache.key(account, mode, text, target);
     const cached = this.narrationCache.get(cacheKey);
     if (cached) return cached;
     const adapt = this.narrationResolver?.({ account, chatId, botId }) ?? null;
@@ -188,6 +190,7 @@ export class Voice {
       adapt,
       signal,
       timeoutMs: mode === 'block' ? 2_500 : 8_000,
+      target,
     });
     if (prepared.mode === 'llm' || prepared.mode === 'passthrough') {
       const { cached: _cached, ...value } = prepared;

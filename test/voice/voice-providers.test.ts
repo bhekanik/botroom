@@ -654,4 +654,59 @@ test('the voice routes: provider list, set-up, Make default, Test with one provi
   );
 });
 
+test('caramel annotations reach caramel but are stripped when falling back to another TTS model', async (t) => {
+  const h = await http(t);
+  const a = h.as('a');
+  const ctx = { 'x-botroom-context': 'ctx' };
+
+  assert.equal(
+    (await a.json('/api/v1/voice/keys', { provider: 'openai', key: OPENAI_KEY })).status,
+    200,
+  );
+  assert.equal(
+    (
+      await a.json('/api/v1/voice/providers', {
+        provider: 'caramel',
+        config: { baseUrl: h.more.caramelUrl, voice: 'caramel-2-female', tone: 'normal' },
+        token: LOCAL_TOKEN,
+      })
+    ).status,
+    200,
+  );
+  assert.equal(
+    (
+      await a.json('/api/v1/voice/settings', {
+        ttsEngine: 'caramel',
+        ttsFallback: 'openai-tts',
+      })
+    ).status,
+    200,
+  );
+
+  const annotatedText = 'Release v2.1.4 is live. <p:500>\n\nLatency is 140-160 ms.';
+  const ok = await a.json('/api/v1/voice/speak', { text: annotatedText }, ctx);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get('x-botroom-voice'), 'caramel');
+  const caramelReq = h.hits('/caramel/v1/audio/speech').at(-1);
+  assert.ok(caramelReq);
+  const caramelBody = caramelReq.body as { input: string };
+  assert.match(caramelBody.input, /<p:500>/);
+  assert.match(caramelBody.input, /version 2 point 1 point 4/);
+  assert.match(caramelBody.input, /140 to 160 milliseconds/);
+
+  h.more.state.offline = true;
+  const fallbackText = 'Second clip <p:500> with pause <p:200> tags.';
+  const fallback = await a.json('/api/v1/voice/speak', { text: fallbackText }, ctx);
+  assert.equal(fallback.status, 200);
+  assert.equal(fallback.headers.get('x-botroom-voice'), 'openai-tts');
+  const openaiReq = h.hits('/openai/audio/speech').at(-1);
+  assert.ok(openaiReq);
+  const openaiBody = openaiReq.body as { input: string };
+  assert.ok(
+    !openaiBody.input.includes('<p:'),
+    'fallback TTS model must never receive Caramel pause annotations',
+  );
+  assert.equal(openaiBody.input, 'Second clip with pause tags.');
+});
+
 void sa;

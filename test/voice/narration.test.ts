@@ -4,8 +4,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { ProviderKeys } from '../../server/vault/provider-keys.ts';
 import { Costs } from '../../server/spend/costs.ts';
 import { Voice } from '../../server/voice/voice.ts';
+import { formatTextForCaramel, stripCaramelAnnotations } from '../../server/voice/caramel-text.ts';
 import {
   hasRawSyntaxLeak,
+  narrationSystemPrompt,
   parseNarrationResponse,
   prepareSpokenNarration,
 } from '../../server/voice/index.ts';
@@ -229,4 +231,60 @@ test('Voice.prepareNarration caches per account and POST /api/v1/voice/prepare e
 
   execution.close();
   store.close();
+});
+
+test('caramel-text formats pauses and numeric units and strips tags cleanly for fallback models', () => {
+  const formatted = formatTextForCaramel(
+    'Release v2.1.4 shipped at 140-160 ms.\n\nMemory sits at 2.39 GB and 10.2% usage.\nNext line runs 24/7 on 2026-12-18.',
+  );
+  assert.equal(
+    formatted,
+    'Release version 2 point 1 point 4 shipped at 140 to 160 milliseconds. <p:500> Memory sits at 2.39 gigabytes and 10.2 percent usage. <p:200> Next line runs 24 7 on 2026-12-18.',
+  );
+
+  const deduped = formatTextForCaramel('<p:200> Hello <p:200> <p:900>\n\nWorld <p:500>');
+  assert.equal(deduped, 'Hello <p:900> World');
+
+  const stripped = stripCaramelAnnotations('Row 1 <p:200>, fast. <p:500> Row 2: ready. <p:900>');
+  assert.equal(stripped, 'Row 1, fast. Row 2: ready.');
+});
+
+test('prepareSpokenNarration teaches Caramel-2 pauses only when target is caramel', async () => {
+  const markdown = '| Engine | Speed |\n|---|---|\n| Caramel | 140 ms |\n| Kokoro | 340 ms |';
+  let seenCaramelPrompt = '';
+  const caramelPrepared = await prepareSpokenNarration(markdown, {
+    target: 'caramel',
+    adapt: async ({ systemPrompt, blocks }) => {
+      seenCaramelPrompt = systemPrompt;
+      return Object.fromEntries(
+        blocks.map((b) => [
+          b.id,
+          'Two engines compared. <p:500> Caramel takes 140 milliseconds. <p:200> Kokoro takes 340 milliseconds.',
+        ]),
+      );
+    },
+  });
+  assert.match(seenCaramelPrompt, /Caramel-2/);
+  assert.match(seenCaramelPrompt, /<p:500>/);
+  assert.equal(caramelPrepared.mode, 'llm');
+  assert.match(caramelPrepared.text, /<p:500>/);
+
+  const rejectedOtherTag = await prepareSpokenNarration(markdown, {
+    target: 'caramel',
+    adapt: async ({ blocks }) =>
+      Object.fromEntries(blocks.map((b) => [b.id, 'Bad <script>alert(1)</script> output.'])),
+  });
+  assert.equal(rejectedOtherTag.mode, 'deterministic');
+
+  const defaultPrepared = await prepareSpokenNarration(markdown, {
+    target: 'default',
+    adapt: async ({ systemPrompt, blocks }) => {
+      assert.equal(systemPrompt, narrationSystemPrompt('default'));
+      return Object.fromEntries(
+        blocks.map((b) => [b.id, 'Two engines compared. <p:500> Caramel takes 140 milliseconds.']),
+      );
+    },
+  });
+  assert.equal(defaultPrepared.mode, 'deterministic');
+  assert.ok(!defaultPrepared.text.includes('<p:500>'));
 });

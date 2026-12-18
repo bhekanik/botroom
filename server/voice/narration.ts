@@ -8,6 +8,8 @@ import {
 
 export const NARRATION_POLICY_VERSION = 'spoken-narration-v1';
 
+export type NarrationTarget = 'default' | 'caramel';
+
 export type PreparedSegment = {
   id: string;
   kind: NarrationBlockKind;
@@ -52,6 +54,19 @@ Rules:
 - For code: name the language and explain what the code does in clear spoken pseudo-code or plain English. Mention key function names, inputs, main logic steps, conditions, and return values without reading syntax characters. Never invent runtime results.
 - For dense technical prose or equations: convert code expressions, CLI flags, operators, and formulas into natural spoken English while keeping every fact, identifier name, and number accurate.
 - Write concise, natural spoken English suitable for listening. No SSML, no markdown, no stage directions.`;
+
+const CARAMEL_NARRATION_ADDENDUM = `
+
+Caramel-2 voice pacing and clarity rules:
+- The target speech engine is Caramel-2. You may insert only these exact pause tokens sparingly where a human speaker naturally breathes: <p:200> (short beat), <p:500> (medium pause between table rows, steps, or topic changes), and <p:900> (long section pause). Never invent any other tag or angle-bracket markup.
+- Keep sentences short and direct so long utterances stay clear.
+- Spell out version numbers, ticket or hex codes, technical abbreviations, and dense numbers into natural spoken words so Caramel-2 pronounces them accurately.`;
+
+export function narrationSystemPrompt(target: NarrationTarget = 'default'): string {
+  return target === 'caramel'
+    ? `${NARRATION_SYSTEM_PROMPT}${CARAMEL_NARRATION_ADDENDUM}`
+    : NARRATION_SYSTEM_PROMPT;
+}
 
 const MAX_BLOCK_SPOKEN_CHARS = 3500;
 const CACHE_MAX_ENTRIES = 120;
@@ -109,12 +124,15 @@ function buildUserPrompt(blocks: NarrationAdapterBlock[]): string {
   );
 }
 
-function validAdaptation(text: string | undefined): text is string {
+function validAdaptation(
+  text: string | undefined,
+  target: NarrationTarget = 'default',
+): text is string {
   if (!text) return false;
   const trimmed = text.trim();
   if (!trimmed || trimmed.length > MAX_BLOCK_SPOKEN_CHARS) return false;
   if (trimmed.includes('```')) return false;
-  if (hasRawSyntaxLeak(trimmed)) return false;
+  if (hasRawSyntaxLeak(trimmed, { allowCaramelPauses: target === 'caramel' })) return false;
   return true;
 }
 
@@ -124,8 +142,10 @@ export async function prepareSpokenNarration(
     adapt?: NarrationAdapter | null;
     signal?: AbortSignal | null;
     timeoutMs?: number;
+    target?: NarrationTarget;
   } = {},
 ): Promise<PreparedNarration> {
+  const target: NarrationTarget = options.target ?? 'default';
   const blocks = extractNarrationBlocks(markdown);
   const special = blocks.filter((b) => b.special);
   if (!blocks.length) {
@@ -176,7 +196,7 @@ export async function prepareSpokenNarration(
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const candidate = await options.adapt({
-        systemPrompt: NARRATION_SYSTEM_PROMPT,
+        systemPrompt: narrationSystemPrompt(target),
         userPrompt: buildUserPrompt(adapterBlocks),
         blocks: adapterBlocks,
         signal: controller.signal,
@@ -195,7 +215,7 @@ export async function prepareSpokenNarration(
   const segments: PreparedSegment[] = blocks.map((block) => {
     if (block.special) {
       const adapted = llmMap[block.id];
-      if (validAdaptation(adapted)) {
+      if (validAdaptation(adapted, target)) {
         usedLlm = true;
         return {
           id: block.id,
@@ -242,9 +262,14 @@ export class NarrationCache {
     this.now = now;
   }
 
-  key(account: string, mode: 'full' | 'block', markdown: string): string {
+  key(
+    account: string,
+    mode: 'full' | 'block',
+    markdown: string,
+    target: NarrationTarget = 'default',
+  ): string {
     return createHash('sha256')
-      .update(JSON.stringify([account, NARRATION_POLICY_VERSION, mode, markdown]))
+      .update(JSON.stringify([account, NARRATION_POLICY_VERSION, target, mode, markdown]))
       .digest('hex');
   }
 

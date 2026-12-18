@@ -353,6 +353,15 @@ function splitLong(sentence: string, max: number): string[] {
   return parts;
 }
 
+export function stripCaramelAnnotations(text: string): string {
+  return text
+    .replace(/<p:\d+>/gi, ' ')
+    .replace(/[ \t]+([,.;:!?])/g, '$1')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/[ \t]*\n[ \t]*/g, '\n')
+    .trim();
+}
+
 export function chunkSpeech(
   text: string,
   { max = 240, first = max }: { max?: number; first?: number } = {},

@@ -10,10 +10,12 @@ export type {
   SpeechRate,
 } from './speech-registry.ts';
 export { Voice } from './voice.ts';
+export { formatTextForCaramel, stripCaramelAnnotations } from './caramel-text.ts';
 export {
   NARRATION_POLICY_VERSION,
   NARRATION_SYSTEM_PROMPT,
   NarrationCache,
+  narrationSystemPrompt,
   parseNarrationResponse,
   prepareSpokenNarration,
 } from './narration.ts';
@@ -21,6 +23,7 @@ export type {
   AccountNarrationResolver,
   NarrationAdapter,
   NarrationAdapterBlock,
+  NarrationTarget,
   PreparedNarration,
   PreparedSegment,
 } from './narration.ts';

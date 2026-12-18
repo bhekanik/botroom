@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import WebSocket from 'ws';
+import { formatTextForCaramel, stripCaramelAnnotations } from '../caramel-text.ts';
 import { CARTESIA_VERSION } from '../speech-adapters.ts';
 import type { Voice } from '../voice.ts';
 import { CLIENT_OUTPUT_RATE, resamplePcm16, stripWavHeaderIfPresent } from './protocol.ts';
@@ -363,11 +364,17 @@ export function createStreamingTtsPlayer(options: StreamingTtsOptions): Streamin
     async speakChunk(text, signal) {
       const cleaned = text.trim();
       if (!cleaned || signal.aborted || closed) return;
-      if (backend === 'caramel-pcm') return await speakCaramelPcm(cleaned, signal);
-      if (backend === 'deepgram-ws') return await speakDeepgramWs(cleaned, signal);
-      if (backend === 'cartesia-ws') return await speakCartesiaWs(cleaned, signal);
-      if (backend === 'elevenlabs-ws') return await speakElevenLabsWs(cleaned, signal);
-      if (backend === 'openai-pcm') return await speakOpenAiPcm(cleaned, signal);
+      if (backend === 'caramel-pcm') {
+        const formatted = formatTextForCaramel(cleaned);
+        if (!formatted) return;
+        return await speakCaramelPcm(formatted, signal);
+      }
+      const plain = stripCaramelAnnotations(cleaned);
+      if (!plain) return;
+      if (backend === 'deepgram-ws') return await speakDeepgramWs(plain, signal);
+      if (backend === 'cartesia-ws') return await speakCartesiaWs(plain, signal);
+      if (backend === 'elevenlabs-ws') return await speakElevenLabsWs(plain, signal);
+      if (backend === 'openai-pcm') return await speakOpenAiPcm(plain, signal);
       return await speakConfiguredFallback(cleaned, signal);
     },
     clear() {

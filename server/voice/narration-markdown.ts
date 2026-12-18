@@ -307,8 +307,12 @@ export function narrateCodeDeterministic(rawCode: string, lang: string | null | 
   return `${lead}${paramPart}${bodyPart}`.replace(/\.\./g, '.');
 }
 
-export function hasRawSyntaxLeak(text: string): boolean {
-  return RAW_SYNTAX_LEAK.test(text);
+export function hasRawSyntaxLeak(
+  text: string,
+  options: { allowCaramelPauses?: boolean } = {},
+): boolean {
+  const candidate = options.allowCaramelPauses ? text.replace(/<p:(?:200|500|900)>/g, ' ') : text;
+  return RAW_SYNTAX_LEAK.test(candidate);
 }
 
 export function sanitizeSpokenOutput(text: string): string {

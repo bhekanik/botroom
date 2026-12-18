@@ -437,11 +437,21 @@ final class MessageReadAloud {
     ticker = nil
   }
 
+  private static func stripCaramelAnnotations(_ text: String) -> String {
+    text
+      .replacingOccurrences(of: "<p:\\d+>", with: " ", options: [.regularExpression, .caseInsensitive])
+      .replacingOccurrences(of: "[ \\t]+([,.;:!?])", with: "$1", options: .regularExpression)
+      .replacingOccurrences(of: "[ \\t]{2,}", with: " ", options: .regularExpression)
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
   private func speak(_ text: String, at index: Int) async throws {
+    let spoken = Self.stripCaramelAnnotations(text)
+    guard !spoken.isEmpty else { return }
     if let route {
       try await waitWhilePaused()
       state.apply(.playing(chunk: index))
-      try await route.speak(text, voice: UserDefaults.standard.string(forKey: DeviceVoicePreference.key), rate: state.rate)
+      try await route.speak(spoken, voice: UserDefaults.standard.string(forKey: DeviceVoicePreference.key), rate: state.rate)
       return
     }
     repeat {
@@ -449,7 +459,7 @@ final class MessageReadAloud {
       try await waitWhilePaused()
       if pendingJump != nil { return }
       state.apply(.playing(chunk: index))
-      let utterance = AVSpeechUtterance(string: text)
+      let utterance = AVSpeechUtterance(string: spoken)
       if let id = UserDefaults.standard.string(forKey: DeviceVoicePreference.key), !id.isEmpty {
         utterance.voice = await Self.voice(id)
         guard !Task.isCancelled else { return }
