@@ -13,7 +13,7 @@ An exact input-request lookup also returns its field definitions and setup guida
 Records never contain credential values or the person's answers.
 
 `answerable` means that the request still needs the person's response.
-Necessary questions and credential inputs have no response deadline. Pausing or removing a schedule closes the questions its runs still have open (D-1098). Legacy expired requests remain settled. A denied or cancelled request is not permission to try again.
+Credential inputs and intent question cards have no response deadline. Ordinary tracked conversation questions (`conversation_requests`) expire automatically as `withdrawn` (`lastResolution: 'expired'`) after 7 days via the post-boot and retention sweeps (`server/conversation/conversation-requests.ts`, `server/runtime/wire/sweeps.ts`), and can be cleared immediately from the composer status bar via **Dismiss** (`POST /api/v1/chats/:chatId/conversation-requests/:requestId/dismiss`). Pausing or removing a schedule closes the questions its runs still have open (D-1098). Legacy expired requests remain settled. A denied or cancelled request is not permission to try again.
 When the person resumes a task, the bot checks current state before reusing a card.
 If a legacy expired input is still needed, the bot requests it again through its normal tool. New input requests wait until answered or cancelled.
 Expired credential rows do not fill the limit for pending requests.
@@ -36,7 +36,7 @@ The rule is a card in the bot's own conversation, on the web, the iPhone and the
 The card says the rule's words, its kind and that the overnight memory review proposed it, with the time. It links to the message the rule came from. When that message is no longer in the conversation, the card says so.
 Keep rule makes the rule active. Drop records it as rejected, and dream does not propose it again. Either way the card stays as one record line.
 The card and the bot's `decide_constraint` use the same owner, `constraints.decide`. The bot uses its tool only when you answer it in a message.
-The ledger lists the proposal as kind `constraint`, with the rule's words as its title. It has no deadline.
+The ledger lists the proposal as kind `constraint`, with the rule's words as its title. Pending rule proposals that fail the concrete-object guard (`hasConcreteConstraintObject`) or stay undecided for more than 14 days are automatically rejected by the post-boot and retention sweeps (`Constraints.expire` in `server/memory/constraints.ts`, wired in `server/runtime/wire/sweeps.ts`). One-off commands to pause, stop, cancel, or delete a specific schedule, task, or run are excluded from becoming permanent rules (`server/memory/dream-generator.ts`).
 
 ## An item that cannot be shown never says it was handled
 
@@ -95,7 +95,7 @@ The web uses the session-only `GET /api/v1/chats/{chatId}/requests` operation.
 It accepts an `offset` of zero or more and a `limit` from 1 to 100 and returns requests, totals, counts and `nextOffset`.
 The selected workspace snapshot includes the first 40 records. Request metadata follows the same private-account and inspection checks as the bot's ledger.
 
-Necessary inputs survive run timeouts and coordinator restarts. An answer can resume the original task weeks later without another message.
+Necessary credential inputs and question cards survive run timeouts and coordinator restarts without a deadline; ordinary tracked conversation questions survive restarts for up to 7 days unless answered, withdrawn, or dismissed via **Dismiss**.
 Stop and relevant access changes still cancel the wait. Each resumed run keeps its own execution limits.
 See [the global operating principles](blueprint/07-work-and-autonomy.md#bots-investigate-use-granted-access-and-wait-for-answers).
 
