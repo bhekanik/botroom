@@ -23,6 +23,8 @@ On iPhone and Mac, `LiveCallScreen` takes over the conversation view with the bo
 
 `LiveCallScreen` streams both your words and the bot's reply below the face as you talk. Select **Transcript** to hide or reopen the live transcript without ending the call. Speaking over the bot finalises its interrupted line and opens a fresh turn in place. Select **Chat** to peek at the conversation thread while the call stays active, and tap the top banner to return.
 
+While the bot runs a live lookup, it says at most one short waiting line and stays quiet until the answer returns (unless you speak again). Lookups during a call aim for a short spoken summary. If a deeper lookup takes longer than 90 seconds, the bot tells you it is finishing in the background and posts the full answer in chat once it completes.
+
 To finish a call, select **End**, say goodbye, or ask the bot to hang up. On speech-to-speech engines, the bot finishes its closing line and ends the call through `end_call`. Spoken call turns stay out of text chat bubbles so the thread stays clean, and the server keeps the call transcript for 30 days on `calls.transcriptJson` so nightly Dream passes can remember what you discussed.
 
 On iPhone, two-way calls use Bluetooth HFP only (`CallCoordinator.swift`), so AirPods carry both playback and your microphone instead of falling back to the handset mic.
