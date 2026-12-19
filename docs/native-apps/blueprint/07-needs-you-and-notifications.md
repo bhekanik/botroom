@@ -404,7 +404,7 @@ Each of these is a defect if it ships:
 - A badge that disagrees with the rows, or a needs-you pose that outlives its card (D-NAT-081).
 - A silent failure of a lock-screen action, or an action blocked by a failed check with nothing shown (D-NAT-082).
 - The same card buzzing the Mac and the iPhone while the person is at the Mac (D-NAT-084).
-- A call the person did not choose, a call that decides a card, a bot heard before unlock, or a retried call (D-NAT-092, D-NAT-094, D-NAT-096, D-NAT-098).
+- A call the person did not choose, a call that decides a card, a bot heard before unlock while App Lock is on, or a retried call (D-NAT-092, D-NAT-094, D-NAT-096, D-NAT-098).
 
 ## What this document adds to the decision log
 

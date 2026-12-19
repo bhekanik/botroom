@@ -37,7 +37,7 @@ Open **Botroom** on Apple Watch to dictate a message to any bot in your roster a
 
 In **Settings > Notifications**, turn on **Phone calls on iPhone**. Wait for **This iPhone is ready to ring**. If registration is pending, keep the app signed in with notifications allowed. Check Focus and Sleep if the phone stays quiet.
 
-To let a bot interrupt you on its own, unmute it and turn on **Call me for urgent needs** for that bot. Leave this off if you only want calls you request. Routine questions and approvals stay in the app. For an urgent call, the bot must say what it needs from you and why waiting would matter. You hear that when you answer and unlock. You still decide any approval on its card.
+To let a bot interrupt you on its own, unmute it and turn on **Call me for urgent needs** for that bot. Leave this off if you only want calls you request. Routine questions and approvals stay in the app. For an urgent call, the bot must say what it needs from you and why waiting would matter. When you answer on a locked iPhone, voice connects right away unless Botroom App Lock is turned on, in which case the phone asks you to unlock before the bot speaks. You still decide any approval on its card.
 
 For a one-off test, send this in the direct chat.
 

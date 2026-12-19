@@ -265,7 +265,7 @@ Updates come from APNs `liveactivity` pushes on `bot.activity` changes, with pus
 Choose **Call** in a direct conversation to call the bot yourself. To let a bot ring you, [choose when it can call](07-needs-you-and-notifications.md#a-bot-can-ring-the-iphone-instead-of-pushing-in-n12b). The system call screen shows the bot’s name. Answering starts [voice mode](10-voice.md#a-call-is-voice-mode-started-by-a-ring-n12b).
 
 ```
-Locked iPhone, ringing                   Answered, still locked              Unlocked: voice mode in the call
+Locked iPhone, ringing                   Answered (App Lock on)              Connected: voice mode in the call
 ┌───────────────────────────────┐        ┌───────────────────────────────┐   ┌───────────────────────────────┐
 │                               │        │ PA                    0:04    │   │ (‹) (◕◕ PA)               (▭) │
 │             PA                │        │                               │   │ … transcript …                │
@@ -273,19 +273,19 @@ Locked iPhone, ringing                   Answered, still locked              Unl
 │                               │        │   to hear it."  (device voice)│   │ │ ◕◕  Speaking · tap to     │ │
 │   (Decline)        (Accept)   │        │   [ mute ] [ speaker ] [end]  │   │ │ 44  interrupt     Skip  ■ │ │
 └───────────────────────────────┘        └───────────────────────────────┘   │ ╰───────────────────────────╯ │
-  the system's call screen; the            nothing from the bot until        └───────────────────────────────┘
-  bot's name only (D-NAT-095)              Face ID (D-NAT-096)                 the system's call bar stays on top
+  the system's call screen; the            holds until unlock only when      └───────────────────────────────┘
+  bot's name only (D-NAT-095)              App Lock is on (D-NAT-096)          connects immediately when App Lock is off
 ```
 
 - **The ring is a VoIP push** from the coordinator, topic `xyz.planetaryescape.Botroom.voip`, payload `{v: 1, callId, botName, expiresAt}` ([11](11-server-changes.md#11-calls-n12b)). PushKit wakes the app, and the app reports the call to CallKit before the PushKit handler returns, every time, even for an expired or duplicate push. iOS 26 terminates an app that does not, and repeated failures stop VoIP delivery. A push that must not ring is reported and then ended at once. The CallKit UUID is a v5 UUID from `callId`, so a duplicate push maps to the call already showing. These rules come from the companion app, with their tests as the specification ([13](13-reuse-map.md#from-the companion app-calls-read-them-dont-copy)).
 - **The call screen is the system's.** `localizedCallerName` is the bot's name, the handle is the opaque bot id, and the call stays out of Phone Recents (D-NAT-095). No video, hold or keypad.
 - **After the report,** the app reads the session from the Keychain and tells the server `calls.ringing` over Tailscale. If Botroom cannot be reached when the person answers, the device voice says "Can't reach Botroom. Check that Tailscale is on." and the call ends (D-NAT-101).
-- **On answer,** `calls.answer` claims the call; the first device wins, and any other ringing iPhone ends its call. On a locked phone the device voice says the unlock line and the app waits for unlock (D-NAT-096). Then voice mode starts inside the call, and the app opens on the bot's conversation behind the system's call bar. A needs-you call shows the `DecisionCard` there, to be tapped (D-NAT-098).
+- **On answer,** `calls.answer` claims the call; the first device wins, and any other ringing iPhone ends its call. `CallCoordinator.bindVoice(to:)` is wired at app launch (`BotroomApp.init()`), so incoming calls start voice even on a cold background launch without mounting `HomeView` first. When Botroom App Lock is off, voice connects immediately on the lock screen using the `AfterFirstUnlock` session; when App Lock is on, the device voice says the unlock line and the app connects as soon as `protectedDataDidBecomeAvailableNotification` fires (D-NAT-096). `HomeView` keeps the active room alive across background `scenePhase` transitions while a call is live. A needs-you call shows the `DecisionCard` on screen when opened, to be tapped (D-NAT-098).
 - **Decline** sends `calls.decline`, and nothing more comes for that item. **Missed** leaves the one ordinary notification (D-NAT-094).
 - **Consent** is the Calls priming row and the Calls switch (D-NAT-093). CallKit asks no system permission; the microphone permission is the one from N6.
 - **Focus decides.** Botroom asks for no Focus entitlement. Under Sleep Focus the call is silenced unless the person allowed Botroom, and then it ends as missed (D-NAT-102). S522 checks this on BK's phone.
 
-**How it should feel.** A colleague calling, not an alarm. The eye lands on the bot's name on the call screen, the one thing the lock screen may show. After unlock, the bot's face in the voice strip takes over, in its speaking pose, and the transcript fills behind it as on any other day. The key micro-interaction is the unlock: the device's unlock line ends, and the bot's own voice begins.
+**How it should feel.** A colleague calling, not an alarm. The eye lands on the bot's name on the call screen, the one thing the lock screen may show. With App Lock off, answering connects the bot's voice immediately like an ordinary phone call; with App Lock on, the unlock line ends the moment Face ID passes and the bot begins speaking. Opening the app shows `LiveCallScreen` with the bot's face and live read-along transcript.
 
 ## Siri, Shortcuts, Control Center, Spotlight and Handoff come last (N13)
 
