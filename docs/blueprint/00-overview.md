@@ -134,7 +134,7 @@ What a person can do in v1, each specified in the document named beside it:
 - **Web:** current Chrome and Safari at desktop and phone widths, dark and light; the design gate reads 360, 768 and 1440 px in both themes (D-028).
 - **Phone:** the same app in one column, installable as a PWA; Swift/SwiftUI iPhone and Mac apps are built alongside the web ladder (D-718, which replaced D-106's "after the web app is complete" and Expo) (D-107, D-112; [25](25-ios-app.md)).
 - **Server:** Node 24 ES modules and SQLite on a pinned Pi Durable behind one coordinator; React 19, Vite, TanStack Router and Query in the browser; no Kubernetes, Redis, hosted queue or SSR framework (D-033, D-063).
-- **Not platforms:** no product CLI, no terminal in the UI (D-062). Native iPhone and Mac apps are clients, planned in the [native-apps blueprint](../native-apps/blueprint/README.md) (D-718). There is no public sign-up: the second account arrives by the owner's invitation (D-354).
+- **Clients:** the [native apps](../native-apps/blueprint/README.md) and the optional [CLI](../cli.md) connect to your server (D-718, D-1228). The web app offers the CLI install command. To join an existing server, ask its owner for an invitation (D-354).
 
 ### Limits the product is built around
 

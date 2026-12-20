@@ -26,6 +26,17 @@ struct MacReadingPositionTests {
     #expect(abs(restored - saved.offset) < 1, "Returning to a bot must retain the same point within the message.")
   }
 
+  @Test func shorteningTheWindowKeepsTheReadingPosition() async throws {
+    let fixture = try await Fixture()
+    defer { fixture.close() }
+    try await fixture.settle()
+    let saved = try await fixture.read(at: 137)
+    fixture.window.setContentSize(NSSize(width: 760, height: 500))
+    try await fixture.settle()
+    #expect(abs(try fixture.offset(of: saved.id) - saved.offset) < 1)
+    #expect(fixture.probe.jumpVisible?() == true)
+  }
+
   @Test func switchingBotsKeepsTheirReadingPointsSeparate() async throws {
     let fixture = try await Fixture()
     defer { fixture.close() }

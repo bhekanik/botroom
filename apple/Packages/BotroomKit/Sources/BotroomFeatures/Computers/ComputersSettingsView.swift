@@ -7,9 +7,6 @@ struct ComputersSettingsView: View {
   @State private var revoking: PairedMachine?
   @State private var widening: PairedMachine?
   @State private var showsDetails = false
-  #if os(macOS)
-  @State private var copiedPath = false
-  #endif
   @Environment(\.dynamicTypeSize) private var size
 
   private var store: ComputersStore { room.services.computers }
@@ -27,19 +24,6 @@ struct ComputersSettingsView: View {
       } else {
         Section("Your computers") { ServiceLoad(page: page, title: "Your computers", failed: "Couldn’t load your computers") }
       }
-      #if os(macOS)
-      if let bin = Bundle.main.resourceURL?.appendingPathComponent("bin"),
-         FileManager.default.isExecutableFile(atPath: bin.appendingPathComponent("botroom").path) {
-        Section("Terminal") {
-          ServiceWords(title: "Botroom CLI", help: "With Node.js 24 or later, paste this command into Terminal to use the bundled CLI in that shell. This gives bots no access to your Mac.")
-          Button(copiedPath ? "Copied" : "Copy terminal command") {
-            let path = bin.path(percentEncoded: false).replacingOccurrences(of: "'", with: "'\\''")
-            copiedPath = MessagePasteboard.copy("export PATH='\(path)':\"$PATH\" && botroom guide")
-          }
-          .accessibilityIdentifier("settings.computers.cli")
-        }
-      }
-      #endif
       ServicePageProblem(page: page)
     }
     .formStyle(.grouped)

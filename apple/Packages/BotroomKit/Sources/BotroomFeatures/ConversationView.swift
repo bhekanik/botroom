@@ -573,6 +573,7 @@ struct TranscriptList: View {
     .id(layout)
     .scrollPosition($position, anchor: .top)
     .defaultScrollAnchor(startsAtTheNewestEnd ? .bottom : .top, for: .initialOffset)
+    .defaultScrollAnchor(followingBottom ? .bottom : nil, for: .sizeChanges)
     .defaultScrollAnchor(.bottom, for: .alignment)
     .scrollDismissesKeyboard(.interactively)
     #if DEBUG
@@ -613,14 +614,14 @@ struct TranscriptList: View {
       }
       return ScrollPlace(nearTop: geometry.contentOffset.y + geometry.contentInsets.top < geometry.containerSize.height,
                          nearBottom: below < 80, farFromBottom: below > geometry.containerSize.height,
-                         width: geometry.containerSize.width)
+                         containerSize: geometry.containerSize)
     } action: { old, place in
       guard place.laidOut else { return }
       #if DEBUG
       if MacTranscriptPosition.tracing { BotroomLog.diagnostics.debug("UNREAD-PLACE chat=\(conversation.chatId, privacy: .private) near=\(place.nearBottom, privacy: .public) far=\(place.farFromBottom, privacy: .public)") }
       #endif
       latestPlace = place
-      if old.laidOut, old.width != place.width, followingBottom { holdEnd() }
+      if old.laidOut, old.containerSize != place.containerSize, followingBottom { holdEnd() }
       guard endHold == nil else { return }
       applyPlace(place)
     }
@@ -1229,7 +1230,7 @@ struct ScrollPlace: Equatable {
   var nearBottom: Bool
   var farFromBottom: Bool
   var laidOut = true
-  var width: CGFloat = 0
+  var containerSize: CGSize = .zero
 }
 
 struct LoadEarlierRow: View {

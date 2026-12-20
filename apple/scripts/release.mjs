@@ -97,6 +97,12 @@ for (const [platform, destination] of [['ios', 'generic/platform=iOS'], ['macos'
     '-destination', destination, '-archivePath', archive, '-derivedDataPath', join(out, 'dd'), '-jobs', '5', '-skipPackagePluginValidation',
     'COMPILATION_CACHE_ENABLE_CACHING=YES', `BOTROOM_DEVELOPMENT_TEAM=${TEAM_ID}`, `BOTROOM_APP_BUNDLE_ID=${BUNDLE_ID}`,
     `CURRENT_PROJECT_VERSION=${stamp}`, ...authArgs]);
+  if (platform === 'macos') {
+    const bin = join(archive, 'Products', 'Applications', 'Botroom.app', 'Contents', 'Resources', 'bin');
+    if (existsSync(join(bin, 'botroom')) || existsSync(join(bin, 'SKILL.md'))) {
+      throw new Error('The Mac archive contains the optional CLI or its guide. Rebuild the archive before uploading.');
+    }
+  }
   runXcodebuild(['-exportArchive', '-archivePath', archive, '-exportOptionsPlist', join(out, 'ExportOptions.plist'),
     '-exportPath', join(out, `export-${platform}`), ...authArgs], buildWrapper.length > 0 ? { AGENT_WORK_IDLE_SECONDS: '0' } : {});
   console.log('uploaded', platform, stamp);

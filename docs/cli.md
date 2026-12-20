@@ -1,6 +1,6 @@
 # Run Botroom from the terminal
 
-Setup installs the CLI for the account running Botroom. On the web, **Settings → Computers → Terminal** gives you a command to install just the CLI and guide. Run it with Node.js 24 or later and npm. On Mac, the app includes the CLI. Copy the Terminal command from the same settings to put it on your PATH for that shell. Run `botroom guide` to read [the skill bots load](../server/skills/botroom/SKILL.md) offline.
+Setup installs the CLI for the account running Botroom. To install the CLI and guide on another computer, including a Mac, open **Settings → Computers → Terminal** in your server’s web app. Copy the install command and run it with Node.js 24 or later and npm. If you used the command inside an older Mac app, install the CLI this way before you update. Run `botroom guide` to read [the skill bots load](../server/skills/botroom/SKILL.md) offline.
 
 The CLI does not pair your computer. To give bots access, choose **Use this Mac** or **Add a computer** in Computers and confirm the helper installation. You can sign in to the CLI independently.
 

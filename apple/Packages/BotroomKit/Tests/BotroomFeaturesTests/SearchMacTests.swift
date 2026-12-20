@@ -165,13 +165,14 @@ import UniformTypeIdentifiers
     defer { fixture.close() }
     fixture.preferences.store.set(true, forKey: BotPanel.openKey)
     try await fixture.settle(seconds: 3)
-    for (width, height) in [(1280.0, 820.0), (MacWindowMinimum.panelOpenWidth, 600), (1280, 820), (MacWindowMinimum.panelOpenWidth, 820)] {
+    let narrow = MacWindowMinimum.panelOpenWidth
+    for (width, height) in [(1280.0, 820.0), (narrow, 600), (1280, 820), (narrow, 820), (narrow, 600), (narrow, 820)] {
       fixture.window.setContentSize(NSSize(width: width, height: height))
       try await fixture.settle(seconds: 2)
       let viewport = try #require(fixture.probe.viewportFrame)
       let row = fixture.probe.rowFrames["300/0"]
-      #expect(row?.intersects(viewport) == true, "\(width) \(String(describing: row)) \(viewport)")
-      #expect(fixture.probe.jumpVisible?() == false, "\(width)")
+      #expect(row?.intersects(viewport) == true, "\(width) × \(height) \(String(describing: row)) \(viewport)")
+      #expect(fixture.probe.jumpVisible?() == false, "\(width) × \(height)")
     }
   }
 

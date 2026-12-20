@@ -20,16 +20,6 @@ targets:
     type: application
     supportedDestinations: [iOS, macOS]
     sources: [Botroom, LiveActivity, Shared]
-    postBuildScripts:
-      - name: Bundle Botroom CLI and skill on Mac
-        basedOnDependencyAnalysis: false
-        script: |
-          if [ "$PLATFORM_NAME" = macosx ]; then
-            set -eu
-            export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-            cd "$SRCROOT/.."
-            node scripts/build-cli.ts "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/bin"
-          fi
     dependencies:
       - package: BotroomKit
         products: [BotroomCore, BotroomDesign, BotroomFeatures]
