@@ -36,7 +36,7 @@ struct WebSearchSettingsView: View {
             ServiceKeyForm(label: value.connected ? "New \(value.label) API key" : "\(value.label) API key", placeholder: "tvly-…", entry: entry,
                            saving: page.pending == WebSearchStore.Key.save, canSave: idle, problem: page.error(for: WebSearchStore.Key.save),
                            detail: "Botroom checks it with \(value.label), then stores it encrypted. Only your requests use it, and you’ll only see its last four characters.",
-                           guide: value.connected ? nil : .init(steps: value.setup.steps, cost: value.setup.cost, link: value.setup.link, linkLabel: value.setup.linkLabel)) { key in
+                           guide: value.connected ? nil : .init(steps: ["Paste an existing \(value.label) key."], cost: value.setup.cost)) { key in
               Task { if await store.save(key) { editing = false } }
             } cancel: {
               page.forget(WebSearchStore.Key.save)

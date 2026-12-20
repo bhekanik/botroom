@@ -1,4 +1,5 @@
-import { voiceStatus } from '@/settings/tool-status';
+import type { AppleHealthSettings } from '@/settings/apple-health';
+import { appleHealthStatus, voiceStatus } from '@/settings/tool-status';
 
 const summary = (stt: string, tts: string, call: string) =>
   voiceStatus([
@@ -21,4 +22,31 @@ test('Tools reports each default separately when only calls need setup', () => {
   expect(summary('ready', 'ready', 'not-set-up')).toEqual({
     help: 'Live calls not set up. Read aloud ready. Dictation ready.',
   });
+});
+
+test('Tools distinguishes saved Apple Health samples from active sync', () => {
+  const saved: AppleHealthSettings = {
+    connected: true,
+    enabled: false,
+    fitnessFocus: 'general',
+    birthYear: null,
+    sex: null,
+    sourcePriorityByMetric: { sleep: [], vitals: [], steps: [], workouts: [] },
+    webhook: { configured: false, last4: null, endpointTemplate: '' },
+    sync: {
+      totalSamples: 1,
+      lastSyncAt: '2026-12-15T10:00:00Z',
+      lastSyncSource: 'ios_healthkit',
+      latestSleepAt: null,
+      latestHrvAt: null,
+      latestWorkoutAt: null,
+      detectedSources: [],
+    },
+  };
+  expect(appleHealthStatus(saved).value).toBe('Sync off');
+  const active = { ...saved, enabled: true };
+  expect(appleHealthStatus(active)).toEqual({ value: 'Synced', help: '1 sample on your server.' });
+  expect(appleHealthStatus({ ...active, sync: { ...active.sync, totalSamples: 2 } }).help).toBe(
+    '2 samples on your server.',
+  );
 });

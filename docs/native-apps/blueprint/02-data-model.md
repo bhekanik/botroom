@@ -44,7 +44,7 @@ struct ProfilesFile: Codable { var v = 1; var profiles: [ConnectionProfile]; var
 ```
 
 - A profile exists only after a sign-in succeeds. The sign-in form holds the origin, kind and label until then. The account id is not known before the server answers.
-- The origin must be `https`. In Debug builds a loopback `http` origin (`127.0.0.1`, `localhost`, `[::1]`) is also accepted, for the fixture server (D-NAT-048). The headless client has the same rule (`scripts/examples/headless-chat.ts:35` (read at `9d27f333`; deleted in rung 2c)).
+- Use `https`. Mac and Debug builds also allow `http` on the same device through `127.0.0.1`, `localhost` or `[::1]` (D-NAT-048).
 - `profiles.json` lives in Application Support ([01](01-architecture.md)). It holds no secret.
 - One install holds one signed-in account at a time (D-NAT-050). `profiles` therefore holds at most one profile; switching account means signing out and signing in again, which moves the push registration with it (D-NAT-042). The list stays an array so a later rung can lift the limit without a migration.
 
@@ -242,7 +242,7 @@ public struct IndexedBot: Codable, Sendable {
 
 ### A staged share waits in the app group
 
-From N6, the share extension writes the item to `<app group>/share-inbox/<partition>/<id>/`: the files as converted, any text, and a small `staged.json` with `{v: 1, sha, createdAt}`. The app moves the item into that bot's draft at its next foreground and deletes the folder. A staged item older than 24 hours is deleted unread, and Sign out deletes the partition's folder with the rest (D-NAT-107).
+The [shared inbox](../../../apple/Shared/BotroomSharedSnapshot.swift) stores attachments and a JSON file for each item in the App Group’s `ShareInbox` directory. Each item carries its account partition, recipient ID and an operation ID for retries. The app keeps older items that lack a partition and never sends them automatically (D-NAT-221).
 
 ## The push registration remembers what the server holds
 

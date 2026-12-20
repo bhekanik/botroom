@@ -77,7 +77,6 @@ struct SealedSource: Equatable {
     view.scrollView.bounces = source.scrolls
     #else
     view.setAccessibilityIdentifier("output.web")
-    view.setValue(false, forKey: "drawsBackground")
     #endif
     load(in: view)
     return view

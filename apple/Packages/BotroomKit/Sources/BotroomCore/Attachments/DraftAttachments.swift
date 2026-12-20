@@ -76,7 +76,7 @@ public final class DraftAttachments {
   public func report(_ found: AttachmentProblem) { problem = found }
   public func dismissProblem() { problem = nil }
 
-  private static func prepare(_ source: @escaping AttachmentSource) async -> Result<PreparedAttachment, AttachmentProblem> {
+  static func prepare(_ source: @escaping AttachmentSource) async -> Result<PreparedAttachment, AttachmentProblem> {
     await Task.detached(priority: .userInitiated) { () -> Result<PreparedAttachment, AttachmentProblem> in
       switch await source() {
       case .failure(let problem): return .failure(problem)

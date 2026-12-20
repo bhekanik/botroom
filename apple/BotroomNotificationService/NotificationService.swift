@@ -3,6 +3,8 @@ import Foundation
 import UserNotifications
 #if os(iOS)
 import UIKit
+#else
+import AppKit
 #endif
 
 final class NotificationService: UNNotificationServiceExtension, @unchecked Sendable {
@@ -105,7 +107,7 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
     #if os(iOS)
     UITraitCollection.current.userInterfaceStyle == .dark ? .dark : .light
     #else
-    UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark" ? .dark : .light
+    NSAppearance.currentDrawing().bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? .dark : .light
     #endif
   }
 }

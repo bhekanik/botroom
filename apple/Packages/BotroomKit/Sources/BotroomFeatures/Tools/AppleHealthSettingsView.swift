@@ -2,9 +2,22 @@ import BotroomCore
 import BotroomDesign
 import SwiftUI
 
+extension View {
+  func healthSharingAlert(isPresented: Binding<Bool>, allow: @escaping () -> Void) -> some View {
+    alert("Share Apple Health data with your server?", isPresented: isPresented) {
+      Button("Allow sync", action: allow)
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text("Botroom sends the last 14 days of the health and fitness data you select, then syncs updates in the background. Your server stores it and may share it with its AI providers for fitness summaries and exercise plans. You can stop sync and delete samples in Settings → Tools → Apple Health.")
+    }
+  }
+}
+
 struct AppleHealthSettingsView: View {
   let room: RoomStore
   @State private var disconnecting = false
+  @State private var deleteOnly = false
+  @State private var confirmingSync = false
 
   private var store: AppleHealthStore { room.services.appleHealth }
   private var page: ServicePage<AppleHealthSettings> { store.page }
@@ -19,15 +32,18 @@ struct AppleHealthSettingsView: View {
           ServiceActions {
             if store.supportsDeviceHealthKit {
               Button(store.syncing ? "Syncing…" : "Sync from Apple Health") {
-                Task { await store.authorizeAndSync(days: 14) }
+                confirmingSync = true
               }
               .disabled(!idle)
               .accessibilityIdentifier("settings.appleHealth.sync")
             }
             if value.connected {
-              Button("Disconnect", role: .destructive) { disconnecting = true }
-                .disabled(!idle)
-                .accessibilityIdentifier("settings.appleHealth.disconnect")
+              Button(value.hasSavedDataOnly ? "Delete synced data" : "Disconnect", role: .destructive) {
+                deleteOnly = value.hasSavedDataOnly
+                disconnecting = true
+              }
+              .disabled(!idle)
+              .accessibilityIdentifier("settings.appleHealth.disconnect")
             }
           }
           if let summary = store.lastLocalSyncSummary {
@@ -38,7 +54,7 @@ struct AppleHealthSettingsView: View {
         } header: {
           Text("Sync status")
         } footer: {
-          ModelsFootnote(lines: [.init(text: "Your health data stays private to your own bots and 1:1 chats. Overlapping Fitbit Air and Apple Watch samples deduplicate automatically.")])
+          ModelsFootnote(lines: [.init(text: "Your server stores the samples you share. Your bots can send relevant data to the services your server uses for fitness summaries. For medical advice, speak to a healthcare professional.")])
         }
 
         Section("Latest synced data") {
@@ -78,16 +94,23 @@ struct AppleHealthSettingsView: View {
     .formStyle(.grouped)
     .navigationTitle("Apple Health")
     .task { await page.watch() }
-    .alert("Disconnect Apple Health?", isPresented: $disconnecting) {
-      Button("Keep it", role: .cancel) {}
-      Button("Disconnect only", role: .destructive) {
-        Task { await store.disconnect(deleteData: false) }
+    .healthSharingAlert(isPresented: $confirmingSync) {
+      Task { await store.authorizeAndSync(days: 14) }
+    }
+    .alert(deleteOnly ? "Delete synced Apple Health data?" : "Disconnect Apple Health?", isPresented: $disconnecting) {
+      Button("Cancel", role: .cancel) {}
+      if !deleteOnly {
+        Button("Disconnect only", role: .destructive) {
+          Task { await store.disconnect(deleteData: false) }
+        }
       }
-      Button("Disconnect and delete data", role: .destructive) {
+      Button(deleteOnly ? "Delete synced data" : "Disconnect and delete data", role: .destructive) {
         Task { await store.disconnect(deleteData: true) }
       }
     } message: {
-      Text("Disconnecting stops syncing and revokes any push webhook URL.")
+      Text(deleteOnly
+        ? "This deletes Apple Health samples, history and preferences from your server. Your records in Apple Health and past conversations stay intact."
+        : "This stops syncing and revokes the upload link. Deleting data removes Apple Health samples, history and preferences from your server. Your records in Apple Health and past conversations stay intact.")
     }
   }
 }

@@ -20,16 +20,22 @@ export function homeAssistantStatus(data: HomeAssistantSettings): ToolStatus {
   return { value: data.host ?? 'Set up' };
 }
 
+export function healthSampleCount(count: number): string {
+  return count === 1 ? '1 sample' : `${count.toLocaleString()} samples`;
+}
+
 export function appleHealthStatus(data: AppleHealthSettings): ToolStatus {
   if (!data.connected)
     return {
       value: 'Not set up',
       help: 'Sync sleep and exercise from Apple Watch or Fitbit Air.',
     };
+  if (!data.enabled)
+    return { value: 'Sync off', help: 'Your server is not accepting new samples.' };
   if (data.sync.totalSamples > 0)
     return {
       value: 'Synced',
-      help: `${data.sync.totalSamples.toLocaleString()} samples synced for your private morning briefings.`,
+      help: `${healthSampleCount(data.sync.totalSamples)} on your server.`,
     };
   return {
     value: 'Ready to sync',

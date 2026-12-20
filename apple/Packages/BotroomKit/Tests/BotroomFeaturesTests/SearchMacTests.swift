@@ -133,6 +133,18 @@ import UniformTypeIdentifiers
     #expect(fixture.rooms.room?.conversation(forBot: "kai")?.window != nil)
   }
 
+  @Test func aShortRestoredWindowWithTheUnifiedToolbarKeepsTheConversationVisible() async throws {
+    setenv("BOTROOM_FIXTURE_OPEN", "bot:pa", 1)
+    defer { unsetenv("BOTROOM_FIXTURE_OPEN") }
+    let size = NSSize(width: 1220, height: 700)
+    let fixture = try await HomeWindow(origin: nil, scheme: .light, withToolbar: true, size: size)
+    defer { fixture.close() }
+    try await fixture.settle(seconds: 2)
+    #expect(fixture.window.frame.size == size)
+    #expect(fixture.rooms.room?.conversation(forBot: "pa")?.window != nil)
+    #expect(fixture.probe.jumpVisible?() == false)
+  }
+
   @Test func aWindowNarrowerThanTheMinimumIsHeldAtTheMinimumWithThePanelOpen() async throws {
     setenv("BOTROOM_FIXTURE_OPEN", "bot:pa", 1)
     defer { unsetenv("BOTROOM_FIXTURE_OPEN") }
@@ -233,7 +245,7 @@ private actor SearchQuietStream: LiveStream {
 
   private struct Profiles: ProfileStore {
     let profile: ConnectionProfile
-    func load() -> StoredProfiles { StoredProfiles(active: profile, lastAddress: profile.address) }
+    func load() -> StoredProfiles { StoredProfiles(active: profile, lastAddress: profile.address, allowServices: true) }
     func save(_ profiles: StoredProfiles) throws {}
   }
 
@@ -243,7 +255,7 @@ private actor SearchQuietStream: LiveStream {
     func delete(origin: String, accountId: String) throws {}
   }
 
-  init(origin: String?, scheme: ColorScheme, withToolbar: Bool = false) async throws {
+  init(origin: String?, scheme: ColorScheme, withToolbar: Bool = false, size: NSSize = NSSize(width: 1280, height: 820)) async throws {
     Typography.registerFonts()
     NSApplication.shared.setActivationPolicy(.accessory)
     let directory = directory
@@ -263,7 +275,7 @@ private actor SearchQuietStream: LiveStream {
       .environment(\.colorScheme, scheme).environment(\.appReduceMotion, true)
       .environment(\.transcriptScrollProbe, probe).defaultAppStorage(preferences.store)
       .foregroundStyle(Palette.foreground).tint(Palette.primary))
-    let frame = NSRect(x: -20000, y: 0, width: 1280, height: 820)
+    let frame = NSRect(origin: NSPoint(x: -20000, y: 0), size: size)
     window = OffscreenWindow(contentRect: frame, styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     if withToolbar {

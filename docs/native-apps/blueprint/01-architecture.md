@@ -280,8 +280,8 @@ apple/Config/
 | `DEVELOPMENT_TEAM` | `TEAMID1234`, BK's team (D-NAT-077) | Not a secret. the companion app uses the same team |
 | `ENABLE_USER_SCRIPT_SANDBOXING` | `YES` | Build scripts cannot read outside their inputs |
 | `BOTROOM_APNS_ENVIRONMENT` | `sandbox` in Debug, `production` in Release | Copied into Info.plist as `BotroomAPNsEnvironment`. `devices.register` sends it, so the server picks the APNs host ([11](11-server-changes.md)) |
-| `BOTROOM_ALLOW_LOOPBACK_HTTP` | `YES` in Debug, `NO` in Release | D-NAT-048 |
-| `INFOPLIST_FILE` | `Info-Debug.plist` in Debug, `Info.plist` in Release | Only Debug carries `NSAllowsLocalNetworking`, for the loopback fixture server. Release keeps App Transport Security at its default |
+| `BOTROOM_ALLOWS_LOOPBACK_HTTP` | `YES` on Mac and in Debug, `NO` in iPhone Release builds | D-NAT-048 |
+| `INFOPLIST_FILE` | `Botroom/Info.plist` | Both builds set `NSAllowsLocalNetworking`. `BotroomAddress.parse` requires HTTPS for any server on another device. |
 
 The package's `Package.swift` uses `swift-tools-version: 6.2`, `platforms: [.iOS(.v26), .macOS(.v26)]` and `.swiftLanguageMode(.v6)` for every target.
 

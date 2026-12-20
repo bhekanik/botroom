@@ -58,7 +58,9 @@ export class AppleHealthStore {
 
   findAccountByWebhookHash(hash: string): string | null {
     const row = this.db
-      .prepare('SELECT account FROM apple_health_connections WHERE webhook_token_hash = ?')
+      .prepare(
+        'SELECT account FROM apple_health_connections WHERE webhook_token_hash = ? AND enabled = 1',
+      )
       .get(hash) as { account?: string } | undefined;
     return row?.account ?? null;
   }
@@ -116,7 +118,7 @@ export class AppleHealthStore {
     const existing = this.getConnection(account);
     const next: ConnectionRow = {
       account,
-      enabled: patch.enabled ?? existing?.enabled ?? true,
+      enabled: patch.enabled ?? existing?.enabled ?? false,
       fitnessFocus: patch.fitnessFocus ?? existing?.fitnessFocus ?? 'general',
       birthYear: patch.birthYear !== undefined ? patch.birthYear : (existing?.birthYear ?? null),
       sex: patch.sex !== undefined ? patch.sex : (existing?.sex ?? null),

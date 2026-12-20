@@ -174,6 +174,9 @@ export class AppleHealth {
     account: string,
     body: unknown,
   ): { outcomes: SyncPageOutcome[]; recomputedDates: number; lastSyncAt: string } {
+    if (!this.store.getConnection(account)?.enabled) {
+      throw new Error('Connect Apple Health before syncing samples.');
+    }
     const pages = normalizeChangePages(body);
     if (!pages.length) throw new Error('Provide at least one valid Apple Health change page.');
     const nowMs = this.now();
@@ -194,7 +197,7 @@ export class AppleHealth {
 
     this.store.upsertConnection(
       account,
-      { enabled: true, lastSyncAt: nowMs, lastSyncSource: 'ios_healthkit' },
+      { lastSyncAt: nowMs, lastSyncSource: 'ios_healthkit' },
       nowMs,
     );
 
@@ -253,11 +256,7 @@ export class AppleHealth {
     const samples = parseHealthAutoExportPayload(parsed);
     const nowMs = this.now();
     const counts = this.store.upsertWebhookSamples(account, samples, nowMs);
-    this.store.upsertConnection(
-      account,
-      { enabled: true, lastSyncAt: nowMs, lastSyncSource: 'webhook' },
-      nowMs,
-    );
+    this.store.upsertConnection(account, { lastSyncAt: nowMs, lastSyncSource: 'webhook' }, nowMs);
 
     let earliestMs = Number.POSITIVE_INFINITY;
     for (const s of samples) {

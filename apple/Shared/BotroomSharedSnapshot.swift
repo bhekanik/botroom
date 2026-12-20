@@ -101,6 +101,7 @@ public nonisolated struct SharedWaitingItem: Codable, Equatable, Hashable, Ident
 
 public nonisolated struct BotroomSharedSnapshot: Codable, Equatable, Sendable {
   public var signedIn: Bool
+  public var partition: String?
   public var updatedAt: Date
   public var attentionCount: Int
   public var bots: [SharedBotSummary]
@@ -108,12 +109,14 @@ public nonisolated struct BotroomSharedSnapshot: Codable, Equatable, Sendable {
 
   public init(
     signedIn: Bool = false,
+    partition: String? = nil,
     updatedAt: Date = Date(),
     attentionCount: Int = 0,
     bots: [SharedBotSummary] = [],
     waiting: [SharedWaitingItem] = []
   ) {
     self.signedIn = signedIn
+    self.partition = partition
     self.updatedAt = updatedAt
     self.attentionCount = attentionCount
     self.bots = bots
@@ -194,6 +197,12 @@ public nonisolated struct SharedDropAttachment: Codable, Equatable, Sendable {
   public let mimeType: String
   public let storedName: String
 
+  public var uploadId: String? {
+    guard (storedName as NSString).lastPathComponent == storedName else { return nil }
+    let stem = (storedName as NSString).deletingPathExtension
+    return UUID(uuidString: stem)?.uuidString.lowercased()
+  }
+
   public init(fileName: String, mimeType: String, storedName: String) {
     self.fileName = fileName
     self.mimeType = mimeType
@@ -203,6 +212,7 @@ public nonisolated struct SharedDropAttachment: Codable, Equatable, Sendable {
 
 public nonisolated struct SharedDropItem: Codable, Equatable, Identifiable, Sendable {
   public let id: String
+  public let partition: String?
   public let botId: String?
   public let botName: String?
   public let chatId: String?
@@ -213,6 +223,7 @@ public nonisolated struct SharedDropItem: Codable, Equatable, Identifiable, Send
 
   public init(
     id: String = UUID().uuidString.lowercased(),
+    partition: String,
     botId: String?,
     botName: String?,
     chatId: String?,
@@ -222,6 +233,7 @@ public nonisolated struct SharedDropItem: Codable, Equatable, Identifiable, Send
     createdAt: Date = Date()
   ) {
     self.id = id
+    self.partition = partition
     self.botId = botId
     self.botName = botName
     self.chatId = chatId
@@ -229,6 +241,11 @@ public nonisolated struct SharedDropItem: Codable, Equatable, Identifiable, Send
     self.url = url
     self.attachments = attachments
     self.createdAt = createdAt
+  }
+
+  public func destination(in partition: String, bots: Set<String>) -> String? {
+    guard self.partition == partition, let botId, bots.contains(botId) else { return nil }
+    return botId
   }
 
   public var composedMessage: String {
@@ -246,11 +263,28 @@ public nonisolated struct SharedDropItem: Codable, Equatable, Identifiable, Send
 }
 
 public nonisolated enum SharedDropStore {
+  public static let maxFileBytes = 25 * 1024 * 1024
+  public static let maxAttachments = 4
+
+  enum FileProblem: Error { case unreadable, tooLarge }
+
+  static func readFile(at url: URL, limit: Int = maxFileBytes) throws -> Data {
+    guard url.isFileURL else { throw FileProblem.unreadable }
+    let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+    guard values.isRegularFile == true, let size = values.fileSize, size > 0 else { throw FileProblem.unreadable }
+    guard size <= limit else { throw FileProblem.tooLarge }
+    let handle = try FileHandle(forReadingFrom: url)
+    defer { try? handle.close() }
+    guard let data = try handle.read(upToCount: size + 1), data.count == size else { throw FileProblem.unreadable }
+    return data
+  }
+
   public static var directoryURL: URL {
     BotroomAppGroup.containerURL.appendingPathComponent("ShareInbox", isDirectory: true)
   }
 
   public static func saveAttachmentData(_ data: Data, fileName: String, mimeType: String) -> SharedDropAttachment? {
+    guard !data.isEmpty, data.count <= maxFileBytes else { return nil }
     BotroomAppGroup.ensureProtectedDirectory(directoryURL)
     let ext = (fileName as NSString).pathExtension
     let storedName = ext.isEmpty ? UUID().uuidString.lowercased() : "\(UUID().uuidString.lowercased()).\(ext)"
@@ -270,6 +304,7 @@ public nonisolated enum SharedDropStore {
 
   @discardableResult
   public static func enqueue(_ item: SharedDropItem) -> Bool {
+    guard item.attachments.count <= maxAttachments else { return false }
     BotroomAppGroup.ensureProtectedDirectory(directoryURL)
     let file = directoryURL.appendingPathComponent("drop-\(item.id).json")
     do {

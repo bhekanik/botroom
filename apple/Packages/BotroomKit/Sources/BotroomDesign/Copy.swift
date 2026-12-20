@@ -34,7 +34,7 @@ public enum Copy {
   public static let welcomeFirst = String(localized: "welcome.first", defaultValue: "Welcome to Botroom", bundle: .module)
   public static let welcomeLine = String(localized: "welcome.line", defaultValue: "Sign in to your Botroom workspace.", bundle: .module)
   public static let connectHeading = String(localized: "welcome.connect.heading", defaultValue: "Connect to your Botroom server", bundle: .module)
-  public static let connectLine = String(localized: "welcome.connect.line", defaultValue: "Enter your server address to sign in or finish setup.", bundle: .module)
+  public static let connectLine = String(localized: "welcome.connect.line", defaultValue: "Enter the address of the Botroom server you use.", bundle: .module)
   public static let connectLineIOS = String(localized: "welcome.connect.lineIOS", defaultValue: "Enter your server address or scan a QR code from the web app.", bundle: .module)
   public static let signIn = String(localized: "welcome.submit", defaultValue: "Sign in", bundle: .module)
   public static let oneMoment = String(localized: "welcome.busy", defaultValue: "One moment…", bundle: .module)
@@ -68,7 +68,6 @@ public enum Copy {
   public static func hello(_ name: String) -> String {
     String(localized: "home.hello", defaultValue: "Hi, \(name).", bundle: .module)
   }
-  public static let homeLine = String(localized: "home.line", defaultValue: "You’re signed in. Your bots arrive in the next build.", bundle: .module)
 
   public static let botListMenu = String(localized: "roster.menu", defaultValue: "Bot list menu", bundle: .module)
   public static let markAllRead = String(localized: "roster.markAllRead", defaultValue: "Mark all as read", bundle: .module)
@@ -249,14 +248,15 @@ public enum Copy {
   }
 
   public static let updateHeading = String(localized: "update.heading", defaultValue: "Update Botroom", bundle: .module)
-  public static let updateLine = String(localized: "update.line", defaultValue: "This build is too old for your Botroom. Install the newest build from TestFlight.", bundle: .module)
+  public static let updateLine = String(localized: "update.line", defaultValue: "Your server needs a newer version of Botroom. Update the app to continue.", bundle: .module)
+  public static let openAppStore = String(localized: "update.openAppStore", defaultValue: "Open App Store", bundle: .module)
   public static let openTestFlight = String(localized: "update.openTestFlight", defaultValue: "Open TestFlight", bundle: .module)
 
   public static var all: [String] {
     [conversationCacheFailed, biggerText, smallerText, appearance, colorScheme, followSystem, lightAppearance, darkAppearance, accent, botColorAccent, neutralAccent, accentDetail, readingRecord, retryReply, onlyLatestRetry, retryUnknown, messageTooLarge, model, modelNotRecorded, draftStorageFailed, send, sendAgain, stop, stopping, thinking, sending, steered, checkingSend, notLanded, mayHaveGone, couldntSend, stopUnknown, tryStopAgain, check, messageTooLong, returnToSend, copyMessage, howDone, detailsMissing, detailsFailed, steps, approvals, sources, cost, noDetails, costNotRecorded, localCost, usageRecorded, messagePlaceholder("PA"), tooManyMessages(5), welcomeHeading, welcomeFirst, welcomeLine, connectHeading, connectLine, connectLineIOS, addressIsEmail, signIn, oneMoment, addressLabel, addressHint, next, change, scanQRCode, checkAgain, emailLabel, passwordLabel,
      signInWithPasskey, signedOut, addressEmpty, addressInvalid, addressNeedsHTTPS, notBotroom, tlsFailure, serverUnreachable, rateLimited, offline, unreachable, reconnecting, updating,
-     openTailscale, tryAgain, hello("BK"), homeLine, settings, account, about, name, email, address, switchServer, switchServerConfirm, switchServerDetail, signOut, signOutConfirm,
-     signOutDetail, manageOnWeb, botListMenu, markAllRead, markAllReadFailed, handoffTitle("PA"), handoffFailed("PA"), rosterEmpty, newBot, rosterLoading, rosterUnavailable, conversationEmpty("PA"), pickABot, loadEarlier, loadingEarlier, jumpToLatest, conversationFailed, today, yesterday, done, cancel, version, whatsNew, acknowledgements, updateHeading, updateLine, openTestFlight,
+     openTailscale, tryAgain, hello("BK"), settings, account, about, name, email, address, switchServer, switchServerConfirm, switchServerDetail, signOut, signOutConfirm,
+     signOutDetail, manageOnWeb, botListMenu, markAllRead, markAllReadFailed, handoffTitle("PA"), handoffFailed("PA"), rosterEmpty, newBot, rosterLoading, rosterUnavailable, conversationEmpty("PA"), pickABot, loadEarlier, loadingEarlier, jumpToLatest, conversationFailed, today, yesterday, done, cancel, version, whatsNew, acknowledgements, updateHeading, updateLine, openAppStore, openTestFlight,
      working, nothingRunning, waitingFace(3), messageABot, openBotroom, signInFirst, restingFace, needsYouFace("PA", 2), failedFace("PA", 1), workingFace("PA"), openOnWeb,
      conversationModelLabel("Model"),
      pinToTop, unpin, pinnedSection, recentSection, reconnectToSavePins, signalReply, signalInput, signalApproval, signalFailure,

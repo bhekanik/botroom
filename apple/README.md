@@ -24,8 +24,8 @@ xcodegen generate
 open Botroom.xcodeproj        # run the Botroom scheme on an iPhone Simulator or My Mac
 ```
 
-Debug builds also accept a loopback `http://127.0.0.1:<port>` address for a local fixture server
-(D-NAT-048). Release builds accept `https` only.
+Use HTTPS for your server. If Botroom runs on the same Mac, you can also use
+`http://localhost:4310`. On iPhone, only Debug builds allow HTTP for a local test server (D-NAT-048).
 
 ## Test
 
@@ -98,15 +98,21 @@ Add `TEST_RUNNER_BOTROOM_NATIVE_ATTACHMENTS_OUTPUT=<folder>` to keep the iPhone 
 
 ### Check first-launch server onboarding
 
-`FirstLaunchOnboardingUITests` exercises a fresh install (`--reset-state`) across the server address screen, iPhone QR scanner sheet, HTTPS validation, Tailscale and token `setupMode` routing, sign-in, and **Settings → Account → Switch server**. Run it against local fixture origins without `CODE_SIGNING_ALLOWED=NO` (stripping Simulator signing removes the Keychain entitlement and breaks sign-in persistence):
+Set `SIMULATOR_ID` to a disposable iPhone simulator’s UDID. `FirstLaunchOnboardingUITests` resets its sign-in and checks the address, QR scanner, HTTPS validation and browser setup instructions. It then checks sign-in, data sharing and **Settings → Switch server**. The last fixture asks for a newer build. The test checks that the update screen offers **Open App Store** and keeps Home closed. Keep signing on so the Keychain works. Start these fixtures in a dedicated shell from `apple/`.
 
 ```sh
+python3 BotroomUITests/Fixtures/native-bot-list.py --onboarding tailscale --port 35941 & tailscale_pid=$!
+python3 BotroomUITests/Fixtures/native-bot-list.py --onboarding token --port 35942 & token_pid=$!
+python3 BotroomUITests/Fixtures/native-bot-list.py --onboarding sign-in --port 35943 & signin_pid=$!
+python3 BotroomUITests/Fixtures/native-bot-list.py --onboarding sign-in --minimum-build 209912312359 --port 35944 & update_pid=$!
+trap 'kill "$tailscale_pid" "$token_pid" "$signin_pid" "$update_pid"' EXIT
 TEST_RUNNER_BOTROOM_ONBOARD_TAILSCALE_ORIGIN=http://127.0.0.1:35941 \
 TEST_RUNNER_BOTROOM_ONBOARD_TOKEN_ORIGIN=http://127.0.0.1:35942 \
+TEST_RUNNER_BOTROOM_ONBOARD_UPDATE_ORIGIN=http://127.0.0.1:35944 \
 TEST_RUNNER_BOTROOM_ONBOARD_SIGNIN_ORIGIN=http://127.0.0.1:35943 \
-  xcodebuild test -project Botroom.xcodeproj -scheme Botroom -jobs 5 -skipPackagePluginValidation \
-  -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2' \
-  -only-testing:BotroomUITests/FirstLaunchOnboardingUITests
+  agent-work run -- xcodebuild test -project Botroom.xcodeproj -scheme Botroom -jobs 5 -skipPackagePluginValidation \
+  -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+  -only-testing:BotroomUITests/FirstLaunchOnboardingUITests -only-testing:BotroomUITests/SharedDropTests
 ```
 
 ### Check the bot profile and New bot
@@ -545,8 +551,8 @@ closed string enums, and a field that may be null is optional (`scripts/export-c
 
 - On iPhone, expand a bot reply notification to read its message preview. Choose **Reply** to answer from the notification, or **Mark as read** to clear its unread state.
 - Add **Needs You** or **Bots** from the widget gallery on the iPhone Home Screen or Mac desktop. On the iPhone Lock Screen, add **Needs You** to open waiting asks.
-- In the system share sheet, choose **Botroom**, select a bot, and press **Send**. Botroom queues the share. Open the conversation to check delivery. [Share flow](../docs/native-apps/blueprint/09-the-iphone-app.md#send-a-share-from-the-iphone-share-sheet)
-- On Apple Watch, select a bot and tap **Dictate Request**. Add the **Botroom** complication to open dictation from the watch face.
+- In the system share sheet, choose **Botroom**, select a bot and tap **Queue**. Open and unlock Botroom to send the share. Check the conversation for delivery. [Share flow](../docs/native-apps/blueprint/09-the-iphone-app.md#send-a-share-from-the-iphone-share-sheet)
+- On Apple Watch, tap **Talk** under the bot’s name. Add the **Botroom** complication to open dictation from the watch face.
 - On Mac, press **Control-Option-Space** while Botroom is running, or choose **Message a bot…** from the Botroom menu bar item.
 - In Shortcuts, search for **Talk to Botroom**, **Call Botroom**, **Record Meeting**, or **Message a Bot**. In the system Focus settings, add **Filter Botroom Bots** to choose allowed bots or show urgent asks only. [App Intents](LiveActivity/BotroomIntents.swift)
 
@@ -588,6 +594,14 @@ Keep four upload requirements in mind before running `apple/scripts/release.mjs`
 - The chosen App Store Connect API key must have access to cloud-managed distribution certificates (check the key permissions in App Store Connect). A key that passes bundle-ID reads or capability mutations can still fail `xcodebuild -exportArchive` if it lacks cloud-signing permission.
 - `apple/scripts/release.mjs` stamps `CURRENT_PROJECT_VERSION` with the current UTC minute (`YYYYMMDDHHMM`). App Store Connect rejects any upload whose build number is less than or equal to an already-uploaded build for the same marketing version (`Redundant Binary Upload`). Check active `pueue` archive jobs and App Store Connect `/v1/builds` before starting a second upload.
 - By default, `apple/scripts/release.mjs` exports with `testFlightInternalTestingOnly: true` for internal TestFlight only. Pass `BOTROOM_APP_STORE_ELIGIBLE=1` to export a build eligible for external TestFlight and App Store submission.
+
+### Prepare a public build
+
+Set `BOTROOM_APP_STORE_ELIGIBLE=1` on the release command above. The iPhone archive includes the Watch app. Check both builds in Household. Select the matching iOS and macOS builds in App Store Connect and check the support and privacy links.
+
+Use an isolated server with fictional data for App Review. Test a fresh sign-in, a reply and sign-out. Keep the credentials in the private review fields. Apple needs the server address in the review notes. Keep the server available throughout review. Tell people they need their own server in both listings.
+
+Check the status of each submission. After approval, open both public store pages and check the versions and free price.
 
 ### Verify the build in Household
 

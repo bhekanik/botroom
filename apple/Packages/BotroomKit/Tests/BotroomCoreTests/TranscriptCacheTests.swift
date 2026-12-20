@@ -65,7 +65,7 @@ import Testing
     try vault.write("fixture", origin: address.originHeader, accountId: profile.account.id)
     let http = FakeServer()
     http.replies = ["GET /api/v1/capabilities": FakeServer.capabilities()]
-    let account = AccountStore(auth: AuthClient(http: http), vault: vault, profiles: MemoryProfileStore(StoredProfiles(active: profile)),
+    let account = AccountStore(auth: AuthClient(http: http), vault: vault, profiles: MemoryProfileStore(StoredProfiles(active: profile, allowServices: true)),
                                currentBuild: "202611142238", allowLoopbackHTTP: false, rosterCache: roster)
     await account.launch()
     #expect(account.currentProfile == profile)

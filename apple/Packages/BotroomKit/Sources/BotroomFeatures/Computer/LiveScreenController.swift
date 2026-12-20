@@ -97,7 +97,7 @@ import WebKit
     view.clipsToBounds = true
     #else
     view.setAccessibilityIdentifier("computer.live")
-    view.setValue(false, forKey: "drawsBackground")
+    view.underPageBackgroundColor = .clear
     view.wantsLayer = true
     view.layer?.cornerRadius = 10
     view.layer?.masksToBounds = true

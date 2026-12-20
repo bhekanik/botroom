@@ -4,11 +4,13 @@ Sync your Apple Health sleep, heart rate, HRV, body vitals, activity, and workou
 
 ## Sync from iPhone (recommended)
 
-1. Install Botroom on iPhone (Household TestFlight build `202612091231` or newer).
-2. Open **Settings > Tools > Apple Health** and select **Sync from Apple Health**.
-3. Grant read access in the iOS Health prompt. Botroom requests read-only HealthKit access and never writes records back to Apple Health.
+1. Sign in to your own server with the latest Botroom app on iPhone.
+2. Open **Settings > Tools > Apple Health** and tap **Sync from Apple Health**.
+3. Review where your data goes. Tap **Allow sync**, then choose which categories Botroom can read in Apple Health. Botroom never writes to Apple Health.
 
-Botroom uploads an initial 14-day window to `POST /api/v1/apple-health/sync-pages` and installs `HKObserverQuery` background delivery on iPhone. When a background wake runs while the phone is locked, Botroom defers the read until `UIApplication.protectedDataDidBecomeAvailableNotification` fires on unlock.
+Your iPhone sends up to 14 days of recent samples to your server. Your server may share health information with its AI providers to prepare fitness summaries. Ask a healthcare professional for medical advice.
+
+When you connect, the app enables sync with `POST /api/v1/apple-health/config` and `{"enabled": true}` before it sends samples to `POST /api/v1/apple-health/sync-pages`. The phone listens for updates in the background. It waits for you to unlock the phone if it needs to read protected data. Signing out stops these updates.
 
 ## Push from Health Auto Export or Apple Shortcuts
 
@@ -57,12 +59,17 @@ Adjust per-metric source priority, fitness focus (`general`, `endurance`, `stren
 
 ## Disconnect or delete stored health data
 
-Open **Settings > Tools > Apple Health** and choose **Disconnect**. Botroom asks for confirmation before mutating state and separates stopping sync from erasing history:
+Open **Settings > Tools > Apple Health**. To stop uploads, choose **Disconnect**. This also revokes the upload link. Apple Health keeps the original records.
 
-1. Choose **Disconnect only** (`POST /api/v1/apple-health/disconnect` with `{"deleteData": false}`) to disable syncing and revoke the push webhook while keeping existing health history.
-2. Choose **Disconnect and delete data** (`{"deleteData": true}`) to disable syncing, revoke the webhook, and erase all stored samples, daily derivations, baselines, and check-ins for your account.
+- To keep your samples, choose **Disconnect only**. On the web, leave the deletion box empty and choose **Disconnect**.
+- To delete your samples, history and Apple Health preferences from your server, choose **Disconnect and delete data**. On the web, tick the deletion box first.
+- If you already stopped syncing, choose **Delete synced data**. Choose it again in the dialog.
 
-Clearing a conversation never deletes Apple Health tables: all eight `apple_health_*` tables are classified `KEEP` in `server/store/table-classification.ts`.
+The apps send `POST /api/v1/apple-health/disconnect`. With `deleteData: true`, the server deletes the account’s samples, daily summaries, baselines, check-ins and Apple Health preferences.
+
+Your server rejects further uploads until you connect again. Saving your fitness preferences leaves sync off. Past chats can still contain health information.
+
+Clearing a conversation never deletes Apple Health tables. `server/store/table-classification.ts` marks all eight `apple_health_*` tables as `KEEP`.
 
 ## Verify locally
 

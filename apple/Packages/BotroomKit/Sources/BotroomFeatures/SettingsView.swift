@@ -309,6 +309,14 @@ public struct SettingsView: View {
 
   private var aboutSection: some View {
     Section(Copy.about) {
+      Link(destination: BotroomHelp.privacy) {
+        SettingsRowLabel(title: "Privacy policy", systemImage: "hand.raised.fill", color: .blue)
+      }
+      .accessibilityIdentifier("settings.privacyPolicy")
+      Link(destination: BotroomHelp.support) {
+        SettingsRowLabel(title: "Support", systemImage: "questionmark.circle.fill", color: .gray)
+      }
+      .accessibilityIdentifier("settings.support")
       LabeledContent {
         Text(Self.versionText)
           .foregroundStyle(Palette.muted)
@@ -372,6 +380,7 @@ public struct SettingsView: View {
       } label: {
         SettingsRowLabel(
           title: signingOut ? "Signing out…" : Copy.signOut,
+          subtitle: "Stop sharing new requests from this device. Scheduled work on your server can continue.",
           systemImage: "rectangle.portrait.and.arrow.right",
           color: .red,
           titleColor: Palette.destructive

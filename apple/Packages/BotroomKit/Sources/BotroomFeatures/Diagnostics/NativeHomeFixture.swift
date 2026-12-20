@@ -54,7 +54,7 @@ public enum NativeHomeFixtureConfiguration {
     let vault = MemorySessionVault()
     try vault.write("design-only", origin: address.originHeader, accountId: profile.account.id)
     return AccountStore(auth: AuthClient(), vault: vault,
-                        profiles: MemoryProfileStore(StoredProfiles(active: profile, lastAddress: address)),
+                        profiles: MemoryProfileStore(StoredProfiles(active: profile, lastAddress: address, allowServices: true)),
                         currentBuild: currentBuild, allowLoopbackHTTP: true)
   }
 

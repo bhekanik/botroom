@@ -4,7 +4,14 @@ public struct StoredProfiles: Codable, Equatable, Sendable {
   public var v = 1
   public var active: ConnectionProfile?
   public var lastAddress: BotroomAddress?
-  public init(active: ConnectionProfile? = nil, lastAddress: BotroomAddress? = nil) {
+  private var permittedPartition: String?
+  public var allowsServices: Bool {
+    guard let active else { return false }
+    return permittedPartition == active.partition
+  }
+
+  public init(active: ConnectionProfile? = nil, lastAddress: BotroomAddress? = nil, allowServices: Bool = false) {
+    permittedPartition = allowServices ? active?.partition : nil
     self.active = active
     self.lastAddress = lastAddress
   }

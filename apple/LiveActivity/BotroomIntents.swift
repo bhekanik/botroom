@@ -6,14 +6,14 @@ import WidgetKit
 @MainActor
 public enum BotroomIntentBridge {
   public static var onOpenVoice: (@MainActor () -> Void)?
-  public static var onCallBot: (@MainActor (_ botName: String?) -> Void)?
+  public static var onCallBot: (@MainActor (_ botId: String?) -> Void)?
   public static var onRecordMeeting: (@MainActor () -> Void)?
-  public static var onSendMessage: (@MainActor (_ botName: String?, _ text: String) async -> String?)?
+  public static var onSendMessage: (@MainActor (_ item: SharedDropItem) async -> String?)?
   public static var onToggleCallMute: (@MainActor () -> Void)?
   public static var onEndActiveCall: (@MainActor () -> Void)?
   public static var onStopMeetingRecording: (@MainActor () -> Void)?
   public static var pendingVoice = false
-  public static var pendingCallBotName: String?? = nil
+  public static var pendingCallBotId: String?? = nil
   public static var pendingRecordMeeting = false
 }
 
@@ -119,11 +119,11 @@ struct CallBotIntent: AppIntent {
 
   @MainActor
   func perform() async throws -> some IntentResult {
-    let target = bot?.name
+    let target = bot?.id
     if let handler = BotroomIntentBridge.onCallBot {
       handler(target)
     } else {
-      BotroomIntentBridge.pendingCallBotName = .some(target)
+      BotroomIntentBridge.pendingCallBotId = .some(target)
     }
     return .result()
   }
@@ -175,8 +175,24 @@ struct SendToBotIntent: AppIntent {
         view: SendConfirmationSnippetView(botName: bot?.name ?? "Botroom", message: "No message provided.", delivered: false)
       )
     }
-    let target = bot?.name
-    if let handler = BotroomIntentBridge.onSendMessage, let sentTo = await handler(target, cleanText) {
+    let snapshot = BotroomSharedSnapshot.load()
+    let matched: SharedBotSummary?
+    if let bot {
+      matched = snapshot.bots.first { $0.id == bot.id }
+    } else {
+      matched = snapshot.bots.first(where: \.pinned) ?? snapshot.bots.first
+    }
+    guard snapshot.signedIn, let partition = snapshot.partition, let matched else {
+      return .result(
+        value: "Message not queued.",
+        dialog: "Open Botroom and try again.",
+        view: SendConfirmationSnippetView(botName: bot?.name ?? "Botroom", message: cleanText, delivered: false)
+      )
+    }
+    let item = SharedDropItem(
+      partition: partition, botId: matched.id, botName: matched.name, chatId: matched.chatId, text: cleanText
+    )
+    if let handler = BotroomIntentBridge.onSendMessage, let sentTo = await handler(item) {
       let reply = "Sent to \(sentTo)."
       return .result(
         value: reply,
@@ -184,18 +200,14 @@ struct SendToBotIntent: AppIntent {
         view: SendConfirmationSnippetView(botName: sentTo, message: cleanText, delivered: true)
       )
     }
-    let snapshot = BotroomSharedSnapshot.load()
-    let matched = bot.flatMap { chosen in
-      snapshot.bots.first { $0.id == chosen.id }
-    } ?? snapshot.bots.first(where: \.pinned) ?? snapshot.bots.first
-    let drop = SharedDropItem(
-      botId: matched?.id ?? bot?.id,
-      botName: matched?.name ?? bot?.name,
-      chatId: matched?.chatId,
-      text: cleanText
-    )
-    SharedDropStore.enqueue(drop)
-    let dest = matched?.name ?? bot?.name ?? "Botroom"
+    guard SharedDropStore.enqueue(item) else {
+      return .result(
+        value: "Message not queued.",
+        dialog: "Open Botroom and try again.",
+        view: SendConfirmationSnippetView(botName: bot?.name ?? "Botroom", message: cleanText, delivered: false)
+      )
+    }
+    let dest = matched.name
     let reply = "Queued for \(dest)."
     return .result(
       value: reply,

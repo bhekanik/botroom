@@ -57,10 +57,11 @@ targets:
               - public.url
         NSCameraUsageDescription: Botroom uses the camera to scan a server QR code or take a photo to send to a bot.
         NSFaceIDUsageDescription: Botroom uses Face ID to unlock your workspace when app lock is turned on.
-        NSMicrophoneUsageDescription: Botroom listens only while the strip says Listening, and sends what you say to your Botroom server.
+        NSLocalNetworkUsageDescription: Botroom uses your local network to reach the server you enter, so you can sign in and send messages.
+        NSMicrophoneUsageDescription: Botroom sends your voice to your server for dictation, voice notes, calls and meeting summaries.
+        NSHealthUpdateUsageDescription: Botroom reads the data you select for fitness summaries. It does not write records to Apple Health.
         NSPhotoLibraryUsageDescription: Botroom reads the photos you choose, so you can send them to a bot.
-        NSHealthShareUsageDescription: Botroom reads your Apple Health sleep, heart rate, HRV, and workout history so your own bots can give morning readiness and exercise guidance.
-        NSHealthUpdateUsageDescription: Botroom reads your Apple Health sleep, heart rate, HRV, and workout history to generate private readiness briefings and does not write new health records.
+        NSHealthShareUsageDescription: Botroom sends the sleep, heart, breathing, body, activity and workout data you select to your server for fitness summaries and exercise plans.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.productivity
@@ -74,7 +75,6 @@ targets:
           - CFBundleURLName: xyz.planetaryescape.Botroom
             CFBundleURLSchemes: [botroom]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        # Debug builds may sign in to a loopback fixture server over http (D-NAT-048); Release never does.
         BotroomAllowsLoopbackHTTP: $(BOTROOM_ALLOWS_LOOPBACK_HTTP)
         # Which APNs environment this build's tokens belong to, sent with the registration (07).
         BotroomAPNsEnvironment: $(BOTROOM_APNS_ENVIRONMENT)
@@ -89,7 +89,6 @@ targets:
         CODE_SIGN_STYLE: Automatic
         # App Sandbox is macOS-only; iOS uploads with it fail validation (review finding 4).
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": $(BOTROOM_MAC_ENTITLEMENTS)
-        # iOS carries only the push entitlement (N5).
         "CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]": Botroom/Botroom-iOS.entitlements
         "CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]": Botroom/Botroom-iOS.entitlements
         GENERATE_INFOPLIST_FILE: NO
@@ -231,8 +230,8 @@ targets:
           NSExtensionAttributes:
             IntentsSupported: [INSendMessageIntent]
             NSExtensionActivationRule:
-              NSExtensionActivationSupportsFileWithMaxCount: 5
-              NSExtensionActivationSupportsImageWithMaxCount: 5
+              NSExtensionActivationSupportsFileWithMaxCount: 4
+              NSExtensionActivationSupportsImageWithMaxCount: 4
               NSExtensionActivationSupportsText: true
               NSExtensionActivationSupportsWebPageWithMaxCount: 1
               NSExtensionActivationSupportsWebURLWithMaxCount: 1
@@ -271,7 +270,7 @@ targets:
         WKApplication: true
         WKCompanionAppBundleIdentifier: xyz.planetaryescape.Botroom
         WKRunsIndependentlyOfCompanionApp: true
-        NSMicrophoneUsageDescription: Botroom records meetings and voice notes on your Apple Watch and transfers them to your iPhone so your bot can summarize them and extract action items.
+        NSMicrophoneUsageDescription: Botroom uses your microphone for voice messages and meeting notes. Your iPhone sends the recordings to your server for replies and summaries.
         UIBackgroundModes: [audio]
         CFBundleURLTypes:
           - CFBundleURLName: xyz.planetaryescape.Botroom.watch
@@ -324,7 +323,7 @@ targets:
   BotroomUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [BotroomUITests]
+    sources: [BotroomUITests, Shared/BotroomSharedSnapshot.swift]
     dependencies:
       - target: Botroom
     settings:

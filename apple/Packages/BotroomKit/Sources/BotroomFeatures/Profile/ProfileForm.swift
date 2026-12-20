@@ -171,7 +171,6 @@ struct ReasonStepNote: View {
     ForEach(step.buttons, id: \.self) { button in
       WebLink(words: button.rawValue, url: address.url("/?settings=\(button.settings)"), leavesApp: SettingsPlace(rawValue: button.settings) == nil)
     }
-    if let billing = step.billing { WebLink(words: billing.label, url: billing.url) }
   }
 }
 

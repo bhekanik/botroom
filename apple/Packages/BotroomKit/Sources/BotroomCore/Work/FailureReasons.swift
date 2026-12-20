@@ -5,22 +5,18 @@ public struct ReasonStep: Equatable, Sendable {
     case backup = "Set a backup model", raise = "Raise the limit", signIn = "Sign in again"
     public var settings: String { self == .raise ? "usage" : "models" }
   }
-  public struct Billing: Equatable, Sendable { public let label: String; public let url: URL }
   public let text: String
   public let buttons: [Button]
-  public let billing: Billing?
 }
 
 public enum FailureReasons {
   struct Reason: Sendable {
     let sentence: String
     let step: String?
-    let withoutBilling: String?
-    let billing: Bool
     let buttons: [ReasonStep.Button]
 
-    init(_ sentence: String, _ step: String? = nil, withoutBilling: String? = nil, billing: Bool = false, buttons: [ReasonStep.Button] = []) {
-      self.sentence = sentence; self.step = step; self.withoutBilling = withoutBilling; self.billing = billing; self.buttons = buttons
+    init(_ sentence: String, _ step: String? = nil, buttons: [ReasonStep.Button] = []) {
+      self.sentence = sentence; self.step = step; self.buttons = buttons
     }
   }
 
@@ -30,24 +26,18 @@ public enum FailureReasons {
     (table[code]?.sentence ?? "The model returned an error").replacingOccurrences(of: "{provider}", with: provider ?? "The provider")
   }
 
-  static func step(_ code: String?, provider: String?) -> ReasonStep? {
+  static func step(_ code: String?) -> ReasonStep? {
     guard let reason = code.flatMap({ table[$0] }), let step = reason.step else { return nil }
-    let link = reason.billing ? provider.flatMap { billing[$0] } : nil
-    return ReasonStep(text: link == nil ? reason.withoutBilling ?? step : step, buttons: reason.buttons, billing: link)
+    return ReasonStep(text: step, buttons: reason.buttons)
   }
-
-  private static let billing = [
-    "openrouter": ReasonStep.Billing(label: "Add OpenRouter credits", url: URL(string: "https://openrouter.ai/settings/credits")!),
-    "openai": ReasonStep.Billing(label: "Open OpenAI billing", url: URL(string: "https://platform.openai.com/settings/organization/billing/overview")!),
-  ]
 
   static let table: [String: Reason] = [
     "cancelled": Reason("Stopped"),
     "restart": Reason("Botroom restarted while this was running and could not tell whether the model had started answering, so it did not send it again", "Retry it if you still want an answer."),
     "refusal": Reason("{provider} declined this request", "Change the request, or pick another model."),
     "authentication": Reason("{provider} sign-in expired or is invalid", "Sign in again, or pick another model to keep going.", buttons: [.signIn]),
-    "credits": Reason("{provider} credits ran out", "Add credits, or pick another model now.", withoutBilling: "Pick another model now, or add a backup so this switches by itself.", billing: true, buttons: [.backup]),
-    "quota": Reason("{provider} usage limit reached", "The limit resets on its own. Pick another model to keep going now.", billing: true, buttons: [.backup]),
+    "credits": Reason("{provider} credits ran out", "Pick another model now, or add a backup so this switches by itself.", buttons: [.backup]),
+    "quota": Reason("{provider} usage limit reached", "The limit resets on its own. Pick another model to keep going now.", buttons: [.backup]),
     "cap": Reason("Your monthly OpenRouter limit is used up", "Raise it in Usage & limits, or pick a subscription model.", buttons: [.raise, .backup]),
     "overall_cap": Reason("Your overall monthly limit is used up", "Raise it in Usage & limits, or pick a subscription model.", buttons: [.raise, .backup]),
     "not_entitled": Reason("This model isn’t included in your {provider} plan", "Pick another, or check your plan.", buttons: [.backup]),
@@ -94,7 +84,7 @@ public struct DeliveryEnding: Equatable, Sendable {
   public static func job(_ code: String) -> DeliveryEnding { DeliveryEnding(outcome: "not_accepted", reasonCode: code) }
 
   public var unknown: Bool { outcome == "unknown" }
-  public var step: ReasonStep? { outcome == "accepted" ? nil : FailureReasons.step(reasonCode, provider: provider) }
+  public var step: ReasonStep? { outcome == "accepted" ? nil : FailureReasons.step(reasonCode) }
 
   public func words(now: Date = .now) -> String {
     [sentence, when(now: now)].filter { !$0.isEmpty }.joined(separator: " · ")

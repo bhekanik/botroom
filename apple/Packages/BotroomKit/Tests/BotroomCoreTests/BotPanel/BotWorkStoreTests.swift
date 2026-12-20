@@ -42,7 +42,7 @@ import Testing
     #expect(value.items[1].lines(zone: value.zone, now: now).prefix(2).map { $0.hasSuffix("$2.50 of $5 spent") || $0 == "Can email jo@example.com, and read bbc.co.uk" } == [true, true])
     let ending = try #require(value.items[0].ending)
     #expect(ending.words(now: now) == "OpenAI credits ran out · 2h\u{a0}ago")
-    #expect(ending.step?.text == "Add credits, or pick another model now." && ending.step?.billing?.label == "Open OpenAI billing" && ending.step?.buttons == [.backup])
+    #expect(ending.step?.text == "Pick another model now, or add a backup so this switches by itself." && ending.step?.buttons == [.backup])
     #expect(value.watches.first?.watch?.title == "Mail watch" && value.watches.first?.watch?.standingLine == "Does on its own: archive the mail")
     #expect(await server.posts.isEmpty)
   }
@@ -73,9 +73,16 @@ import Testing
     let flat = source.replacing(/\s+/, with: " ")
     for (code, reason) in FailureReasons.table {
       #expect(flat.contains("'\(reason.sentence)'"), "\(code)")
-      if let step = reason.step { #expect(flat.contains("text: '\(step)'"), "\(code)") }
+      if let step = reason.step {
+        let field = code == "credits" ? "textWithoutBilling" : "text"
+        #expect(flat.contains("\(field): '\(step)'"), "\(code)")
+      }
     }
-    #expect(FailureReasons.step("credits", provider: "anthropic")?.text == "Pick another model now, or add a backup so this switches by itself.")
+    for provider in ["openai", "openrouter", "anthropic"] {
+      let ending = DeliveryEnding(outcome: "not_accepted", reasonCode: "credits", provider: provider)
+      #expect(ending.step?.text == "Pick another model now, or add a backup so this switches by itself.")
+      #expect(ending.step?.buttons == [.backup])
+    }
   }
 
   @Test func aLostPauseIsReadBackAndNeverSentTwice() async throws {

@@ -19,15 +19,28 @@ struct DecisionCardRow: View {
   let context: CardContext
   let id: String
   @State private var arriving = false
+  @State private var confirmingSync = false
   @ReducedMotion private var reduceMotion
 
   var body: some View {
     let store = context.store
     content(store)
+      .healthSharingAlert(isPresented: $confirmingSync) {
+        guard let card = store.card(id), case .settingChange(let ask) = card.content, ask.isAppleHealthEnable else { return }
+        applyChange(card)
+      }
       .impactRing(trigger: store.settledHere[id], color: Palette.info, cornerRadius: 18, hitstopMs: TactileMetrics.hitstopApproveMs)
       .onChange(of: store.settledHere[id]) { _, settled in
         if settled != nil { Haptics.play(.approve) }
       }
+  }
+
+  private func applyChange(_ card: DecisionCard) {
+    Task {
+      await context.store.applySettingChange(card, appleHealth: context.appleHealth) { raw in
+        if let place = SettingsPlace(rawValue: raw) { context.openSettings?(place) }
+      }
+    }
   }
 
   @ViewBuilder private func content(_ store: DecisionCardStore) -> some View {
@@ -43,14 +56,15 @@ struct DecisionCardRow: View {
                          askChange: { note in Task { await store.requestChange(card, note: note) } },
                          entry: store.entry(for: card), keep: { store.keep($0, for: card) },
                          respond: { answer in
-                           Task {
-                             if answer == .applySettingChange {
-                               await store.applySettingChange(card, appleHealth: context.appleHealth) { raw in
-                                 if let place = SettingsPlace(rawValue: raw) { context.openSettings?(place) }
-                               }
+                           if answer == .applySettingChange {
+                             if case .settingChange(let ask) = card.content, ask.isAppleHealthEnable,
+                                context.appleHealth?.supportsDeviceHealthKit == true {
+                               confirmingSync = true
                              } else {
-                               await store.answer(card, answer)
+                               applyChange(card)
                              }
+                           } else {
+                             Task { await store.answer(card, answer) }
                            }
                          },
                          saveSecret: { values in Task { await store.answer(card, .saveSecret, secret: values) } },

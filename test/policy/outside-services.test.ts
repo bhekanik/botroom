@@ -95,3 +95,30 @@ test('outsideServicesView derives Tailscale, HTTPS TLS, Caddy, and configured ho
     false,
   );
 });
+
+test('the sharing notice names the account’s providers without exposing connection details', () => {
+  const runtime = stubRuntime();
+  const provider = {
+    name: 'Travel service',
+    baseUrl: 'https://private.example.org',
+    key: 'secret',
+  };
+  const read = () =>
+    outsideServicesView(runtime, 'member', { isOwner: false }, {}).services.find(
+      (service) => service.id === 'custom-providers',
+    );
+  assert.equal(read()?.state, 'off');
+  runtime.customProviders.status = (account) => ({
+    providers: account === 'member' ? [provider, { name: 'Local replies' }] : [],
+  });
+  const active = read();
+  assert.equal(active?.state, 'on');
+  assert.equal(active?.name, 'Travel service, Local replies');
+  assert.doesNotMatch(JSON.stringify(active), /private\.example\.org|secret/);
+  runtime.customProviders.status = () => {
+    throw new Error('Unavailable');
+  };
+  const missing = read();
+  assert.equal(missing?.state, 'unknown');
+  assert.equal(missing?.name, 'Model providers you add');
+});

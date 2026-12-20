@@ -218,16 +218,6 @@ extension CardsClient {
 }
 
 extension ApprovalAnswerer {
-  public func applySettingChangeMutation(_ ask: SettingChangeAsk, profile: ConnectionProfile, cookie: String) async -> AskResult {
-    switch await cards.applySettingChange(ask, at: profile.address, cookie: cookie) {
-    case .receipt: return AskResult(.settled)
-    case .signedOut: return AskResult(.signedOut)
-    case .notSent: return AskResult(.failed)
-    case .lost: return AskResult(.unknown)
-    case .refused(let words): return AskResult(.failed, message: words)
-    }
-  }
-
   public func confirmSettingChange(_ card: DecisionCard, chatId: String, readChatId: String? = nil, profile: ConnectionProfile, cookie: String) async -> AskResult {
     var message: String?
     switch await cards.confirmSettingChange(cardId: card.rawId, chatId: chatId, at: profile.address, cookie: cookie) {

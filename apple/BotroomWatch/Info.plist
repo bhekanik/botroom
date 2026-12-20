@@ -32,7 +32,7 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Botroom records meetings and voice notes on your Apple Watch and transfers them to your iPhone so your bot can summarize them and extract action items.</string>
+	<string>Botroom uses your microphone for voice messages and meeting notes. Your iPhone sends the recordings to your server for replies and summaries.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

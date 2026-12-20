@@ -1,5 +1,14 @@
 import Foundation
 
+@MainActor
+protocol AppleHealthSyncSource: AnyObject {
+  var isAvailable: Bool { get }
+  func requestAuthorization() async throws
+  func collectRecentPages(days: Int) async throws -> [AppleHealthChangePageUpload]
+  func installBackgroundObservers(onPages: @escaping @MainActor ([AppleHealthChangePageUpload]) async -> Void)
+  func stopObserving()
+}
+
 #if os(iOS) && canImport(HealthKit)
 import HealthKit
 import UIKit
@@ -22,10 +31,10 @@ private final class AckOnce: @unchecked Sendable {
 }
 
 @MainActor
-final class AppleHealthKitSyncCoordinator {
+final class AppleHealthKitSyncCoordinator: AppleHealthSyncSource {
   private let store = HKHealthStore()
   private let deviceId: String
-  private var observersInstalled = false
+  private var observers: [HKObserverQuery] = []
   private var pendingSyncOnUnlock = false
   private var unlockObserver: NSObjectProtocol?
   private var onBackgroundPages: (@MainActor ([AppleHealthChangePageUpload]) async -> Void)?
@@ -120,8 +129,7 @@ final class AppleHealthKitSyncCoordinator {
 
   func installBackgroundObservers(onPages: @escaping @MainActor ([AppleHealthChangePageUpload]) async -> Void) {
     self.onBackgroundPages = onPages
-    guard isAvailable, !observersInstalled else { return }
-    observersInstalled = true
+    guard isAvailable, observers.isEmpty else { return }
 
     if unlockObserver == nil {
       unlockObserver = NotificationCenter.default.addObserver(
@@ -173,8 +181,20 @@ final class AppleHealthKitSyncCoordinator {
           }
         }
       }
+      observers.append(query)
       store.execute(query)
     }
+  }
+
+  func stopObserving() {
+    onBackgroundPages = nil
+    pendingSyncOnUnlock = false
+    if let unlockObserver {
+      NotificationCenter.default.removeObserver(unlockObserver)
+      self.unlockObserver = nil
+    }
+    for query in observers { store.stop(query) }
+    observers.removeAll()
   }
 
   private func fetchSamples(for sampleType: HKSampleType, predicate: NSPredicate) async throws -> [AppleHealthSampleUpload] {
@@ -294,8 +314,9 @@ final class AppleHealthKitSyncCoordinator {
 }
 #else
 @MainActor
-final class AppleHealthKitSyncCoordinator {
+final class AppleHealthKitSyncCoordinator: AppleHealthSyncSource {
   var isAvailable: Bool { false }
+  func stopObserving() {}
   func requestAuthorization() async throws {}
   func collectRecentPages(days: Int) async throws -> [AppleHealthChangePageUpload] { [] }
   func installBackgroundObservers(onPages: @escaping @MainActor ([AppleHealthChangePageUpload]) async -> Void) {}

@@ -331,6 +331,8 @@ final class Counter: @unchecked Sendable {
     let store = AccountStore(auth: AuthClient(http: server), vault: MemorySessionVault(), profiles: MemoryProfileStore(), currentBuild: "202611130300",
                              allowLoopbackHTTP: false, rosterCache: RosterCache(base: temporaryFolder()))
     _ = await store.signIn(try BotroomAddress.parse("botroom.example.com"), email: "bk@example.com", password: "pw")
+    guard case .needsPermission(let profile) = store.phase else { Issue.record("Missing permission request"); return }
+    try await store.allowServices(for: profile)
     var order: [String] = []
     store.prepareSignOut = { _ in
       order.append("read device")

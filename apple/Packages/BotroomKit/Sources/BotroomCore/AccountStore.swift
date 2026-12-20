@@ -7,6 +7,7 @@ public final class AccountStore {
   public enum Phase: Equatable, Sendable {
     case launching
     case signedOut(notice: SignedOutNotice?)
+    case needsPermission(ConnectionProfile)
     case signedIn(ConnectionProfile)
     case updateRequired(ConnectionProfile)
   }
@@ -54,11 +55,11 @@ public final class AccountStore {
     let stored = profiles.load()
     lastAddress = stored.lastAddress
     guard let profile = stored.active,
-          let cookie = try? vault.read(origin: profile.address.originHeader, accountId: profile.account.id) else {
+          (try? vault.read(origin: profile.address.originHeader, accountId: profile.account.id)) != nil else {
       commit(.noStoredSession)
       return
     }
-    commit(.storedSessionFound(profile))
+    commit(stored.allowsServices ? .storedSessionFound(profile) : .awaitingPermission(profile))
     await refresh()
   }
 
@@ -70,7 +71,7 @@ public final class AccountStore {
           (try? vault.read(origin: profile.address.originHeader, accountId: profile.account.id)) != nil else {
       return
     }
-    commit(.storedSessionFound(profile))
+    commit(stored.allowsServices ? .storedSessionFound(profile) : .awaitingPermission(profile))
   }
 
   public func refresh() async {
@@ -112,7 +113,7 @@ public final class AccountStore {
   @discardableResult
   public func receiveConnectLink(_ url: URL) -> Bool {
     guard let address = ServerConnectLink.parseDeepLink(url, allowLoopbackHTTP: allowLoopbackHTTP) else { return false }
-    if let current = currentProfile {
+    if let current = phase.profile {
       if current.address != address {
         pendingServerSwitch = address
       }
@@ -137,24 +138,8 @@ public final class AccountStore {
     await switchServer(to: next)
   }
 
-  public func accessStatus(_ address: BotroomAddress, setupToken: String? = nil) async -> AuthClient.AccessInfo? {
-    await auth.access(address, setupToken: setupToken)
-  }
-
-  public func register(_ address: BotroomAddress, name: String, email: String, password: String, setupToken: String? = nil) async -> AuthClient.SignInResult {
-    let started = generation
-    let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
-    return await adopt(
-      address,
-      await auth.register(
-        address,
-        name: name.trimmingCharacters(in: .whitespacesAndNewlines),
-        email: trimmedEmail.isEmpty ? nil : trimmedEmail,
-        password: password,
-        setupToken: setupToken
-      ),
-      started: started
-    )
+  public func accessStatus(_ address: BotroomAddress) async -> AuthClient.AccessInfo? {
+    await auth.access(address)
   }
 
   public func signIn(_ address: BotroomAddress, email: String, password: String) async -> AuthClient.SignInResult {
@@ -184,10 +169,50 @@ public final class AccountStore {
       }
       lastAddress = address
       connection = .live
-      commit(.signedIn(profile))
-      await refresh()
+      commit(.awaitingPermission(profile))
     }
     return result
+  }
+
+  public func serviceRecipients(for profile: ConnectionProfile) async -> [OutsideService]? {
+    guard phase == .needsPermission(profile),
+          let cookie = try? vault.read(origin: profile.address.originHeader, accountId: profile.account.id) else { return nil }
+    let started = generation
+    let result = await PreferenceRequest(path: "/api/v1/outside-services", timeout: 8).reply(
+      auth.http, address: profile.address, cookie: cookie, unreadable: "Couldn’t load services.",
+      decode: ServiceEnvelope<OutsideServices>.decode
+    )
+    guard started == generation, phase == .needsPermission(profile) else { return nil }
+    switch result {
+    case .value(let list): return list.recipients
+    case .signedOut: endLocally(profile, notice: .sessionEnded)
+    case .failed: break
+    }
+    return nil
+  }
+
+  public enum PermissionFailure: Error { case serverUnavailable }
+
+  public func allowServices(for profile: ConnectionProfile) async throws {
+    guard phase == .needsPermission(profile) else { return }
+    guard let cookie = try vault.read(origin: profile.address.originHeader, accountId: profile.account.id) else {
+      endLocally(profile, notice: .sessionEnded)
+      return
+    }
+    let started = generation
+    let result = await auth.check(profile.address, cookie: cookie)
+    guard started == generation, phase == .needsPermission(profile) else { return }
+    switch result {
+    case .valid(let minimumBuild):
+      try profiles.save(StoredProfiles(active: profile, lastAddress: profile.address, allowServices: true))
+      connection = .live
+      commit(.signedIn(profile))
+      commit(.sessionConfirmed(profile, needsUpdate: Self.isOlder(currentBuild, than: minimumBuild)))
+    case .signedOut:
+      endLocally(profile, notice: .sessionEnded)
+    case .offline, .notBotroom, .unreachable:
+      throw PermissionFailure.serverUnavailable
+    }
   }
 
   public func signOut() async {
@@ -196,7 +221,7 @@ public final class AccountStore {
 
   public func switchServer(to nextAddress: BotroomAddress? = nil) async {
     pendingConnectAddress = nextAddress
-    if currentProfile != nil {
+    if phase.profile != nil {
       await signOutInternal(keepLastAddress: false)
     } else {
       try? profiles.save(StoredProfiles(active: nil, lastAddress: nil))
@@ -205,7 +230,7 @@ public final class AccountStore {
   }
 
   private func signOutInternal(keepLastAddress: Bool) async {
-    guard let profile = currentProfile else { return }
+    guard let profile = phase.profile else { return }
     let cookie = try? vault.read(origin: profile.address.originHeader, accountId: profile.account.id)
     let afterWipe = prepareSignOut?(profile)
     endLocally(profile, notice: nil, keepLastAddress: keepLastAddress)
@@ -215,7 +240,10 @@ public final class AccountStore {
     }
   }
 
-  public var currentProfile: ConnectionProfile? { phase.profile }
+  public var currentProfile: ConnectionProfile? {
+    if case .needsPermission = phase { return nil }
+    return phase.profile
+  }
   public var storedAddress: BotroomAddress? { currentProfile?.address ?? profiles.load().active?.address ?? lastAddress }
 
   public func sessionCookie() -> String? {
@@ -224,7 +252,9 @@ public final class AccountStore {
   }
 
   public func storedSignIn() -> (profile: ConnectionProfile, cookie: String)? {
-    guard let profile = currentProfile ?? profiles.load().active,
+    let stored = profiles.load()
+    guard stored.allowsServices, let profile = stored.active,
+          phase == .launching || profile == currentProfile,
           let cookie = try? vault.read(origin: profile.address.originHeader, accountId: profile.account.id) else { return nil }
     return (profile, cookie)
   }

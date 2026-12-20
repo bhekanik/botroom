@@ -15,7 +15,11 @@ What the eye lands on first is the face. It is the web's fixed product face (`{v
 Two steps, each with the same face:
 
 1. **The address step**, shown on every fresh install with no saved server (D-NAT-210, amending D-NAT-110). The app bundles no personal server address (`BotroomDefaultAddress` is removed from `Info.plist`). The user enters a hostname or `https://` URL, scans the QR code from the web app's **Settings → Account → Connection** on iPhone, or opens a `botroom://connect?server=<origin>` link. An email typed there gets its own sentence.
-2. **The sign-in or first-time setup step**: email and password for configured servers, or mode-specific first-time setup based on `GET /api/access` `setupMode` (`token`, `tailscale`, `local`, or `disabled`). Every sign-in and setup screen offers **Change server**, and **Settings → Account → Switch server** clears the saved server address to return here (while **Sign out** keeps the last server).
+2. **Sign in** with an existing account on that server. If the server needs an owner, the app explains how to finish setup in a browser. The owner can then choose **Check again**. The apps never accept installation tokens or create accounts. **Change server** returns to the address step. In Settings, **Switch server** clears the saved address. **Sign out** keeps it.
+
+When the address points to a server on your local network, iPhone and Mac can ask for Local Network access. Allow it to reach that server. If you declined earlier, turn on Botroom in **Privacy & Security → Local Network**, then try again.
+
+The server address and account together identify the person’s data-sharing choice (D-NAT-220). The app explains which services may receive data before it opens conversations. A person can allow sharing or sign out. Existing sessions without a choice follow the same steps. Signing out clears the choice. The sign-in screen and Settings link to the [privacy policy](https://botroom.planetaryescape.xyz/privacy) and [support](https://botroom.planetaryescape.xyz/support).
 
 ```
 iPhone, dark, first run: the address step     iPhone, dark: the sign-in step
@@ -80,12 +84,12 @@ A profile is `{origin, kind:'https'|'tailscale', accountId, label}` (B5, D-110).
 **What the address field accepts.** The app normalises before it asks the network:
 
 1. Trim spaces. If there is no scheme, prefix `https://`.
-2. Parse as a URL. Refuse a username, a password, a query or a fragment, the same rule as the conformance client (`scripts/examples/headless-chat.ts:34` (read at `9d27f333`; deleted in rung 2c)). A path of `/` is dropped; any other path is refused.
-3. Refuse `http://`, except for `localhost`, `127.0.0.1` and `[::1]` in Debug builds only (D-NAT-048). A session cookie over plain HTTP is a cookie anyone on the path can read, and App Transport Security refuses it anyway.
+2. Parse the URL. Drop the path, query, fragment and any username or password in the URL.
+3. Require HTTPS. Mac and Debug builds also accept HTTP on `localhost`, `127.0.0.1` and `[::1]` (D-NAT-048).
 4. Lowercase the host and keep an explicit port (`:8443` matters for a Tailscale Serve address).
 5. The result is the `origin`. The `label` is the host, shown as the caption under "Welcome back".
 
-The refusal sentence is one line under the field: "Enter the address only, like botroom.example.com." The field keeps what was typed.
+The field keeps the address and shows an error if the app cannot use it.
 
 **The address is then proved, not trusted (D-NAT-052).** Continue sends `GET {origin}/api/v1/capabilities` with no cookie and a 10 s timeout. A Botroom server answers `401` with the v1 envelope `{error:{code:'auth_required', …}}` before it looks at anything else (`server/http/app.ts:61`). That body is the proof:
 
@@ -99,7 +103,7 @@ The refusal sentence is one line under the field: "Enter the address only, like 
 
 `contractVersion` must be `'1'` (`server/http/app.ts:74`). A server that reports another major version gets "This Botroom server needs a newer version of the app." because a v2 server is a server this build cannot speak to safely ([23](../../blueprint/23-application-contract.md#apiv1-is-contract-version-1)).
 
-**A build the server refuses shows one screen (D-NAT-078).** `contractVersion` catches a server too new for the app. The minimum-build gate catches an app too old for the server. After sign-in and on each return to the foreground, the app reads `GET /api/v1/capabilities` with the session. When `data.clients.apple.minimumBuild` is present and the app's build number (`CFBundleVersion`, UTC `yyyyMMddHHmm`, D-NAT-026) is smaller, the app replaces every screen with the Welcome face and one line, "Update Botroom in TestFlight.", and one button, **Open TestFlight**, which opens the TestFlight app. Nothing else works until the build changes, because the server has said this build is unsafe. An absent field means no gate, and there is no "recommended" build and no prompt. F1 decodes the two fields it reads with a hand-written `Decodable`; N1's generated type replaces it (D-NAT-079). The server field lands with the first build that must be forced ([11](11-server-changes.md)). The gate ships in F1, because a build without it can never learn it.
+**An older app shows where to update (D-NAT-078, D-NAT-223).** After sign-in and on each return to the foreground, the app reads `GET /api/v1/capabilities`. If the server’s `data.clients.apple.minimumBuild` exceeds the installed `CFBundleVersion`, the app shows only the update screen. **Open App Store** leads to Botroom. TestFlight installations offer **Open TestFlight**. If the server omits the field, the app continues as usual. [Server configuration](11-server-changes.md#12-the-minimum-build-when-needed).
 
 **What `kind` means.** `tailscale` means "this server is reachable only over the tailnet". It changes exactly one thing: the Unreachable sentence names Tailscale and links to it. It changes no request. The switch "I reach it through Tailscale" is on by default, because the household's server answers only tailnet devices since 2026-11-12, at home too (`docs/deployment.md`, "Open **https://botroom.example.com**"). A person with a public HTTPS Botroom turns it off. The app cannot infer the kind from the address: `botroom.example.com` resolves to a home-network address, not a tailnet one, and from the home network Caddy answers it with `403` (same section). So the person states it, and the app never guesses (D-NAT-052).
 

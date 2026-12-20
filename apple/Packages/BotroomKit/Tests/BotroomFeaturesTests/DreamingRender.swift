@@ -11,7 +11,7 @@ import Testing
 @MainActor @Suite(.serialized) struct DreamingRender {
   private struct Profiles: ProfileStore {
     let profile: ConnectionProfile
-    func load() -> StoredProfiles { StoredProfiles(active: profile, lastAddress: profile.address) }
+    func load() -> StoredProfiles { StoredProfiles(active: profile, lastAddress: profile.address, allowServices: true) }
     func save(_ profiles: StoredProfiles) throws {}
   }
 

@@ -1103,11 +1103,12 @@ public final class RoomStore {
   public func sendQuickMessage(
     botId: String,
     text: String,
-    attachments: [(fileName: String, mimeType: String, data: Data)] = []
+    attachments: [(id: String, source: AttachmentSource)] = [],
+    operationId: String = CommandClient.newOperationId()
   ) async -> String? {
     guard isCurrent(), !stopped else { return nil }
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !trimmed.isEmpty || !attachments.isEmpty else { return nil }
+    guard !trimmed.isEmpty || !attachments.isEmpty, attachments.count <= AttachmentLimits.count else { return nil }
     let targetChatId: String
     if let existing = chatIds[botId] {
       targetChatId = existing
@@ -1118,29 +1119,31 @@ public final class RoomStore {
       return nil
     }
     var uploadedIds: [String] = []
+    var firstFileName: String?
     if !attachments.isEmpty {
       let uploader = AttachmentClient(http: client.http)
       for item in attachments {
-        let opId = CommandClient.newOperationId()
-        let prepared = PreparedAttachment(
-          name: item.fileName,
-          mime: item.mimeType,
-          data: item.data,
-          resized: false
-        )
+        guard isCurrent(), !stopped else { return nil }
+        let opId = item.id
+        guard case .success(let prepared) = await DraftAttachments.prepare(item.source),
+              isCurrent(), !stopped else { return nil }
         let draft = DraftAttachment(
           id: opId,
           attachmentId: opId,
           prepared: prepared,
           state: .uploading
         )
-        if case .stored = await uploader.upload(profile.address, cookie: cookie, chatId: targetChatId, attachment: draft, data: item.data) {
+        if case .stored = await uploader.upload(profile.address, cookie: cookie, chatId: targetChatId, attachment: draft, data: prepared.data) {
+          if uploadedIds.isEmpty { firstFileName = prepared.name }
           uploadedIds.append(opId)
+        } else {
+          return nil
         }
       }
     }
-    let bodyText = trimmed.isEmpty ? "Shared \(attachments.first?.fileName ?? "attachment")" : trimmed
-    let body = CommandClient.submitBody(operationId: CommandClient.newOperationId(), text: bodyText, attachmentIds: uploadedIds)
+    guard isCurrent(), !stopped else { return nil }
+    let bodyText = trimmed.isEmpty ? "Shared \(firstFileName ?? "attachment")" : trimmed
+    let body = CommandClient.submitBody(operationId: operationId, text: bodyText, attachmentIds: uploadedIds)
     switch await commands.submit(profile.address, cookie: cookie, chatId: targetChatId, body: body) {
     case .accepted:
       conversations.first { $0.chatId == targetChatId }?.followTail(immediate: true)

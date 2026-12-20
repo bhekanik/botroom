@@ -178,6 +178,7 @@ struct WatchBotTalkView: View {
                 Text("Talk")
                   .font(.headline)
               }
+              .foregroundStyle(.black)
               .frame(maxWidth: .infinity)
               .padding(.vertical, 6)
             } onSubmit: { text in

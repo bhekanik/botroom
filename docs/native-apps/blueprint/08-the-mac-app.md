@@ -362,11 +362,11 @@ The Mac app ships through TestFlight (D-NAT-026), so it is sandboxed. Each entit
 | Entitlement | Why | Rung |
 |---|---|---|
 | `com.apple.security.app-sandbox` | Required for TestFlight on the Mac | N1 |
-| `com.apple.security.network.client` | The `/api/v1` calls and the event stream | N1 |
+| `com.apple.security.network.client` | The `/api/v1` calls and the event stream. For a server on the local network, the app explains why it needs access. | N1 |
 | `com.apple.security.application-groups` (`group.xyz.planetaryescape.Botroom`) | The face stills, the bot index and the share hand-off (D-NAT-077, D-NAT-067) | N5 |
 | `com.apple.developer.aps-environment`, `com.apple.developer.usernotifications.time-sensitive`, `com.apple.developer.usernotifications.communication` | Push (APNs), time-sensitive asks and the bot's face as sender (D-NAT-043, D-NAT-036) | N5 |
 | `com.apple.security.files.user-selected.read-write` | Attach Files… through the open panel, and Save… for a Library file (D-NAT-073) | N6 |
-| `com.apple.security.device.audio-input` | Dictation and voice mode, with `NSMicrophoneUsageDescription`: "Botroom listens only while the strip says Listening, and sends what you say to your Botroom server." | N6 |
+| `com.apple.security.device.audio-input` | Dictation, voice notes, calls and meeting summaries. The microphone prompt explains that your server receives the audio. | N6 |
 
 No camera (D-NAT-073), no incoming network, no Apple Events, no accessibility, no screen recording, no Full Disk Access. Those belong to Botroom Helper on worker Macs, never to the client (D-NAT-031). Grok Bot's app declares Apple Events and camera (ledger G1); a client that never runs a computer needs neither.
 

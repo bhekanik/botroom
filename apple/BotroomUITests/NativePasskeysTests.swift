@@ -39,6 +39,8 @@ final class NativePasskeysTests: XCTestCase {
       XCTAssertTrue(sheet.staticTexts["The Botroom app is asking to sign in as Sam Rivera."].exists)
       screen("sheet-ask-\(theme)")
       sheet.buttons.matching(NSPredicate(format: "label == 'Sign in'")).firstMatch.tap()
+      XCTAssertTrue(app.buttons["permission.allow"].waitForExistence(timeout: 20))
+      app.buttons["permission.allow"].tap()
       openDevices(app)
       let here = app.descendants(matching: .any)["settings.devices.iPhone · Botroom app"]
       XCTAssertTrue(here.waitForExistence(timeout: 15), app.debugDescription)
@@ -78,6 +80,9 @@ final class NativePasskeysTests: XCTestCase {
     secret.tap()
     secret.typeText(password)
     app.buttons["welcome.signIn"].tap()
+    XCTAssertTrue(app.buttons["permission.allow"].waitForExistence(timeout: 20))
+    XCTAssertTrue(app.buttons["permission.decline"].exists)
+    app.buttons["permission.allow"].tap()
     openDevices(app)
     let signOut = app.descendants(matching: .any)["settings.devices.signOut.Mac · Botroom app"].firstMatch
     scroll(to: signOut, in: app)

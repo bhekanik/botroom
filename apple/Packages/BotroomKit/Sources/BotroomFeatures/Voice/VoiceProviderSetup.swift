@@ -22,9 +22,13 @@ struct VoiceProviderSetup: View {
         Text("Using \(owner)’s \(provider.credentialLabel?.lowercased() ?? "key") until you add your own. \(owner) sees how many calls and what they cost, never what you said.")
           .fixedSize(horizontal: false, vertical: true)
       }
-      ServiceSteps(steps: provider.setup.steps, cost: provider.setup.cost)
+      if provider.selfHosted {
+        ServiceSteps(steps: provider.setup.steps, cost: provider.setup.cost)
+      } else {
+        ServiceSteps(steps: ["Use a key from your existing account."], cost: provider.setup.cost)
+      }
       if let caveat = provider.caveat { Text(caveat).font(.footnote).fixedSize(horizontal: false, vertical: true) }
-      if let link = provider.setup.link { ServiceLinkRow(label: provider.setup.linkLabel, url: link) }
+      if provider.selfHosted, let link = provider.setup.link { ServiceLinkRow(label: provider.setup.linkLabel, url: link) }
       if let credential = provider.credential, !provider.selfHosted { credentialRows(credential) }
     }
     if !provider.fields.isEmpty {

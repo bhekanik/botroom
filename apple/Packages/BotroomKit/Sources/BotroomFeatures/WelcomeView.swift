@@ -9,19 +9,15 @@ struct WelcomeView: View {
   enum Step: Equatable {
     case address
     case signIn(BotroomAddress)
-    case setupToken(BotroomAddress)
     case setupBlocked(BotroomAddress, AuthClient.SetupMode?)
-    case createAccount(BotroomAddress, lockedEmail: String?, setupToken: String?)
   }
 
-  private enum Field: Hashable { case address, name, email, password, setupToken }
+  private enum Field: Hashable { case address, email, password }
 
   @State private var step: Step = .address
   @State private var typedAddress = ""
-  @State private var name = ""
   @State private var email = ""
   @State private var password = ""
-  @State private var setupToken = ""
   @State private var busy = false
   @State private var problem: String?
   @State private var sheet = PasskeySheet()
@@ -34,10 +30,6 @@ struct WelcomeView: View {
     switch step {
     case .address:
       return Copy.connectHeading
-    case .createAccount:
-      return "Make yourself at home"
-    case .setupToken:
-      return "Unlock your workspace"
     case .setupBlocked(_, let mode):
       return Self.setupBlockedCopy(for: mode).heading
     case .signIn:
@@ -54,12 +46,6 @@ struct WelcomeView: View {
       #else
       return Copy.connectLine
       #endif
-    case .createAccount(_, let lockedEmail, _):
-      return lockedEmail == nil
-        ? "Create your owner account. This is your private workspace."
-        : "Choose your password. This is your private workspace."
-    case .setupToken:
-      return "Paste the one-time setup code printed by your server installer to create your owner account."
     case .setupBlocked(_, let mode):
       return Self.setupBlockedCopy(for: mode).message
     case .signIn:
@@ -72,34 +58,33 @@ struct WelcomeView: View {
     case .tailscale:
       return (
         "Open from the owner’s Tailscale account",
-        "This workspace isn’t set up yet. Open Botroom while signed in to Tailscale as the workspace owner to create the first account, then check again."
+        "This workspace isn’t set up yet. The owner needs to finish setup in a browser while signed in to Tailscale. Then check again."
       )
     case .local:
       return (
         "Finish setup on the server",
-        "This workspace isn’t set up yet. Open Botroom directly on the computer running the server to create the first account, then check again."
+        "This workspace isn’t set up yet. Finish setup in a browser on the computer running the server. Then check again."
       )
     case .disabled:
       return (
         "First-time setup is turned off",
         "This workspace doesn’t have an owner account yet, and setup is disabled on this server. Enable setup on the server first."
       )
-    case .token, nil:
+    case .token:
       return (
-        "Workspace isn’t set up yet",
-        "Finish first-time setup on your server or in a browser to create the first account, then check again."
+        "Finish setup in your browser",
+        "Use the setup code from the installer in your server’s web browser. Then come back here to sign in."
+      )
+    case nil:
+      return (
+        "Finish setup on your server",
+        "Once the owner sets up this server in a browser, you can sign in here."
       )
     }
   }
 
   static func nextStep(for address: BotroomAddress, info: AuthClient.AccessInfo?) -> Step {
-    if let info, info.setup {
-      return .createAccount(address, lockedEmail: info.setupEmail, setupToken: nil)
-    }
-    if let info, info.setupRequired {
-      if info.setupMode == .token {
-        return .setupToken(address)
-      }
+    if let info, info.setupRequired || info.setup {
       return .setupBlocked(address, info.setupMode)
     }
     return .signIn(address)
@@ -120,6 +105,8 @@ struct WelcomeView: View {
           .multilineTextAlignment(.center)
           .padding(.top, 6)
         form.padding(.top, 28)
+        PublicHelpLinks()
+          .padding(.top, 12)
         Spacer(minLength: 40)
       }
       .frame(maxWidth: 380)
@@ -153,7 +140,6 @@ struct WelcomeView: View {
     .onChange(of: store.pendingConnectAddress) { _, next in
       guard next != nil, let pending = store.consumePendingConnectAddress() else { return }
       password = ""
-      setupToken = ""
       typedAddress = pending.originHeader
       step = .address
       Task { await checkAddress() }
@@ -184,7 +170,8 @@ struct WelcomeView: View {
       case .address:
         field(Copy.addressLabel, active: focus == .address) {
           #if os(macOS)
-          TextField("botroom.example.com or http://localhost:4310", text: $typedAddress)
+          TextField(Copy.addressLabel, text: $typedAddress,
+                    prompt: Text(verbatim: "botroom.example.com or http://localhost:4310").foregroundStyle(Palette.muted))
             .textContentType(.URL)
             .autocorrectionDisabled()
             .focused($focus, equals: .address)
@@ -229,66 +216,6 @@ struct WelcomeView: View {
         .disabled(busy)
         .accessibilityIdentifier("welcome.scanQR")
         #endif
-      case .createAccount(let address, let lockedEmail, let token):
-        addressHeader(address)
-        field("Your name", active: focus == .name) {
-          TextField("", text: $name)
-            .textContentType(.name)
-            .focused($focus, equals: .name)
-            .accessibilityIdentifier("welcome.name")
-            .submitLabel(.next)
-            .onSubmit { focus = lockedEmail == nil ? .email : .password }
-        }
-        field(Copy.emailLabel, active: focus == .email) {
-          TextField("you@example.com", text: $email)
-            .textContentType(.username)
-            #if os(iOS)
-            .keyboardType(.emailAddress)
-            .textInputAutocapitalization(.never)
-            #endif
-            .autocorrectionDisabled()
-            .disabled(lockedEmail != nil)
-            .focused($focus, equals: .email)
-            .accessibilityIdentifier("welcome.email")
-            .submitLabel(.next)
-            .onSubmit { focus = .password }
-        }
-        field(Copy.passwordLabel, active: focus == .password) {
-          SecureField("", text: $password)
-            .textContentType(.newPassword)
-            .focused($focus, equals: .password)
-            .accessibilityIdentifier("welcome.password")
-            .submitLabel(.go)
-            .onSubmit { Task { await createAccount(address, setupToken: token) } }
-        }
-        Text("At least 12 characters.").font(Typography.caption).foregroundStyle(Palette.muted)
-        problemLine
-        primaryButton(
-          "Create account",
-          id: "welcome.createAccount",
-          enabled: !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && password.count >= 12
-        ) { await createAccount(address, setupToken: token) }
-      case .setupToken(let address):
-        addressHeader(address)
-        field("Setup code", active: focus == .setupToken) {
-          SecureField("Paste setup code", text: $setupToken)
-            .autocorrectionDisabled()
-            .focused($focus, equals: .setupToken)
-            .accessibilityIdentifier("welcome.setupToken")
-            .submitLabel(.continue)
-            .onSubmit { Task { await unlockWithToken(address) } }
-        }
-        Text("Saved in install-summary.txt on your server.")
-          .font(Typography.caption)
-          .foregroundStyle(Palette.muted)
-        problemLine
-        primaryButton(
-          Copy.next,
-          id: "welcome.setupTokenSubmit",
-          enabled: !setupToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        ) {
-          await unlockWithToken(address)
-        }
       case .setupBlocked(let address, _):
         addressHeader(address)
         problemLine
@@ -358,7 +285,6 @@ struct WelcomeView: View {
         Haptics.play(.tap)
         typedAddress = address.originHeader
         password = ""
-        setupToken = ""
         step = .address
         problem = nil
         focus = .address
@@ -491,39 +417,8 @@ struct WelcomeView: View {
   private func applyAccessStatus(_ address: BotroomAddress) async {
     let info = await store.accessStatus(address)
     let next = Self.nextStep(for: address, info: info)
-    if case .createAccount(_, let lockedEmail, _) = next {
-      email = lockedEmail ?? ""
-      focus = .name
-    } else if case .setupToken = next {
-      focus = .setupToken
-    } else if case .signIn = next {
-      focus = .email
-    }
+    if case .signIn = next { focus = .email }
     step = next
-  }
-
-  private func unlockWithToken(_ address: BotroomAddress) async {
-    let token = setupToken.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !busy, !token.isEmpty else { return }
-    busy = true
-    defer { busy = false }
-    problem = nil
-    guard let info = await store.accessStatus(address, setupToken: token), info.setup else {
-      problem = "That setup code didn’t work."
-      return
-    }
-    setupToken = ""
-    email = info.setupEmail ?? ""
-    step = .createAccount(address, lockedEmail: info.setupEmail, setupToken: token)
-    focus = .name
-  }
-
-  private func createAccount(_ address: BotroomAddress, setupToken: String?) async {
-    guard !busy, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, password.count >= 12 else { return }
-    busy = true
-    defer { busy = false }
-    problem = nil
-    show(await store.register(address, name: name, email: email, password: password, setupToken: setupToken))
   }
 
   private func signIn(_ address: BotroomAddress) async {

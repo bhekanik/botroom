@@ -4,9 +4,18 @@ import Testing
 
 @Suite struct AddressTests {
 
-  @Test func plainHTTPIsRefusedExceptLoopbackInDebug() throws {
+  @Test func plainHTTPRequiresAnEnabledLoopbackAddress() throws {
     #expect(throws: BotroomAddress.Problem.needsHTTPS) { try BotroomAddress.parse("http://botroom.example.com") }
     #expect(throws: BotroomAddress.Problem.needsHTTPS) { try BotroomAddress.parse("http://127.0.0.1:4421") }
+    for host in ["192.168.1.20", "server.local", "localhost.example.com"] {
+      #expect(throws: BotroomAddress.Problem.needsHTTPS) {
+        try BotroomAddress.parse("http://\(host):4421", allowLoopbackHTTP: true)
+      }
+    }
+    for host in ["localhost", "[::1]"] {
+      let url = "http://\(host):4421"
+      #expect(try BotroomAddress.parse(url, allowLoopbackHTTP: true).originHeader == url)
+    }
     let local = try BotroomAddress.parse("http://127.0.0.1:4421", allowLoopbackHTTP: true)
     #expect(local.originHeader == "http://127.0.0.1:4421")
     #expect(local.displayHost == "127.0.0.1:4421")

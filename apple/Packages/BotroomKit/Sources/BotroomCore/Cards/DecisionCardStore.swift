@@ -226,15 +226,10 @@ public final class DecisionCardStore {
     guard card.isPending, isCurrent(), !isHeld(), currentActivity.busy == nil, currentActivity.notice != .unknown, settledHere[card.id] == nil else { return }
     if ask.isAppleHealthEnable, let appleHealth, appleHealth.supportsDeviceHealthKit {
       update(card.id) { $0.busy = .answering(.applySettingChange); $0.notice = nil }
-      let configured = await answerer.applySettingChangeMutation(ask, profile: profile, cookie: cookie)
-      guard configured.outcome == .settled else {
-        finish(card.id, configured.outcome, decision: .allow, message: configured.message)
-        if configured.outcome != .signedOut { await refresh(force: true) }
-        return
-      }
-      await appleHealth.authorizeAndSync(days: 14)
-      if let syncError = appleHealth.syncError {
-        finish(card.id, .failed, decision: nil, message: syncError)
+      let synced = await appleHealth.authorizeAndSync(fitnessFocus: ask.string("fitnessFocus"))
+      guard isCurrent() else { return }
+      guard synced else {
+        finish(card.id, .failed, decision: nil, message: appleHealth.syncError ?? "Apple Health didn’t sync. Try again.")
         return
       }
       let result = await answerer.confirmSettingChange(card, chatId: card.chatId ?? chatId, readChatId: chatId, profile: profile, cookie: cookie)
@@ -243,6 +238,7 @@ public final class DecisionCardStore {
       await refresh(force: true)
       return
     }
+    if ask.setting == "apple_health", ask.bool("enabled") == false { appleHealth?.stopSync() }
     await answer(card, .applySettingChange)
     if settledHere[card.id] == .allow || self.card(card.id)?.status == .answered {
       if ask.isOpenOnly, let section = ask.homeSection {

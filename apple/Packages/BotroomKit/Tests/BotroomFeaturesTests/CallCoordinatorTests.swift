@@ -84,7 +84,7 @@ private final class CallTestTransport: RealtimeCallTransport, @unchecked Sendabl
     let profile = ConnectionProfile(address: address, account: accountRecord)
     let vault = MemorySessionVault()
     try vault.write("session-token", origin: address.originHeader, accountId: accountRecord.id)
-    let profiles = MemoryProfileStore(StoredProfiles(active: profile, lastAddress: address))
+    let profiles = MemoryProfileStore(StoredProfiles(active: profile, lastAddress: address, allowServices: true))
 
     let http = CallTestHTTPClient()
     http.set("POST /api/v1/calls/start", json: #"{"data":{"call":{"id":"call-1","botId":"pa","botName":"PA","chatId":"chat-1","trigger":"user_call","target":"user:call-1","status":"answered","createdAt":1700000000000}},"meta":{"requestId":"r1","contractVersion":"1"}}"#)

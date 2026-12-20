@@ -88,6 +88,7 @@ public final class RoomServices {
     customProviders.suspend()
     webSearch.page.suspend()
     homeAssistant.page.suspend()
+    appleHealth.stopSync()
     appleHealth.page.suspend()
     jobSearch.page.suspend()
     tools.suspend()

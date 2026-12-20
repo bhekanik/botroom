@@ -1,5 +1,4 @@
 #if os(macOS)
-import AppKit
 import BotroomCore
 import BotroomDesign
 import SwiftUI
@@ -13,8 +12,7 @@ struct UseThisMacView: View {
   @State private var pickingFolder = false
   @State private var enrollment: ComputerEnrollment?
   @State private var widening = false
-  @State private var launchProblem: String?
-  @State private var launched = false
+  @State private var showingCommand = false
   @State private var copied = false
   @State private var now = Date.now
   @Environment(\.dismiss) private var dismiss
@@ -179,7 +177,7 @@ struct UseThisMacView: View {
           .accessibilityIdentifier("settings.useThisMac.connect")
       }
     } footer: {
-      ModelsFootnote(lines: [.init(text: "Botroom opens Terminal once to install the background helper in ~/.botroom and connect this Mac automatically. Nothing asks for copy-paste.")])
+      ModelsFootnote(lines: [.init(text: "You’ll get a one-time command. Review it and run it in Terminal to install the helper and connect this Mac.")])
     }
   }
 
@@ -187,10 +185,6 @@ struct UseThisMacView: View {
     Section("Connecting \(trimmedName)") {
       if enrollment.making {
         Text("Preparing setup for this Mac…").font(.footnote).foregroundStyle(Palette.muted)
-      } else if launched {
-        Text("Terminal opened to finish connecting this Mac. Keep it open until it says connected.")
-          .font(.footnote)
-          .foregroundStyle(Palette.muted)
       }
       if let words = enrollment.waitingWords(now) {
         HStack(spacing: 8) {
@@ -198,11 +192,19 @@ struct UseThisMacView: View {
           Text(words).font(.footnote).monospacedDigit().foregroundStyle(Palette.muted)
         }
       }
-      ServiceProblem(message: launchProblem ?? enrollment.problem)
-      if let cmd = enrollment.localInstallCommand(name: trimmedName, folders: folderMap), !enrollment.isExpired(now) {
+      if enrollment.isExpired(now) {
+        Text("This code expired. Start over to get a new one.")
+          .font(.footnote)
+          .foregroundStyle(Palette.muted)
+      }
+      ServiceProblem(message: enrollment.problem)
+      if let cmd = enrollment.localInstallCommand(name: trimmedName, folders: folderMap),
+         !enrollment.installerStarted, !enrollment.isExpired(now) {
+        Text("Run this in Terminal on this Mac. It installs the helper from \(enrollment.serverHost) in ~/.botroom with the permissions you chose. Keep the code private.")
+          .font(.footnote)
+          .foregroundStyle(Palette.muted)
+        DisclosedText(summary: "Review command", text: cmd, open: $showingCommand)
         ServiceActions {
-          Button("Open Terminal again") { launchLocalSetup(cmd) }
-            .accessibilityIdentifier("settings.useThisMac.reopen")
           Button(copied ? "Copied" : "Copy command") {
             if MessagePasteboard.copy(cmd) { copied = true }
           }
@@ -222,8 +224,7 @@ struct UseThisMacView: View {
         Button("Start over") {
           enrollment.discard()
           self.enrollment = nil
-          launched = false
-          launchProblem = nil
+          showingCommand = false
           copied = false
         }
         .accessibilityIdentifier("settings.useThisMac.reset")
@@ -255,32 +256,9 @@ struct UseThisMacView: View {
     syncPlanFolders()
     let made = store.enrollment(plan, bots: bots)
     enrollment = made
-    launchProblem = nil
-    launched = false
+    showingCommand = false
     copied = false
-    Task {
-      await made.make()
-      guard let cmd = made.localInstallCommand(name: trimmedName, folders: folderMap) else { return }
-      launchLocalSetup(cmd)
-    }
-  }
-
-  private func launchLocalSetup(_ command: String) {
-    let scriptURL = FileManager.default.temporaryDirectory
-      .appendingPathComponent("botroom-use-this-mac-\(UUID().uuidString).command")
-    let contents = ComputerEnrollment.localScriptContents(command: command)
-    do {
-      try contents.write(to: scriptURL, atomically: true, encoding: .utf8)
-      try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: scriptURL.path)
-      if NSWorkspace.shared.open(scriptURL) {
-        launched = true
-        launchProblem = nil
-      } else {
-        launchProblem = "macOS did not open Terminal automatically. Copy the command below and run it in Terminal."
-      }
-    } catch {
-      launchProblem = "Could not prepare the setup script. Copy the command below and run it in Terminal."
-    }
+    Task { await made.make() }
   }
 
   private func follow() async {

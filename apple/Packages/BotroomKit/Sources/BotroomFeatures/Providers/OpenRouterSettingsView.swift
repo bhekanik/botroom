@@ -78,10 +78,8 @@ struct OpenRouterSettingsView: View {
       ServiceKeyForm(label: value.connected ? "New OpenRouter API key" : "OpenRouter API key", placeholder: "sk-or-…", entry: entry,
                      saving: page.pending == OpenRouterStore.Key.save, canSave: idle, problem: page.error(for: OpenRouterStore.Key.save),
                      detail: "Botroom checks it with OpenRouter, then stores it encrypted. You’ll only see its last four characters.",
-                     guide: .init(steps: ["Sign in to OpenRouter and open Keys.",
-                                          "Choose Create Key and name it Botroom. Set a credit limit there if you want a ceiling.",
-                                          "Add credits under Credits first; usage is prepaid. Copy the key. It starts sk-or-."],
-                                  cost: "You pay each model’s price per token from your credits.", link: URL(string: "https://openrouter.ai/keys"))) { key in
+                     guide: .init(steps: ["Paste an existing OpenRouter key that starts with sk-or-."],
+                                  cost: "Requests use your OpenRouter account and may incur charges.")) { key in
         Task { if await store.save(key) { editing = false } }
       } cancel: {
         page.forget(OpenRouterStore.Key.save)

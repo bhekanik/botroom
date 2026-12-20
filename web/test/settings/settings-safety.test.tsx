@@ -325,6 +325,67 @@ it('distinguishes a failed MCP read, protects removal and keeps failed registrat
   expect(screen.getByDisplayValue('https://example.com/mcp')).toBeTruthy();
 });
 
+const savedHealth = {
+  connected: true,
+  enabled: false,
+  fitnessFocus: 'general',
+  sync: { totalSamples: 1, detectedSources: [], lastSyncAt: '2026-12-15T10:00:00Z' },
+  sourcePriorityByMetric: { steps: [], sleep: [], workouts: [] },
+  webhook: { configured: false },
+};
+
+it('requires confirmation to delete saved samples after stopping Apple Health sync', async () => {
+  const { calls } = stubFetch(() => savedHealth);
+  show(<AppleHealthSection />);
+  await screen.findByText(/Sync is off/);
+  expect(screen.queryByRole('button', { name: 'Disconnect' })).toBeNull();
+  click('Delete synced data');
+  await screen.findByText('Delete synced Apple Health data?');
+  click('Cancel');
+  expect(calls.some((c) => c.body)).toBe(false);
+  click('Delete synced data');
+  const dialog = within(await screen.findByRole('alertdialog'));
+  expect(dialog.queryByRole('checkbox')).toBeNull();
+  fireEvent.click(dialog.getByRole('button', { name: 'Delete synced data' }));
+  await waitFor(() =>
+    expect(calls.filter((c) => c.body)).toMatchObject([
+      { path: '/api/v1/apple-health/disconnect', body: { deleteData: true } },
+    ]),
+  );
+});
+
+it('forgets a cancelled deletion when disconnecting Apple Health later', async () => {
+  const { calls } = stubFetch(() => ({ ...savedHealth, enabled: true }));
+  show(<AppleHealthSection />);
+  await screen.findByText(/Last sync .*1 sample\)/);
+  click('Disconnect');
+  fireEvent.click(await screen.findByRole('checkbox'));
+  click('Cancel');
+  click('Disconnect');
+  const dialog = within(await screen.findByRole('alertdialog'));
+  expect(dialog.getByRole('checkbox').matches(':checked')).toBe(false);
+  fireEvent.click(dialog.getByRole('button', { name: 'Disconnect' }));
+  await waitFor(() =>
+    expect(calls.filter((c) => c.body)).toMatchObject([
+      { path: '/api/v1/apple-health/disconnect', body: { deleteData: false } },
+    ]),
+  );
+});
+
+it('saves coaching preferences without turning Apple Health back on', async () => {
+  const { calls } = stubFetch(() => savedHealth);
+  show(<AppleHealthSection />);
+  await screen.findByText(/Sync is off/);
+  change('Fitness focus', 'strength');
+  click('Save preferences');
+  await waitFor(() =>
+    expect(calls.find((c) => c.body)?.body).toMatchObject({
+      fitnessFocus: 'strength',
+    }),
+  );
+  expect(calls.find((c) => c.body)?.body).not.toHaveProperty('enabled');
+});
+
 it('generates the first Apple Health URL directly, then confirms both changes', async () => {
   const settings = {
     fitnessFocus: 'general',
