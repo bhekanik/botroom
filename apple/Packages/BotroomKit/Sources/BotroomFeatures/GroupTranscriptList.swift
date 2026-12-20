@@ -161,6 +161,7 @@ struct GroupTranscriptList: View {
     .id(layout)
     .scrollPosition($position, anchor: .top)
     .defaultScrollAnchor(store.readingAnchor == nil ? .bottom : .top, for: .initialOffset)
+    .defaultScrollAnchor(place.nearBottom ? .bottom : nil, for: .sizeChanges)
     .defaultScrollAnchor(.bottom, for: .alignment)
     .scrollDismissesKeyboard(.interactively)
     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { placement.viewport = $0; updatePosition() }
@@ -175,10 +176,10 @@ struct GroupTranscriptList: View {
         return ScrollPlace(nearTop: false, nearBottom: true, farFromBottom: false, laidOut: false)
       }
       return ScrollPlace(nearTop: geometry.contentOffset.y + geometry.contentInsets.top < geometry.containerSize.height,
-                         nearBottom: below < 80, farFromBottom: below > geometry.containerSize.height, width: geometry.containerSize.width)
+                         nearBottom: below < 80, farFromBottom: below > geometry.containerSize.height, containerSize: geometry.containerSize)
     } action: { old, next in
       guard next.laidOut else { return }
-      if old.laidOut, old.width != next.width, place.nearBottom { holdEnd() }
+      if old.laidOut, old.containerSize != next.containerSize, place.nearBottom { holdEnd() }
       guard endHold == nil else { return }
       updatePlace(next); placement.nearTop = next.nearTop
     }
