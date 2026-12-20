@@ -103,9 +103,12 @@ function compactCalendarListItem(raw: unknown): unknown {
 }
 
 export function compactCalendarPayload(toolName: string, data: unknown): unknown {
-  if (!isRecord(data) || !Array.isArray(data.items)) return data;
+  if (!isRecord(data)) return data;
   if (toolName === 'google_calendar_events') {
-    const out: UnknownRecord = { items: data.items.map(compactEvent) };
+    const key = Array.isArray(data.items) ? 'items' : Array.isArray(data.events) ? 'events' : null;
+    if (!key) return data;
+    const rows = data[key] as unknown[];
+    const out: UnknownRecord = { [key]: rows.map(compactEvent) };
     const summary = str(data.summary, 160);
     if (summary) out.summary = summary;
     const timeZone = str(data.timeZone);
@@ -118,7 +121,14 @@ export function compactCalendarPayload(toolName: string, data: unknown): unknown
     return out;
   }
   if (toolName === 'google_calendar_list') {
-    const out: UnknownRecord = { items: data.items.map(compactCalendarListItem) };
+    const key = Array.isArray(data.items)
+      ? 'items'
+      : Array.isArray(data.calendars)
+        ? 'calendars'
+        : null;
+    if (!key) return data;
+    const rows = data[key] as unknown[];
+    const out: UnknownRecord = { [key]: rows.map(compactCalendarListItem) };
     if (typeof data.nextPageToken === 'string' && data.nextPageToken) {
       out.nextPageToken = data.nextPageToken;
     }

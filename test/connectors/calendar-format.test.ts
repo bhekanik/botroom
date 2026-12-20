@@ -98,6 +98,46 @@ test('compactCalendarPayload trims google_calendar_list entries cleanly', () => 
   });
 });
 
+test('compactCalendarPayload also compacts calendars and events arrays from managed adapters', () => {
+  const listCompact = compactCalendarPayload('google_calendar_list', {
+    calendars: [
+      {
+        id: 'work@example.com',
+        summary: 'Work',
+        primary: true,
+        accessRole: 'owner',
+        backgroundColor: '#16a765',
+        conferenceProperties: { allowedConferenceSolutionTypes: ['hangoutsMeet'] },
+        defaultReminders: [{ method: 'popup', minutes: 10 }],
+      },
+    ],
+  }) as { calendars: Array<Record<string, unknown>> };
+  assert.deepEqual(listCompact, {
+    calendars: [
+      {
+        id: 'work@example.com',
+        summary: 'Work',
+        primary: true,
+        accessRole: 'owner',
+      },
+    ],
+  });
+
+  const eventsCompact = compactCalendarPayload('google_calendar_events', {
+    events: [
+      {
+        id: 'evt-2',
+        summary: 'Team Sync',
+        start: { dateTime: '2026-12-21T19:00:00Z' },
+        end: { dateTime: '2026-12-21T20:00:00Z' },
+        etag: '"ignored"',
+      },
+    ],
+  }) as { events: Array<Record<string, unknown>> };
+  assert.equal(eventsCompact.events[0]?.id, 'evt-2');
+  assert.equal('etag' in (eventsCompact.events[0] ?? {}), false);
+});
+
 test('googleAuthorization requests calendar.readonly alongside calendar.events.owned', () => {
   const auth = googleAuthorization(['calendar'], {
     clientId: 'cid',

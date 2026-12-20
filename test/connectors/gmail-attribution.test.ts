@@ -60,7 +60,7 @@ test('withBotroomEmailFooter stamps HTML and plain-text own emails once without 
   );
 });
 
-test('mailQuery normalizes ISO timestamps and blank optional text filters', () => {
+test('mailQuery normalizes ISO timestamps, sender filters, and blank optional text filters', () => {
   assert.equal(
     mailQuery({ text: '', after: '2026-12-17T18:00:00Z' }, 'current'),
     'in:anywhere after:2026-12-17',
@@ -69,6 +69,16 @@ test('mailQuery normalizes ISO timestamps and blank optional text filters', () =
     mailQuery({ after: '2026-12-17T00:00:00+02:00', before: '2026-12-18T00:00:00Z' }, 'indexed'),
     'after:2026-12-17 before:2026-12-18',
   );
+  assert.equal(
+    mailQuery({ from: 'Billing@Example.COM' }, 'current'),
+    'in:anywhere from:"billing@example.com"',
+  );
+  assert.equal(
+    mailQuery({ from: 'Example Billing' }, 'current'),
+    'in:anywhere from:"Example Billing"',
+  );
+  assert.equal(mailQuery({ from: 'example.com' }, 'indexed'), 'from:"example.com"');
+  assert.throws(() => mailQuery({ from: '" OR to:other' }, 'current'), /quotes, backslashes/i);
   assert.throws(() => mailQuery({ text: '   ' }, 'current'), /at least one mail search filter/i);
 });
 

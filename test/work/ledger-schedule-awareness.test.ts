@@ -21,13 +21,17 @@ type RegisteredTool = {
   ) => unknown;
 };
 
-function makeFixture(schedules: Schedule[], requesterMap: Record<string, string> = {}) {
+function makeFixture(
+  schedules: Schedule[],
+  requesterMap: Record<string, string> = {},
+  teamOpenWork: Array<Record<string, unknown>> = [],
+) {
   const bot = { id: 'bot-butler', name: 'ButlerBot' } as BotRow;
   const chat = { id: '2147.0', botId: 'bot-butler' } as ChatRow;
   const deps = {
     workItems: {
       catalog: () => ({ items: [], total: 0 }),
-      teamCatalog: () => [],
+      teamCatalog: () => teamOpenWork,
       close: (_chatId: string, _account: string, args: { id: string; status: string }) => ({
         item: { id: args.id, status: args.status },
       }),
@@ -174,4 +178,56 @@ test('work_catalog and work_close omit activeSchedules when none are enabled', a
   )) as Record<string, unknown>;
   assert.equal('activeSchedules' in closed, false);
   assert.equal('scheduleReminder' in closed, false);
+});
+
+test('work_catalog trims long schedule prompts and omits internal teamOpenWork IDs', async () => {
+  const longPrompt = `Routine: Morning brief. ${'Check mail, calendar, and tasks carefully. '.repeat(20)}`;
+  const f = makeFixture(
+    [
+      {
+        id: 'sched-morning',
+        botId: 'bot-butler',
+        chatId: '2147.0',
+        prompt: longPrompt,
+        spec: { type: 'daily', time: '07:00', timezone: 'Europe/London' },
+        nextDue: Date.now() + 3_600_000,
+        enabled: 1,
+        lastDay: '',
+        revision: 1,
+      },
+    ],
+    {},
+    [
+      {
+        id: 'work-sibling-1',
+        botId: 'bot-finance',
+        botName: 'FinanceBot',
+        title: 'Invoice due Tuesday',
+        status: 'open',
+        waitingOn: 'Owner payment confirmation',
+        nextAction: null,
+        nextActionAt: '2026-12-22',
+        updated: '2026-12-19',
+      },
+    ],
+  );
+  const catalog = (await f.byName
+    .get('work_catalog')!
+    .execute({}, f.api, {}, f.chat, f.bot, f.capture)) as {
+    activeSchedules?: { id: string; prompt: string; schedule: string }[];
+    teamOpenWork?: Array<Record<string, unknown>>;
+  };
+  assert.equal(catalog.activeSchedules?.length, 1);
+  assert.ok((catalog.activeSchedules?.[0]?.prompt.length ?? 999) <= 160);
+  assert.ok(catalog.activeSchedules?.[0]?.prompt.endsWith('…'));
+  assert.deepEqual(catalog.teamOpenWork, [
+    {
+      botName: 'FinanceBot',
+      title: 'Invoice due Tuesday',
+      status: 'open',
+      waitingOn: 'Owner payment confirmation',
+      nextActionAt: '2026-12-22',
+      updated: '2026-12-19',
+    },
+  ]);
 });

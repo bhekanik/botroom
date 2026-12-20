@@ -2,7 +2,16 @@ import { z } from 'zod';
 import { connectorsServing, type ConnectorCli } from '../../../workers/protocol/connector-clis.ts';
 import { ApplicationFailure } from '../../access/index.ts';
 
-const email = z.email().transform((value) => value.toLowerCase());
+const sender = z
+  .string()
+  .trim()
+  .min(1)
+  .max(254)
+  .regex(
+    /^[^"\\\x00-\x1f]+$/,
+    'Sender filter cannot contain quotes, backslashes or control characters.',
+  )
+  .transform((value) => (value.includes('@') && !/\s/.test(value) ? value.toLowerCase() : value));
 const text = z
   .string()
   .trim()
@@ -37,7 +46,7 @@ const isoDateOnly = z.preprocess((value) => {
 export const MailQuery = z
   .strictObject({
     text: z.preprocess(blankToUndefined, words.optional()),
-    from: z.preprocess(blankToUndefined, email.optional()),
+    from: z.preprocess(blankToUndefined, sender.optional()),
     subject: z.preprocess(blankToUndefined, text.optional()),
     after: isoDateOnly,
     before: isoDateOnly,
