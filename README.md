@@ -61,15 +61,22 @@ If OpenAI cannot redirect you to Botroom, paste the final callback URL into `Set
 
 To change one bot’s model, open its panel and select `Details > Default model`. For other providers, see [model connections and spending limits](docs/safety.md).
 
-## Botroom on iPhone
+## Botroom on iPhone, Mac and Apple Watch
 
-Scout spots an earlier train. Pip drafts a note to Jo and waits for you to send it. Back in Scout’s chat, you can see the plan for Saturday in Edinburgh.
+Scout lets you know your train to Edinburgh now leaves 40 minutes earlier. Pip drafts a note to Jo and waits for you to tap `Send`.
 
 <p align="center">
   <img src="docs/screenshots/iphone-train.webp" width="31%" alt="Scout reports that the train leaves 40 minutes earlier and suggests when to leave home.">
   <img src="docs/screenshots/iphone-approval.webp" width="31%" alt="Pip shows the email to Jo with options to send, edit or decline.">
   <img src="docs/screenshots/iphone-edinburgh.webp" width="31%" alt="An illustrated Saturday in Edinburgh, from breakfast in Stockbridge to dinner near the theatre.">
 </p>
+
+On Mac, Penny shows how much of your £500 budget went on the train, hotel and dinner. On Apple Watch, open Penny’s chat and tap `Talk` to ask what’s left.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/mac-watch-dark.webp">
+  <img src="docs/screenshots/mac-watch-light.webp" alt="Penny shows £414 of a £500 trip budget on Mac. On Apple Watch, Penny says there’s £86 left after dinner." width="100%">
+</picture>
 
 ## Use Botroom from the terminal
 
