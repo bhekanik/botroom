@@ -8639,7 +8639,9 @@ Commander handles option values and help. Clack masks password prompts. Use toug
 
 ### D-1228. Installing the CLI leaves computer access off (2026-12-12)
 
-BK wants bots to know how to operate Botroom and people to get the CLI with the app. Bundle the same Botroom skill in the default catalog and in `botroom guide`. Ship the command with setup, the Mac app and worker-hosted desktop images. A browser can offer an install command. The sandboxed Mac app can expose its bundled command without editing shell profiles.
+Bundle the same Botroom skill in the default catalog and in `botroom guide`. Ship the command with setup and worker-hosted desktop images.
+
+BK amended Mac distribution on 20 December 2026. Get the optional CLI from **Settings → Computers → Terminal** on the server’s web app. The CLI needs Node.js 24 and npm. Keep the CLI and its guide out of the Mac app so the app runs on its own. Existing pairings stay in place.
 
 Installing a command gives no bot access to a person's machine or account. Download the helper when the person chooses to pair. Installing a local host for isolated desktops also needs an explicit choice. Keep the coordinator able to use previously paired hosts.
 

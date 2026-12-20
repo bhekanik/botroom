@@ -357,7 +357,7 @@ While BK is at the Mac (a Botroom window key, or the screen unlocked with input 
 
 ## The app is sandboxed with the fewest entitlements
 
-The Mac app ships through TestFlight (D-NAT-026), so it is sandboxed. Each entitlement exists for one named feature:
+The App Store and Household TestFlight builds both run in the sandbox (D-NAT-220). The server’s web app offers the optional [CLI](../../cli.md) separately (D-1228). Each entitlement exists for one named feature.
 
 | Entitlement | Why | Rung |
 |---|---|---|

@@ -1,9 +1,9 @@
 # Botroom for iPhone and Mac
 
-For Mac builds, install Node.js 24 or later and run `npm ci --ignore-scripts` at the repository root. Xcode bundles the CLI and its guide. With Node.js installed, use **Settings → Computers → Terminal** to run it. **Use this Mac** downloads the helper only when you choose to pair.
+The Mac app runs without Node.js. To install the optional [command-line tool](../docs/cli.md), open **Settings → Computers → Terminal** in your server’s web app. Installing the tool leaves computer access off. **Use this Mac** starts a separate pairing process.
 
 The native apps, built in Swift and SwiftUI from one multiplatform target. The plan is the
-[native-apps blueprint](../docs/native-apps/blueprint/README.md). The apps install from TestFlight, sign in with a password or passkey, show the bot roster, run direct and group conversations, answer decision cards, and open the Room, voice mode, live computer screens, bot profile tabs, and native Settings, Safety, and Skills screens with `ConfirmSheet` confirmations for destructive actions.
+[native-apps blueprint](../docs/native-apps/blueprint/README.md). The apps sign in with a password or passkey, show the bot roster, run direct and group conversations, answer decision cards, and open the Room, voice mode, live computer screens, bot profile tabs, and native Settings, Safety, and Skills screens with `ConfirmSheet` confirmations for destructive actions.
 The Mac also has a menu bar face and quick panel. Closing the main window keeps its live updates running.
 See [native-apps-lack-web-parity.md](../docs/issues/native-apps-lack-web-parity.md) for remaining web parity gaps.
 
