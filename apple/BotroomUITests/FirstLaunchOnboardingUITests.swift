@@ -28,6 +28,7 @@ final class FirstLaunchOnboardingUITests: XCTestCase {
     XCTAssertTrue(update.isHittable)
     XCTAssertFalse(app.buttons["home.accountRow"].exists)
     capture(app, "08-update")
+    try app.performAccessibilityAudit(for: .contrast)
   }
 
   @MainActor private func signIn(_ app: XCUIApplication, emailField: XCUIElement) {
