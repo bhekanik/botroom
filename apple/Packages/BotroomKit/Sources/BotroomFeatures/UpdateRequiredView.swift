@@ -39,22 +39,18 @@ nonisolated enum UpdateDestination: Sendable {
 }
 
 struct UpdateRequiredView: View {
-  @State private var destination: UpdateDestination?
+  @State private var destination: UpdateDestination = .appStore
 
   var body: some View {
     VStack(spacing: 14) {
       WelcomeFace()
       Text(Copy.updateHeading).font(Typography.display)
       Text(Copy.updateLine).font(Typography.body).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
-      if let destination {
-        Link(destination == .testFlight ? Copy.openTestFlight : Copy.openAppStore, destination: destination.url)
-          .buttonStyle(.borderedProminent)
-          .tint(Palette.primary)
-          .accessibilityIdentifier("update.open")
-          .padding(.top, 8)
-      } else {
-        ProgressView()
-      }
+      Link(destination == .testFlight ? Copy.openTestFlight : Copy.openAppStore, destination: destination.url)
+        .buttonStyle(.borderedProminent)
+        .tint(Palette.primary)
+        .accessibilityIdentifier("update.open")
+        .padding(.top, 8)
     }
     .padding(32)
     .frame(maxWidth: 420)

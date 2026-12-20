@@ -25,6 +25,7 @@ final class FirstLaunchOnboardingUITests: XCTestCase {
     let update = app.descendants(matching: .any)["update.open"]
     XCTAssertTrue(update.waitForExistence(timeout: 15))
     XCTAssertEqual(update.label, "Open App Store")
+    XCTAssertTrue(update.isHittable)
     XCTAssertFalse(app.buttons["home.accountRow"].exists)
     capture(app, "08-update")
   }
