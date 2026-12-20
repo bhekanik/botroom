@@ -2,6 +2,43 @@
 import XCTest
 
 final class FirstLaunchOnboardingUITests: XCTestCase {
+  @MainActor func testOutdatedInstallOffersTheAppStore() throws {
+    guard let address = ProcessInfo.processInfo.environment["BOTROOM_ONBOARD_UPDATE_ORIGIN"] else {
+      throw XCTSkip("Requires a server that needs a newer version of Botroom.")
+    }
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    defer { app.terminate() }
+    app.launchArguments = ["--reset-state"]
+    app.launch()
+
+    let field = app.textFields["welcome.address"]
+    XCTAssertTrue(field.waitForExistence(timeout: 15))
+    replaceText(in: field, with: address)
+    app.buttons["welcome.continue"].tap()
+    let email = app.textFields["welcome.email"]
+    XCTAssertTrue(email.waitForExistence(timeout: 15))
+    signIn(app, emailField: email)
+    XCTAssertTrue(app.staticTexts["permission.providers"].waitForExistence(timeout: 10))
+    app.buttons["permission.allow"].tap()
+
+    let update = app.descendants(matching: .any)["update.open"]
+    XCTAssertTrue(update.waitForExistence(timeout: 15))
+    XCTAssertEqual(update.label, "Open App Store")
+    XCTAssertFalse(app.buttons["home.accountRow"].exists)
+    capture(app, "08-update")
+  }
+
+  @MainActor private func signIn(_ app: XCUIApplication, emailField: XCUIElement) {
+    emailField.tap()
+    emailField.typeText("owner@example.com")
+    let passwordField = app.secureTextFields["welcome.password"]
+    passwordField.tap()
+    passwordField.typeText("correct-horse-battery")
+    app.buttons["welcome.signIn"].tap()
+    XCTAssertTrue(app.buttons["permission.allow"].waitForExistence(timeout: 20))
+  }
+
   @MainActor func testFirstLaunchServerOnboardingSetupModesAndServerSwitch() throws {
     let env = ProcessInfo.processInfo.environment
     guard let tailscaleOrigin = env["BOTROOM_ONBOARD_TAILSCALE_ORIGIN"],
@@ -63,13 +100,7 @@ final class FirstLaunchOnboardingUITests: XCTestCase {
     XCTAssertTrue(app.buttons["welcome.change"].exists)
     capture(app, "05-sign-in")
 
-    emailField.tap()
-    emailField.typeText("owner@example.com")
-    let passwordField = app.secureTextFields["welcome.password"]
-    passwordField.tap()
-    passwordField.typeText("correct-horse-battery")
-    app.buttons["welcome.signIn"].tap()
-    XCTAssertTrue(app.buttons["permission.allow"].waitForExistence(timeout: 20))
+    signIn(app, emailField: emailField)
     XCTAssertTrue(app.buttons["permission.decline"].exists)
     XCTAssertFalse(app.buttons["home.accountRow"].exists)
     let providers = app.staticTexts["permission.providers"]

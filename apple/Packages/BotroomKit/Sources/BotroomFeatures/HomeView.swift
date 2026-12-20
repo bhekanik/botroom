@@ -1109,20 +1109,3 @@ struct ConnectionLine: View {
   static let tailscaleStore = URL(string: "https://apps.apple.com/app/id1475387142")!
   #endif
 }
-
-struct UpdateRequiredView: View {
-  @Environment(\.openURL) private var openURL
-  var body: some View {
-    VStack(spacing: 14) {
-      WelcomeFace()
-      Text(Copy.updateHeading).font(Typography.display)
-      Text(Copy.updateLine).font(Typography.body).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
-      Button(Copy.openTestFlight) { openURL(URL(string: "itms-beta://")!) }
-        .buttonStyle(.borderedProminent)
-        .tint(Palette.primary)
-        .padding(.top, 8)
-    }
-    .padding(32)
-    .frame(maxWidth: 420)
-  }
-}

@@ -1,10 +1,29 @@
 import BotroomCore
 import Testing
 @testable import BotroomFeatures
+#if os(iOS)
+import MarketplaceKit
+#elseif os(macOS)
+import StoreKit
+#endif
 
 @MainActor
 @Suite struct WelcomeFlowTests {
   private let address = try! BotroomAddress.parse("https://botroom.example.com")
+
+  @Test func publicUpdatesGoToTheBotroomListingAndBetaUpdatesStayInTestFlight() {
+    #if os(iOS)
+    #expect(UpdateDestination.destination(for: .appStore) == .appStore)
+    #expect(UpdateDestination.destination(for: nil) == .appStore)
+    #expect(UpdateDestination.destination(for: .testFlight) == .testFlight)
+    #elseif os(macOS)
+    #expect(UpdateDestination.destination(for: .production) == .appStore)
+    #expect(UpdateDestination.destination(for: .xcode) == .appStore)
+    #expect(UpdateDestination.destination(for: .sandbox) == .testFlight)
+    #endif
+    #expect(UpdateDestination.appStore.url.absoluteString == "https://apps.apple.com/app/id6834351064")
+    #expect(UpdateDestination.testFlight.url.absoluteString == "itms-beta://")
+  }
 
   @Test func nextStepRoutesEverySetupModeCorrectly() {
     #expect(

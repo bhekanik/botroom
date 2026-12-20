@@ -10,6 +10,7 @@ import uuid
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--port', type=int, default=36019)
+parser.add_argument('--minimum-build', type=int)
 parser.add_argument('--onboarding', choices=['token', 'tailscale', 'sign-in'])
 args = parser.parse_args()
 
@@ -249,7 +250,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.answer({'checked': '2026-12-20', 'groups': [], 'runsOn': [],
                                     'services': [service], 'technologies': []})
             if path == '/api/v1/capabilities':
-                return self.answer({'contractVersion': '1', 'operations': ['state.read', 'chat.submit'], 'limits': {'messageCharacters': 32000, 'attachmentCount': 4}})
+                capabilities = {'contractVersion': '1', 'operations': ['state.read', 'chat.submit'],
+                                'limits': {'messageCharacters': 32000, 'attachmentCount': 4}}
+                if args.minimum_build is not None:
+                    capabilities['clients'] = {'apple': {'minimumBuild': args.minimum_build}}
+                return self.answer(capabilities)
             if path == '/api/v1/state':
                 return self.answer({'bots': bots(), 'chats': chats(), 'selected': None, 'activityPosition': {'epoch': EPOCH, 'cursor': str(streams['version'] + 1)}, 'settings': {'timezone': 'Europe/London'},
                                     'view': None, 'attention': {'count': count()}})

@@ -98,15 +98,17 @@ Add `TEST_RUNNER_BOTROOM_NATIVE_ATTACHMENTS_OUTPUT=<folder>` to keep the iPhone 
 
 ### Check first-launch server onboarding
 
-Set `SIMULATOR_ID` to a disposable iPhone simulator’s UDID. `FirstLaunchOnboardingUITests` resets its sign-in and checks the address, QR scanner, HTTPS validation and browser setup instructions. It then checks sign-in, data sharing and **Settings → Switch server**. Keep signing on so the Keychain works. Start these fixtures in a dedicated shell from `apple/`.
+Set `SIMULATOR_ID` to a disposable iPhone simulator’s UDID. `FirstLaunchOnboardingUITests` resets its sign-in and checks the address, QR scanner, HTTPS validation and browser setup instructions. It then checks sign-in, data sharing and **Settings → Switch server**. The last fixture asks for a newer build. The test checks that the update screen offers **Open App Store** and keeps Home closed. Keep signing on so the Keychain works. Start these fixtures in a dedicated shell from `apple/`.
 
 ```sh
 python3 BotroomUITests/Fixtures/native-bot-list.py --onboarding tailscale --port 35941 & tailscale_pid=$!
 python3 BotroomUITests/Fixtures/native-bot-list.py --onboarding token --port 35942 & token_pid=$!
 python3 BotroomUITests/Fixtures/native-bot-list.py --onboarding sign-in --port 35943 & signin_pid=$!
-trap 'kill "$tailscale_pid" "$token_pid" "$signin_pid"' EXIT
+python3 BotroomUITests/Fixtures/native-bot-list.py --onboarding sign-in --minimum-build 209912312359 --port 35944 & update_pid=$!
+trap 'kill "$tailscale_pid" "$token_pid" "$signin_pid" "$update_pid"' EXIT
 TEST_RUNNER_BOTROOM_ONBOARD_TAILSCALE_ORIGIN=http://127.0.0.1:35941 \
 TEST_RUNNER_BOTROOM_ONBOARD_TOKEN_ORIGIN=http://127.0.0.1:35942 \
+TEST_RUNNER_BOTROOM_ONBOARD_UPDATE_ORIGIN=http://127.0.0.1:35944 \
 TEST_RUNNER_BOTROOM_ONBOARD_SIGNIN_ORIGIN=http://127.0.0.1:35943 \
   agent-work run -- xcodebuild test -project Botroom.xcodeproj -scheme Botroom -jobs 5 -skipPackagePluginValidation \
   -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \

@@ -27,6 +27,10 @@ struct ServerQRScannerSheet: View {
             .background(Palette.background)
         case .ready:
           QRCameraPreview { payload in
+            guard let payload else {
+              status = .unavailable
+              return
+            }
             Haptics.play(.success)
             onScanned(payload)
             dismiss()
@@ -42,7 +46,7 @@ struct ServerQRScannerSheet: View {
         case .unavailable:
           cameraFallback(
             title: "Camera not available",
-            detail: "This device doesn’t have a camera available for scanning. Enter your server address instead.",
+            detail: "Botroom can’t scan a QR code right now. Enter your server address instead.",
             showSettings: false
           )
         }
@@ -123,44 +127,47 @@ struct ServerQRScannerSheet: View {
 }
 
 private struct QRCameraPreview: UIViewControllerRepresentable {
-  let onScanned: (String) -> Void
+  let onResult: (String?) -> Void
 
   func makeUIViewController(context: Context) -> QRScannerController {
-    QRScannerController(onScanned: onScanned)
+    QRScannerController(onResult: onResult)
   }
 
   func updateUIViewController(_ uiViewController: QRScannerController, context: Context) {}
 }
 
-private final class QRSessionBox: @unchecked Sendable {
+private nonisolated final class QRSessionBox: @unchecked Sendable {
   let session = AVCaptureSession()
-  let queue = DispatchQueue(label: "xyz.planetaryescape.botroom.qr")
+  private let queue = DispatchQueue(label: "xyz.planetaryescape.botroom.qr")
+  private var configured = false
 
-  nonisolated func configure(delegate: any AVCaptureMetadataOutputObjectsDelegate) {
+  private func configure(delegate: QRScannerController) -> Bool {
+    session.beginConfiguration()
+    defer { session.commitConfiguration() }
+    guard let device = AVCaptureDevice.default(for: .video),
+          let input = try? AVCaptureDeviceInput(device: device),
+          session.canAddInput(input) else { return false }
+    session.addInput(input)
+    let output = AVCaptureMetadataOutput()
+    guard session.canAddOutput(output) else { return false }
+    session.addOutput(output)
+    guard output.availableMetadataObjectTypes.contains(.qr) else { return false }
+    output.setMetadataObjectsDelegate(delegate, queue: queue)
+    output.metadataObjectTypes = [.qr]
+    return true
+  }
+
+  func start(delegate: QRScannerController) {
     queue.async { [self] in
-      session.beginConfiguration()
-      if let device = AVCaptureDevice.default(for: .video),
-         let input = try? AVCaptureDeviceInput(device: device),
-         session.canAddInput(input) {
-        session.addInput(input)
-        let output = AVCaptureMetadataOutput()
-        if session.canAddOutput(output) {
-          session.addOutput(output)
-          output.setMetadataObjectsDelegate(delegate, queue: queue)
-          output.metadataObjectTypes = [.qr]
-        }
+      if !configured { configured = configure(delegate: delegate) }
+      if configured && !session.isRunning { session.startRunning() }
+      if !session.isRunning {
+        Task { @MainActor [weak delegate] in delegate?.finish(nil) }
       }
-      session.commitConfiguration()
     }
   }
 
-  nonisolated func start() {
-    queue.async { [self] in
-      if !session.isRunning { session.startRunning() }
-    }
-  }
-
-  nonisolated func stop() {
+  func stop() {
     queue.async { [self] in
       if session.isRunning { session.stopRunning() }
     }
@@ -168,13 +175,13 @@ private final class QRSessionBox: @unchecked Sendable {
 }
 
 private final class QRScannerController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
-  private let onScanned: (String) -> Void
+  private let onResult: (String?) -> Void
   private let box = QRSessionBox()
   private var previewLayer: AVCaptureVideoPreviewLayer?
-  private var didScan = false
+  private var didFinish = false
 
-  init(onScanned: @escaping (String) -> Void) {
-    self.onScanned = onScanned
+  init(onResult: @escaping (String?) -> Void) {
+    self.onResult = onResult
     super.init(nibName: nil, bundle: nil)
   }
 
@@ -191,7 +198,6 @@ private final class QRScannerController: UIViewController, AVCaptureMetadataOutp
     layer.frame = view.bounds
     view.layer.addSublayer(layer)
     previewLayer = layer
-    box.configure(delegate: self)
   }
 
   override func viewDidLayoutSubviews() {
@@ -201,7 +207,7 @@ private final class QRScannerController: UIViewController, AVCaptureMetadataOutp
 
   override func viewWillAppear(_ animated: Bool) {
     super.viewWillAppear(animated)
-    box.start()
+    box.start(delegate: self)
   }
 
   override func viewWillDisappear(_ animated: Bool) {
@@ -217,12 +223,14 @@ private final class QRScannerController: UIViewController, AVCaptureMetadataOutp
     guard let code = metadataObjects.first as? AVMetadataMachineReadableCodeObject,
           let value = code.stringValue,
           !value.isEmpty else { return }
-    Task { @MainActor [weak self] in
-      guard let self, !self.didScan else { return }
-      self.didScan = true
-      self.box.stop()
-      self.onScanned(value)
-    }
+    Task { @MainActor [weak self] in self?.finish(value) }
+  }
+
+  func finish(_ value: String?) {
+    guard !didFinish else { return }
+    didFinish = true
+    box.stop()
+    onResult(value)
   }
 }
 #endif

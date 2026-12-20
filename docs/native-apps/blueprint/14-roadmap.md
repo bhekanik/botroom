@@ -47,7 +47,7 @@ Record each in `docs/research/spikes/` and in [16](16-open-questions.md).
 **Build:**
 - `apple/` with `apple/project.yml`, from which XcodeGen generates the project (D-NAT-075), the multiplatform target, `BotroomKit` and its module rules (D-NAT-008, D-NAT-010, [01](01-architecture.md)). The ids of D-NAT-077. Minimum OS 26 (D-NAT-009). The Asset Catalog colours, Geist and the String Catalog with its banned-word test (D-NAT-015, D-NAT-028).
 - `apple/scripts/release.sh`, the internal testing group, and the "What to test" notes, which the script refuses when they say only "bug fixes" or "improvements" (D-NAT-026, D-NAT-090, [12](12-testing-and-release.md)).
-- The minimum-build gate: after sign-in and on each foreground, read `data.clients.apple.minimumBuild` from `GET /api/v1/capabilities`, and when this build is older, show only "Update Botroom in TestFlight." with **Open TestFlight** (D-NAT-078, [04](04-sign-in-and-reach.md)). The server field lands later, with the first build that must be forced ([11](11-server-changes.md)).
+- After sign-in and on each return to the foreground, read `data.clients.apple.minimumBuild` from `GET /api/v1/capabilities`. An older build shows only the update screen with the App Store or TestFlight link (D-NAT-078, D-NAT-223, [04](04-sign-in-and-reach.md), [11](11-server-changes.md)).
 - The fixture server's real-access mode for XCUITest ([12](12-testing-and-release.md)).
 - The app icon, layered in Icon Composer with the face rendered from the real engine ([06](06-faces-and-the-room.md)).
 - The Welcome screen with a still face at 96 pt, the address step and password sign-in with `Origin`, with the name taken from the sign-in response ([04](04-sign-in-and-reach.md), D-NAT-011, D-NAT-076). The Keychain item (D-NAT-050).
@@ -64,7 +64,7 @@ Record each in `docs/research/spikes/` and in [16](16-open-questions.md).
 - Both apps install from TestFlight on BK's devices and on the second account's iPhone.
 - Sign-out wipes the Keychain item and the partition, checked on the device.
 - `release.sh` refuses a notes section that says only "bug fixes" or "improvements", and About shows the build's notes as "What's new in this build" (D-NAT-090).
-- The minimum-build gate works on both platforms: against a fixture server that reports a `minimumBuild` above the installed build, the app shows only the update screen, and **Open TestFlight** opens TestFlight. With the field absent, the app runs as normal.
+- The minimum-build gate works on both platforms: against a fixture server that reports a `minimumBuild` above the installed build, the app shows only the update screen. Public builds open the Botroom listing. Household builds open TestFlight. With the field absent, the app runs as normal.
 - The design gate passes for Welcome.
 
 ## Rung N1: Skateboard: I can see my bots and what each one is doing, on my iPhone and my Mac
