@@ -136,10 +136,12 @@ type TeamWorkRow = Pick<
 
 const trimText = (value: string | null | undefined, max: number): string | null => {
   if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
+  const trimmed = value.replace(/\s+/g, ' ').trim();
   if (!trimmed) return null;
   return trimmed.length > max ? `${trimmed.slice(0, max - 1).trimEnd()}…` : trimmed;
 };
+
+const isoDay = (timestamp: number): string => new Date(timestamp).toISOString().slice(0, 10);
 
 export function teamCatalog(
   work: WorkReader,
@@ -161,12 +163,12 @@ export function teamCatalog(
     id: item.id,
     botId: item.botId,
     botName: item.botName,
-    title: item.title,
+    title: trimText(item.title, 100) ?? item.title,
     status: item.status,
-    waitingOn: trimText(item.waitingOn, 200),
-    nextAction: trimText(item.nextAction, 160),
-    nextActionAt: item.nextActionAt ? new Date(item.nextActionAt).toISOString() : null,
-    updated: new Date(item.updated).toISOString(),
+    waitingOn: trimText(item.waitingOn, 110),
+    nextAction: trimText(item.nextAction, 90),
+    nextActionAt: item.nextActionAt ? isoDay(item.nextActionAt) : null,
+    updated: isoDay(item.updated),
   }));
 }
 

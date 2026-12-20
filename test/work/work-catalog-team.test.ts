@@ -84,6 +84,7 @@ test('WorkItems.teamCatalog returns sibling bots open work for the same account 
   assert.equal(team[0]!.botName, 'ButlerBot');
   assert.equal(team[0]!.title, 'Kindle payment failed');
   assert.equal(team[0]!.waitingOn, 'Owner to update card before Monday');
+  assert.equal(team[0]!.updated, '2026-12-18');
   assert.equal(team[1]!.botName, 'AccountantBot');
   assert.equal(team[1]!.title, 'W-8BEN renewal due 31 Dec');
   assert.equal(

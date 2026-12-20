@@ -39,6 +39,10 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
         }
       : { tainted: false };
   };
+  const compactPrompt = (prompt: string) => {
+    const clean = prompt.replace(/\s+/g, ' ').trim();
+    return clean.length > 160 ? `${clean.slice(0, 159).trimEnd()}…` : clean;
+  };
   const activeSchedulesFor = (chat: ChatRow, bot: BotRow) => {
     const account = accountOf(chat);
     const audience = privacy.chatAudience(chat.id);
@@ -58,7 +62,7 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
       )
       .map((schedule) => ({
         id: schedule.id,
-        prompt: schedule.prompt,
+        prompt: compactPrompt(schedule.prompt),
         schedule: describeSpec(schedule.spec),
       }));
   };
@@ -159,11 +163,22 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
             confidentiality: catalogConfidentiality,
           });
         }
+        const compactTeamWork = teamOpenWork.map((item) => ({
+          botName: item.botName,
+          title: item.title,
+          status: item.status,
+          ...(item.waitingOn ? { waitingOn: item.waitingOn } : {}),
+          ...(item.nextAction && item.nextAction !== item.waitingOn
+            ? { nextAction: item.nextAction }
+            : {}),
+          ...(item.nextActionAt ? { nextActionAt: item.nextActionAt } : {}),
+          updated: item.updated,
+        }));
         const activeSchedules = activeSchedulesFor(chat, bot);
         return {
           ...catalog,
           items: watches.attach(catalog.items),
-          ...(teamOpenWork.length ? { teamOpenWork } : {}),
+          ...(compactTeamWork.length ? { teamOpenWork: compactTeamWork } : {}),
           ...(activeSchedules.length ? { activeSchedules } : {}),
         };
       },
