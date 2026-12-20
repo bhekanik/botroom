@@ -1,0 +1,95 @@
+.help {
+  max-width: 45rem;
+  padding-inline: clamp(20px, 5vw, 40px);
+  margin: auto;
+}
+
+.help header,
+.help footer,
+.help nav,
+.help .brand {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.help header,
+.help footer {
+  justify-content: space-between;
+  padding-block: 20px;
+}
+
+.help header {
+  border-bottom: 1px solid var(--border);
+}
+
+.help .brand {
+  gap: 9px;
+}
+
+.help footer {
+  border-top: 1px solid var(--border);
+  margin-top: 4rem;
+  padding-bottom: 3rem;
+}
+
+.help nav,
+.help footer,
+.help time {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.help h1 {
+  font-size: clamp(2.25rem, 6vw, 3.5rem);
+  margin: clamp(2.5rem, 8vw, 5rem) 0 1rem;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  line-height: 1.08;
+}
+
+.help h2 {
+  font-size: clamp(1.25rem, 4vw, 1.5rem);
+  margin: 2.6rem 0 0.65rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.help p {
+  margin-block: 0.75rem;
+  line-height: 1.65;
+  font-size: 1.0625rem;
+  color: var(--primary);
+  text-wrap: pretty;
+}
+
+.help .lead {
+  font-size: 1.25rem;
+  color: var(--fg);
+}
+
+.help main a {
+  color: var(--info);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+.help a:hover,
+.help a:focus-visible {
+  color: var(--fg);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #fafafa;
+    --border: #e3e3e3;
+    --fg: #0f0f0f;
+    --muted: #5d5d5d;
+    --primary: #363636;
+    --info: #504fd5;
+    color-scheme: light;
+  }
+}
