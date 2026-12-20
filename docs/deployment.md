@@ -125,3 +125,16 @@ For clean production backups, stop Botroom first so SQLite WAL journals are flus
 3. Never copy `coordinator.lock` or `coordinator.lock.held` into a restored runtime.
 4. Start Botroom again (`sudo systemctl start botroom` or `docker compose start botroom`) and verify `/api/access`, sign-in, and connected workers.
 5. Keep backups encrypted and private — they contain session signing secrets, OAuth credentials, and personal workspace data. Always rehearse restores in an isolated directory before overwriting live databases.
+
+## Publish the public site with a support address
+
+The files under `site/` describe Botroom. They do not contain a workspace or a sign-in endpoint.
+Set `BOTROOM_PUBLIC_SUPPORT_EMAIL` to the public contact address for your deployment.
+Keep personal addresses out of source control.
+
+From the repository root, run `node scripts/build-public-site.ts <new-output-directory>`.
+Choose a new directory outside the checkout. The command copies the static files and puts the
+contact address on the support and privacy pages. It refuses to overwrite an existing directory.
+
+Serve the output with clean URLs. Check `/support` and `/privacy` in a signed-out browser.
+Both pages must show the correct email address and open a message to it.
