@@ -25,6 +25,7 @@ import {
   useAction,
 } from '@/forms';
 import { cn } from '@/lib';
+import { healthSampleCount } from '../tool-status';
 import {
   appleHealthKey,
   configureAppleHealth,
@@ -92,7 +93,7 @@ function Loaded({ data }: { data: AppleHealthSettings }) {
   const client = useQueryClient();
   const action = useAction();
   const [freshEndpoint, setFreshEndpoint] = useState<string | null>(null);
-  const [removing, setRemoving] = useState(false);
+  const [removing, setRemoving] = useState<'disconnect' | 'delete' | null>(null);
   const busy = !!action.pending;
   const formKey = [
     data.fitnessFocus,
@@ -104,7 +105,7 @@ function Loaded({ data }: { data: AppleHealthSettings }) {
   ].join('|');
 
   const onDisconnect = (deleteData: boolean) => {
-    setRemoving(false);
+    setRemoving(null);
     void action.run('disconnect', async () => {
       client.setQueryData(appleHealthKey, await disconnectAppleHealth({ deleteData }));
       setFreshEndpoint(null);
@@ -114,7 +115,7 @@ function Loaded({ data }: { data: AppleHealthSettings }) {
   return (
     <>
       <div className="flex flex-col gap-5">
-        <SyncStatusGroup data={data} busy={busy} onDisconnect={() => setRemoving(true)} />
+        <SyncStatusGroup data={data} busy={busy} onDisconnect={setRemoving} />
         <WebhookGroup
           data={data}
           busy={busy}
@@ -150,13 +151,19 @@ function Loaded({ data }: { data: AppleHealthSettings }) {
           }
         />
         <Help>
-          Your Apple Health data stays private to your own bots and 1:1 chats. Wearing both a Fitbit
-          Air and an Apple Watch deduplicates sleep, overnight vitals, steps, energy, and
-          overlapping workouts automatically using the priority order above.
+          Your server stores the samples you share. Your bots can send relevant data to the services
+          your server uses for fitness summaries. If two devices record the same activity, Botroom
+          uses the priority order above to avoid counting it twice.
         </Help>
         <InlineError message={action.error} />
       </div>
-      <DisconnectDialog open={removing} onOpenChange={setRemoving} onConfirm={onDisconnect} />
+      {removing && (
+        <DisconnectDialog
+          deleteOnly={removing === 'delete'}
+          onClose={() => setRemoving(null)}
+          onConfirm={onDisconnect}
+        />
+      )}
     </>
   );
 }
@@ -168,14 +175,17 @@ function SyncStatusGroup({
 }: {
   data: AppleHealthSettings;
   busy: boolean;
-  onDisconnect: () => void;
+  onDisconnect: (action: 'disconnect' | 'delete') => void;
 }) {
+  const deleteOnly = !data.enabled && !data.webhook.configured && data.sync.totalSamples > 0;
   const statusHelp = !data.connected
     ? 'Not connected yet. Sync from the Botroom iPhone app or generate a push webhook for Health Auto Export.'
     : !data.enabled
-      ? 'Sync is off. You can still delete your saved samples.'
+      ? data.sync.totalSamples > 0
+        ? `Sync is off. Your server has ${healthSampleCount(data.sync.totalSamples)}.`
+        : 'Sync is off.'
       : data.sync.lastSyncAt
-        ? `Last sync ${formatStamp(data.sync.lastSyncAt)} (${data.sync.totalSamples.toLocaleString()} samples).`
+        ? `Last sync ${formatStamp(data.sync.lastSyncAt)} (${healthSampleCount(data.sync.totalSamples)}).`
         : 'Connected and waiting for your first health sync.';
 
   return (
@@ -194,9 +204,9 @@ function SyncStatusGroup({
             type="button"
             className={destructiveButton}
             disabled={busy}
-            onClick={onDisconnect}
+            onClick={() => onDisconnect(deleteOnly ? 'delete' : 'disconnect')}
           >
-            Disconnect
+            {deleteOnly ? 'Delete synced data' : 'Disconnect'}
           </button>
         )}
       </Row>
@@ -375,37 +385,54 @@ function PreferencesGroup({
 }
 
 function DisconnectDialog({
-  open,
-  onOpenChange,
+  deleteOnly,
+  onClose,
   onConfirm,
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  deleteOnly: boolean;
+  onClose: () => void;
   onConfirm: (deleteData: boolean) => void;
 }) {
   const [deleteData, setDeleteData] = useState(false);
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Disconnect Apple Health?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {deleteOnly ? 'Delete synced Apple Health data?' : 'Disconnect Apple Health?'}
+          </AlertDialogTitle>
           <AlertDialogDescription>
-            This disables syncing and revokes your push webhook URL. You can also erase stored
-            health samples from this server.
+            {deleteOnly
+              ? 'This deletes Apple Health samples, history and preferences from your server. Your records in Apple Health and past conversations stay intact.'
+              : 'This stops syncing and revokes your upload link. Your server keeps your samples unless you choose to delete them.'}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <label className="flex items-center gap-2 text-sm text-foreground">
-          <input
-            type="checkbox"
-            checked={deleteData}
-            onChange={(e) => setDeleteData(e.target.checked)}
-          />
-          Also delete all synced Apple Health samples and history
-        </label>
+        {!deleteOnly && (
+          <label className="flex items-center gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={deleteData}
+              onChange={(e) => setDeleteData(e.target.checked)}
+            />
+            Also delete Apple Health samples, history and preferences from this server
+          </label>
+        )}
         <AlertDialogFooter>
-          <AlertDialogCancel>Keep it</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={() => onConfirm(deleteData)}>
-            Disconnect
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() => onConfirm(deleteOnly || deleteData)}
+          >
+            {deleteOnly
+              ? 'Delete synced data'
+              : deleteData
+                ? 'Disconnect and delete data'
+                : 'Disconnect'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

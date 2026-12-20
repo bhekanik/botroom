@@ -35,15 +35,17 @@ public struct AppleHealthSettings: Equatable, Sendable, Decodable {
   public let sync: SyncState
 
   public var tone: ServiceTone { enabled ? .online : .off }
+  public var hasSavedDataOnly: Bool { !enabled && !webhook.configured && sync.totalSamples > 0 }
 
   public var status: String {
     if !connected {
       return "Not set up. Enable Apple Health on iPhone or configure a push webhook."
     }
-    if !enabled { return "Sync is off. Your server still has earlier samples." }
     if sync.totalSamples > 0 {
-      return "\(sync.totalSamples) samples synced for your private morning briefings."
+      let samples = sync.totalSamples == 1 ? "1 sample" : "\(sync.totalSamples.formatted()) samples"
+      return enabled ? "\(samples) on your server." : "Sync is off. Your server has \(samples)."
     }
+    if !enabled { return "Sync is off." }
     return "Connected and waiting for your first health sync."
   }
 

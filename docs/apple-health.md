@@ -59,10 +59,13 @@ Adjust per-metric source priority, fitness focus (`general`, `endurance`, `stren
 
 ## Disconnect or delete stored health data
 
-Open **Settings > Tools > Apple Health** and choose **Disconnect**. Choose what to keep. Your iPhone keeps its original records in both cases.
+Open **Settings > Tools > Apple Health**. To stop uploads, choose **Disconnect**. This also revokes the upload link. Apple Health keeps the original records.
 
-1. Choose **Disconnect only** (`POST /api/v1/apple-health/disconnect` with `{"deleteData": false}`) to disable syncing and revoke the push webhook while keeping existing health history.
-2. Choose **Disconnect and delete data** (`{"deleteData": true}`) to disable syncing, revoke the webhook, and erase all stored samples, daily derivations, baselines, and check-ins for your account.
+- To keep your samples, choose **Disconnect only**. On the web, leave the deletion box empty and choose **Disconnect**.
+- To delete your samples, history and Apple Health preferences from your server, choose **Disconnect and delete data**. On the web, tick the deletion box first.
+- If you already stopped syncing, choose **Delete synced data**. Choose it again in the dialog.
+
+The apps send `POST /api/v1/apple-health/disconnect`. With `deleteData: true`, the server deletes the account’s samples, daily summaries, baselines, check-ins and Apple Health preferences.
 
 Your server rejects further uploads until you connect again. Saving your fitness preferences leaves sync off. Past chats can still contain health information.
 
