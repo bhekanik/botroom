@@ -17,7 +17,7 @@ export type ServicesRuntime = {
     status(account: string): Connected & { usingHouseholdKey?: boolean };
     rankings: { status(): { key: Connected } };
   };
-  customProviders: { status(account: string): { providers: unknown[] } };
+  customProviders: { status(account: string): { providers: readonly { name: string }[] } };
   voice: {
     keyStatus(
       account: string,
@@ -69,8 +69,6 @@ function isOn(runtime: ServicesRuntime, account: string, service: OutsideService
       const status = runtime.openrouter.status(account);
       return status.connected || status.usingHouseholdKey;
     }
-    case 'custom':
-      return runtime.customProviders.status(account).providers.length > 0;
     case 'rankings':
       return runtime.openrouter.rankings.status().key.connected;
     case 'voice': {
@@ -180,6 +178,16 @@ function runtimeNetwork(
   return { tailscale, remoteHttps, caddy };
 }
 
+function customProviderNames(runtime: ServicesRuntime, account: string) {
+  try {
+    const { providers } = runtime.customProviders.status(account);
+    const names = providers.map((provider) => provider.name);
+    return names.length ? { state: 'on', name: names.join(', ') } : { state: 'off' };
+  } catch {
+    return { state: 'unknown' };
+  }
+}
+
 function stateOf(
   runtime: ServicesRuntime,
   account: string,
@@ -238,10 +246,12 @@ export function outsideServicesView(
     groups: SERVICE_GROUPS,
     runsOn: RUNS_ON,
     services: catalog.map(
-      ({ hosts: _hosts, credential: _credential, state: _state, ...service }, index) => ({
+      ({ hosts: _hosts, credential: _credential, state, ...service }, index) => ({
         ...service,
         allowed: service.accounts === 'everyone' || isOwner,
-        state: stateOf(runtime, account, catalog[index]!, network, env),
+        ...(state === 'custom'
+          ? customProviderNames(runtime, account)
+          : { state: stateOf(runtime, account, catalog[index]!, network, env) }),
       }),
     ),
     technologies,

@@ -325,6 +325,27 @@ it('distinguishes a failed MCP read, protects removal and keeps failed registrat
   expect(screen.getByDisplayValue('https://example.com/mcp')).toBeTruthy();
 });
 
+it('saves coaching preferences without turning Apple Health back on', async () => {
+  const { calls } = stubFetch(() => ({
+    connected: true,
+    enabled: false,
+    fitnessFocus: 'general',
+    sync: { detectedSources: [] },
+    sourcePriorityByMetric: { steps: [], sleep: [], workouts: [] },
+    webhook: { configured: false },
+  }));
+  show(<AppleHealthSection />);
+  await screen.findByText(/Sync is off/);
+  change('Fitness focus', 'strength');
+  click('Save preferences');
+  await waitFor(() =>
+    expect(calls.find((c) => c.body)?.body).toMatchObject({
+      fitnessFocus: 'strength',
+    }),
+  );
+  expect(calls.find((c) => c.body)?.body).not.toHaveProperty('enabled');
+});
+
 it('generates the first Apple Health URL directly, then confirms both changes', async () => {
   const settings = {
     fitnessFocus: 'general',

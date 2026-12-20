@@ -442,6 +442,66 @@ describe('Apple Health service ingest, tombstones, briefing, and policy', () => 
 
     const isolated = service.query('account:other', { action: 'today' }) as Record<string, unknown>;
     assert.equal(isolated.connected, false);
+
+    service.configure('owner', { enabled: false });
+    assert.equal(service.ingestWebhook(rotated.token, payload).accepted, false);
+    assert.equal(service.view('owner').enabled, false);
+    service.disconnect('owner', false);
+    service.configure('owner', { enabled: true });
+    assert.equal(service.ingestWebhook(rotated.token, payload).accepted, false);
+    db.close();
+  });
+
+  it('Apple Health rejects late uploads after either disconnect option until the owner reconnects', () => {
+    const db = new DatabaseSync(':memory:');
+    try {
+      const now = isoMs('2026-12-09T08:00:00Z');
+      const service = new AppleHealth({
+        db,
+        timezone: () => 'UTC',
+        now: () => now,
+      });
+      const sync = (operationId: string) =>
+        service.ingestChangePages('owner', {
+          pages: [
+            {
+              deviceId: 'iphone-1',
+              sampleType: HK_TYPES.restingHeartRate,
+              operationId,
+              expectedAnchor: null,
+              newAnchor: null,
+              deletedUuids: [],
+              samples: [
+                {
+                  sampleUuid: operationId,
+                  type: HK_TYPES.restingHeartRate,
+                  sampleClass: 'quantity',
+                  startAt: now - 120000,
+                  endAt: now - 60000,
+                  value: 55,
+                  unit: 'bpm',
+                  sourceName: 'Apple Watch',
+                },
+              ],
+            },
+          ],
+        });
+      assert.equal(service.configure('owner', { fitnessFocus: 'strength' }).enabled, false);
+      assert.throws(() => sync('before'), /Connect Apple Health/);
+      for (const erase of [false, true]) {
+        service.configure('owner', { enabled: true });
+        assert.equal(service.configure('owner', { fitnessFocus: 'general' }).enabled, true);
+        assert.equal(sync('allowed-' + erase).outcomes[0]?.inserted, 1);
+        service.disconnect('owner', erase);
+        assert.equal(service.configure('owner', { fitnessFocus: 'endurance' }).enabled, false);
+        assert.throws(() => sync('late-' + erase), /Connect Apple Health/);
+        const view = service.view('owner');
+        assert.equal(view.enabled, false);
+        assert.equal(view.sync.totalSamples, erase ? 0 : 1);
+      }
+    } finally {
+      db.close();
+    }
   });
 
   it('commits atomic iOS sync pages, handles anchor conflict, and honours deletion tombstones', () => {
@@ -449,6 +509,7 @@ describe('Apple Health service ingest, tombstones, briefing, and policy', () => 
     const nowMs = isoMs('2026-12-09T08:00:00Z');
     const service = new AppleHealth({ db, timezone: () => 'UTC', now: () => nowMs });
 
+    service.configure('owner', { enabled: true });
     const first = service.ingestChangePages('owner', {
       pages: [
         {

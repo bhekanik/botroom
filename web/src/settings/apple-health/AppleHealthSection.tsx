@@ -172,16 +172,18 @@ function SyncStatusGroup({
 }) {
   const statusHelp = !data.connected
     ? 'Not connected yet. Sync from the Botroom iPhone app or generate a push webhook for Health Auto Export.'
-    : data.sync.lastSyncAt
-      ? `Last sync ${formatStamp(data.sync.lastSyncAt)} (${data.sync.totalSamples.toLocaleString()} samples).`
-      : 'Connected and waiting for your first health sync.';
+    : !data.enabled
+      ? 'Sync is off. You can still delete your saved samples.'
+      : data.sync.lastSyncAt
+        ? `Last sync ${formatStamp(data.sync.lastSyncAt)} (${data.sync.totalSamples.toLocaleString()} samples).`
+        : 'Connected and waiting for your first health sync.';
 
   return (
     <Group title="Sync status">
       <Row
         label={
           <span className="flex items-center gap-2">
-            <StatusDot tone={data.connected ? 'online' : 'off'} />
+            <StatusDot tone={data.enabled ? 'online' : 'off'} />
             Apple Health
           </span>
         }
@@ -253,7 +255,6 @@ function PreferencesGroup({
     event.preventDefault();
     const parsedYear = birthYear.trim() ? Number.parseInt(birthYear.trim(), 10) : null;
     onSave({
-      enabled: true,
       fitnessFocus,
       birthYear: parsedYear && Number.isFinite(parsedYear) ? parsedYear : null,
       sex: (sex || null) as AppleHealthSettings['sex'],
