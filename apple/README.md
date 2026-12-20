@@ -24,8 +24,8 @@ xcodegen generate
 open Botroom.xcodeproj        # run the Botroom scheme on an iPhone Simulator or My Mac
 ```
 
-Debug builds also accept a loopback `http://127.0.0.1:<port>` address for a local fixture server
-(D-NAT-048). Release builds accept `https` only.
+Use HTTPS for your server. If Botroom runs on the same Mac, you can also use
+`http://localhost:4310`. On iPhone, only Debug builds allow HTTP for a local test server (D-NAT-048).
 
 ## Test
 

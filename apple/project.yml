@@ -75,7 +75,6 @@ targets:
           - CFBundleURLName: xyz.planetaryescape.Botroom
             CFBundleURLSchemes: [botroom]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        # Debug builds may sign in to a loopback fixture server over http (D-NAT-048); Release never does.
         BotroomAllowsLoopbackHTTP: $(BOTROOM_ALLOWS_LOOPBACK_HTTP)
         # Which APNs environment this build's tokens belong to, sent with the registration (07).
         BotroomAPNsEnvironment: $(BOTROOM_APNS_ENVIRONMENT)

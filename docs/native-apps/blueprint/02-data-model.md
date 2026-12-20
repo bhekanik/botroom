@@ -44,7 +44,7 @@ struct ProfilesFile: Codable { var v = 1; var profiles: [ConnectionProfile]; var
 ```
 
 - A profile exists only after a sign-in succeeds. The sign-in form holds the origin, kind and label until then. The account id is not known before the server answers.
-- The origin must be `https`. In Debug builds a loopback `http` origin (`127.0.0.1`, `localhost`, `[::1]`) is also accepted, for the fixture server (D-NAT-048). The headless client has the same rule (`scripts/examples/headless-chat.ts:35` (read at `9d27f333`; deleted in rung 2c)).
+- Use `https`. Mac and Debug builds also allow `http` on the same device through `127.0.0.1`, `localhost` or `[::1]` (D-NAT-048).
 - `profiles.json` lives in Application Support ([01](01-architecture.md)). It holds no secret.
 - One install holds one signed-in account at a time (D-NAT-050). `profiles` therefore holds at most one profile; switching account means signing out and signing in again, which moves the push registration with it (D-NAT-042). The list stays an array so a later rung can lift the limit without a migration.
 

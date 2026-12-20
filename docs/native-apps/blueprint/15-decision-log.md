@@ -219,7 +219,9 @@ These came out of reading the code at `58213062` and `3f4ff9cb` while the domain
 - **Replaced in part by:** D-NAT-051, for a sign-in that ended without a Sign out.
 - **Amended by:** D-NAT-108. The wipe also deletes the app's donated interactions.
 
-### D-NAT-048: Debug builds accept loopback `http` origins for the fixture server; TestFlight builds accept `https` only. (Claude, delegated by BK)
+### D-NAT-048: The Mac app can connect to a server on the same Mac over HTTP
+
+The Mac app and Debug builds accept loopback HTTP. The original HTTPS requirement still applies to iPhone releases and every server on another device. See `apple/Config/Release.xcconfig` and `BotroomAddress.parse`.
 
 ### D-NAT-049: N1 assumes rung 2d puts `data.activity` on v1 `bot.activity` events; until it does, the app reads the roster on each `bot.activity`, coalesced at 60 ms. (Claude, delegated by BK)
 - **Detail:** the same slice carries `data.tool` on `progress` and `data.key` on `settings.changed`.

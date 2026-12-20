@@ -84,12 +84,12 @@ A profile is `{origin, kind:'https'|'tailscale', accountId, label}` (B5, D-110).
 **What the address field accepts.** The app normalises before it asks the network:
 
 1. Trim spaces. If there is no scheme, prefix `https://`.
-2. Parse as a URL. Refuse a username, a password, a query or a fragment, the same rule as the conformance client (`scripts/examples/headless-chat.ts:34` (read at `9d27f333`; deleted in rung 2c)). A path of `/` is dropped; any other path is refused.
-3. Refuse `http://`, except for `localhost`, `127.0.0.1` and `[::1]` in Debug builds only (D-NAT-048). A session cookie over plain HTTP is a cookie anyone on the path can read, and App Transport Security refuses it anyway.
+2. Parse the URL. Drop the path, query, fragment and any username or password in the URL.
+3. Require HTTPS. Mac and Debug builds also accept HTTP on `localhost`, `127.0.0.1` and `[::1]` (D-NAT-048).
 4. Lowercase the host and keep an explicit port (`:8443` matters for a Tailscale Serve address).
 5. The result is the `origin`. The `label` is the host, shown as the caption under "Welcome back".
 
-The refusal sentence is one line under the field: "Enter the address only, like botroom.example.com." The field keeps what was typed.
+The field keeps the address and shows an error if the app cannot use it.
 
 **The address is then proved, not trusted (D-NAT-052).** Continue sends `GET {origin}/api/v1/capabilities` with no cookie and a 10 s timeout. A Botroom server answers `401` with the v1 envelope `{error:{code:'auth_required', …}}` before it looks at anything else (`server/http/app.ts:61`). That body is the proof:
 
