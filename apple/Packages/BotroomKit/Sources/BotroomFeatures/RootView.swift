@@ -73,6 +73,9 @@ public struct RootView: View {
     case .signedOut(let notice):
       WelcomeView(store: store, notice: notice)
         .transition(.opacity)
+    case .needsPermission(let profile):
+      ServicePermissionView(store: store, profile: profile)
+        .transition(.opacity)
     case .signedIn(let profile):
       HomeView(store: store, profile: profile, rooms: rooms)
         .modifier(FollowsDeviceTimezone(room: rooms.room(for: profile)))

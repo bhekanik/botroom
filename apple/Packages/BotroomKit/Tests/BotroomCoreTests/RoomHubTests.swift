@@ -32,7 +32,7 @@ final class StreamLog: @unchecked Sendable {
     var stored = StoredProfiles()
     if let account {
       try vault.write("tok.sig", origin: address.originHeader, accountId: account.id)
-      stored = StoredProfiles(active: ConnectionProfile(address: address, account: account), lastAddress: address)
+      stored = StoredProfiles(active: ConnectionProfile(address: address, account: account), lastAddress: address, allowServices: true)
     }
     let store = AccountStore(auth: AuthClient(http: server), vault: vault, profiles: MemoryProfileStore(stored),
                              currentBuild: "202611130300", allowLoopbackHTTP: false)
@@ -79,7 +79,8 @@ final class StreamLog: @unchecked Sendable {
     let account = AccountStore(auth: AuthClient(http: server), vault: MemorySessionVault(), profiles: MemoryProfileStore(),
                                currentBuild: "202611130300", allowLoopbackHTTP: false, rosterCache: RosterCache(base: base))
     _ = await account.signIn(address, email: "bk@example.com", password: "pw")
-    let initialProfile = try #require(account.currentProfile)
+    guard case .needsPermission(let initialProfile) = account.phase else { Issue.record("Missing permission request"); return }
+    try await account.allowServices(for: initialProfile)
     let held = HeldCommand()
     let streams = StreamLog()
     var first = true
@@ -97,6 +98,8 @@ final class StreamLog: @unchecked Sendable {
     if explicitSignOut { await account.signOut() } else { account.sessionEnded(for: initialProfile) }
     #expect(hub.room == nil)
     _ = await account.signIn(address, email: "bk@example.com", password: "pw")
+    #expect(hub.ensureRoomForCall() == nil)
+    try await account.allowServices(for: initialProfile)
     await held.release(.success(RoomStoreTests.state(#"{"id":"b1","name":"ButlerBot"}"#)))
     await starting.value
     let current = try #require(hub.room)
@@ -118,6 +121,12 @@ final class StreamLog: @unchecked Sendable {
     await hub.sync()
     let first = try #require(hub.room)
     _ = await account.signIn(address, email: "bk@example.com", password: "secret-secret")
+    guard case .needsPermission(let next) = account.phase else { Issue.record("Missing permission request"); return }
+    #expect(hub.ensureRoomForCall() == nil)
+    await hub.sync()
+    #expect(hub.room == nil)
+    #expect(streams().count == 1)
+    try await account.allowServices(for: next)
     await hub.sync()
     let second = try #require(hub.room)
     #expect(first !== second)

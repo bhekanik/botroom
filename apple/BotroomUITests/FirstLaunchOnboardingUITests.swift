@@ -47,9 +47,11 @@ final class FirstLaunchOnboardingUITests: XCTestCase {
 
     replaceText(in: addressField, with: tokenOrigin)
     app.buttons["welcome.continue"].tap()
-    XCTAssertTrue(app.secureTextFields["welcome.setupToken"].waitForExistence(timeout: 15))
-    XCTAssertTrue(app.staticTexts["Unlock your workspace"].exists)
-    capture(app, "04-setup-token")
+    XCTAssertTrue(app.buttons["welcome.checkAgain"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.staticTexts["Finish setup in your browser"].exists)
+    XCTAssertFalse(app.secureTextFields["welcome.setupToken"].exists)
+    XCTAssertFalse(app.buttons["welcome.createAccount"].exists)
+    capture(app, "04-setup-browser")
 
     app.buttons["welcome.change"].tap()
     XCTAssertTrue(addressField.waitForExistence(timeout: 5))
@@ -67,13 +69,26 @@ final class FirstLaunchOnboardingUITests: XCTestCase {
     passwordField.tap()
     passwordField.typeText("correct-horse-battery")
     app.buttons["welcome.signIn"].tap()
+    XCTAssertTrue(app.buttons["permission.allow"].waitForExistence(timeout: 20))
+    XCTAssertTrue(app.buttons["permission.decline"].exists)
+    XCTAssertFalse(app.buttons["home.accountRow"].exists)
+    let providers = app.staticTexts["permission.providers"]
+    XCTAssertTrue(providers.waitForExistence(timeout: 10))
+    XCTAssertTrue(providers.label.contains("Travel service"))
+    capture(app, "06-data-sharing")
+    let services = app.descendants(matching: .any).matching(identifier: "permission.services").firstMatch
+    XCTAssertTrue(services.waitForExistence(timeout: 10))
+    services.tap()
+    XCTAssertTrue(app.staticTexts["Travel dates and destinations"].waitForExistence(timeout: 10))
+    capture(app, "06-service-recipients")
+    services.tap()
+    app.buttons["permission.allow"].tap()
 
     let accountRow = app.buttons["home.accountRow"]
     XCTAssertTrue(accountRow.waitForExistence(timeout: 15))
     accountRow.tap()
 
-    let switchServer = app.buttons["settings.switchServer"]
-    XCTAssertTrue(switchServer.waitForExistence(timeout: 10))
+    let switchServer = try accountAction("settings.switchServer", in: app)
     capture(app, "06-settings-switch-server")
     switchServer.tap()
 

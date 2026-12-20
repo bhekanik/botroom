@@ -274,6 +274,7 @@ struct HomeView: View {
           .background(Palette.background)
         }
       }
+      .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
       .toolbar {
         if !showsConversation(room) {
           ToolbarSpacer(.flexible)
@@ -281,11 +282,12 @@ struct HomeView: View {
         }
       }
     }
-    .frame(minWidth: MacWindowMinimum.columnsWidth, minHeight: MacWindowMinimum.height)
+    .frame(minWidth: MacWindowMinimum.columnsWidth)
     .inspector(isPresented: macInspectorPresented(room)) {
       macInspectorContent(room)
         .inspectorColumnWidth(min: MacWindowMinimum.panelWidth, ideal: 340, max: 420)
     }
+    .frame(minHeight: MacWindowMinimum.height)
     .onChange(of: selection) { old, new in
       if case .group = old, old != new { groupPanelOpen = false }
     }

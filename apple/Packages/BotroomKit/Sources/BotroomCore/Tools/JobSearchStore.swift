@@ -44,7 +44,6 @@ public final class JobSearchStore {
   }
 
   public static let help = "Job search looks up open roles, hiring contacts and public context on Firecrawl Alexandria. The key goes only to \(JobSearchKey.host), and bots use it without seeing it."
-  public static let keysURL = URL(string: "https://www.firecrawl.dev/app/api-keys")!
 
   public let page: ServicePage<JobSearchKey>
   public var value: JobSearchKey? { page.value }

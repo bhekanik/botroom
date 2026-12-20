@@ -15,7 +15,7 @@ The web remains the reference for the settings' meaning and account rules.
 
 ## Who they are for
 
-The first user is BK. The second is the other household account, which gets the same apps through its own TestFlight invitation (Q27, D-NAT-038). There is no public listing (D-NAT-026).
+People run their own Botroom server or use a server they trust. The iPhone app, its Watch companion and the Mac app are free clients. Public releases keep the Household TestFlight group (D-NAT-220, amending D-NAT-026).
 
 ## The daily loop
 
@@ -76,7 +76,7 @@ The apps start after rung 2d, which puts every capability on `/api/v1` (D-NAT-00
 - **Running anything on the device for a bot** (D-041, D-NAT-031). The Mac app is not Botroom Helper.
 - **Reactions, threads, replies to a message, Mark as unread.** One conversation per bot (D-131, D-NAT-003).
 - **Offline sending.** Send waits for a connection (D-NAT-030).
-- **A public App Store listing** (D-NAT-026).
+- **Hosting servers for customers.** People supply the server address.
 - **Quiet hours inside Botroom, for pushes or calls.** The system's Focus and Sleep decide (D-480, D-517, D-NAT-102).
 - **A phone-line call or a voice agent of its own.** A bot's call is Botroom's voice mode inside CallKit (D-NAT-091).
 - **Android.** No rung.

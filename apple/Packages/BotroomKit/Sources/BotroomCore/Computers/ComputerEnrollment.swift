@@ -74,17 +74,7 @@ public final class ComputerEnrollment {
         env.append("BOTROOM_FOLDERS=\(Self.shellQuote(json))")
       }
     }
-    return "\(env.joined(separator: " ")) curl -fsSL \(origin)/install/computer.sh | sh -s -- \(code)"
-  }
-
-  public static func localScriptContents(command: String) -> String {
-    """
-    #!/bin/sh
-    set -eu
-    SELF="$0"
-    trap 'rm -f "$SELF"' EXIT
-    \(command)
-    """
+    return "curl -fsSL \(origin)/install/computer.sh | \(env.joined(separator: " ")) sh -s -- \(code)"
   }
 
   #if os(macOS)

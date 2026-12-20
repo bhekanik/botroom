@@ -2,9 +2,21 @@ import BotroomCore
 import BotroomDesign
 import SwiftUI
 
+extension View {
+  func healthSharingAlert(isPresented: Binding<Bool>, allow: @escaping () -> Void) -> some View {
+    alert("Share Apple Health data with your server?", isPresented: isPresented) {
+      Button("Allow sync", action: allow)
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text("Botroom sends the last 14 days of the health and fitness data you select, then syncs updates in the background. Your server stores it and may share it with its AI providers for fitness summaries and exercise plans. You can stop sync and delete samples in Settings → Tools → Apple Health.")
+    }
+  }
+}
+
 struct AppleHealthSettingsView: View {
   let room: RoomStore
   @State private var disconnecting = false
+  @State private var confirmingSync = false
 
   private var store: AppleHealthStore { room.services.appleHealth }
   private var page: ServicePage<AppleHealthSettings> { store.page }
@@ -19,7 +31,7 @@ struct AppleHealthSettingsView: View {
           ServiceActions {
             if store.supportsDeviceHealthKit {
               Button(store.syncing ? "Syncing…" : "Sync from Apple Health") {
-                Task { await store.authorizeAndSync(days: 14) }
+                confirmingSync = true
               }
               .disabled(!idle)
               .accessibilityIdentifier("settings.appleHealth.sync")
@@ -38,7 +50,7 @@ struct AppleHealthSettingsView: View {
         } header: {
           Text("Sync status")
         } footer: {
-          ModelsFootnote(lines: [.init(text: "Your health data stays private to your own bots and 1:1 chats. Overlapping Fitbit Air and Apple Watch samples deduplicate automatically.")])
+          ModelsFootnote(lines: [.init(text: "Your server stores the samples you share. Your bots can use them for fitness summaries in private chats. For medical advice, speak to a healthcare professional.")])
         }
 
         Section("Latest synced data") {
@@ -78,6 +90,9 @@ struct AppleHealthSettingsView: View {
     .formStyle(.grouped)
     .navigationTitle("Apple Health")
     .task { await page.watch() }
+    .healthSharingAlert(isPresented: $confirmingSync) {
+      Task { await store.authorizeAndSync(days: 14) }
+    }
     .alert("Disconnect Apple Health?", isPresented: $disconnecting) {
       Button("Keep it", role: .cancel) {}
       Button("Disconnect only", role: .destructive) {
@@ -87,7 +102,7 @@ struct AppleHealthSettingsView: View {
         Task { await store.disconnect(deleteData: true) }
       }
     } message: {
-      Text("Disconnecting stops syncing and revokes any push webhook URL.")
+      Text("This stops syncing and revokes the upload link. Deleting data removes your server’s samples. It keeps your Apple Health records and past conversations.")
     }
   }
 }

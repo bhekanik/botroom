@@ -81,9 +81,7 @@ struct ModelRankingView: View {
         ServiceKeyForm(label: key.connected ? "New Artificial Analysis API key" : "Artificial Analysis API key", entry: entry,
                        saving: page.pending == OpenRouterStore.Key.rankingKey, canSave: idle, problem: page.error(for: OpenRouterStore.Key.rankingKey),
                        detail: "Botroom checks it with Artificial Analysis, then stores it encrypted for the whole workspace.",
-                       guide: .init(steps: ["Sign in to Artificial Analysis (a free account works).", "Open API key management and create a key.", "Copy the key and paste it here."],
-                                    cost: "Free. The free tier allows 100 requests a day; Botroom uses about one.",
-                                    link: URL(string: "https://artificialanalysis.ai/api-key-management-redirect"))) { secret in
+                       guide: .init(steps: ["Paste a key from your Artificial Analysis account."])) { secret in
           Task { if await store.saveRankingKey(secret) { editing = false } }
         } cancel: {
           page.forget(OpenRouterStore.Key.rankingKey)

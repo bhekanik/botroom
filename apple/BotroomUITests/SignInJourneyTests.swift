@@ -1,7 +1,7 @@
 import XCTest
 
 final class SignInJourneyTests: XCTestCase {
-  func testSignInThenSignOut() throws {
+  @MainActor func testSignInThenSignOut() throws {
     let env = ProcessInfo.processInfo.environment
     let address = try XCTUnwrap(env["BOTROOM_ADDRESS"], "set TEST_RUNNER_BOTROOM_ADDRESS")
     let email = try XCTUnwrap(env["BOTROOM_EMAIL"], "set TEST_RUNNER_BOTROOM_EMAIL")
@@ -29,6 +29,16 @@ final class SignInJourneyTests: XCTestCase {
     passwordField.tap()
     passwordField.typeText(password)
     app.buttons["welcome.signIn"].tap()
+    XCTAssertTrue(app.buttons["permission.allow"].waitForExistence(timeout: 20))
+    XCTAssertTrue(app.buttons["permission.decline"].exists)
+    if let provider = env["BOTROOM_REPLY_PROVIDER"] {
+      let recipients = app.staticTexts["permission.providers"]
+      XCTAssertTrue(recipients.waitForExistence(timeout: 10))
+      XCTAssertTrue(recipients.label.contains(provider))
+      XCTAssertFalse(app.buttons["home.accountRow"].exists)
+      attachScreenshot(app, "sharing")
+    }
+    app.buttons["permission.allow"].tap()
 
     let accountRow = app.buttons["home.accountRow"]
     XCTAssertTrue(accountRow.waitForExistence(timeout: 20), "sign-in did not finish: \(app.staticTexts["welcome.problem"].label)")
@@ -37,9 +47,10 @@ final class SignInJourneyTests: XCTestCase {
     attachScreenshot(app, "home")
 
     #if os(iOS)
-    let firstBot = app.descendants(matching: .any).matching(NSPredicate(
-      format: "identifier BEGINSWITH %@ AND identifier != %@",
-      "roster.", "roster.empty")).firstMatch
+    let rows = app.descendants(matching: .any)
+    let firstBot = env["BOTROOM_BOT_NAME"].map { rows["roster.\($0)"] } ?? rows.matching(NSPredicate(
+      format: "identifier BEGINSWITH %@ AND NOT (identifier IN %@)",
+      "roster.", ["roster.empty", "roster.loading", "roster.unavailable", "roster.markAllRead"] as NSArray)).firstMatch
     XCTAssertTrue(firstBot.waitForExistence(timeout: 10))
     firstBot.tap()
     let composer = app.descendants(matching: .any)["composer.field"]
@@ -58,8 +69,7 @@ final class SignInJourneyTests: XCTestCase {
     #endif
 
     app.buttons["home.accountRow"].tap()
-    let signOut = app.buttons["settings.signOut"]
-    XCTAssertTrue(signOut.waitForExistence(timeout: 5))
+    let signOut = try accountAction("settings.signOut", in: app)
     attachScreenshot(app, "settings")
     signOut.tap()
     let confirm = app.buttons.matching(NSPredicate(format: "label == %@ AND identifier != %@", "Sign out", "settings.signOut")).firstMatch
@@ -83,4 +93,16 @@ final class SignInJourneyTests: XCTestCase {
     let current = field.value as? String ?? ""
     field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count + 2) + text)
   }
+}
+
+@MainActor func accountAction(_ identifier: String, in app: XCUIApplication) throws -> XCUIElement {
+  let action = app.buttons[identifier]
+  #if os(iOS)
+  XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10))
+  for _ in 0..<8 {
+    if action.exists && action.isHittable { break }
+    app.swipeUp(velocity: .slow)
+  }
+  #endif
+  return try XCTUnwrap(action.waitForExistence(timeout: 5) && action.isHittable ? action : nil, identifier)
 }

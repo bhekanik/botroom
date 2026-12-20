@@ -75,6 +75,15 @@ struct WatchHomeView: View {
     }
   }
 
+  private func talkLabel(title: String, prompt: String) -> some View {
+    VStack(alignment: .leading, spacing: 1) {
+      Text(title).font(.headline).lineLimit(2)
+      Text(speaker.isSpeaking ? "Speaking" : session.awaitingReplyBotId != nil ? "Thinking" : prompt)
+        .font(.caption2)
+        .foregroundStyle(.black.opacity(0.8))
+    }
+  }
+
   private func recordingCard(startedAt: Date) -> some View {
     VStack(spacing: 10) {
       HStack(spacing: 6) {
@@ -125,20 +134,19 @@ struct WatchHomeView: View {
             active: session.awaitingReplyBotId != nil || speaker.isSpeaking,
             size: 30
           )
-          VStack(alignment: .leading, spacing: 1) {
-            Text("Talk to \(session.selectedBotName)")
-              .font(.headline)
-              .lineLimit(1)
-            Text(speaker.isSpeaking ? "Speaking reply…" : session.awaitingReplyBotId != nil ? "Thinking…" : "Tap to speak")
-              .font(.caption2)
-              .foregroundStyle(.white.opacity(0.85))
-              .lineLimit(1)
+          ViewThatFits(in: .horizontal) {
+            talkLabel(title: "Talk to \(session.selectedBotName)", prompt: "Tap to speak")
+              .fixedSize(horizontal: true, vertical: true)
+            talkLabel(title: session.selectedBotName, prompt: "Talk")
           }
-          Spacer(minLength: 2)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .multilineTextAlignment(.leading)
+          .fixedSize(horizontal: false, vertical: true)
           Image(systemName: "mic.fill")
             .font(.subheadline.weight(.bold))
             .accessibilityHidden(true)
         }
+        .foregroundStyle(.black)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
         .padding(.horizontal, 4)

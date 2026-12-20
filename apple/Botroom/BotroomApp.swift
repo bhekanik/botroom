@@ -81,16 +81,12 @@ struct BotroomApp: App {
   }
 
   @MainActor
-  private func pickTargetBot(named name: String?) -> (room: RoomStore, bot: RosterBot)? {
+  private func pickTargetBot(id: String? = nil) -> (room: RoomStore, bot: RosterBot)? {
     guard let profile = account.currentProfile, let room = rooms.room(for: profile) else { return nil }
     let candidates = room.rosterBots.isEmpty ? room.bots : room.rosterBots
-    if let name, !name.isEmpty {
-      if let exact = candidates.first(where: { $0.name.localizedCaseInsensitiveCompare(name) == .orderedSame }) {
-        return (room, exact)
-      }
-      if let partial = candidates.first(where: { $0.name.localizedCaseInsensitiveContains(name) }) {
-        return (room, partial)
-      }
+    if let id {
+      guard let bot = candidates.first(where: { $0.id == id }) else { return nil }
+      return (room, bot)
     }
     if let pinned = candidates.first(where: { $0.roster?.pinned == true }) {
       return (room, pinned)
@@ -148,6 +144,7 @@ struct BotroomApp: App {
       }
     return BotroomSharedSnapshot(
       signedIn: true,
+      partition: profile.partition,
       updatedAt: Date(),
       attentionCount: room.attentionCount ?? 0,
       bots: bots,
@@ -171,7 +168,7 @@ struct BotroomApp: App {
   private func syncWatchContext(snapshot: BotroomSharedSnapshot? = nil) {
     #if os(iOS)
     let current = snapshot ?? buildSharedSnapshot()
-    let target = pickTargetBot(named: nil)
+    let target = pickTargetBot()
     WatchSessionBridge.shared.publishContext(
       signedIn: current.signedIn,
       botId: target?.bot.id,
@@ -187,34 +184,35 @@ struct BotroomApp: App {
 
   @MainActor
   private func drainSharedDrops() async {
-    guard !drainingDrops else { return }
+    guard !drainingDrops, scenePhase == .active, !appLock.covered else { return }
     let items = SharedDropStore.loadAll()
     guard !items.isEmpty else { return }
     guard let profile = account.currentProfile, let room = rooms.room(for: profile), !room.bots.isEmpty else { return }
     drainingDrops = true
     defer { drainingDrops = false }
     for item in items {
-      let resolvedBotId: String?
-      if let id = item.botId, room.bots.contains(where: { $0.id == id }) {
-        resolvedBotId = id
-      } else if let name = item.botName, let picked = pickTargetBot(named: name) {
-        resolvedBotId = picked.bot.id
-      } else {
-        resolvedBotId = pickTargetBot(named: nil)?.bot.id
+      guard account.currentProfile == profile, scenePhase == .active, !appLock.covered else { return }
+      guard let botId = item.destination(in: profile.partition, bots: Set(room.bots.map(\.id))) else { continue }
+      let attachments: [(id: String, source: AttachmentSource)] = item.attachments.compactMap { attachment in
+        guard let uploadId = attachment.uploadId else { return nil }
+        let url = SharedDropStore.attachmentURL(for: attachment)
+        guard FileManager.default.isReadableFile(atPath: url.path) else { return nil }
+        let source: AttachmentSource = {
+          guard let data = try? SharedDropStore.readFile(at: url) else { return .failure(.unreadable(name: attachment.fileName)) }
+          return .success(PickedFile(name: attachment.fileName, data: data, origin: attachment.mimeType.hasPrefix("image/") ? .photo : .file))
+        }
+        return (uploadId, source)
       }
-      guard let botId = resolvedBotId else { continue }
-      let loadedAttachments: [(fileName: String, mimeType: String, data: Data)] = item.attachments.compactMap { att in
-        let url = SharedDropStore.attachmentURL(for: att)
-        guard let data = try? Data(contentsOf: url), !data.isEmpty else { return nil }
-        return (fileName: att.fileName, mimeType: att.mimeType, data: data)
-      }
+      guard attachments.count == item.attachments.count else { continue }
       let chatId = await room.sendQuickMessage(
         botId: botId,
         text: item.composedMessage,
-        attachments: loadedAttachments
+        attachments: attachments,
+        operationId: item.id
       )
       if let chatId {
         SharedDropStore.remove(item)
+        guard account.currentProfile == profile else { return }
         notifications.pendingLink = .conversation(botId: botId, chatId: chatId, card: nil)
       } else {
         break
@@ -242,8 +240,8 @@ struct BotroomApp: App {
       recordingActivity.update(botName: botName, startedAt: startedAt)
     }
     WatchSessionBridge.shared.onSubmitWatchAudio = { botId, title, durationSec, data in
-      guard let target = pickTargetBot(named: nil) else { return false }
-      let chosenBotId = botId.flatMap { id in target.room.bots.contains(where: { $0.id == id }) ? id : nil } ?? target.bot.id
+      guard let target = pickTargetBot(id: botId) else { return false }
+      let chosenBotId = target.bot.id
       if case .success = await target.room.submitMeetingAudio(
         botId: chosenBotId,
         title: title,
@@ -255,8 +253,8 @@ struct BotroomApp: App {
       return false
     }
     WatchSessionBridge.shared.onSubmitWatchMessage = { botId, text in
-      guard let target = pickTargetBot(named: nil) else { return false }
-      let chosenBotId = botId.flatMap { id in target.room.bots.contains(where: { $0.id == id }) ? id : nil } ?? target.bot.id
+      guard let target = pickTargetBot(id: botId) else { return false }
+      let chosenBotId = target.bot.id
       let baselinePreview = target.room.bots.first(where: { $0.id == chosenBotId })?.preview
       let chatId = await target.room.sendQuickMessage(botId: chosenBotId, text: text)
       guard chatId != nil else { return false }
@@ -282,8 +280,8 @@ struct BotroomApp: App {
       return true
     }
     WatchSessionBridge.shared.onStartWatchCall = { botId in
-      guard let target = pickTargetBot(named: nil) else { return false }
-      let chosenBot = botId.flatMap { id in target.room.bots.first(where: { $0.id == id }) } ?? target.bot
+      guard let target = pickTargetBot(id: botId) else { return false }
+      let chosenBot = target.bot
       return await calls.startOutgoingCall(
         botId: chosenBot.id,
         botName: chosenBot.name,
@@ -303,15 +301,15 @@ struct BotroomApp: App {
     }
     #endif
     BotroomIntentBridge.onOpenVoice = {
-      guard let target = pickTargetBot(named: nil) else {
+      guard let target = pickTargetBot() else {
         BotroomIntentBridge.pendingVoice = true
         return
       }
       calls.openVoiceMode(botId: target.bot.id, chatId: target.room.chatIds[target.bot.id])
     }
-    BotroomIntentBridge.onCallBot = { name in
-      guard let target = pickTargetBot(named: name) else {
-        BotroomIntentBridge.pendingCallBotName = .some(name)
+    BotroomIntentBridge.onCallBot = { id in
+      guard let target = pickTargetBot(id: id) else {
+        BotroomIntentBridge.pendingCallBotId = .some(id)
         return
       }
       Task {
@@ -323,7 +321,7 @@ struct BotroomApp: App {
       }
     }
     BotroomIntentBridge.onRecordMeeting = {
-      guard let target = pickTargetBot(named: nil) else {
+      guard let target = pickTargetBot() else {
         BotroomIntentBridge.pendingRecordMeeting = true
         return
       }
@@ -332,9 +330,10 @@ struct BotroomApp: App {
         notifications.pendingLink = .bot(botId: target.bot.id)
       }
     }
-    BotroomIntentBridge.onSendMessage = { name, text in
-      guard let target = pickTargetBot(named: name) else { return nil }
-      let chatId = await target.room.sendQuickMessage(botId: target.bot.id, text: text)
+    BotroomIntentBridge.onSendMessage = { item in
+      guard !appLock.covered, let profile = account.currentProfile, item.partition == profile.partition,
+            let botId = item.botId, let target = pickTargetBot(id: botId) else { return nil }
+      let chatId = await target.room.sendQuickMessage(botId: botId, text: item.text, operationId: item.id)
       return chatId != nil ? target.bot.name : nil
     }
     BotroomIntentBridge.onToggleCallMute = {
@@ -353,12 +352,12 @@ struct BotroomApp: App {
 
   @MainActor
   private func drainPendingIntents() {
-    if BotroomIntentBridge.pendingVoice, let target = pickTargetBot(named: nil) {
+    if BotroomIntentBridge.pendingVoice, let target = pickTargetBot() {
       BotroomIntentBridge.pendingVoice = false
       calls.openVoiceMode(botId: target.bot.id, chatId: target.room.chatIds[target.bot.id])
     }
-    if let pendingName = BotroomIntentBridge.pendingCallBotName, let target = pickTargetBot(named: pendingName) {
-      BotroomIntentBridge.pendingCallBotName = nil
+    if let pendingId = BotroomIntentBridge.pendingCallBotId, let target = pickTargetBot(id: pendingId) {
+      BotroomIntentBridge.pendingCallBotId = nil
       Task {
         _ = await calls.startOutgoingCall(
           botId: target.bot.id,
@@ -367,7 +366,7 @@ struct BotroomApp: App {
         )
       }
     }
-    if BotroomIntentBridge.pendingRecordMeeting, let target = pickTargetBot(named: nil) {
+    if BotroomIntentBridge.pendingRecordMeeting, let target = pickTargetBot() {
       BotroomIntentBridge.pendingRecordMeeting = false
       Task {
         _ = await meetingRecorder.start(botName: target.bot.name)
@@ -398,7 +397,7 @@ struct BotroomApp: App {
       return
     }
     if host == "meeting" {
-      if let target = pickTargetBot(named: nil) {
+      if let target = pickTargetBot() {
         notifications.pendingLink = .bot(botId: target.bot.id)
       }
       return
@@ -454,7 +453,7 @@ struct BotroomApp: App {
     let waitingPart = (room.attention.snapshot?.items ?? []).map { item in
       "\(item.id):\(item.section.rawValue):\(item.detail)"
     }.joined(separator: "|")
-    return "\(room.attentionCount ?? 0)#\(botsPart)#\(waitingPart)"
+    return "\(profile.partition)#\(appLock.covered)#\(room.attentionCount ?? 0)#\(botsPart)#\(waitingPart)"
   }
 
   var body: some Scene {

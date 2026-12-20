@@ -13,13 +13,11 @@ public struct AuthClient: Sendable {
     public let setupRequired: Bool
     public let setup: Bool
     public let setupMode: SetupMode?
-    public let setupEmail: String?
 
-    public init(setupRequired: Bool, setup: Bool, setupMode: SetupMode? = nil, setupEmail: String?) {
+    public init(setupRequired: Bool, setup: Bool, setupMode: SetupMode? = nil) {
       self.setupRequired = setupRequired
       self.setup = setup
       self.setupMode = setupMode
-      self.setupEmail = setupEmail
     }
   }
 
@@ -54,35 +52,17 @@ public struct AuthClient: Sendable {
     } catch .offline { return .offline } catch .tlsFailure { return .tlsFailure } catch { return .unreachable }
   }
 
-  public func access(_ address: BotroomAddress, setupToken: String? = nil) async -> AccessInfo? {
+  public func access(_ address: BotroomAddress) async -> AccessInfo? {
     var request = URLRequest(url: address.url("/api/access"))
     request.setValue("application/json", forHTTPHeaderField: "Accept")
-    if let setupToken, !setupToken.isEmpty {
-      request.setValue(setupToken, forHTTPHeaderField: "x-botroom-setup-token")
-    }
     guard let result = try? await http.send(request), (200..<300).contains(result.status) else { return nil }
-    struct Reply: Decodable { let setupRequired: Bool; let setup: Bool; let setupMode: String?; let setupEmail: String? }
+    struct Reply: Decodable { let setupRequired: Bool; let setup: Bool; let setupMode: String? }
     guard let reply = try? JSONDecoder().decode(Reply.self, from: result.body) else { return nil }
     return AccessInfo(
       setupRequired: reply.setupRequired,
       setup: reply.setup,
-      setupMode: reply.setupMode.flatMap(SetupMode.init(rawValue:)),
-      setupEmail: reply.setupEmail
+      setupMode: reply.setupMode.flatMap(SetupMode.init(rawValue:))
     )
-  }
-
-  public func register(_ address: BotroomAddress, name: String, email: String?, password: String, setupToken: String? = nil) async -> SignInResult {
-    var request = URLRequest(url: address.url("/api/access/register"))
-    request.httpMethod = "POST"
-    request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-    request.setValue(address.originHeader, forHTTPHeaderField: "Origin")
-    if let setupToken, !setupToken.isEmpty {
-      request.setValue(setupToken, forHTTPHeaderField: "x-botroom-setup-token")
-    }
-    var payload: [String: String] = ["name": name, "password": password]
-    if let email, !email.isEmpty { payload["email"] = email }
-    request.httpBody = try? JSONEncoder().encode(payload)
-    return await signedIn(request, address: address)
   }
 
   public func signIn(_ address: BotroomAddress, email: String, password: String) async -> SignInResult {
@@ -131,7 +111,7 @@ public struct AuthClient: Sendable {
       let reply = try? JSONDecoder().decode(Components.Schemas.CapabilitiesEnvelope.self, from: body)
       return .valid(minimumBuild: reply?.data.clients.map { String($0.apple.minimumBuild) })
     case .botroomError(let status, let code, _):
-      return status == 401 || code == "auth_required" ? .signedOut : .valid(minimumBuild: nil)
+      return status == 401 || code == "auth_required" ? .signedOut : .unreachable
     case .notBotroom, .authError:
       return .notBotroom
     }

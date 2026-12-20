@@ -155,7 +155,7 @@ private final class ComposerLifetime { var current = true; var ended = false }
     let http = FakeServer()
     http.replies["GET /api/v1/capabilities"] = FakeServer.capabilities()
     let account = AccountStore(auth: AuthClient(http: http), vault: vault,
-                               profiles: MemoryProfileStore(StoredProfiles(active: profile, lastAddress: address)),
+                               profiles: MemoryProfileStore(StoredProfiles(active: profile, lastAddress: address, allowServices: true)),
                                currentBuild: "202611130300", allowLoopbackHTTP: false, rosterCache: RosterCache(base: base))
     await account.launch()
     let hub = RoomHub(account: account) { profile, cookie in

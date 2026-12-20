@@ -39,11 +39,11 @@ public final class RoomHub {
 
   @discardableResult
   public func ensureRoomForCall() -> RoomStore? {
-    if let room { return room }
     if account.phase == .launching {
       account.restoreStoredSessionIfLaunching()
     }
     guard let wanted = signedIn, let cookie = account.sessionCookie() else { return nil }
+    if let room { return room.profile == wanted ? room : nil }
     let next = makeRoom(wanted, cookie)
     room = next
     roomStarted = false

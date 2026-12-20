@@ -21,6 +21,10 @@ public struct OutsideService: Equatable, Identifiable, Sendable, Decodable {
   private let allowed: Bool
   private let state: String
 
+  var canReceiveData: Bool { allowed && state != "off" && state != "computer" }
+
+  public var isReplyProvider: Bool { group == "models" && allowed && (state == "on" || state == "ready") }
+
   public var status: (label: String, tone: ServiceTone) {
     switch state {
     case "on": ("On for you", .online)
@@ -64,6 +68,8 @@ public struct OutsideServices: Equatable, Sendable, Decodable {
   private let runsOn: [Place]
   private let services: [OutsideService]
   private let technologies: [OutsideTechnology]
+
+  var recipients: [OutsideService] { services.filter(\.canReceiveData) }
 
   public func services(matching query: String) -> [Group<OutsideService>] {
     groups.map { group in

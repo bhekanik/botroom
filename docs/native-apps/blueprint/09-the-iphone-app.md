@@ -218,11 +218,11 @@ No haptic for a tap on a row, a sheet opening, a switch or an error. Only the th
 
 ## Send a share from the iPhone share sheet
 
-Open the system share sheet in Photos, Safari or Files. Choose **Botroom**, select a bot, and add an instruction if needed. Press **Send** to queue the message. The picker puts pinned bots first, then sorts by name. If a system suggestion identifies a known bot, the sheet selects that bot for you.
+Open the system share sheet in Photos, Safari or Files. Choose **Botroom**, select a bot, and add an instruction if needed. Tap **Queue** to authorise the send. The picker puts pinned bots first, then sorts by name. If a system suggestion identifies a known bot, the sheet selects that bot for you.
 
-The extension stores the share in the App Group and tries to open `botroom://share/<id>`. If the app stays closed, open Botroom. The app checks for queued shares when it becomes active. Once you are signed in and it can resolve a bot, it tries to send the share. If the selected bot is unavailable, the app tries to match its name or use the default bot. After a confirmed send, it removes the item from the queue and opens the conversation. Check that conversation for the sent message.
+Open Botroom and unlock it to send the queued item. Botroom checks the original server, account and bot ID before sending. It holds the item if any of those checks fail or an attachment is missing. After the server accepts the message, the app clears the item and opens the conversation.
 
-The original N6 design put shares into a composer draft for a separate send. The [current share sheet](../../../apple/BotroomShare/ShareViewController.swift) authorises the queued send when you press **Send**. The [app](../../../apple/Botroom/BotroomApp.swift) owns delivery.
+[The share sheet](../../../apple/BotroomShare/ShareViewController.swift) leaves opening the app to the person (D-NAT-221).
 
 ## The Live Activity shows a bot working, without content (N10)
 

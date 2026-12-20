@@ -34,7 +34,7 @@ public enum Copy {
   public static let welcomeFirst = String(localized: "welcome.first", defaultValue: "Welcome to Botroom", bundle: .module)
   public static let welcomeLine = String(localized: "welcome.line", defaultValue: "Sign in to your Botroom workspace.", bundle: .module)
   public static let connectHeading = String(localized: "welcome.connect.heading", defaultValue: "Connect to your Botroom server", bundle: .module)
-  public static let connectLine = String(localized: "welcome.connect.line", defaultValue: "Enter your server address to sign in or finish setup.", bundle: .module)
+  public static let connectLine = String(localized: "welcome.connect.line", defaultValue: "Enter the address of the Botroom server you use.", bundle: .module)
   public static let connectLineIOS = String(localized: "welcome.connect.lineIOS", defaultValue: "Enter your server address or scan a QR code from the web app.", bundle: .module)
   public static let signIn = String(localized: "welcome.submit", defaultValue: "Sign in", bundle: .module)
   public static let oneMoment = String(localized: "welcome.busy", defaultValue: "One moment…", bundle: .module)

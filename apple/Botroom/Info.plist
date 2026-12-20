@@ -49,11 +49,13 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Botroom uses Face ID to unlock your workspace when app lock is turned on.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Botroom reads your Apple Health sleep, heart rate, HRV, and workout history so your own bots can give morning readiness and exercise guidance.</string>
+	<string>Botroom sends the sleep, heart, breathing, body, activity and workout data you select to your server for fitness summaries and exercise plans.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Botroom reads your Apple Health sleep, heart rate, HRV, and workout history to generate private readiness briefings and does not write new health records.</string>
+	<string>Botroom reads the data you select for fitness summaries. It does not write records to Apple Health.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Botroom uses your local network to reach the server you enter, so you can sign in and send messages.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Botroom listens only while the strip says Listening, and sends what you say to your Botroom server.</string>
+	<string>Botroom sends your voice to your server for dictation, voice notes, calls and meeting summaries.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Botroom reads the photos you choose, so you can send them to a bot.</string>
 	<key>NSSupportsLiveActivities</key>

@@ -1420,3 +1420,19 @@ Each portrait opens its own bot and offers its own menu. Keep swipe actions on s
 - **Amends:** D-NAT-217, following main D-1245 (replacing periodic heartbeat polling with once-a-day dream-and-plan plus event-driven and self-scheduled wakes).
 - **Detail:** In a bot's **Details**, the section is **Daily plan & wakes** (`HeartbeatSection.swift`), showing `Daily plan` vs `Event-only` state, the daily plan time (`Daily at HH:MM`), **Plan now** (`heartbeat.run`), **Standing focus**, `Upcoming wakes` (`upcomingWakes`), `Active watches` (`activeWatches`), Pause/Resume, Undo, and extra quiet windows. In **Activity & logs**, the history section is **Daily plans** (`HeartbeatRunsSection.swift`).
 - **API and verification:** `BotHeartbeatStore` reads `upcomingWakes` and `activeWatches` from `GET /api/v1/bots/:botId/heartbeat` (`contracts/schemas/heartbeats.ts`), covered by `BotHeartbeatStoreTests` and shipped to TestFlight in build `1.0 (202612151707)` for iOS, Apple Watch, and macOS.
+
+### D-NAT-220. The public apps connect to a server the person supplies (BK, 2026-12-20)
+
+This amends D-NAT-026 and D-NAT-210. Release the iPhone app with Apple Watch and the Mac app for free in eligible storefronts. Keep Household TestFlight. People deploy Botroom on their own infrastructure. Owners finish account setup in a browser. The apps take the server address and sign-in details. Only Apple’s reviewers get an isolated test server with fictional data.
+
+Before sharing data, show the reply providers the server names. If it cannot supply a list, tell the person and offer to check again. Ask for permission. Save the choice for the signed-in account on that server. Require a separate choice for Apple Health. Disconnecting stops uploads even if a phone still has an update in flight.
+
+### D-NAT-221. A queued share keeps its original recipient (2026-12-20)
+
+This replaces D-NAT-107. The share extension queues the item when the person taps **Queue**. The person opens Botroom to send it. The app checks the account partition, bot ID and attachments before sending. It never substitutes another bot. This keeps the extension within [Apple’s supported handoff rules](https://developer.apple.com/documentation/foundation/nsextensioncontext/open(_:completionhandler:)).
+
+### D-NAT-222. The Mac window sets the minimum height around the inspector (2026-12-20)
+
+This amends D-NAT-214. Keep the 820 pt minimum width on the sidebar and conversation. The inspector adds at least 300 pt when open. Apply the 600 pt minimum height to the whole view, including the inspector. Let the conversation fill the space the split view gives it. Otherwise, opening a group panel can change the minimum width during layout and crash the app.
+
+With the height on the inner view, AppKit kept recalculating the toolbar inset when it restored a short window. The app crashed before it could show the conversation. The crash also happened on Home with one bot and no pins. `SearchMacTests.aShortRestoredWindowWithTheUnifiedToolbarKeepsTheConversationVisible` checks the 1,220 × 700 pt case. `GroupWidthTests` checks that the newest message stays in view as the window shrinks and grows, with the panel open and closed.

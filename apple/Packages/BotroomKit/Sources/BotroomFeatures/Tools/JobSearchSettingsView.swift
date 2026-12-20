@@ -37,9 +37,7 @@ struct JobSearchSettingsView: View {
             ServiceKeyForm(label: value.saved ? "New Firecrawl API key" : "Firecrawl API key", placeholder: "fc-…", entry: entry,
                            saving: page.pending == JobSearchStore.Key.save, save: "Save", saveBusy: "Saving…", canSave: idle,
                            problem: page.error(for: JobSearchStore.Key.save),
-                           guide: .init(steps: ["Open firecrawl.dev and sign in, or create an account.",
-                                                "Use a team with Alexandria access. The keyless free tier does not include it.",
-                                                "Copy an API key. It starts with fc-."], link: JobSearchStore.keysURL)) { key in
+                           guide: .init(steps: ["Paste a Firecrawl key with Alexandria access. It starts with fc-."])) { key in
               Task { if await store.save(key) { editing = false } }
             } cancel: {
               page.forget(JobSearchStore.Key.save)

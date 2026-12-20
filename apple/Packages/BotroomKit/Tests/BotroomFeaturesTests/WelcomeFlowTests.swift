@@ -10,49 +10,49 @@ import Testing
     #expect(
       WelcomeView.nextStep(
         for: address,
-        info: AuthClient.AccessInfo(setupRequired: true, setup: true, setupMode: .local, setupEmail: nil)
-      ) == .createAccount(address, lockedEmail: nil, setupToken: nil)
-    )
-    #expect(
-      WelcomeView.nextStep(
-        for: address,
-        info: AuthClient.AccessInfo(setupRequired: true, setup: true, setupMode: .tailscale, setupEmail: "owner@example.com")
-      ) == .createAccount(address, lockedEmail: "owner@example.com", setupToken: nil)
-    )
-    #expect(
-      WelcomeView.nextStep(
-        for: address,
-        info: AuthClient.AccessInfo(setupRequired: true, setup: false, setupMode: .token, setupEmail: nil)
-      ) == .setupToken(address)
-    )
-    #expect(
-      WelcomeView.nextStep(
-        for: address,
-        info: AuthClient.AccessInfo(setupRequired: true, setup: false, setupMode: .tailscale, setupEmail: nil)
-      ) == .setupBlocked(address, .tailscale)
-    )
-    #expect(
-      WelcomeView.nextStep(
-        for: address,
-        info: AuthClient.AccessInfo(setupRequired: true, setup: false, setupMode: .local, setupEmail: nil)
+        info: AuthClient.AccessInfo(setupRequired: true, setup: true, setupMode: .local)
       ) == .setupBlocked(address, .local)
     )
     #expect(
       WelcomeView.nextStep(
         for: address,
-        info: AuthClient.AccessInfo(setupRequired: true, setup: false, setupMode: .disabled, setupEmail: nil)
+        info: AuthClient.AccessInfo(setupRequired: true, setup: true, setupMode: .tailscale)
+      ) == .setupBlocked(address, .tailscale)
+    )
+    #expect(
+      WelcomeView.nextStep(
+        for: address,
+        info: AuthClient.AccessInfo(setupRequired: true, setup: false, setupMode: .token)
+      ) == .setupBlocked(address, .token)
+    )
+    #expect(
+      WelcomeView.nextStep(
+        for: address,
+        info: AuthClient.AccessInfo(setupRequired: true, setup: false, setupMode: .tailscale)
+      ) == .setupBlocked(address, .tailscale)
+    )
+    #expect(
+      WelcomeView.nextStep(
+        for: address,
+        info: AuthClient.AccessInfo(setupRequired: true, setup: false, setupMode: .local)
+      ) == .setupBlocked(address, .local)
+    )
+    #expect(
+      WelcomeView.nextStep(
+        for: address,
+        info: AuthClient.AccessInfo(setupRequired: true, setup: false, setupMode: .disabled)
       ) == .setupBlocked(address, .disabled)
     )
     #expect(
       WelcomeView.nextStep(
         for: address,
-        info: AuthClient.AccessInfo(setupRequired: true, setup: false, setupMode: nil, setupEmail: nil)
+        info: AuthClient.AccessInfo(setupRequired: true, setup: false, setupMode: nil)
       ) == .setupBlocked(address, nil)
     )
     #expect(
       WelcomeView.nextStep(
         for: address,
-        info: AuthClient.AccessInfo(setupRequired: false, setup: false, setupMode: .tailscale, setupEmail: nil)
+        info: AuthClient.AccessInfo(setupRequired: false, setup: false, setupMode: .tailscale)
       ) == .signIn(address)
     )
     #expect(WelcomeView.nextStep(for: address, info: nil) == .signIn(address))
@@ -62,6 +62,7 @@ import Testing
     let tailscale = WelcomeView.setupBlockedCopy(for: .tailscale)
     let local = WelcomeView.setupBlockedCopy(for: .local)
     let disabled = WelcomeView.setupBlockedCopy(for: .disabled)
+    #expect(WelcomeView.setupBlockedCopy(for: .token).heading.contains("browser"))
     let fallback = WelcomeView.setupBlockedCopy(for: nil)
     #expect(tailscale.heading.contains("Tailscale"))
     #expect(local.message.contains("computer running the server"))

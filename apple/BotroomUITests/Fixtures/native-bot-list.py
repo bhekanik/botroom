@@ -10,6 +10,7 @@ import uuid
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--port', type=int, default=36019)
+parser.add_argument('--onboarding', choices=['token', 'tailscale', 'sign-in'])
 args = parser.parse_args()
 
 EPOCH = '00000000-0000-4000-8000-000000000001'
@@ -210,9 +211,11 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *unused):
         pass
 
-    def send(self, status, body):
+    def send(self, status, body, session=False):
         raw = json.dumps(body).encode()
         self.send_response(status)
+        if session:
+            self.send_header('Set-Cookie', 'botroom.session_token=design-only; Path=/; HttpOnly; SameSite=Strict')
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(raw)))
         self.end_headers()
@@ -236,6 +239,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.answer(posts)
             if path == '/__count':
                 return self.answer({'count': count()})
+            if path == '/api/access' and args.onboarding:
+                return self.send(200, {'setup': False, 'setupRequired': args.onboarding != 'sign-in',
+                                       'setupMode': 'disabled' if args.onboarding == 'sign-in' else args.onboarding})
+            if path == '/api/v1/outside-services' and args.onboarding == 'sign-in':
+                service = {'id': 'travel', 'name': 'Travel service', 'purpose': 'Planning',
+                           'receives': 'Travel dates and destinations', 'dpa': {}, 'privacy': {},
+                           'group': 'models', 'accounts': 'everyone', 'allowed': True, 'state': 'on'}
+                return self.answer({'checked': '2026-12-20', 'groups': [], 'runsOn': [],
+                                    'services': [service], 'technologies': []})
             if path == '/api/v1/capabilities':
                 return self.answer({'contractVersion': '1', 'operations': ['state.read', 'chat.submit'], 'limits': {'messageCharacters': 32000, 'attachmentCount': 4}})
             if path == '/api/v1/state':
@@ -275,6 +287,12 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlparse(self.path).path)
         body = json.loads(self.rfile.read(int(self.headers.get('Content-Length', '0'))) or b'{}')
         with lock:
+            if path == '/api/auth/sign-in/email':
+                if args.onboarding != 'sign-in' or body.get('email') != 'owner@example.com' or body.get('password') != 'correct-horse-battery':
+                    return self.send(401, {'message': 'Check the fixture login.'})
+                return self.send(200, {'user': {'id': 'test-owner', 'email': 'owner@example.com', 'name': 'Alex'}}, session=True)
+            if path == '/api/auth/sign-out':
+                return self.send(200, {'success': True})
             if path == '/__reset':
                 fresh(body)
                 return self.answer({'ok': True})

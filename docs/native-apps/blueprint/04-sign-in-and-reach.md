@@ -15,7 +15,11 @@ What the eye lands on first is the face. It is the web's fixed product face (`{v
 Two steps, each with the same face:
 
 1. **The address step**, shown on every fresh install with no saved server (D-NAT-210, amending D-NAT-110). The app bundles no personal server address (`BotroomDefaultAddress` is removed from `Info.plist`). The user enters a hostname or `https://` URL, scans the QR code from the web app's **Settings → Account → Connection** on iPhone, or opens a `botroom://connect?server=<origin>` link. An email typed there gets its own sentence.
-2. **The sign-in or first-time setup step**: email and password for configured servers, or mode-specific first-time setup based on `GET /api/access` `setupMode` (`token`, `tailscale`, `local`, or `disabled`). Every sign-in and setup screen offers **Change server**, and **Settings → Account → Switch server** clears the saved server address to return here (while **Sign out** keeps the last server).
+2. **Sign in** with an existing account on that server. If the server needs an owner, the app explains how to finish setup in a browser. The owner can then choose **Check again**. The apps never accept installation tokens or create accounts. **Change server** returns to the address step. In Settings, **Switch server** clears the saved address. **Sign out** keeps it.
+
+When the address points to a server on your local network, iPhone and Mac can ask for Local Network access. Allow it to reach that server. If you declined earlier, turn on Botroom in **Privacy & Security → Local Network**, then try again.
+
+The server address and account together identify the person’s data-sharing choice (D-NAT-220). The app explains which services may receive data before it opens conversations. A person can allow sharing or sign out. Existing sessions without a choice follow the same steps. Signing out clears the choice. The sign-in screen and Settings link to the [privacy policy](https://botroom.planetaryescape.xyz/privacy) and [support](https://botroom.planetaryescape.xyz/support).
 
 ```
 iPhone, dark, first run: the address step     iPhone, dark: the sign-in step

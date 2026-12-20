@@ -23,6 +23,7 @@ final class ShareViewController: PlatformViewController {
     let root = ShareExtensionView(
       model: state,
       onCancel: { [weak self] in
+        self?.state.discard()
         self?.extensionContext?.cancelRequest(withError: NSError(domain: "xyz.planetaryescape.Botroom.share", code: 0))
       },
       onSend: { [weak self] in
@@ -55,9 +56,7 @@ final class ShareViewController: PlatformViewController {
     if let bot = state.selectedBot {
       donateShareIntent(bot: bot)
     }
-    if let url = URL(string: "botroom://share/\(drop.id)") {
-      openContainingApp(url: url)
-    }
+    state.queued = true
     extensionContext?.completeRequest(returningItems: nil)
   }
 
@@ -84,21 +83,6 @@ final class ShareViewController: PlatformViewController {
     interaction.direction = .outgoing
     interaction.donate(completion: nil)
   }
-
-  private func openContainingApp(url: URL) {
-    #if os(iOS)
-    var responder: UIResponder? = self
-    while let current = responder {
-      if let application = current as? UIApplication {
-        application.open(url, options: [:], completionHandler: nil)
-        return
-      }
-      responder = current.next
-    }
-    #else
-    NSWorkspace.shared.open(url)
-    #endif
-  }
 }
 
 struct SharePreviewAttachment: Identifiable {
@@ -122,8 +106,10 @@ struct SharePreviewAttachment: Identifiable {
 @MainActor
 @Observable
 final class ShareDraftModel {
-  static let maxFileBytes = 25 * 1024 * 1024
-
+  private(set) var incomplete = false
+  private var partition: String?
+  private var cancelled = false
+  var queued = false
   var bots: [SharedBotSummary] = []
   var botSearch = ""
   var selectedBotId: String?
@@ -141,7 +127,7 @@ final class ShareDraftModel {
   }
 
   var selectedBot: SharedBotSummary? {
-    bots.first(where: { $0.id == selectedBotId }) ?? bots.first
+    bots.first(where: { $0.id == selectedBotId })
   }
 
   func removeAttachment(id: String) {
@@ -151,8 +137,19 @@ final class ShareDraftModel {
     }
   }
 
+  func discard() {
+    guard !queued else { return }
+    cancelled = true
+    for id in previews.map(\.id) { removeAttachment(id: id) }
+  }
+
   func loadInitial(from context: NSExtensionContext?) {
     let snapshot = BotroomSharedSnapshot.load()
+    guard snapshot.signedIn, let partition = snapshot.partition, !snapshot.bots.isEmpty else {
+      loading = false
+      return
+    }
+    self.partition = partition
     bots = snapshot.bots.sorted { a, b in
       if a.pinned != b.pinned { return a.pinned }
       return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
@@ -179,8 +176,15 @@ final class ShareDraftModel {
     }
     Task {
       for provider in providers {
+        guard !cancelled else { break }
         await extract(provider)
+        if errorMessage != nil { break }
       }
+      if errorMessage == nil, previews.isEmpty, sharedText.isEmpty, sharedURL == nil {
+        errorMessage = "Botroom couldn’t read this item. Try sharing it as a file."
+      }
+      incomplete = errorMessage != nil
+      if cancelled { discard() }
       loading = false
     }
   }
@@ -198,11 +202,17 @@ final class ShareDraftModel {
     }
     let attachments = previews.map(\.attachment)
     guard !mergedText.isEmpty || sharedURL != nil || !attachments.isEmpty else { return nil }
-    let bot = selectedBot
+    guard !queued, !cancelled, !loading, !incomplete, previews.count <= SharedDropStore.maxAttachments, let bot = selectedBot, let partition else { return nil }
+    let current = BotroomSharedSnapshot.load()
+    guard current.signedIn, current.partition == partition, current.bots.contains(where: { $0.id == bot.id }) else {
+      errorMessage = "The account or bot changed. Open Botroom and share this item again."
+      return nil
+    }
     return SharedDropItem(
-      botId: bot?.id,
-      botName: bot?.name,
-      chatId: bot?.chatId,
+      partition: partition,
+      botId: bot.id,
+      botName: bot.name,
+      chatId: bot.chatId,
       text: mergedText,
       url: sharedURL,
       attachments: attachments
@@ -216,21 +226,29 @@ final class ShareDraftModel {
           saveFile(url)
         } else if sharedURL == nil {
           sharedURL = url.absoluteString
+        } else if sharedURL != url.absoluteString {
+          errorMessage = "Share one link at a time."
         }
         return
       }
     }
-    if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
+    let hasImage = provider.hasItemConformingToTypeIdentifier(UTType.image.identifier)
+    let hasPDF = provider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier)
+    if hasImage {
       if let preview = await loadImageAttachment(provider) {
         previews.append(preview)
         return
       }
     }
-    if provider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier) {
+    if hasPDF {
       if let preview = await loadFileOrData(provider, type: .pdf, defaultName: "document.pdf", mime: "application/pdf") {
         previews.append(preview)
         return
       }
+    }
+    if hasImage || hasPDF {
+      if errorMessage == nil { errorMessage = "Botroom couldn’t read the attachment. Try sharing it again." }
+      return
     }
     if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
       if let text = await loadString(provider), !text.isEmpty {
@@ -245,6 +263,8 @@ final class ShareDraftModel {
     if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
       if let url = await loadURL(provider), url.isFileURL {
         saveFile(url)
+      } else {
+        errorMessage = "Botroom couldn’t read the file. Try sharing it again."
       }
     }
   }
@@ -252,12 +272,14 @@ final class ShareDraftModel {
   private func saveFile(_ url: URL) {
     let scoped = url.startAccessingSecurityScopedResource()
     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-    guard let data = try? Data(contentsOf: url), !data.isEmpty else {
-      errorMessage = "Could not read \(url.lastPathComponent)."
-      return
-    }
-    guard data.count <= Self.maxFileBytes else {
+    let data: Data
+    do {
+      data = try SharedDropStore.readFile(at: url)
+    } catch SharedDropStore.FileProblem.tooLarge {
       errorMessage = "\(url.lastPathComponent) is over the 25 MB limit."
+      return
+    } catch {
+      errorMessage = "Could not read \(url.lastPathComponent)."
       return
     }
     let fileName = url.lastPathComponent.isEmpty ? "shared-file" : url.lastPathComponent
@@ -275,6 +297,7 @@ final class ShareDraftModel {
     if let fromFile = await loadFileOrData(provider, type: .image, defaultName: "shared-image.png", mime: "image/png") {
       return fromFile
     }
+    guard errorMessage == nil else { return nil }
     #if os(iOS)
     let data: Data? = await withCheckedContinuation { continuation in
       provider.loadItem(forTypeIdentifier: UTType.image.identifier, options: nil) { item, _ in
@@ -287,7 +310,11 @@ final class ShareDraftModel {
         }
       }
     }
-    guard let data, !data.isEmpty, data.count <= Self.maxFileBytes else { return nil }
+    guard let data, !data.isEmpty else { return nil }
+    guard data.count <= SharedDropStore.maxFileBytes else {
+      errorMessage = "The image is over the 25 MB limit."
+      return nil
+    }
     guard let saved = SharedDropStore.saveAttachmentData(data, fileName: "shared-image.jpg", mimeType: "image/jpeg") else {
       errorMessage = "Could not stage shared image."
       return nil
@@ -328,13 +355,19 @@ final class ShareDraftModel {
   ) async -> SharePreviewAttachment? {
     let loaded: (data: Data, name: String, mime: String, tooLarge: Bool)? = await withCheckedContinuation { continuation in
       provider.loadFileRepresentation(forTypeIdentifier: type.identifier) { url, _ in
-        guard let url, let data = try? Data(contentsOf: url), !data.isEmpty else {
+        guard let url else {
           continuation.resume(returning: nil)
           return
         }
         let name = url.lastPathComponent.isEmpty ? defaultName : url.lastPathComponent
-        if data.count > ShareDraftModel.maxFileBytes {
+        let data: Data
+        do {
+          data = try SharedDropStore.readFile(at: url)
+        } catch SharedDropStore.FileProblem.tooLarge {
           continuation.resume(returning: (Data(), name, mime, true))
+          return
+        } catch {
+          continuation.resume(returning: nil)
           return
         }
         let resolvedMime = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? mime
@@ -386,7 +419,7 @@ private struct ShareExtensionView: View {
                 .accessibilityLabel("Filter bots")
             }
             if model.bots.isEmpty {
-              Text("Botroom (default bot)")
+              Text("Open Botroom and choose a bot before sharing.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             } else {
@@ -422,6 +455,13 @@ private struct ShareExtensionView: View {
             }
           }
 
+          if let bot = model.selectedBot {
+            Text("Open Botroom after you queue this item. It will go to \(bot.name) when the app is active.")
+              .font(.footnote)
+              .foregroundStyle(.secondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+
           if model.loading {
             HStack(spacing: 8) {
               ProgressView()
@@ -432,6 +472,9 @@ private struct ShareExtensionView: View {
             }
           }
 
+          if model.previews.count > SharedDropStore.maxAttachments {
+            Text("Choose up to four files. Remove a file to continue.").foregroundStyle(.red)
+          }
           if let error = model.errorMessage {
             Label(error, systemImage: "exclamationmark.triangle.fill")
               .font(.caption)
@@ -533,8 +576,8 @@ private struct ShareExtensionView: View {
           Button("Cancel", action: onCancel)
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Send", action: onSend)
-            .disabled(model.loading || (model.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && model.sharedText.isEmpty && model.sharedURL == nil && model.previews.isEmpty))
+          Button("Queue", action: onSend)
+            .disabled(model.loading || model.queued || model.incomplete || model.previews.count > SharedDropStore.maxAttachments || model.selectedBot == nil || (model.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && model.sharedText.isEmpty && model.sharedURL == nil && model.previews.isEmpty))
         }
       }
     }
