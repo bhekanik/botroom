@@ -42,6 +42,7 @@ struct ServiceTextField: View {
   var limit = 500
   var mono = false
   var id = ""
+  var phone = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
@@ -51,6 +52,10 @@ struct ServiceTextField: View {
         .textFieldStyle(.plain)
         .font(mono ? .callout.monospaced() : .body)
         .modifier(ServiceFieldInput())
+        #if os(iOS)
+        .keyboardType(phone ? .phonePad : .default)
+        .textContentType(phone ? .telephoneNumber : nil)
+        #endif
         .accessibilityLabel(label)
         .accessibilityIdentifier("settings.service.\(id)")
         .onChange(of: text) { _, next in

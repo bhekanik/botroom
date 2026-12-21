@@ -284,6 +284,7 @@ export declare function parseDoctor(input: unknown): Doctor;
 export declare function parseDoctorCase(input: unknown): DoctorCase;
 export declare function parseDoctorRan(input: unknown): DoctorRan;
 export declare function parseConnectorRechecked(input: unknown): import('./api-types.generated.ts').ConnectorRechecked;
+export declare function parseConnectorDismissed(input: unknown): import('./api-types.generated.ts').ConnectorDismissed;
 export declare function parseDoctorSettingsSaved(input: unknown): DoctorSettingsSaved;
 export declare function parseDoctorSkipped(input: unknown): DoctorSkipped;
 export declare function parseConnection(input: unknown): Connection;

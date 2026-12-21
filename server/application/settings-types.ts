@@ -14,6 +14,7 @@ export type SettingsDependencies = {
     principal: Principal,
     input: { workerId: string; email: string; service: 'drive' | 'calendar' | 'sheets' },
   ) => Promise<unknown>;
+  dismissConnector: (principal: Principal, input: { workerId: string; email: string }) => unknown;
   assertPrincipal: (principal: Principal) => Promise<void>;
   seeChat: (principal: Principal, chatId: string) => void;
   sendIn: (principal: Principal, chatId: string) => void;

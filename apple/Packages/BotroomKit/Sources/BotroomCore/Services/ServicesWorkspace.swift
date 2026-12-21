@@ -29,12 +29,48 @@ public struct ServicesWorkspace: Equatable, Sendable {
     let checked: Double?
     public var id: String { "\(workerId):\(email):\(service)" }
   }
+  public struct CheckAccount: Equatable, Identifiable, Sendable {
+    public let workerId: String
+    public let computer: String
+    public let email: String
+    public let checks: [ConnectorCheck]
+    public var id: String { "\(workerId):\(email)" }
+    public var title: String { "\(email) · \(computer)" }
+    public var link: String? { checks.lazy.compactMap(\.link).first { !$0.isEmpty } }
+    public var problems: [String] {
+      var seen: [String] = []
+      for check in checks where !seen.contains("\(check.message)\n\(check.fix)") { seen.append("\(check.message)\n\(check.fix)") }
+      return seen.map { pair in
+        let labels = checks.filter { "\($0.message)\n\($0.fix)" == pair }.map(\.label)
+        let named = labels.count < 2 ? labels.joined() : labels.dropLast().joined(separator: ", ") + " and " + labels[labels.count - 1]
+        let check = checks.first { "\($0.message)\n\($0.fix)" == pair }!
+        return "\(named): \(check.message) \(Self.fix(check.fix))"
+      }
+    }
+    static func fix(_ text: String) -> String {
+      for ending in ["then ask again.", "then ask again"] where text.hasSuffix(ending) { return text.dropLast(ending.count) + "then select Check again." }
+      return text
+    }
+  }
 
   public let owner: Bool
   public let ownerName: String
   public let computers: [Computer]
   public let localTools: [LocalTool]
   public let checks: [ConnectorCheck]
+  public var checkAccounts: [CheckAccount] {
+    var order: [String] = []
+    var grouped: [String: [ConnectorCheck]] = [:]
+    for check in checks {
+      let key = "\(check.workerId):\(check.email)"
+      if grouped[key] == nil { order.append(key) }
+      grouped[key, default: []].append(check)
+    }
+    return order.compactMap { key in
+      guard let rows = grouped[key], let first = rows.first else { return nil }
+      return CheckAccount(workerId: first.workerId, computer: first.computer, email: first.email, checks: rows)
+    }
+  }
   public let jobSearchUsesHouseholdKey: Bool
   public let doctor: DoctorGlance?
   var jobSearchHouseholdCanUse: Bool? = nil

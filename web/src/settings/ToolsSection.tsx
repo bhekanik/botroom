@@ -8,7 +8,13 @@ import { useAppleHealthSettings } from '@/settings/apple-health';
 import { useHomeAssistantSettings } from '@/settings/home-assistant';
 import { useWhatsAppSettings } from '@/settings/whatsapp';
 import type { SectionId } from '@/routes';
-import { FIRECRAWL_SECRET, settingsState, recheckConnector, type SettingsState } from '@/data';
+import {
+  FIRECRAWL_SECRET,
+  settingsState,
+  dismissConnector,
+  recheckConnector,
+  type SettingsState,
+} from '@/data';
 import { vaultQuery } from './settings-queries';
 import {
   appleHealthStatus,
@@ -260,8 +266,8 @@ function OnComputers({
           <span className="text-sm text-muted-foreground">{computer.value}</span>
         </Row>
       ))}
-      {checks.map((check) => (
-        <ConnectorProblem key={`${check.workerId}:${check.email}:${check.service}`} check={check} />
+      {checkGroups(checks).map((group) => (
+        <ConnectorProblem key={`${group[0]!.workerId}:${group[0]!.email}`} checks={group} />
       ))}
       {!tools.length && !offered.length && <Row label="No tools on your computers yet" />}
       <LinkRow
@@ -273,51 +279,105 @@ function OnComputers({
   );
 }
 
-function ConnectorProblem({ check }: { check: SettingsState['connectorChecks'][number] }) {
+type ConnectorCheck = SettingsState['connectorChecks'][number];
+type CheckedService = 'drive' | 'calendar' | 'sheets';
+const checkedService = (service: string): CheckedService | null =>
+  service === 'drive' || service === 'calendar' || service === 'sheets' ? service : null;
+
+function checkGroups(checks: SettingsState['connectorChecks']) {
+  const groups = new Map<string, ConnectorCheck[]>();
+  for (const check of checks) {
+    const key = `${check.workerId}\n${check.email}`;
+    groups.set(key, [...(groups.get(key) ?? []), check]);
+  }
+  return [...groups.values()];
+}
+
+function listed(labels: string[]) {
+  return labels.length < 2
+    ? (labels[0] ?? '')
+    : `${labels.slice(0, -1).join(', ')} and ${labels.at(-1)}`;
+}
+
+function ConnectorProblem({ checks }: { checks: ConnectorCheck[] }) {
   const { refresh } = useWorkspace();
   const action = useAction();
   const button = useRef<HTMLButtonElement>(null);
-  const service =
-    check.service === 'drive' || check.service === 'calendar' || check.service === 'sheets'
-      ? check.service
-      : null;
+  const first = checks[0]!;
+  const services = checks.flatMap((check) => {
+    const service = checkedService(check.service);
+    return service ? [service] : [];
+  });
+  const problems = [
+    ...new Map(
+      checks.map((check) => [
+        `${check.message}\n${check.fix}`,
+        {
+          labels: checks
+            .filter((other) => other.message === check.message && other.fix === check.fix)
+            .map((other) => other.label),
+          message: check.message,
+          fix: check.fix.replace(/then ask again\.?$/, 'then select Check again.'),
+        },
+      ]),
+    ).values(),
+  ];
+  const link = checks.find((check) => check.link)?.link;
+  const leaveFocus = () => {
+    if (
+      document.activeElement === button.current ||
+      button.current?.parentElement?.contains(document.activeElement)
+    )
+      button.current
+        ?.closest('[role="dialog"]')
+        ?.querySelector<HTMLElement>('[data-section-title]')
+        ?.focus({ preventScroll: true });
+  };
   const recheck = () => {
-    if (!service) return;
     void action.run('check', async () => {
-      const result = await recheckConnector({
-        workerId: check.workerId,
-        email: check.email,
-        service,
-      });
-      if (result.code === 'ok' && document.activeElement === button.current) {
-        button.current
-          ?.closest('[role="dialog"]')
-          ?.querySelector<HTMLElement>('[data-section-title]')
-          ?.focus({ preventScroll: true });
-      }
+      const results = [];
+      for (const service of services)
+        results.push(
+          await recheckConnector({ workerId: first.workerId, email: first.email, service }),
+        );
+      if (results.every((result) => result.code === 'ok')) leaveFocus();
       await refresh();
-      if (result.code !== 'ok')
+      if (results.some((result) => result.code !== 'ok'))
         throw new Error(
           'This check did not confirm the connection. Follow the steps above, then check again.',
         );
     });
   };
-  const fix = check.fix.replace(/then ask again\.?$/, 'then select Check again.');
+  const dismiss = () => {
+    void action.run('dismiss', async () => {
+      await dismissConnector({ workerId: first.workerId, email: first.email });
+      leaveFocus();
+      await refresh();
+    });
+  };
   return (
     <Row
       className="flex-col items-stretch break-words sm:flex-row sm:items-center"
-      label={`${check.label} · ${check.email} · ${check.computer}`}
+      label={`${first.email} · ${first.computer}`}
       help={
         <>
-          {check.message} {fix}
+          {problems.map((problem) => (
+            <span key={`${problem.message}\n${problem.fix}`} className="block">
+              {listed(problem.labels)}: {problem.message} {problem.fix}
+            </span>
+          ))}
+          <span className="block">
+            Dismiss hides this until the problem changes. Bots still can’t use this account on{' '}
+            {first.computer}.
+          </span>
           <InlineError message={action.error} className="mt-2 px-0" />
         </>
       }
     >
       <div className="flex flex-wrap items-center justify-end gap-2">
-        {check.link && (
+        {link && (
           <a
-            href={check.link}
+            href={link}
             target="_blank"
             rel="noopener noreferrer"
             className={cn(quietButton, 'inline-flex items-center')}
@@ -325,19 +385,31 @@ function ConnectorProblem({ check }: { check: SettingsState['connectorChecks'][n
             Open the fix
           </a>
         )}
-        {service && (
+        {services.length > 0 && (
           <Button
             ref={button}
             variant="secondary"
             focusableWhenDisabled
             disabled={action.pending !== null}
-            aria-busy={action.pending !== null}
+            aria-busy={action.pending === 'check'}
             onClick={recheck}
           >
-            {action.pending && <LoaderCircle aria-hidden className="size-4 animate-spin" />}
-            {action.pending ? 'Checking…' : 'Check again'}
+            {action.pending === 'check' && (
+              <LoaderCircle aria-hidden className="size-4 animate-spin" />
+            )}
+            {action.pending === 'check' ? 'Checking…' : 'Check again'}
           </Button>
         )}
+        <Button
+          variant="ghost"
+          focusableWhenDisabled
+          disabled={action.pending !== null}
+          aria-busy={action.pending === 'dismiss'}
+          aria-label={`Dismiss the ${first.email} warning on ${first.computer}`}
+          onClick={dismiss}
+        >
+          {action.pending === 'dismiss' ? 'Dismissing…' : 'Dismiss'}
+        </Button>
       </div>
     </Row>
   );

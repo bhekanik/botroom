@@ -466,6 +466,8 @@ export { z } from './schemas/schema.ts';
 export {
   BrowserVoice,
   Connection,
+  ConnectorDismiss,
+  ConnectorDismissed,
   ConnectorRecheck,
   ConnectorRechecked,
   Doctor,

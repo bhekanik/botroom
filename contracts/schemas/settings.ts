@@ -7,7 +7,11 @@ export const ConnectorRecheck = z.strictObject({
   email: z.email(),
   service: z.enum(['drive', 'calendar', 'sheets']),
 });
-export { ConnectorRechecked } from './connector-checks.ts';
+export const ConnectorDismiss = z.strictObject({
+  workerId: z.string().min(1).max(200),
+  email: z.email(),
+});
+export { ConnectorRechecked, ConnectorDismissed } from './connector-checks.ts';
 export { Doctor, DoctorCase, DoctorRan, DoctorSettingsSaved, DoctorSkipped } from './doctor.ts';
 export { TimezoneSaved, ViewSettings } from './general-settings.ts';
 export {

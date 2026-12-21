@@ -56,12 +56,23 @@ import Testing
   @Test func aCheckThatDoesNotConfirmSaysSo() async throws {
     let (store, server) = store("/api/v1/workspace", [workspace(), workspace(), workspace(checks: false)], [.reply(SettingsServer.ok(#"{"code":"api_off"}"#)), .reply(SettingsServer.ok(#"{"code":"ok"}"#))])
     await store.workspace.refresh()
-    let check = try #require(store.workspace.value?.checks.first)
-    #expect(await !store.recheck(check))
-    #expect(store.workspace.error(for: ToolsStore.checkKey(check)) == "This check did not confirm the connection. Follow the steps above, then check again.")
-    #expect(await store.recheck(check))
+    let account = try #require(store.workspace.value?.checkAccounts.first)
+    #expect(account.title == "a@example.com · LinuxBox")
+    #expect(account.problems == ["Google Drive: Off. Turn it on, then select Check again."])
+    #expect(await !store.recheck(account))
+    #expect(store.workspace.error(for: ToolsStore.accountKey(account)) == "This check did not confirm the connection. Follow the steps above, then check again.")
+    #expect(await store.recheck(account))
     #expect(store.workspace.value?.checks.isEmpty == true)
     #expect(try await server.body(0) == #"{"email":"a@example.com","service":"drive","workerId":"linuxbox"}"#)
+  }
+
+  @Test func dismissingAnAccountSendsTheComputerAndEmail() async throws {
+    let (store, server) = store("/api/v1/workspace", [workspace(), workspace(checks: false)], [.reply(SettingsServer.ok(#"{"workerId":"linuxbox","email":"a@example.com","dismissed":1}"#))])
+    await store.workspace.refresh()
+    let account = try #require(store.workspace.value?.checkAccounts.first)
+    #expect(await store.dismiss(account))
+    #expect(store.workspace.value?.checkAccounts.isEmpty == true)
+    #expect(try await server.body(0) == #"{"email":"a@example.com","workerId":"linuxbox"}"#)
   }
 
   @Test func endingTheSessionStopsEveryPage() async {

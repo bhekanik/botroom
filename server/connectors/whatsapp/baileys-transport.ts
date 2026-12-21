@@ -26,20 +26,37 @@ type MinimalLogger = {
   fatal: (...args: unknown[]) => void;
 };
 
-function createSilentLogger(onDecryptError: () => void): MinimalLogger {
-  const inspect = (args: unknown[]) => {
-    for (const item of args) {
-      const text =
-        typeof item === 'string'
-          ? item
-          : item && typeof item === 'object' && 'err' in item
-            ? String((item as { err?: unknown }).err ?? '')
-            : '';
-      if (/Bad MAC|No session record/i.test(text)) {
-        onDecryptError();
-        return;
-      }
+const MAX_FORWARDED_LOGS = 40;
+
+function logText(item: unknown): string {
+  if (typeof item === 'string') return item;
+  if (item instanceof Error) return item.message;
+  if (!item || typeof item !== 'object') return '';
+  const err =
+    (item as { err?: unknown; error?: unknown }).err ?? (item as { error?: unknown }).error;
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'string') return err;
+  try {
+    return JSON.stringify(item);
+  } catch {
+    return '';
+  }
+}
+
+function createSilentLogger(
+  onDecryptError: () => void,
+  onLog?: (text: string) => void,
+): MinimalLogger {
+  let forwarded = 0;
+  const inspect = (level: string, args: unknown[]) => {
+    const texts = args.map(logText).filter(Boolean);
+    if (texts.some((text) => /Bad MAC|No session record/i.test(text))) {
+      onDecryptError();
+      return;
     }
+    if (!onLog || forwarded >= MAX_FORWARDED_LOGS || !texts.length) return;
+    forwarded += 1;
+    onLog(`baileys ${level}: ${texts.join(' ').slice(0, 500)}`);
   };
   const logger: MinimalLogger = {
     level: 'silent',
@@ -47,9 +64,9 @@ function createSilentLogger(onDecryptError: () => void): MinimalLogger {
     trace: () => {},
     debug: () => {},
     info: () => {},
-    warn: (...args) => inspect(args),
-    error: (...args) => inspect(args),
-    fatal: (...args) => inspect(args),
+    warn: (...args) => inspect('warn', args),
+    error: (...args) => inspect('error', args),
+    fatal: (...args) => inspect('fatal', args),
   };
   return logger;
 }
@@ -200,7 +217,17 @@ export function createBaileysTransport(): WhatsAppTransport {
     async connect(options: WhatsAppTransportConnectOptions): Promise<WhatsAppTransportSession> {
       const { auth, saveCreds, pairingPhoneDigits, handlers } = options;
       const version = await resolveWhatsAppVersion();
-      const logger = createSilentLogger(() => handlers.onDecryptError());
+      const log = (text: string) => handlers.onLog?.(text);
+      const logger = createSilentLogger(() => handlers.onDecryptError(), handlers.onLog);
+      log(
+        `connecting with WhatsApp Web ${version ? version.join('.') : 'default'} version, ${
+          pairingPhoneDigits
+            ? 'pairing by code'
+            : auth.creds.registered
+              ? 'registered'
+              : 'pairing by QR'
+        }`,
+      );
       const sock = makeWASocket({
         auth: {
           creds: auth.creds,
@@ -241,15 +268,24 @@ export function createBaileysTransport(): WhatsAppTransport {
             void sock
               .requestPairingCode(pairingPhoneDigits)
               .then((code) => {
+                log(
+                  code
+                    ? 'pairing code accepted by WhatsApp'
+                    : 'pairing code request returned no code',
+                );
                 if (!closedLocally && code) handlers.onPairingCode(code);
               })
-              .catch(() => {
+              .catch((error: unknown) => {
+                log(`pairing code request refused: ${logText(error) || 'unknown error'}`);
                 if (!closedLocally && update.qr) handlers.onQr(update.qr);
               });
           } else if (!pairingPhoneDigits) {
             handlers.onQr(update.qr);
           }
         }
+        if (update.isNewLogin) log('WhatsApp accepted the link; restarting to log in');
+        if (update.connection && update.connection !== 'close')
+          log(`connection ${update.connection}`);
         if (update.connection === 'open') {
           const botJid = sock.user?.id ?? auth.creds.me?.id ?? null;
           handlers.onOpen({ botJid, botPhone: jidToPhone(botJid) });
@@ -257,6 +293,9 @@ export function createBaileysTransport(): WhatsAppTransport {
         if (update.connection === 'close') {
           const err = update.lastDisconnect?.error;
           const statusCode = disconnectStatusCode(err);
+          log(
+            `connection closed (${statusCode ?? 'no status'}): ${disconnectReason(err, statusCode)}; registered=${Boolean(auth.creds.registered)}`,
+          );
           handlers.onClose({
             kind: classifyDisconnect(statusCode),
             statusCode,

@@ -37,6 +37,7 @@ export class WhatsAppSessionManager {
   private readonly emit: (account: string) => void;
   private readonly onInbound: (account: string, message: WhatsAppInboundMessage) => void;
   private readonly makeError: (message: string, status: number, code?: string) => Error;
+  private readonly log: (message: string) => void;
   private closed = false;
 
   constructor(options: {
@@ -47,6 +48,7 @@ export class WhatsAppSessionManager {
     emit: (account: string) => void;
     onInbound: (account: string, message: WhatsAppInboundMessage) => void;
     makeError: (message: string, status: number, code?: string) => Error;
+    log?: (message: string) => void;
   }) {
     this.store = options.store;
     this.dataKey = options.dataKey;
@@ -55,6 +57,7 @@ export class WhatsAppSessionManager {
     this.emit = options.emit;
     this.onInbound = options.onInbound;
     this.makeError = options.makeError;
+    this.log = options.log ?? (() => {});
   }
 
   get isClosed(): boolean {
@@ -190,7 +193,17 @@ export class WhatsAppSessionManager {
         },
         onClose: ({ kind, reason }) => {
           if (this.closed || rt.generation !== generation) return;
-          this.handleClose(account, rt, generation, kind, reason);
+          this.handleClose(
+            account,
+            rt,
+            generation,
+            kind,
+            reason,
+            Boolean(authBundle.state.creds.registered),
+          );
+        },
+        onLog: (text) => {
+          if (rt.generation === generation) this.log(`WhatsApp ${account}: ${text}`);
         },
         onDecryptError: () => {
           if (this.closed || rt.generation !== generation) return;
@@ -262,6 +275,7 @@ export class WhatsAppSessionManager {
     generation: number,
     kind: string,
     reason: string,
+    registered: boolean,
   ): void {
     rt.session = null;
     rt.qr = null;
@@ -294,12 +308,13 @@ export class WhatsAppSessionManager {
       void this.connect(account, { pairing: false }).catch(() => {});
       return;
     }
-    if (!this.store.hasAuthCreds(account) && rt.status === 'pairing') {
+    if (!registered && rt.status === 'pairing') {
+      this.store.clearAuthState(account);
       rt.status = 'error';
       const message =
         kind === 'version_outdated'
           ? 'WhatsApp rejected the web protocol version (405). Try pairing again.'
-          : reason || 'WhatsApp pairing ended before completion. Try again.';
+          : `WhatsApp pairing ended before the phone finished linking (${reason || 'connection closed'}). Start again and enter the new code or scan the new QR code within a minute.`;
       this.store.upsertConnection(account, { status: 'error', lastError: message }, this.now());
       this.emit(account);
       return;

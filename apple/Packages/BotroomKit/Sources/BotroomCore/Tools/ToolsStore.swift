@@ -56,22 +56,32 @@ public final class ToolsStore {
 
   public static func recheckable(_ check: ServicesWorkspace.ConnectorCheck) -> Bool { ["drive", "calendar", "sheets"].contains(check.service) }
 
-  public static func checkKey(_ check: ServicesWorkspace.ConnectorCheck) -> String { "check:\(check.id)" }
+  public static func accountKey(_ account: ServicesWorkspace.CheckAccount) -> String { "check:\(account.id)" }
 
-  @discardableResult public func recheck(_ check: ServicesWorkspace.ConnectorCheck) async -> Bool {
+  @discardableResult public func recheck(_ account: ServicesWorkspace.CheckAccount) async -> Bool {
     struct Body: Encodable { let workerId: String; let email: String; let service: String }
     struct Checked: Decodable { let code: String }
-    guard Self.recheckable(check) else { return false }
-    let key = Self.checkKey(check)
-    let body = Body(workerId: check.workerId, email: check.email, service: check.service)
-    let result = await workspace.change(key, .service("/api/v1/connectors/check", body), decode: ServiceEnvelope<Checked>.decode, adopt: { _ in nil }) { _, now in
-      !now.checks.contains { $0.id == check.id }
+    let key = Self.accountKey(account)
+    var confirmed = true
+    for check in account.checks where Self.recheckable(check) {
+      let body = Body(workerId: check.workerId, email: check.email, service: check.service)
+      let result = await workspace.change(key, .service("/api/v1/connectors/check", body), decode: ServiceEnvelope<Checked>.decode, adopt: { _ in nil }) { _, now in
+        !now.checks.contains { $0.id == check.id }
+      }
+      guard let result else { return false }
+      if let code = result.receipt?.code, code != "ok" { confirmed = false }
     }
-    guard let result else { return false }
-    if let code = result.receipt?.code, code != "ok" {
-      workspace.report("This check did not confirm the connection. Follow the steps above, then check again.", on: key)
-      return false
+    if !confirmed { workspace.report("This check did not confirm the connection. Follow the steps above, then check again.", on: key) }
+    return confirmed
+  }
+
+  @discardableResult public func dismiss(_ account: ServicesWorkspace.CheckAccount) async -> Bool {
+    struct Body: Encodable { let workerId: String; let email: String }
+    struct Dismissed: Decodable { let dismissed: Int }
+    let result = await workspace.change(Self.accountKey(account), .service("/api/v1/connectors/check/dismiss", Body(workerId: account.workerId, email: account.email)),
+                                        decode: ServiceEnvelope<Dismissed>.decode, adopt: { _ in nil }) { _, now in
+      !now.checkAccounts.contains { $0.id == account.id }
     }
-    return true
+    return result != nil
   }
 }

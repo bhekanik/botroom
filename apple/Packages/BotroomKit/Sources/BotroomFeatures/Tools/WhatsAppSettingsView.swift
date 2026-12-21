@@ -167,7 +167,8 @@ struct WhatsAppSettingsView: View {
           hint: "Bots can send messages only to this number.",
           limit: 40,
           mono: true,
-          id: "whatsapp.recipient"
+          id: "whatsapp.recipient",
+          phone: true
         )
         .disabled(page.pending == WhatsAppStore.Key.recipient)
         ServiceActions {
@@ -234,7 +235,8 @@ struct WhatsAppSettingsView: View {
         hint: "Include the country code. Bots can send WhatsApp messages only to this number.",
         limit: 40,
         mono: true,
-        id: "whatsapp.ownerPhone"
+        id: "whatsapp.ownerPhone",
+          phone: true
       )
       .disabled(!idle || !value.storage)
 
@@ -254,7 +256,8 @@ struct WhatsAppSettingsView: View {
           hint: "The dedicated number already registered in WhatsApp or WhatsApp Business.",
           limit: 40,
           mono: true,
-          id: "whatsapp.botPhone"
+          id: "whatsapp.botPhone",
+          phone: true
         )
         .disabled(!idle || !value.storage)
       }

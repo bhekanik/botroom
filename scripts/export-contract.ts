@@ -154,7 +154,7 @@ export { parsePageList, parsePageOne, parsePageSettings } from '../schemas/pages
 export { parseLibraryList, parseLibrarySaved, parseLibraryRemoved, parseLibraryDeleted } from '../schemas/library.ts';
 export { parseConnection } from '../schemas/connection.ts';
 export { parseDoctor, parseDoctorCase, parseDoctorRan, parseDoctorSettingsSaved, parseDoctorSkipped } from '../schemas/doctor.ts';
-export { parseConnectorRechecked } from '../schemas/connector-checks.ts';
+export { parseConnectorDismissed, parseConnectorRechecked } from '../schemas/connector-checks.ts';
 export { parseWebSearch } from '../schemas/web-search.ts';
 export { parseManagedConnections, parseManagedConnectionReceipt } from '../schemas/managed-connectors.ts';
 export { parseMcpServers, parseMcpServerReceipt } from '../schemas/mcp-connectors.ts';
@@ -379,6 +379,7 @@ export declare function parseDoctor(input: unknown): Doctor;
 export declare function parseDoctorCase(input: unknown): DoctorCase;
 export declare function parseDoctorRan(input: unknown): DoctorRan;
 export declare function parseConnectorRechecked(input: unknown): import('./api-types.generated.ts').ConnectorRechecked;
+export declare function parseConnectorDismissed(input: unknown): import('./api-types.generated.ts').ConnectorDismissed;
 export declare function parseDoctorSettingsSaved(input: unknown): DoctorSettingsSaved;
 export declare function parseDoctorSkipped(input: unknown): DoctorSkipped;
 export declare function parseConnection(input: unknown): Connection;

@@ -91,6 +91,7 @@ export type WhatsAppTransportHandlers = {
     reason: string;
   }) => void;
   onDecryptError: () => void;
+  onLog?: (text: string) => void;
   onInboundMessage?: (message: WhatsAppInboundMessage) => void;
 };
 

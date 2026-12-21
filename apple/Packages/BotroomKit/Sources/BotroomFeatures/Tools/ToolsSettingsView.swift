@@ -57,7 +57,7 @@ struct ToolsSettingsView: View {
         ForEach(value.computerTools) { computer in
           LabeledContent { Text(computer.value).font(.footnote).foregroundStyle(Palette.muted) } label: { ServiceWords(title: computer.name, help: computer.help) }
         }
-        ForEach(value.checks) { ConnectorCheckRow(check: $0, store: store) }
+        ForEach(value.checkAccounts) { ConnectorCheckRow(account: $0, store: store) }
         if value.localTools.isEmpty, value.computerTools.isEmpty { Text("No tools on your computers yet").foregroundStyle(Palette.muted) }
       } else {
         ServiceLoad(page: workspace, title: "On your computers", failed: "Couldn’t load your tools")
@@ -130,26 +130,26 @@ private struct PageExpirySection: View {
 }
 
 private struct ConnectorCheckRow: View {
-  let check: ServicesWorkspace.ConnectorCheck
+  let account: ServicesWorkspace.CheckAccount
   let store: ToolsStore
 
-  private var key: String { ToolsStore.checkKey(check) }
-  private var fix: String {
-    for ending in ["then ask again.", "then ask again"] where check.fix.hasSuffix(ending) { return check.fix.dropLast(ending.count) + "then select Check again." }
-    return check.fix
-  }
+  private var key: String { ToolsStore.accountKey(account) }
+  private var busy: Bool { !store.workspace.canChange || store.workspace.pending != nil }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      ServiceWords(title: "\(check.label) · \(check.email) · \(check.computer)", help: "\(check.message) \(fix)")
+      ServiceWords(title: account.title, help: (account.problems + ["Dismiss hides this until the problem changes. Bots still can’t use this account on \(account.computer)."]).joined(separator: "\n"))
       ServiceProblem(message: store.workspace.error(for: key)).font(.footnote)
       ServiceActions {
-        if let link = check.link.flatMap(ServiceLink.https) { ServiceLinkRow(label: "Open the fix", url: link) }
-        if ToolsStore.recheckable(check) {
-          Button(store.workspace.pending == key ? "Checking…" : "Check again") { Task { await store.recheck(check) } }
-            .disabled(!store.workspace.canChange || store.workspace.pending != nil)
-            .accessibilityLabel("Check \(check.label) again")
+        if let link = account.link.flatMap(ServiceLink.https) { ServiceLinkRow(label: "Open the fix", url: link) }
+        if account.checks.contains(where: ToolsStore.recheckable) {
+          Button(store.workspace.pending == key ? "Checking…" : "Check again") { Task { await store.recheck(account) } }
+            .disabled(busy)
+            .accessibilityLabel("Check \(account.email) on \(account.computer) again")
         }
+        Button("Dismiss") { Task { await store.dismiss(account) } }
+          .disabled(busy)
+          .accessibilityLabel("Dismiss the \(account.email) warning on \(account.computer)")
       }
     }
   }

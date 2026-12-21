@@ -732,7 +732,7 @@ test('calendar_read uses the managed account even when a paired computer adverti
     ['ok', 'Google Calendar through App connections', 0, 1],
   );
 
-  assert.equal(preChecked.runtime.connectorChecks.problems('owner')[0]?.coveredByApp, true);
+  assert.deepEqual(preChecked.runtime.connectorChecks.problems('owner'), []);
   assert.equal(
     preChecked.runtime.appConnections.readyForRead(
       'owner',

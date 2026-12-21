@@ -135,6 +135,12 @@ export class ConnectorChecks {
     this.db
       .exec(`CREATE TABLE IF NOT EXISTS connector_checks (account TEXT NOT NULL, workerId TEXT NOT NULL, computer TEXT NOT NULL, email TEXT NOT NULL, service TEXT NOT NULL, code TEXT NOT NULL,
       message TEXT NOT NULL DEFAULT '', fix TEXT NOT NULL DEFAULT '', link TEXT NOT NULL DEFAULT '', checked INTEGER NOT NULL, failingSince INTEGER, PRIMARY KEY(account, workerId, email, service))`);
+    if (
+      !this.db
+        .prepare("SELECT 1 FROM pragma_table_info('connector_checks') WHERE name='dismissedCode'")
+        .get()
+    )
+      this.db.exec('ALTER TABLE connector_checks ADD COLUMN dismissedCode TEXT');
   }
 
   problems(account: string) {
@@ -144,14 +150,23 @@ export class ConnectorChecks {
     return (
       this.db
         .prepare(
-          "SELECT workerId,computer,email,service,code,message,fix,link,checked,failingSince FROM connector_checks WHERE account=? AND code!='ok' ORDER BY computer,email,service",
+          "SELECT workerId,computer,email,service,code,message,fix,link,checked,failingSince FROM connector_checks WHERE account=? AND code!='ok' AND (dismissedCode IS NULL OR dismissedCode!=code) ORDER BY computer,email,service",
         )
         .all(account) as Omit<ConnectorCheckRow, 'account'>[]
-    ).map((row) => ({
-      ...row,
-      label: labels.get(row.service) ?? row.service,
-      ...(this.appCovers(account, row.service, row.email) ? { coveredByApp: true } : {}),
-    }));
+    )
+      .filter((row) => !this.appCovers(account, row.service, row.email))
+      .map((row) => ({ ...row, label: labels.get(row.service) ?? row.service }));
+  }
+
+  dismiss(account: string, { workerId, email }: { workerId: string; email: string }) {
+    const { changes } = this.db
+      .prepare(
+        "UPDATE connector_checks SET dismissedCode=code WHERE account=? AND workerId=? AND email=? AND code!='ok'",
+      )
+      .run(account, workerId, email);
+    if (!changes) throw Object.assign(new Error('Connector check not found.'), { status: 404 });
+    this.changed();
+    return { workerId, email, dismissed: Number(changes) };
   }
 
   async recheck(
@@ -221,7 +236,7 @@ export class ConnectorChecks {
     const now = this.now();
     this.db
       .prepare(`INSERT INTO connector_checks(account,workerId,computer,email,service,code,message,fix,link,checked,failingSince) VALUES (?,?,?,?,?,?,?,?,?,?,?)
-      ON CONFLICT(account,workerId,email,service) DO UPDATE SET computer=excluded.computer,code=excluded.code,message=excluded.message,fix=excluded.fix,link=excluded.link,checked=excluded.checked,failingSince=excluded.failingSince`)
+      ON CONFLICT(account,workerId,email,service) DO UPDATE SET computer=excluded.computer,code=excluded.code,message=excluded.message,fix=excluded.fix,link=excluded.link,checked=excluded.checked,failingSince=excluded.failingSince,dismissedCode=CASE WHEN connector_checks.dismissedCode=excluded.code THEN connector_checks.dismissedCode ELSE NULL END`)
       .run(
         account,
         worker.id,
@@ -376,6 +391,14 @@ export class ConnectorChecks {
       }
       for (const { worker, email } of pairs)
         for (const check of CHECKS) {
+          if (this.appCovers(account, check.service, email)) {
+            this.db
+              .prepare(
+                'DELETE FROM connector_checks WHERE account=? AND workerId=? AND email=? AND service=?',
+              )
+              .run(account, worker.id, email, check.service);
+            continue;
+          }
           try {
             const problem = await this.check(account, worker, email, check);
             if (problem !== undefined) this.record(account, worker, email, check.service, problem);
