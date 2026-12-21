@@ -47,6 +47,8 @@ export const SPA_ROUTES = [
   /^\/b\/[^/]+\/chats$/,
   /^\/b\/[^/]+\/c\/[^/]+$/,
 ];
+export const isSpaRoute = (pathname: string): boolean =>
+  SPA_ROUTES.some((route) => route.test(pathname));
 const ROOT_FILES = new Set([
   '/theme-init.js',
   '/early-state.js',
@@ -170,7 +172,7 @@ export function serveWeb(
 ): boolean {
   if (method !== 'GET' && method !== 'HEAD') return false;
   if (!web) {
-    if (!SPA_ROUTES.some((route) => route.test(pathname))) return false;
+    if (!isSpaRoute(pathname)) return false;
     res.writeHead(503, {
       'Content-Type': 'text/plain; charset=utf-8',
       'Cache-Control': 'no-store',
@@ -206,7 +208,7 @@ export function serveWeb(
     );
     return true;
   }
-  if (SPA_ROUTES.some((route) => route.test(pathname))) {
+  if (isSpaRoute(pathname)) {
     reply(
       { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
       web.index,
