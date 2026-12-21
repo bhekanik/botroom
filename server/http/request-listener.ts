@@ -17,7 +17,7 @@ import {
 import { gzipped, isAcceptableEncoding, rejectEncoding, send } from './json-reply.ts';
 import { nodeRequestListener } from './node-listener.ts';
 import { authorized, body } from './request-input.ts';
-import { serveWeb } from './spa.ts';
+import { isSpaRoute, serveWeb } from './spa.ts';
 import type { WebDist } from './spa.ts';
 
 type Thrown = { status?: unknown; apiCode?: unknown } | null | undefined;
@@ -222,8 +222,28 @@ export function createRequestListener<Runtime extends ListenerRuntime>({
       ) {
         return send(res, 403, { error: 'Cross-origin request rejected.' });
       }
-      if (req.headers['sec-fetch-site'] === 'cross-site')
+      if (req.headers['sec-fetch-site'] === 'cross-site') {
+        const topLevelDocument =
+          (req.method === 'GET' || req.method === 'HEAD') &&
+          req.headers['sec-fetch-mode'] === 'navigate' &&
+          req.headers['sec-fetch-dest'] === 'document';
+        if (
+          topLevelDocument &&
+          serveWebEnabled &&
+          isSpaRoute(url.pathname) &&
+          serveWeb(
+            web,
+            req.method,
+            url.pathname,
+            res,
+            req.headers.accept,
+            req.headers['accept-encoding'],
+          )
+        ) {
+          return;
+        }
         return send(res, 403, { error: 'Cross-site request rejected.' });
+      }
       if (await installRoutes(req, res, url.pathname)) return;
       if (
         serveWebEnabled &&
