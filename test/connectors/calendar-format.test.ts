@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compactCalendarPayload } from '../../server/connectors/managed/calendar-format.ts';
+import {
+  compactCalendarPayload,
+  compactManagedReadPayload,
+} from '../../server/connectors/managed/calendar-format.ts';
 import { googleAuthorization } from '../../server/connectors/managed/google-account.ts';
 
 test('compactCalendarPayload strips Google Calendar boilerplate while keeping schedule fields', () => {
@@ -147,4 +150,46 @@ test('googleAuthorization requests calendar.readonly alongside calendar.events.o
     auth.credentials.scopes,
     'https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/calendar.events.owned,https://www.googleapis.com/auth/calendar.readonly',
   );
+});
+
+test('compactManagedReadPayload compacts github_commit files and strips boilerplate URLs', () => {
+  const raw = {
+    sha: 'abc1234567890',
+    node_id: 'MDY6Q29tbWl0',
+    html_url: 'https://github.com/example/repo/commit/abc1234',
+    commit: {
+      message: 'Fix fixture token in test suite',
+      author: { name: 'Dev', email: 'dev@example.com', date: '2026-12-20T04:13:29Z' },
+      tree: { sha: 'tree-sha', url: 'https://api.github.com/repos/example/repo/git/trees/1' },
+    },
+    author: { login: 'devuser', avatar_url: 'https://avatars.example.com/1' },
+    parents: [{ sha: 'parent-1', url: 'https://api.github.com/repos/example/repo/commits/p1' }],
+    stats: { total: 4, additions: 2, deletions: 2 },
+    files: Array.from({ length: 35 }, (_, i) => ({
+      sha: `f-${i}`,
+      filename: `test/fixture-${i}.ts`,
+      status: 'modified',
+      additions: 1,
+      deletions: 1,
+      blob_url: `https://github.com/example/repo/blob/abc1234/test/fixture-${i}.ts`,
+      patch: 'x'.repeat(2000),
+    })),
+  };
+
+  const compact = compactManagedReadPayload('github_commit', raw) as {
+    sha: string;
+    message: string;
+    author: Record<string, unknown>;
+    files: Array<Record<string, unknown>>;
+    filesTruncated?: number;
+  };
+  assert.equal(compact.sha, 'abc1234567890');
+  assert.equal(compact.message, 'Fix fixture token in test suite');
+  assert.equal(compact.author.login, 'devuser');
+  assert.equal('parents' in compact, false);
+  assert.equal('node_id' in compact, false);
+  assert.equal(compact.files.length, 30);
+  assert.equal(compact.filesTruncated, 5);
+  assert.equal('blob_url' in compact.files[0]!, false);
+  assert.ok(String(compact.files[0]!.patch).length <= 1500);
 });

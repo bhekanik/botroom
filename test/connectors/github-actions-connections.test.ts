@@ -121,6 +121,19 @@ test('GitHub Actions read tools map arguments cleanly, reject invalid input, and
     per_page: 30,
   });
 
+  const commit = await f.apps.read(
+    'owner',
+    'github_commit',
+    { owner: 'acme', repo: 'demo', ref: 'b4879cb66' },
+    CONTEXT,
+  );
+  assert.equal(commit!.status, 'ok');
+  assert.deepEqual(f.broker.executed('GITHUB_GET_A_COMMIT')[0]![3], {
+    owner: 'acme',
+    repo: 'demo',
+    ref: 'b4879cb66',
+  });
+
   const status = await f.apps.read(
     'owner',
     'github_commit_status',

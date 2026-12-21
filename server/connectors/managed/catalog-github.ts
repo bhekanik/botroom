@@ -254,6 +254,21 @@ export const GITHUB_READS: readonly ReadTool[] = Object.freeze([
       }),
   }),
   read({
+    name: 'github_commit',
+    app: 'github',
+    slug: 'GITHUB_GET_A_COMMIT',
+    words: 'read a GitHub commit and its changed files through your connected GitHub',
+    source: { kind: 'code', name: 'GitHub' },
+    description: `Read one commit's metadata, changed files, and patches in a named repository through a connected GitHub account. ${shared}`,
+    input: z.strictObject({
+      owner: GitHubName,
+      repo: GitHubName,
+      ref: GitHubRef,
+      account: Account,
+    }),
+    args: (v) => ({ owner: v.owner, repo: v.repo, ref: v.ref }),
+  }),
+  read({
     name: 'github_commit_status',
     app: 'github',
     slug: 'GITHUB_GET_THE_COMBINED_STATUS_FOR_A_SPECIFIC_REFERENCE',

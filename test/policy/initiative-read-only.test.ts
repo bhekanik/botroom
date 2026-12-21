@@ -72,6 +72,7 @@ test('a self-started run may use exactly these tools, and an unlisted name fails
     'doc_read',
     'drive_search',
     'github_check_runs',
+    'github_commit',
     'github_commit_status',
     'github_file_content',
     'github_issues',
