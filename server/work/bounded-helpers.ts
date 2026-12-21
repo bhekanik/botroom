@@ -84,40 +84,12 @@ const SILENT_END: Readonly<Record<string, HelperEnd>> = Object.freeze({
 });
 const NO_REPORT: Readonly<HelperEnd> = Object.freeze({ status: 'no_report', errorCode: null });
 
-export const MAX_PARALLEL_TEAMMATES = 4;
-export const PARALLEL_TOOLS = Object.freeze(
-  new Set([
-    'message_bot',
-    'web_search',
-    'job_search',
-    'drive_search',
-    'calendar_read',
-    'sheet_read',
-    'list_secrets',
-    'list_bots',
-    'list_models',
-    'app_status',
-    'user_requests',
-    'computer_inventory',
-    'job_status',
-    'knowledge_search',
-    'journal_search',
-    'journal_read',
-    'result_read',
-    'knowledge_read',
-    'knowledge_source',
-    'skill_load',
-    'skill_file',
-    'datetime',
-    'calculate',
-    'convert_currency',
-    'weather',
-    'work_catalog',
-  ]),
-);
-export const isParallelTool = (name: string) => PARALLEL_TOOLS.has(name);
-export const teammateSlotKey = (chat: { rootId: string; lineage: string[] }) =>
-  `${chat.rootId}\u0000${chat.lineage.length}`;
+export {
+  MAX_PARALLEL_TEAMMATES,
+  PARALLEL_TOOLS,
+  isParallelTool,
+  teammateSlotKey,
+} from './parallel-tools.ts';
 
 const SCHEMA_FAILURE: Readonly<HelperEnvelope> = Object.freeze({
   status: 'failed',

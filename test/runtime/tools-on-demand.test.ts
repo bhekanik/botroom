@@ -179,7 +179,8 @@ test('only the connected account sees GitHub Actions on its desk with or without
     await apps.change('owner', { action: 'connect', app: 'github' });
     await apps.change('owner', { action: 'check' });
     const optional = apps.hiddenTools(null);
-    assert.equal(optional.length, 5);
+    assert.equal(optional.length, 6);
+    assert.ok(optional.includes('github_commit'));
     assert.ok(optional.every((name) => runtime.appGuide().tools.includes(name)));
     for (const account of ['owner', 'account:naledi']) {
       const bot = runtime.createBot(

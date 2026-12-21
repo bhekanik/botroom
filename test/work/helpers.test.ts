@@ -61,6 +61,18 @@ test('a tool runs in parallel only because it reads', () => {
         ['inspect', 'web_read'].includes(toolEffect(name, {}).action),
         `${name} is parallel only because it reads`,
       );
+  for (const read of [
+    'mail_accounts',
+    'mail_search',
+    'mail_read',
+    'google_calendar_list',
+    'google_calendar_events',
+    'web_read',
+    'github_commit',
+  ])
+    assert.ok(PARALLEL_TOOLS.has(read), `${read} runs in parallel`);
+  for (const serial of ['gmail_send', 'code_mode', 'ms_todo'])
+    assert.equal(PARALLEL_TOOLS.has(serial), false, `${serial} stays sequential`);
 });
 
 test('every tool that stays with the main bot is a registered tool, and every proposal stays with it', () => {
