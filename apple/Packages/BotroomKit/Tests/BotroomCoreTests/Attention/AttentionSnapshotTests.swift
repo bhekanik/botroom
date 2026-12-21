@@ -147,6 +147,37 @@ import Testing
     #expect(decoded.needsYouCount == 2)
   }
 
+  @Test func watchVoiceTurnTranscribesAudioAndRejectsBlankReplies() async throws {
+    let server = FakeServer()
+    let state = HTTPResult(status: 200, headers: [:], body: Self.state)
+    let okTranscript = #"{"data":{"text":"  Check my schedule for tomorrow.  ","seconds":3,"provider":"whisper","cap":"ok"},"meta":{"contractVersion":"1","requestId":"t1"}}"#
+    server.replies = [
+      "GET /api/v1/state": state,
+      "GET /api/v1/attention": .init(status: 200, headers: [:], body: attention(items: [])),
+      "POST /api/v1/voice/transcribe": .init(status: 200, headers: [:], body: Data(okTranscript.utf8)),
+    ]
+    let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let room = RoomStore(
+      profile: ConnectionProfile(address: try BotroomAddress.parse("watch.example.com"), account: Account(id: "a", name: "A", email: "a@example.com")),
+      cookie: "fixture",
+      client: RosterClient(http: server),
+      cache: RosterCache(base: directory),
+      onSignedOut: {}
+    )
+    await room.read()
+    let spoken = await room.transcribeWatchVoiceTurn(botId: "b", audio: Data([0, 1, 2, 3]), durationSec: 3)
+    #expect(spoken == .success("Check my schedule for tomorrow."))
+    let request = try #require(server.sent.last)
+    #expect(request.url?.path == "/api/v1/voice/transcribe")
+    #expect(request.value(forHTTPHeaderField: "Content-Type") == "audio/mp4")
+
+    let emptyTranscript = #"{"data":{"text":"   ","seconds":1,"provider":"whisper","cap":"ok"},"meta":{"contractVersion":"1","requestId":"t2"}}"#
+    server.replies["POST /api/v1/voice/transcribe"] = .init(status: 200, headers: [:], body: Data(emptyTranscript.utf8))
+    let blank = await room.transcribeWatchVoiceTurn(botId: "b", audio: Data([0, 1]), durationSec: 1)
+    #expect(blank == .failure(.empty))
+  }
+
   private static let state = try! JSONSerialization.data(withJSONObject: ["data": [
     "bots": [["id": "b", "name": "ButlerBot"]], "chats": [["id": "c", "botId": "b", "title": "ButlerBot"], ["id": "g", "botId": "b", "title": "Home"]], "attention": ["count": 0],
   ], "meta": ["requestId": "state"]])

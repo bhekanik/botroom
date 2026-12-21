@@ -3,6 +3,12 @@
 import Foundation
 import os
 
+enum WatchVoiceTurnResult: Sendable {
+  case sent(botId: String, transcript: String)
+  case retry
+  case drop(reason: String)
+}
+
 @MainActor
 final class WatchSessionBridge: NSObject, WCSessionDelegate {
   static let shared = WatchSessionBridge()
@@ -13,6 +19,28 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
     let startedAt: Date
     let durationSec: Int
     let botId: String?
+    let kind: String
+
+    init(id: UUID, startedAt: Date, durationSec: Int, botId: String?, kind: String = "voice_note") {
+      self.id = id
+      self.startedAt = startedAt
+      self.durationSec = durationSec
+      self.botId = botId
+      self.kind = kind
+    }
+
+    private enum CodingKeys: String, CodingKey {
+      case id, startedAt, durationSec, botId, kind
+    }
+
+    init(from decoder: Decoder) throws {
+      let container = try decoder.container(keyedBy: CodingKeys.self)
+      id = try container.decode(UUID.self, forKey: .id)
+      startedAt = try container.decode(Date.self, forKey: .startedAt)
+      durationSec = try container.decode(Int.self, forKey: .durationSec)
+      botId = try container.decodeIfPresent(String.self, forKey: .botId)
+      kind = try container.decodeIfPresent(String.self, forKey: .kind) ?? "voice_note"
+    }
 
     var audioURL: URL { Self.directory.appendingPathComponent(id.uuidString).appendingPathExtension("m4a") }
     var metadataURL: URL { Self.directory.appendingPathComponent(id.uuidString).appendingPathExtension("json") }
@@ -75,6 +103,7 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
   }
 
   var onSubmitWatchAudio: ((_ botId: String?, _ title: String, _ durationSec: Int, _ data: Data) async -> Bool)?
+  var onSubmitWatchVoiceTurn: ((_ botId: String?, _ durationSec: Int, _ data: Data) async -> WatchVoiceTurnResult)?
   var onSubmitWatchMessage: ((_ botId: String?, _ text: String) async -> Bool)?
   var onStartWatchCall: ((_ botId: String?) async -> Bool)?
   private var draining = false
@@ -167,9 +196,44 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
     }
   }
 
+  func pushUserTranscript(botId: String, text: String, turnId: String) {
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty, WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+    let payload: [String: Any] = [
+      "kind": "user_transcript",
+      "botId": botId,
+      "turnId": turnId,
+      "text": String(trimmed.prefix(1200)),
+    ]
+    if WCSession.default.isReachable {
+      WCSession.default.sendMessage(payload, replyHandler: nil) { _ in
+        WCSession.default.transferUserInfo(payload)
+      }
+    } else {
+      WCSession.default.transferUserInfo(payload)
+    }
+  }
+
+  func pushVoiceError(botId: String?, message: String) {
+    let trimmed = message.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty, WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+    var payload: [String: Any] = [
+      "kind": "voice_error",
+      "message": String(trimmed.prefix(240)),
+    ]
+    if let botId { payload["botId"] = botId }
+    if WCSession.default.isReachable {
+      WCSession.default.sendMessage(payload, replyHandler: nil) { _ in
+        WCSession.default.transferUserInfo(payload)
+      }
+    } else {
+      WCSession.default.transferUserInfo(payload)
+    }
+  }
+
   func drainInbox() async {
     await drainMessages()
-    guard !draining, let submit = onSubmitWatchAudio else { return }
+    guard !draining else { return }
     draining = true
     defer { draining = false }
     let formatter = DateFormatter()
@@ -179,6 +243,22 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
         item.remove()
         continue
       }
+      if item.kind == "voice_turn" {
+        guard let submitVoiceTurn = onSubmitWatchVoiceTurn else { continue }
+        switch await submitVoiceTurn(item.botId, item.durationSec, data) {
+        case .sent(let resolvedBotId, let transcript):
+          pushUserTranscript(botId: resolvedBotId, text: transcript, turnId: item.id.uuidString.lowercased())
+          item.remove()
+        case .drop(let reason):
+          pushVoiceError(botId: item.botId, message: reason)
+          item.remove()
+        case .retry:
+          pushVoiceError(botId: item.botId, message: "Waiting to reach Botroom. Will retry automatically.")
+          return
+        }
+        continue
+      }
+      guard let submit = onSubmitWatchAudio else { continue }
       let title = "Watch note · \(formatter.string(from: item.startedAt))"
       let uploaded = await submit(item.botId, title, item.durationSec, data)
       if uploaded {
@@ -232,6 +312,25 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
       }
       return
     }
+    if kind == "voice_turn",
+       let audio = message["audio"] as? Data,
+       !audio.isEmpty {
+      let id = (message["id"] as? String).flatMap(UUID.init(uuidString:)) ?? UUID()
+      let startedAt = (message["startedAt"] as? TimeInterval).map(Date.init(timeIntervalSince1970:)) ?? Date()
+      let durationSec = max(0, Int((message["duration"] as? TimeInterval ?? 0).rounded()))
+      let botId = message["botId"] as? String
+      do {
+        try Self.importData(audio, id: id, startedAt: startedAt, durationSec: durationSec, botId: botId, kind: "voice_turn")
+        replyHandler(["ackRecordingId": id.uuidString])
+        Task { @MainActor in
+          await self.drainInbox()
+        }
+      } catch {
+        Self.logger.error("Couldn't import Watch voice turn: \(String(describing: error), privacy: .public)")
+        replyHandler(["ok": false])
+      }
+      return
+    }
     guard kind == "message",
           let id = message["id"] as? String,
           let text = message["text"] as? String else {
@@ -277,13 +376,30 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
     }
   }
 
+  private nonisolated static func importData(
+    _ data: Data,
+    id: UUID,
+    startedAt: Date,
+    durationSec: Int,
+    botId: String?,
+    kind: String
+  ) throws {
+    let item = InboxItem(id: id, startedAt: startedAt, durationSec: durationSec, botId: botId, kind: kind)
+    try InboxItem.ensureDirectory()
+    if !FileManager.default.fileExists(atPath: item.audioURL.path) {
+      try data.write(to: item.audioURL, options: [.atomic, .completeFileProtectionUnlessOpen])
+    }
+    try JSONEncoder().encode(item).write(to: item.metadataURL, options: [.atomic, .completeFileProtectionUnlessOpen])
+  }
+
   private nonisolated static func importFile(_ file: WCSessionFile) throws -> UUID {
     let metadata = file.metadata ?? [:]
     let id = (metadata["recordingId"] as? String).flatMap(UUID.init(uuidString:)) ?? UUID()
     let startedAt = (metadata["startedAt"] as? TimeInterval).map(Date.init(timeIntervalSince1970:)) ?? Date()
     let durationSec = max(0, Int((metadata["duration"] as? TimeInterval ?? 0).rounded()))
     let botId = metadata["botId"] as? String
-    let item = InboxItem(id: id, startedAt: startedAt, durationSec: durationSec, botId: botId)
+    let kind = (metadata["kind"] as? String) ?? "voice_note"
+    let item = InboxItem(id: id, startedAt: startedAt, durationSec: durationSec, botId: botId, kind: kind)
     try InboxItem.ensureDirectory()
     if !FileManager.default.fileExists(atPath: item.audioURL.path) {
       try FileManager.default.copyItem(at: file.fileURL, to: item.audioURL)

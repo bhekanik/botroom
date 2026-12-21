@@ -252,12 +252,12 @@ struct BotroomApp: App {
       }
       return false
     }
-    WatchSessionBridge.shared.onSubmitWatchMessage = { botId, text in
-      guard let target = pickTargetBot(id: botId) else { return false }
+    let submitWatchText: @MainActor (_ botId: String?, _ text: String) async -> String? = { botId, text in
+      guard let target = pickTargetBot(id: botId) else { return nil }
       let chosenBotId = target.bot.id
       let baselinePreview = target.room.bots.first(where: { $0.id == chosenBotId })?.preview
       let chatId = await target.room.sendQuickMessage(botId: chosenBotId, text: text)
-      guard chatId != nil else { return false }
+      guard chatId != nil else { return nil }
       let room = target.room
       Task { @MainActor in
         for _ in 0..<30 {
@@ -277,7 +277,31 @@ struct BotroomApp: App {
           }
         }
       }
-      return true
+      return chosenBotId
+    }
+    WatchSessionBridge.shared.onSubmitWatchMessage = { botId, text in
+      await submitWatchText(botId, text) != nil
+    }
+    WatchSessionBridge.shared.onSubmitWatchVoiceTurn = { botId, durationSec, data in
+      guard let target = pickTargetBot(id: botId) else { return .retry }
+      let chosenBotId = target.bot.id
+      switch await target.room.transcribeWatchVoiceTurn(
+        botId: chosenBotId,
+        audio: data,
+        durationSec: durationSec
+      ) {
+      case .success(let words):
+        guard let sentBotId = await submitWatchText(chosenBotId, words) else {
+          return .retry
+        }
+        return .sent(botId: sentBotId, transcript: words)
+      case .failure(.empty):
+        return .drop(reason: "Didn't catch that. Tap Talk to try again.")
+      case .failure(.signedOut):
+        return .drop(reason: "Sign in to Botroom on iPhone.")
+      case .failure(.failed(let message, let keep)):
+        return keep ? .retry : .drop(reason: message)
+      }
     }
     WatchSessionBridge.shared.onStartWatchCall = { botId in
       guard let target = pickTargetBot(id: botId) else { return false }

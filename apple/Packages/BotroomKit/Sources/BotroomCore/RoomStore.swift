@@ -1157,6 +1157,39 @@ public final class RoomStore {
     }
   }
 
+  public enum WatchVoiceTranscriptionFailure: Error, Equatable, Sendable {
+    case empty
+    case signedOut
+    case failed(String, keep: Bool)
+  }
+
+  public func transcribeWatchVoiceTurn(
+    botId: String,
+    audio: Data,
+    durationSec: Int
+  ) async -> Result<String, WatchVoiceTranscriptionFailure> {
+    guard isCurrent(), !stopped, let context = accountContext else {
+      return .failure(.failed("Cannot connect to Botroom.", keep: true))
+    }
+    let clip = DictationClip(data: audio, milliseconds: Double(max(durationSec, 1)) * 1000)
+    switch await VoiceClient(http: client.http).transcribe(
+      clip,
+      address: profile.address,
+      cookie: cookie,
+      context: context,
+      chatId: chatIds[botId]
+    ) {
+    case .words(let raw):
+      let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+      return trimmed.isEmpty ? .failure(.empty) : .success(trimmed)
+    case .signedOut:
+      onSignedOut()
+      return .failure(.signedOut)
+    case .failed(let notice):
+      return .failure(.failed(notice.message, keep: notice.keep))
+    }
+  }
+
   public func submitMeetingAudio(botId: String, title: String?, durationSec: Int, audio: Data) async -> Result<Components.Schemas.MeetingRecord, NotificationsFailure> {
     guard isCurrent(), !stopped, let context = accountContext else { return .failure(.unavailable) }
     return await MeetingsClient(http: client.http).uploadAudio(

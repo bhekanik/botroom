@@ -6,7 +6,6 @@ struct WatchHomeView: View {
   let recorder: WatchRecorder
   let speaker: WatchSpeaker
   @Binding var quickLaunchBanner: String?
-  @State private var level: Float = 0
 
   private var session: WatchSessionManager { recorder.session }
   private var isRecording: Bool { recorder.startedAt != nil }
@@ -41,7 +40,7 @@ struct WatchHomeView: View {
           }
 
           if let startedAt = recorder.startedAt {
-            recordingCard(startedAt: startedAt)
+            WatchRecordingCard(recorder: recorder, startedAt: startedAt)
           } else {
             mainHome
           }
@@ -84,49 +83,13 @@ struct WatchHomeView: View {
     }
   }
 
-  private func recordingCard(startedAt: Date) -> some View {
-    VStack(spacing: 10) {
-      HStack(spacing: 6) {
-        Circle()
-          .fill(.red)
-          .frame(width: 8, height: 8)
-          .accessibilityHidden(true)
-        Text("Recording")
-          .font(.caption.weight(.semibold))
-          .foregroundStyle(.red)
-      }
-      Text(startedAt, style: .timer)
-        .font(.system(.title2, design: .rounded).monospacedDigit().weight(.semibold))
-      ProgressView(value: Double(level), total: 1)
-        .tint(.red)
-        .padding(.horizontal, 8)
-        .accessibilityHidden(true)
-      Button(role: .destructive) {
-        recorder.stop()
-      } label: {
-        Label("Stop & Send", systemImage: "stop.fill")
-          .frame(maxWidth: .infinity)
-      }
-      .buttonStyle(.borderedProminent)
-      .tint(.red)
-      Button("Discard", role: .cancel) {
-        recorder.discard()
-      }
-      .font(.caption)
-      .foregroundStyle(.secondary)
-    }
-    .task {
-      while !Task.isCancelled && recorder.startedAt != nil {
-        level = recorder.currentLevel()
-        try? await Task.sleep(for: .milliseconds(120))
-      }
-      level = 0
-    }
-  }
-
   private var mainHome: some View {
     VStack(spacing: 8) {
-      TextFieldLink(prompt: Text("Talk to \(session.selectedBotName)")) {
+      Button {
+        quickLaunchBanner = nil
+        speaker.stop()
+        Task { await recorder.start(mode: .voiceTurn, botId: session.activeBotId) }
+      } label: {
         HStack(spacing: 8) {
           WatchBotFaceBadge(
             name: session.selectedBotName,
@@ -150,13 +113,10 @@ struct WatchHomeView: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 6)
         .padding(.horizontal, 4)
-      } onSubmit: { text in
-        quickLaunchBanner = nil
-        speaker.stop()
-        session.sendDictatedMessage(text)
       }
       .buttonStyle(.borderedProminent)
       .tint(.orange)
+      .disabled(recorder.isStarting)
       .accessibilityLabel("Talk to \(session.selectedBotName)")
 
       if speaker.isSpeaking {
@@ -248,18 +208,32 @@ struct WatchHomeView: View {
         }
       }
 
-      Button {
-        quickLaunchBanner = nil
-        speaker.stop()
-        Task { await recorder.start() }
-      } label: {
-        Label("Record Voice Note", systemImage: "waveform")
-          .font(.caption.weight(.medium))
-          .frame(maxWidth: .infinity)
+      HStack(spacing: 6) {
+        TextFieldLink(prompt: Text("Message \(session.selectedBotName)")) {
+          Label("Type", systemImage: "keyboard")
+            .font(.caption2.weight(.medium))
+            .frame(maxWidth: .infinity)
+        } onSubmit: { text in
+          quickLaunchBanner = nil
+          speaker.stop()
+          session.sendDictatedMessage(text)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel("Type a message to \(session.selectedBotName)")
+
+        Button {
+          quickLaunchBanner = nil
+          speaker.stop()
+          Task { await recorder.start(mode: .voiceNote, botId: session.activeBotId) }
+        } label: {
+          Label("Note", systemImage: "waveform")
+            .font(.caption2.weight(.medium))
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .disabled(recorder.isStarting)
+        .accessibilityLabel("Record voice note for \(session.selectedBotName)")
       }
-      .buttonStyle(.bordered)
-      .disabled(recorder.isStarting)
-      .accessibilityLabel("Record voice note for \(session.selectedBotName)")
 
       statusFooter
 
@@ -318,7 +292,12 @@ struct WatchHomeView: View {
         .accessibilityAddTraits(.isHeader)
       ForEach(session.waitingItems.prefix(3)) { item in
         VStack(alignment: .leading, spacing: 6) {
-          TextFieldLink(prompt: Text("Reply to \(item.botName)")) {
+          Button {
+            quickLaunchBanner = nil
+            speaker.stop()
+            session.selectBot(id: item.botId)
+            Task { await recorder.start(mode: .voiceTurn, botId: item.botId) }
+          } label: {
             VStack(alignment: .leading, spacing: 2) {
               HStack(spacing: 4) {
                 Image(systemName: "hand.raised.fill")
@@ -341,12 +320,10 @@ struct WatchHomeView: View {
                 .multilineTextAlignment(.leading)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-          } onSubmit: { text in
-            session.selectBot(id: item.botId)
-            session.sendDictatedMessage(text, toBotId: item.botId)
           }
           .buttonStyle(.plain)
-          .accessibilityLabel("Reply to \(item.botName): \(item.body)")
+          .disabled(recorder.isStarting)
+          .accessibilityLabel("Speak a reply to \(item.botName): \(item.body)")
 
           HStack(spacing: 6) {
             ForEach(["Yes", "Approved", "Later"], id: \.self) { reply in

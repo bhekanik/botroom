@@ -7,22 +7,23 @@ import Observation
 final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
   let session = WatchSessionManager()
   private(set) var startedAt: Date?
+  private(set) var activeMode: WatchRecordingKind?
   private(set) var errorMessage: String?
   private(set) var isStarting = false
   private var recorder: AVAudioRecorder?
-  private var activeRecording: (id: UUID, startedAt: Date, botId: String?)?
+  private var activeRecording: (id: UUID, startedAt: Date, botId: String?, kind: WatchRecordingKind)?
 
   override init() {
     super.init()
     session.queuePending()
   }
 
-  func start() async {
+  func start(mode: WatchRecordingKind = .voiceNote, botId explicitBotId: String? = nil) async {
     guard recorder == nil, !isStarting else { return }
     isStarting = true
     defer { isStarting = false }
     guard await AVAudioApplication.requestRecordPermission() else {
-      errorMessage = "Allow microphone access in Watch Settings to record."
+      errorMessage = "Allow microphone access in Watch Settings to talk or record."
       return
     }
     var pending: WatchRecording?
@@ -43,20 +44,23 @@ final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
       recorder.delegate = self
       recorder.isMeteringEnabled = true
       let now = Date()
-      let targetBotId = session.activeBotId
-      let item = WatchRecording(id: id, startedAt: now, duration: 0, botId: targetBotId)
+      let targetBotId = explicitBotId ?? session.activeBotId
+      let item = WatchRecording(id: id, startedAt: now, duration: 0, botId: targetBotId, kind: mode)
       pending = item
-      guard recorder.prepareToRecord(), recorder.record(forDuration: 4 * 3600) else {
+      let maxDuration: TimeInterval = mode == .voiceTurn ? 120 : 4 * 3600
+      guard recorder.prepareToRecord(), recorder.record(forDuration: maxDuration) else {
         throw RecordingError.unavailable
       }
       try item.save()
       self.recorder = recorder
-      activeRecording = (id, now, targetBotId)
+      activeRecording = (id, now, targetBotId, mode)
+      activeMode = mode
       startedAt = now
       errorMessage = nil
     } catch {
       pending?.remove()
       session.activeRecordingId = nil
+      activeMode = nil
       errorMessage = "Couldn't start recording: \(error.localizedDescription)"
       try? AVAudioSession.sharedInstance().setActive(false)
     }
@@ -77,18 +81,37 @@ final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
     recorder.stop()
     self.recorder = nil
     self.activeRecording = nil
+    activeMode = nil
     startedAt = nil
     try? AVAudioSession.sharedInstance().setActive(false)
+    if activeRecording.kind == .voiceTurn && duration < 0.35 {
+      session.activeRecordingId = nil
+      WatchRecording(
+        id: activeRecording.id,
+        startedAt: activeRecording.startedAt,
+        duration: 0,
+        botId: activeRecording.botId,
+        kind: activeRecording.kind
+      ).remove()
+      session.refreshPendingCount()
+      errorMessage = "Hold a moment longer to speak."
+      return
+    }
     do {
       let saved = WatchRecording(
         id: activeRecording.id,
         startedAt: activeRecording.startedAt,
         duration: duration,
-        botId: activeRecording.botId
+        botId: activeRecording.botId,
+        kind: activeRecording.kind
       )
       try saved.save()
       session.activeRecordingId = nil
-      session.queuePending()
+      if saved.kind == .voiceTurn {
+        session.sendVoiceTurn(saved)
+      } else {
+        session.queuePending()
+      }
     } catch {
       session.activeRecordingId = nil
       errorMessage = "Saved on Watch, but couldn't queue transfer: \(error.localizedDescription)"
@@ -101,10 +124,17 @@ final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
     recorder.stop()
     self.recorder = nil
     self.activeRecording = nil
+    activeMode = nil
     startedAt = nil
     session.activeRecordingId = nil
     try? AVAudioSession.sharedInstance().setActive(false)
-    WatchRecording(id: activeRecording.id, startedAt: activeRecording.startedAt, duration: 0, botId: activeRecording.botId).remove()
+    WatchRecording(
+      id: activeRecording.id,
+      startedAt: activeRecording.startedAt,
+      duration: 0,
+      botId: activeRecording.botId,
+      kind: activeRecording.kind
+    ).remove()
     session.refreshPendingCount()
   }
 
