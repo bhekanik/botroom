@@ -19,7 +19,7 @@ import {
   type GoogleAccess,
 } from './app-connection-state.ts';
 import { bounded } from './app-connection-output.ts';
-import { compactCalendarPayload, formatReadFailure } from './calendar-format.ts';
+import { compactManagedReadPayload, formatReadFailure } from './calendar-format.ts';
 import { dispatchAppWrite, resolveGmailWriteAccount } from './mxr-fallback.ts';
 import { botChatUrl, isOwnOnlyEmail, withBotroomEmailFooter } from './gmail-attribution.ts';
 import { ConnectionAccounts } from './connection-accounts.ts';
@@ -40,6 +40,7 @@ const GITHUB_ACTIONS_TOOLS = Object.freeze([
   'github_workflow_run',
   'github_workflow_jobs',
   'github_check_runs',
+  'github_commit',
   'github_commit_status',
 ]);
 
@@ -282,7 +283,7 @@ export class AppConnections extends ConnectionAccounts {
     const { account } = chosen;
     try {
       const result = bounded(
-        compactCalendarPayload(
+        compactManagedReadPayload(
           tool.name,
           await this.execute(
             owner,

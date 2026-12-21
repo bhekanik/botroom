@@ -46,6 +46,7 @@ test('expanded managed connector catalog exposes all 10 connectable apps and ver
     'github_workflow_run',
     'github_workflow_jobs',
     'github_check_runs',
+    'github_commit',
     'github_commit_status',
     'notion_search',
     'notion_read_page',

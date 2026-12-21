@@ -137,6 +137,68 @@ export function compactCalendarPayload(toolName: string, data: unknown): unknown
   return data;
 }
 
+function compactGitHubCommit(raw: unknown): unknown {
+  if (!isRecord(raw)) return raw;
+  if (isRecord(raw.data) && typeof raw.data.sha === 'string') {
+    return { ...raw, data: compactGitHubCommit(raw.data) };
+  }
+  const looksLikeCommit =
+    typeof raw.sha === 'string' && (isRecord(raw.commit) || Array.isArray(raw.files));
+  if (!looksLikeCommit) return raw;
+  const out: UnknownRecord = { sha: raw.sha };
+  const htmlUrl = str(raw.html_url, 300);
+  if (htmlUrl) out.html_url = htmlUrl;
+  if (isRecord(raw.commit)) {
+    const message = str(raw.commit.message, 500);
+    if (message) out.message = message;
+    if (isRecord(raw.commit.author)) {
+      const author: UnknownRecord = {};
+      const name = str(raw.commit.author.name, 100);
+      const email = str(raw.commit.author.email, 160);
+      const date = str(raw.commit.author.date, 64);
+      const login = isRecord(raw.author) ? str(raw.author.login, 100) : undefined;
+      if (name) author.name = name;
+      if (email) author.email = email;
+      if (date) author.date = date;
+      if (login) author.login = login;
+      if (Object.keys(author).length) out.author = author;
+    }
+  }
+  if (isRecord(raw.stats)) {
+    const stats: UnknownRecord = {};
+    if (typeof raw.stats.total === 'number') stats.total = raw.stats.total;
+    if (typeof raw.stats.additions === 'number') stats.additions = raw.stats.additions;
+    if (typeof raw.stats.deletions === 'number') stats.deletions = raw.stats.deletions;
+    if (Object.keys(stats).length) out.stats = stats;
+  }
+  if (Array.isArray(raw.files)) {
+    const files = raw.files
+      .slice(0, 30)
+      .filter(isRecord)
+      .map((file) => {
+        const entry: UnknownRecord = {};
+        const filename = str(file.filename, 260);
+        const status = str(file.status, 32);
+        const patch = str(file.patch, 1500);
+        if (filename) entry.filename = filename;
+        if (status) entry.status = status;
+        if (typeof file.additions === 'number') entry.additions = file.additions;
+        if (typeof file.deletions === 'number') entry.deletions = file.deletions;
+        if (patch) entry.patch = patch;
+        return entry;
+      })
+      .filter((entry) => Object.keys(entry).length > 0);
+    out.files = files;
+    if (raw.files.length > 30) out.filesTruncated = raw.files.length - 30;
+  }
+  return out;
+}
+
+export function compactManagedReadPayload(toolName: string, data: unknown): unknown {
+  if (toolName === 'github_commit') return compactGitHubCommit(data);
+  return compactCalendarPayload(toolName, data);
+}
+
 export function permissionMissingMessage(
   appId: string,
   label: string,
