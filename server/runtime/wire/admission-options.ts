@@ -13,6 +13,7 @@ export type AdmissionInput = Pick<
   Pick<
     StoresStage,
     | 'store'
+    | 'chatOperationReferences'
     | 'messageReplies'
     | 'requestDispatches'
     | 'weather'

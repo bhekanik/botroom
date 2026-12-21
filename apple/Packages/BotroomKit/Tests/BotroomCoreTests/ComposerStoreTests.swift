@@ -179,6 +179,18 @@ struct ComposerFixture {
     #expect(fixture.http.count("GET operation") == 0)
   }
 
+  @Test func aForbiddenRefusalShowsTheServersSentenceAndNeverReads() async throws {
+    let fixture = ComposerFixture()
+    let composer = fixture.make()
+    composer.draft = "Steer now"
+    fixture.http.replies["POST messages"] = [ScriptedCommands.error(403, "operation_denied", "Wait for this turn to finish before sending this input.")]
+    await composer.send(working: true)
+    #expect(composer.notice == .refused("Wait for this turn to finish before sending this input."))
+    #expect(composer.draft == "Steer now")
+    #expect(composer.acceptedSendCount == 0)
+    #expect(fixture.http.count("GET operation") == 0)
+  }
+
   @Test func theFirstSendOpensTheDesk() async throws {
     let fixture = ComposerFixture()
     let composer = fixture.make(chatId: nil)

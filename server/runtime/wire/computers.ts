@@ -11,7 +11,10 @@ import type { Supplied } from './options.ts';
 import type { StoresStage } from './stores.ts';
 
 type Before = Pick<Supplied, 'suppliedLocalTools' | 'cloudConfig' | 'cloudProvider'> &
-  Pick<StoresStage, 'store' | 'execution' | 'policy' | 'privacy' | 'libraryLinks'>;
+  Pick<
+    StoresStage,
+    'store' | 'execution' | 'policy' | 'privacy' | 'libraryLinks' | 'chatOperationReferences'
+  >;
 
 export function wireComputers(before: Before, late: Late) {
   const {
@@ -23,6 +26,7 @@ export function wireComputers(before: Before, late: Late) {
     policy,
     privacy,
     libraryLinks,
+    chatOperationReferences,
   } = before;
   const cloudProviderName =
     process.env.BOTROOM_CLOUD_PROVIDER || (cloudConfig?.apiKey ? 'e2b' : 'worker');
@@ -192,6 +196,21 @@ export function wireComputers(before: Before, late: Late) {
         late.submit(chatId, HAND_BACK_MESSAGE, `handback-${jobId}-${Date.now()}`, null, {
           ...origin,
           account,
+          ...(origin.source === 'owner'
+            ? {
+                onAdmitted: (native) => {
+                  if (native.kind === 'run' && native.inputKind === 'botroom.input') {
+                    chatOperationReferences.bindOwnerRun({
+                      account,
+                      chatId,
+                      nativeRequestId: native.requestId,
+                      runId: native.runId,
+                      source: 'handback',
+                    });
+                  }
+                },
+              }
+            : {}),
         }),
       ).catch(() => sayWorkStopped(chatId, account, jobId));
     },

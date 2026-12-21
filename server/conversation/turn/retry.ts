@@ -5,6 +5,7 @@ import type { MessageQuoteValue } from '../../../contracts/index.ts';
 import type { ChatRow, RunRow, Store } from '../../store/index.ts';
 import type { InputReceiptRow } from '../attachment-rows.ts';
 import type { ParentRun, PiStorage } from './pi-turn.ts';
+import type { AdmissionNotification } from './native-admission.ts';
 import type { Submit, SubmissionStart } from './admission-types.ts';
 
 type AdmittedModel = Pick<InputReceiptRow, 'provider' | 'model'>;
@@ -56,6 +57,7 @@ export type RetryDeps = {
   scheduleRuns: { forTask(chatId: string): { scheduleState: string } | null | undefined };
   submissionStarts: Map<string, SubmissionStart>;
   submit: Submit;
+  onAdmitted?: AdmissionNotification | null;
   originOf: (runId: string) => string | undefined;
   savedInput: (chatId: string, run: RunRow) => Promise<string | null>;
   scheduledRoot: (rootRunId: string) => ScheduledRoot | null | undefined;
@@ -89,6 +91,7 @@ export function createRetry(deps: RetryDeps) {
     scheduleRuns,
     submissionStarts,
     submit,
+    onAdmitted = null,
     originOf,
     savedInput,
     scheduledRoot,
@@ -373,6 +376,7 @@ export function createRetry(deps: RetryDeps) {
       retryFrom: from,
       edited,
       reply,
+      ...(onAdmitted ? { onAdmitted } : {}),
     });
     let chatModel: { auditId: number; revision: number } | { error: string | undefined } | null =
       null;

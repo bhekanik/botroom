@@ -682,3 +682,89 @@ test(
     });
   },
 );
+
+test(
+  'v1 can steer an active hand-back run, a retried owner turn, and slice continuations of a mapped run',
+  { timeout: 20000 },
+  async (t) => {
+    let holdNext: ((finish: () => void) => void) | null = null;
+    const f = await fixture(t, {
+      hold: (finish) => {
+        if (holdNext) {
+          const cb = holdNext;
+          holdNext = null;
+          cb(finish);
+        } else {
+          finish();
+        }
+      },
+    });
+    const chat = await f.runtime.createChat(f.bot.id);
+    const seedId = randomUUID();
+    const seeded = await f.app.submit(owner, chat.id, {
+      operationId: seedId,
+      text: 'Open the portal so I can take over.',
+    });
+    await until(async () => (await f.app.operation(owner, seedId)).execution === 'succeeded');
+    const seededRunId = (seeded.native as RunNative).runId;
+
+    const handBackEntered = (Promise as WithResolvers).withResolvers<() => void>();
+    holdNext = (finish) => handBackEntered.resolve(finish);
+    f.runtime.cloud.onHandBack!({
+      chatId: chat.id,
+      account: owner.account,
+      jobId: 'job-handback-steer',
+      needsHuman: true,
+    });
+    const finishHandBack = await handBackEntered.promise;
+    const handBackRun = f.runtime.store.latestRun(chat.id)!;
+    assert.equal(f.runtime.chatOperationReferences.isMappedRun(handBackRun.id), true);
+
+    const steerHandBackId = randomUUID();
+    const steeredHandBack = await f.app.submit(owner, chat.id, {
+      operationId: steerHandBackId,
+      text: 'Give me secure inputs so I can enter the card details.',
+    });
+    assert.equal((steeredHandBack.native as RunNative).runId, handBackRun.id);
+    finishHandBack();
+    await until(
+      async () => (await f.app.operation(owner, steerHandBackId)).execution === 'succeeded',
+    );
+
+    const retryEntered = (Promise as WithResolvers).withResolvers<() => void>();
+    holdNext = (finish) => retryEntered.resolve(finish);
+    void f.runtime.retryTurn(chat.id, {
+      account: owner.account,
+      actionId: randomUUID(),
+      regenerate: true,
+    });
+    const finishRetry = await retryEntered.promise;
+    const retryRun = f.runtime.store.latestRun(chat.id)!;
+    assert.equal(f.runtime.chatOperationReferences.isMappedRun(retryRun.id), true);
+
+    const steerRetryId = randomUUID();
+    const steeredRetry = await f.app.submit(owner, chat.id, {
+      operationId: steerRetryId,
+      text: 'Use the backup account instead.',
+    });
+    assert.equal((steeredRetry.native as RunNative).runId, retryRun.id);
+    finishRetry();
+    await until(async () => (await f.app.operation(owner, steerRetryId)).execution === 'succeeded');
+
+    const sliceRunId = randomUUID();
+    f.runtime.store.db
+      .prepare(
+        'INSERT INTO runs (id, chatId, requestId, rootRunId, deadline, status, created) VALUES (?,?,?,?,?,?,?)',
+      )
+      .run(
+        sliceRunId,
+        chat.id,
+        `slice-${seededRunId}-1`,
+        seededRunId,
+        Date.now() + 60_000,
+        'running',
+        Date.now(),
+      );
+    assert.equal(f.runtime.chatOperationReferences.isMappedRun(sliceRunId), true);
+  },
+);
