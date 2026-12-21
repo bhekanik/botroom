@@ -104,6 +104,11 @@ export function registerSettingsRoutes(app: Hono<Environment>, ctx: SettingsRout
   write('/api/v1/apple-health/checkpoint-rebase', (ops, p, _, body) =>
     ops.rebaseAppleHealthCheckpoint(p, body),
   );
+  read('/api/v1/whatsapp', (ops, p) => ops.readWhatsApp(p));
+  write('/api/v1/whatsapp/pair', (ops, p, _, body) => ops.pairWhatsApp(p, body));
+  write('/api/v1/whatsapp/recipient', (ops, p, _, body) => ops.setWhatsAppRecipient(p, body));
+  write('/api/v1/whatsapp/test', (ops, p, _, body) => ops.testWhatsApp(p, body));
+  write('/api/v1/whatsapp/disconnect', (ops, p, _, body) => ops.disconnectWhatsApp(p, body));
   app.post(
     '/api/v1/apple-health/sync-pages',
     bodyLimit({ maxSize: 2 * 1024 * 1024 }),

@@ -14,6 +14,11 @@ import {
   McpServerChange,
   McpServerReceipt,
   NoBody,
+  WhatsApp,
+  WhatsAppDisconnectInput,
+  WhatsAppPairInput,
+  WhatsAppRecipientInput,
+  WhatsAppTestResult,
 } from '../../contracts/index.ts';
 import type { Principal } from '../access/index.ts';
 import type { z } from 'zod';
@@ -147,6 +152,52 @@ export function createConnectorSettingsApplication(
         AppleHealthRebaseResult,
         () => deps.effect('account', undefined, {}),
         (change) => deps.rebaseAppleHealthCheckpoint(principal, change),
+      ),
+    readWhatsApp: (principal: Principal) =>
+      view(principal, 'read WhatsApp settings', WhatsApp, () => deps.whatsapp(principal)),
+    pairWhatsApp: (principal: Principal, input: unknown) =>
+      write(
+        principal,
+        'pair a WhatsApp account',
+        '{ownerPhone, mode?, botPhone?}',
+        WhatsAppPairInput,
+        input,
+        WhatsApp,
+        () => deps.effect('account', undefined, {}),
+        (change) => deps.pairWhatsApp(principal, change),
+      ),
+    setWhatsAppRecipient: (principal: Principal, input: unknown) =>
+      write(
+        principal,
+        'update WhatsApp recipient settings',
+        '{ownerPhone?, defaultBotId?}',
+        WhatsAppRecipientInput,
+        input,
+        WhatsApp,
+        () => deps.effect('account', undefined, {}),
+        (change) => deps.setWhatsAppRecipient(principal, change),
+      ),
+    testWhatsApp: (principal: Principal, input: unknown) =>
+      write(
+        principal,
+        'send a test WhatsApp message',
+        '{}',
+        NoBody,
+        input,
+        WhatsAppTestResult,
+        () => deps.effect('account', undefined, {}),
+        () => deps.testWhatsApp(principal),
+      ),
+    disconnectWhatsApp: (principal: Principal, input: unknown) =>
+      write(
+        principal,
+        'disconnect WhatsApp',
+        '{logout?}',
+        WhatsAppDisconnectInput,
+        input,
+        WhatsApp,
+        () => deps.effect('authority_reduction', undefined, {}),
+        (change) => deps.disconnectWhatsApp(principal, change),
       ),
   };
 }

@@ -10,6 +10,7 @@ import {
   House,
   KeyRound,
   Layers,
+  MessageCircle,
   Network,
   PhoneCall,
   Search,
@@ -224,6 +225,13 @@ export const SECTIONS = [
     icon: HeartPulse,
     parent: 'tools',
     keywords: ['health', 'sleep', 'HRV', 'readiness', 'workouts', 'Apple Watch', 'Fitbit'],
+  },
+  {
+    id: 'whatsapp',
+    label: 'WhatsApp',
+    icon: MessageCircle,
+    parent: 'tools',
+    keywords: ['whatsapp', 'messages', 'chat', 'phone', 'QR', 'linked devices', 'SIM'],
   },
   {
     id: 'job-search',

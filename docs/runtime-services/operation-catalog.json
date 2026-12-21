@@ -11628,6 +11628,131 @@
     },
     {
       "channel": "user_api",
+      "application_owner": "server/application/settings-connectors.ts",
+      "release_slice": "whatsapp-v1",
+      "source_refs": [
+        "server/http/settings-routes.ts",
+        "server/application/settings-connectors.ts",
+        "contracts/schemas/whatsapp.ts",
+        "server/application/settings-adapter.ts"
+      ],
+      "status": "v1",
+      "tests": [
+        "test/connectors/whatsapp.test.ts"
+      ],
+      "method": "GET",
+      "path": "/api/v1/whatsapp",
+      "operation": "whatsapp.read",
+      "input_schema_ref": "contracts/schemas/whatsapp.ts none",
+      "query_schema_ref": "none; any query is invalid_input",
+      "body_limit_ref": "none",
+      "identity_permission_ref": "session only: per-account WhatsApp connection status",
+      "effect": "inspect",
+      "revision_idempotency_ref": "read",
+      "status_representation_ref": "200 WhatsApp; 403"
+    },
+    {
+      "channel": "user_api",
+      "application_owner": "server/application/settings-connectors.ts",
+      "release_slice": "whatsapp-v1",
+      "source_refs": [
+        "server/http/settings-routes.ts",
+        "server/application/settings-connectors.ts",
+        "contracts/schemas/whatsapp.ts",
+        "server/application/settings-adapter.ts"
+      ],
+      "status": "v1",
+      "tests": [
+        "test/connectors/whatsapp.test.ts"
+      ],
+      "method": "POST",
+      "path": "/api/v1/whatsapp/pair",
+      "operation": "whatsapp.pair",
+      "input_schema_ref": "contracts/schemas/whatsapp.ts WhatsAppPairInput (strict)",
+      "query_schema_ref": "none; any query is invalid_input",
+      "body_limit_ref": "65536 bytes, application/json only",
+      "identity_permission_ref": "session only: per-account WhatsApp device pairing",
+      "effect": "account",
+      "revision_idempotency_ref": "starts or restarts pairing for the account",
+      "status_representation_ref": "200 WhatsApp; 400; 403; 503"
+    },
+    {
+      "channel": "user_api",
+      "application_owner": "server/application/settings-connectors.ts",
+      "release_slice": "whatsapp-v1",
+      "source_refs": [
+        "server/http/settings-routes.ts",
+        "server/application/settings-connectors.ts",
+        "contracts/schemas/whatsapp.ts",
+        "server/application/settings-adapter.ts"
+      ],
+      "status": "v1",
+      "tests": [
+        "test/connectors/whatsapp.test.ts"
+      ],
+      "method": "POST",
+      "path": "/api/v1/whatsapp/recipient",
+      "operation": "whatsapp.recipient",
+      "input_schema_ref": "contracts/schemas/whatsapp.ts WhatsAppRecipientInput (strict)",
+      "query_schema_ref": "none; any query is invalid_input",
+      "body_limit_ref": "65536 bytes, application/json only",
+      "identity_permission_ref": "session only: per-account WhatsApp owner recipient number",
+      "effect": "account",
+      "revision_idempotency_ref": "idempotent phone update",
+      "status_representation_ref": "200 WhatsApp; 400; 403"
+    },
+    {
+      "channel": "user_api",
+      "application_owner": "server/application/settings-connectors.ts",
+      "release_slice": "whatsapp-v1",
+      "source_refs": [
+        "server/http/settings-routes.ts",
+        "server/application/settings-connectors.ts",
+        "contracts/schemas/whatsapp.ts",
+        "server/application/settings-adapter.ts"
+      ],
+      "status": "v1",
+      "tests": [
+        "test/connectors/whatsapp.test.ts"
+      ],
+      "method": "POST",
+      "path": "/api/v1/whatsapp/test",
+      "operation": "whatsapp.test",
+      "input_schema_ref": "contracts/schemas/settings.ts NoBody (strict)",
+      "query_schema_ref": "none; any query is invalid_input",
+      "body_limit_ref": "65536 bytes, application/json only",
+      "identity_permission_ref": "session only: sends a test WhatsApp message to the account owner",
+      "effect": "account",
+      "revision_idempotency_ref": "not idempotent",
+      "status_representation_ref": "200 WhatsAppTestResult; 400; 403; 429; 503"
+    },
+    {
+      "channel": "user_api",
+      "application_owner": "server/application/settings-connectors.ts",
+      "release_slice": "whatsapp-v1",
+      "source_refs": [
+        "server/http/settings-routes.ts",
+        "server/application/settings-connectors.ts",
+        "contracts/schemas/whatsapp.ts",
+        "server/application/settings-adapter.ts"
+      ],
+      "status": "v1",
+      "tests": [
+        "test/connectors/whatsapp.test.ts"
+      ],
+      "method": "POST",
+      "path": "/api/v1/whatsapp/disconnect",
+      "operation": "whatsapp.disconnect",
+      "input_schema_ref": "contracts/schemas/whatsapp.ts WhatsAppDisconnectInput (strict)",
+      "query_schema_ref": "none; any query is invalid_input",
+      "body_limit_ref": "65536 bytes, application/json only",
+      "identity_permission_ref": "session only: disconnects WhatsApp and clears session credentials",
+      "effect": "authority_reduction",
+      "revision_idempotency_ref": "idempotent",
+      "status_representation_ref": "200 WhatsApp; 400; 403"
+    },
+    {
+      "channel": "user_api",
       "application_owner": "server/application/settings.ts",
       "release_slice": "rung 2d",
       "source_refs": [

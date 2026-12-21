@@ -54,6 +54,7 @@ const tools: Readonly<Record<string, EffectAction>> = Object.freeze({
   starling_read: 'inspect',
   apple_health: 'inspect',
   apple_health_checkin: 'memory',
+  whatsapp_send: 'connector_write',
   mcp_call: 'connector_write',
   mail_archive: 'connector_write',
   mail_mark_read: 'connector_write',

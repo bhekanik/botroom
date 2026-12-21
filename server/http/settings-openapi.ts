@@ -7,6 +7,11 @@ import {
   AppleHealthSyncPagesInput,
   AppleHealthSyncPagesResult,
   AppleHealthWebhookRotated,
+  WhatsApp,
+  WhatsAppDisconnectInput,
+  WhatsAppPairInput,
+  WhatsAppRecipientInput,
+  WhatsAppTestResult,
   envelope,
   settings as contract,
 } from '../../contracts/index.ts';
@@ -39,6 +44,8 @@ export const SETTINGS_OUTPUTS = {
   AppleHealthWebhookRotated,
   AppleHealthSyncPagesResult,
   AppleHealthRebaseResult,
+  WhatsApp,
+  WhatsAppTestResult,
   Doctor: contract.Doctor,
   DoctorCase: contract.DoctorCase,
   DoctorRan: contract.DoctorRan,
@@ -72,6 +79,9 @@ export const SETTINGS_INPUTS = {
   AppleHealthDisconnect,
   AppleHealthSyncPagesInput,
   AppleHealthRebaseInput,
+  WhatsAppPairInput,
+  WhatsAppRecipientInput,
+  WhatsAppDisconnectInput,
   DoctorSettingsSet: contract.DoctorSettingsSet,
   DoctorSkip: contract.DoctorSkip,
 };
@@ -323,6 +333,45 @@ export function settingsPaths(
         'Rebase a per-device HealthKit anchored query cursor',
         'AppleHealthRebaseResult',
         { body: 'AppleHealthRebaseInput', refusals },
+      ),
+    },
+    '/api/v1/whatsapp': {
+      get: operation(
+        'whatsapp.read',
+        "The signed-in account's linked WhatsApp bot connection status and pairing details",
+        'WhatsApp',
+      ),
+    },
+    '/api/v1/whatsapp/pair': {
+      post: operation(
+        'whatsapp.pair',
+        'Start linking a dedicated WhatsApp account by QR code or pairing code',
+        'WhatsApp',
+        { body: 'WhatsAppPairInput', refusals },
+      ),
+    },
+    '/api/v1/whatsapp/recipient': {
+      post: operation(
+        'whatsapp.recipient',
+        'Update the personal WhatsApp phone number bots are allowed to message',
+        'WhatsApp',
+        { body: 'WhatsAppRecipientInput', refusals },
+      ),
+    },
+    '/api/v1/whatsapp/test': {
+      post: operation(
+        'whatsapp.test',
+        'Send a test WhatsApp message to the account owner’s configured phone number',
+        'WhatsAppTestResult',
+        { body: 'NoBody', refusals },
+      ),
+    },
+    '/api/v1/whatsapp/disconnect': {
+      post: operation(
+        'whatsapp.disconnect',
+        'Disconnect the linked WhatsApp account and clear saved session credentials',
+        'WhatsApp',
+        { body: 'WhatsAppDisconnectInput', refusals },
       ),
     },
     '/api/v1/doctor': {

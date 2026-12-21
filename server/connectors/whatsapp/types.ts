@@ -1,0 +1,127 @@
+import type { AuthenticationState } from 'baileys';
+import type { DatabaseSync } from 'node:sqlite';
+
+export type WhatsAppConnectionStatus =
+  | 'disconnected'
+  | 'pairing'
+  | 'connecting'
+  | 'connected'
+  | 'reconnecting'
+  | 'logged_out'
+  | 'error';
+
+export type WhatsAppPairingMode = 'qr' | 'code';
+
+export type WhatsAppConnectionRow = {
+  account: string;
+  ownerPhone: string;
+  botPhone: string | null;
+  botJid: string | null;
+  defaultBotId: string | null;
+  status: WhatsAppConnectionStatus;
+  lastError: string | null;
+  lastConnectedAt: number | null;
+  lastMessageAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type WhatsAppSettingsView = {
+  storage: boolean;
+  connected: boolean;
+  status: WhatsAppConnectionStatus;
+  ownerPhone: string | null;
+  botPhone: string | null;
+  defaultBotId: string | null;
+  qr: string | null;
+  pairingCode: string | null;
+  pairingMode: WhatsAppPairingMode | null;
+  lastError: string | null;
+  lastConnectedAt: string | null;
+  lastMessageAt: string | null;
+};
+
+export type WhatsAppSendInput = {
+  message: string;
+  botId?: string | null;
+  botName?: string | null;
+  chatId?: string | null;
+  chatUrl?: string | null;
+};
+
+export type WhatsAppSendResult = {
+  status: 'sent';
+  to: string;
+  from: string | null;
+  chunks: number;
+  messageIds: string[];
+};
+
+export type WhatsAppInboundMessage = {
+  waMessageId: string;
+  senderJid: string;
+  senderPhone: string | null;
+  text: string;
+  quotedMessageId: string | null;
+  timestampMs: number | null;
+};
+
+export type WhatsAppOwnerInboundEvent = {
+  account: string;
+  waMessageId: string;
+  senderPhone: string;
+  text: string;
+  quotedMessageId: string | null;
+};
+
+export type WhatsAppDisconnectKind =
+  | 'logged_out'
+  | 'restart_required'
+  | 'version_outdated'
+  | 'connection_replaced'
+  | 'transient';
+
+export type WhatsAppTransportHandlers = {
+  onQr: (qr: string) => void;
+  onPairingCode: (code: string) => void;
+  onOpen: (info: { botJid: string | null; botPhone: string | null }) => void;
+  onClose: (info: {
+    kind: WhatsAppDisconnectKind;
+    statusCode: number | null;
+    reason: string;
+  }) => void;
+  onDecryptError: () => void;
+  onInboundMessage?: (message: WhatsAppInboundMessage) => void;
+};
+
+export type WhatsAppTransportSession = {
+  sendText: (jid: string, text: string) => Promise<string | null>;
+  sendPresence?: (jid: string, state: 'composing' | 'paused') => Promise<void>;
+  logout: () => Promise<void>;
+  close: () => Promise<void>;
+};
+
+export type WhatsAppTransportConnectOptions = {
+  account: string;
+  auth: AuthenticationState;
+  saveCreds: () => Promise<void>;
+  pairingPhoneDigits?: string | null;
+  handlers: WhatsAppTransportHandlers;
+};
+
+export type WhatsAppTransport = {
+  connect: (options: WhatsAppTransportConnectOptions) => Promise<WhatsAppTransportSession>;
+};
+
+export type WhatsAppOptions = {
+  db: DatabaseSync;
+  secret?: unknown;
+  transport?: WhatsAppTransport;
+  autoConnect?: boolean;
+  chunkDelayMs?: number;
+  reconnectWaitMs?: number;
+  now?: () => number;
+  onChange?: (account: string) => void;
+  onLog?: (message: string) => void;
+  onInbound?: (event: WhatsAppOwnerInboundEvent) => Promise<void> | void;
+};

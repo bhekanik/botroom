@@ -161,6 +161,15 @@ export function wireToolExtension(before: ToolsInput, late: Late, extra: Extra) 
               return false;
             }
           }
+          if (name === 'whatsapp_send') {
+            if (!conversationId) return false;
+            try {
+              const acc = recordedAccount(conversationId);
+              return Boolean(acc && before.whatsapp.isConnected(acc));
+            } catch {
+              return false;
+            }
+          }
           if (appConnections.isOptionalTool(name)) {
             if (!conversationId) return false;
             try {

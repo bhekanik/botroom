@@ -55,6 +55,7 @@ type Before = Pick<
   | 'webSearchOptions'
   | 'jobSearchOptions'
   | 'homeAssistantOptions'
+  | 'whatsappOptions'
   | 'appConnectionOptions'
   | 'mediaOptions'
   | 'clock'
@@ -76,6 +77,7 @@ export async function wireProviders(before: Before, late: Late) {
     webSearchOptions,
     jobSearchOptions,
     homeAssistantOptions,
+    whatsappOptions,
     appConnectionOptions,
     mediaOptions,
     clock,
@@ -259,14 +261,10 @@ export async function wireProviders(before: Before, late: Late) {
     record: (event) => costs.record({ source: 'web_search', currency: 'USD', ...event }),
     ...jobSearchOptions,
   });
-  const { homeAssistant, appleHealth, assertPrivateConnection } = wirePersonalConnectors({
-    store,
-    privacy,
-    policy,
-    providerKeys,
-    homeAssistantOptions,
-    clock,
-  });
+  const personal = wirePersonalConnectors({ ...before, providerKeys }, (account) =>
+    late.tell('settings.changed', { key: 'whatsapp' }, [account]),
+  );
+  const { homeAssistant, appleHealth, whatsapp, assertPrivateConnection } = personal;
   const appConnectionLocks = new KeyedLock();
   const googleId = process.env.BOTROOM_GOOGLE_CLIENT_ID,
     googleSecret = process.env.BOTROOM_GOOGLE_CLIENT_SECRET;
@@ -475,6 +473,7 @@ export async function wireProviders(before: Before, late: Late) {
     jobSearch,
     homeAssistant,
     appleHealth,
+    whatsapp,
     assertPrivateConnection,
     appConnections,
     mcpServers,

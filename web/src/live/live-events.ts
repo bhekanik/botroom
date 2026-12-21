@@ -125,6 +125,7 @@ export function applyLiveEvent(client: QueryClient, type: LiveEventType, raw: un
       refetch(client, ['settings']);
       refetch(client, ['bot-webhooks']);
       refetch(client, ['doctor']);
+      refetch(client, ['whatsapp']);
       return;
     case 'reset':
       resetChatPatches();

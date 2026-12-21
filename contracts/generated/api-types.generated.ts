@@ -11317,6 +11317,37 @@ export interface AppleHealthRebaseResult {
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "WhatsApp".
+ */
+export interface WhatsApp {
+  storage: boolean;
+  connected: boolean;
+  status: "disconnected" | "pairing" | "connecting" | "connected" | "reconnecting" | "logged_out" | "error";
+  ownerPhone: string | null;
+  botPhone: string | null;
+  defaultBotId: string | null;
+  qr: string | null;
+  pairingCode: string | null;
+  pairingMode: ("qr" | "code") | null;
+  lastError: string | null;
+  lastConnectedAt: string | null;
+  lastMessageAt: string | null;
+  [k: string]: unknown;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "WhatsAppTestResult".
+ */
+export interface WhatsAppTestResult {
+  status: "sent";
+  to: string;
+  from: string | null;
+  chunks: number;
+  messageIds: string[];
+  [k: string]: unknown;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
  * via the `definition` "Doctor".
  */
 export interface Doctor {
@@ -11896,6 +11927,32 @@ export interface AppleHealthSyncPagesResultEnvelope {
  */
 export interface AppleHealthRebaseResultEnvelope {
   data: AppleHealthRebaseResult;
+  meta: {
+    requestId: string;
+    contractVersion: "1";
+    epoch?: string;
+    cursor?: string;
+  };
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "WhatsAppEnvelope".
+ */
+export interface WhatsAppEnvelope {
+  data: WhatsApp;
+  meta: {
+    requestId: string;
+    contractVersion: "1";
+    epoch?: string;
+    cursor?: string;
+  };
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "WhatsAppTestResultEnvelope".
+ */
+export interface WhatsAppTestResultEnvelope {
+  data: WhatsAppTestResult;
   meta: {
     requestId: string;
     contractVersion: "1";
@@ -20859,6 +20916,30 @@ export interface AppleHealthRebaseInput {
   deviceId: string;
   sampleType: string;
   newAnchor: string | null;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "WhatsAppPairInput".
+ */
+export interface WhatsAppPairInput {
+  ownerPhone: string;
+  mode?: "qr" | "code";
+  botPhone?: string;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "WhatsAppRecipientInput".
+ */
+export interface WhatsAppRecipientInput {
+  ownerPhone?: string;
+  defaultBotId?: string | null;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "WhatsAppDisconnectInput".
+ */
+export interface WhatsAppDisconnectInput {
+  logout?: boolean;
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema

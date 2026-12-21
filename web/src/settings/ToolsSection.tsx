@@ -6,6 +6,7 @@ import { useVoiceSettings } from '@/voice';
 import { useWebSearchSettings } from '@/web-search';
 import { useAppleHealthSettings } from '@/settings/apple-health';
 import { useHomeAssistantSettings } from '@/settings/home-assistant';
+import { useWhatsAppSettings } from '@/settings/whatsapp';
 import type { SectionId } from '@/routes';
 import { FIRECRAWL_SECRET, settingsState, recheckConnector, type SettingsState } from '@/data';
 import { vaultQuery } from './settings-queries';
@@ -17,6 +18,7 @@ import {
   jobSearchTool,
   searchStatus,
   voiceStatus,
+  whatsappStatus,
   type ToolStatus,
 } from './tool-status';
 import { useManagedConnections } from '@/app-connections';
@@ -46,6 +48,7 @@ export function ToolsSection({ go }: { go: (section: SectionId) => void }) {
         />
         <HomeAssistantRow open={() => go('home-assistant')} />
         <AppleHealthRow open={() => go('apple-health')} />
+        <WhatsAppRow open={() => go('whatsapp')} />
         <JobSearchRow tool={jobSearchTool(outsideTools)} open={() => go('job-search')} />
         <LinkRow
           label="Skills"
@@ -137,6 +140,18 @@ function AppleHealthRow({ open }: { open: () => void }) {
       label="Apple Health"
       query={query}
       status={query.data ? appleHealthStatus(query.data) : null}
+      open={open}
+    />
+  );
+}
+
+function WhatsAppRow({ open }: { open: () => void }) {
+  const query = useWhatsAppSettings();
+  return (
+    <ToolLink
+      label="WhatsApp"
+      query={query}
+      status={query.data ? whatsappStatus(query.data) : null}
       open={open}
     />
   );

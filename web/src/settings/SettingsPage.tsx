@@ -3,6 +3,7 @@ import { AccountsSection } from '@/app-connections';
 import type { SectionId } from '@/routes';
 import { AppleHealthSection } from '@/settings/apple-health';
 import { HomeAssistantSection } from '@/settings/home-assistant';
+import { WhatsAppSection } from '@/settings/whatsapp';
 import { UsageSection } from '@/settings/usage';
 import { AboutYouSection } from './AboutYouSection';
 import { AccountSection } from './AccountSection';
@@ -38,6 +39,7 @@ const PAGES: Record<SectionId, (go: Go) => ReactNode> = {
   'job-search': () => <JobSearchSection />,
   'home-assistant': () => <HomeAssistantSection />,
   'apple-health': () => <AppleHealthSection />,
+  whatsapp: () => <WhatsAppSection />,
   computers: () => <ComputersSection />,
   usage: () => <UsageSection />,
   secrets: () => <SecretsSection />,

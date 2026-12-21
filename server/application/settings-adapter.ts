@@ -12,6 +12,7 @@ import type {
   AppleHealth,
   ConnectorChecks,
   McpServerManager,
+  WhatsAppService,
 } from '../connectors/index.ts';
 import type { Interactions, SettingCards } from '../conversation/index.ts';
 import type { Doctor } from '../doctor/index.ts';
@@ -33,6 +34,7 @@ type Features = {
   mcpServers?: McpServerManager | null;
   homeAssistant?: HomeAssistant | null;
   appleHealth?: AppleHealth | null;
+  whatsapp?: WhatsAppService | null;
   media?: ReturnType<typeof createMediaProxy> | null;
   doctor?: (Doctor & { nightly: NonNullable<Doctor['nightly']> }) | null;
 };
@@ -244,6 +246,15 @@ export function createSettingsApplications({
       feature('appleHealth').ingestChangePages(principal.account, input),
     rebaseAppleHealthCheckpoint: (principal, input) =>
       feature('appleHealth').rebaseCheckpoint(principal.account, input),
+    whatsapp: (principal) => feature('whatsapp').view(principal.account),
+    pairWhatsApp: (principal, input) => feature('whatsapp').startPairing(principal.account, input),
+    setWhatsAppRecipient: (principal, input) => {
+      if (input.defaultBotId) guards.seeBot(principal, input.defaultBotId);
+      return feature('whatsapp').updateOwnerPhone(principal.account, input);
+    },
+    testWhatsApp: (principal) => feature('whatsapp').sendTest(principal.account),
+    disconnectWhatsApp: (principal, input) =>
+      feature('whatsapp').disconnect(principal.account, input),
     doctor: (principal, { status, cursor }) =>
       feature('doctor').overview(principal.account, { status, cursor }),
     doctorCase: (principal, id) => feature('doctor').detail(principal.account, id),

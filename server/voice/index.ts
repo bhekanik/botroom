@@ -89,3 +89,5 @@ export { readSpeechCredential, resolveCallEngineChain } from './realtime/resolve
 export type { ConcreteCallEngine, ResolvedCallEngine } from './realtime/resolve-engine.ts';
 export { RealtimeVoiceRelay } from './realtime/relay.ts';
 export type { CreateRealtimeDriver, RealtimeVoiceRuntime } from './realtime/relay.ts';
+export { extractReplyAfterRun } from './realtime/call-turns.ts';
+export type { TranscriptEntryLike } from './realtime/call-turns.ts';

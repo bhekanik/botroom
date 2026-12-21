@@ -15,6 +15,15 @@ export {
   AppleHealthWebhookRotated,
 } from './schemas/apple-health.ts';
 export {
+  WhatsApp,
+  WhatsAppDisconnectInput,
+  WhatsAppPairInput,
+  WhatsAppPairingMode,
+  WhatsAppRecipientInput,
+  WhatsAppStatus,
+  WhatsAppTestResult,
+} from './schemas/whatsapp.ts';
+export {
   AboutYou,
   AboutYouAdd,
   AboutYouEntry,

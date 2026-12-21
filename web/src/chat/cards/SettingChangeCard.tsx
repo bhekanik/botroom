@@ -87,6 +87,7 @@ const OPEN_SECTIONS = new Set<SettingsTarget>([
   'job-search',
   'home-assistant',
   'apple-health',
+  'whatsapp',
   'computers',
   'usage',
   'secrets',

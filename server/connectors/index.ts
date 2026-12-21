@@ -1,5 +1,22 @@
 export { AppleHealth } from './apple-health/service.ts';
 export type { AppleHealthOptions, AppleHealthSettingsView } from './apple-health/service.ts';
+export { WhatsAppService, WhatsAppError } from './whatsapp/service.ts';
+export { normalizeWhatsAppPhone, resolveBotAddressing } from './whatsapp/phone.ts';
+export type { BotAddressCandidate } from './whatsapp/phone.ts';
+export type {
+  WhatsAppConnectionStatus,
+  WhatsAppInboundMessage,
+  WhatsAppOptions,
+  WhatsAppOwnerInboundEvent,
+  WhatsAppPairingMode,
+  WhatsAppSendInput,
+  WhatsAppSendResult,
+  WhatsAppSettingsView,
+  WhatsAppTransport,
+  WhatsAppTransportConnectOptions,
+  WhatsAppTransportHandlers,
+  WhatsAppTransportSession,
+} from './whatsapp/types.ts';
 export { ConnectorChecks } from './connector-checks.ts';
 export {
   Connectors,

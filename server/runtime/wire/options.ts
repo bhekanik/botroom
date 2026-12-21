@@ -21,7 +21,7 @@ import type {
 } from '../../models/index.ts';
 import type { Voice } from '../../voice/index.ts';
 import type { Doctor, DoctorNightly, DoctorJudge } from '../../doctor/index.ts';
-import type { ConnectorChecks, AppConnections } from '../../connectors/index.ts';
+import type { ConnectorChecks, AppConnections, WhatsAppOptions } from '../../connectors/index.ts';
 import type { ConnectionSettings } from '../../http/index.ts';
 import type { EventBus, Push, Apns } from '../../notifications/index.ts';
 import type { Person } from '../../access/index.ts';
@@ -83,6 +83,7 @@ export type RuntimeOptions = SuppliedModels & {
   webSearch?: Partial<ClassOptions<typeof WebSearch>>;
   jobSearch?: ClassOptions<typeof JobSearch>;
   homeAssistant?: Partial<ClassOptions<typeof HomeAssistant>>;
+  whatsapp?: Partial<WhatsAppOptions>;
   appConnections?: Partial<ClassOptions<typeof AppConnections>>;
   media?: Options<typeof createMediaProxy>;
   pages?: { host?: string; appOrigin?: string };
@@ -130,6 +131,7 @@ export type Supplied = {
   webSearchOptions: Exclude<RuntimeOptions['webSearch'], undefined>;
   jobSearchOptions: Exclude<RuntimeOptions['jobSearch'], undefined>;
   homeAssistantOptions: Exclude<RuntimeOptions['homeAssistant'], undefined>;
+  whatsappOptions: Exclude<RuntimeOptions['whatsapp'], undefined>;
   appConnectionOptions: Exclude<RuntimeOptions['appConnections'], undefined>;
   mediaOptions: Exclude<RuntimeOptions['media'], undefined>;
   pagesOptions: Exclude<RuntimeOptions['pages'], undefined>;
