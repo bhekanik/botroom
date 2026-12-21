@@ -7,6 +7,7 @@ enum SettingsPlace: String, CaseIterable, Identifiable {
   case webSearch = "web-search"
   case homeAssistant = "home-assistant"
   case appleHealth = "apple-health"
+  case whatsapp = "whatsapp"
   case jobSearch = "job-search"
   case appConnections = "app-connections"
   case skills, computers, services, advanced, doctor
@@ -46,6 +47,7 @@ struct SettingsPlaceView: View {
     case .webSearch: WebSearchSettingsView(room: room)
     case .homeAssistant: HomeAssistantSettingsView(room: room)
     case .appleHealth: AppleHealthSettingsView(room: room)
+    case .whatsapp: WhatsAppSettingsView(room: room)
     case .jobSearch: JobSearchSettingsView(room: room)
     case .appConnections: AppConnectionsView(room: room)
     case .skills: SkillsSettingsView(room: room)

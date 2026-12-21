@@ -9,6 +9,7 @@ public final class RoomServices {
   public let webSearch: WebSearchStore
   public let homeAssistant: HomeAssistantStore
   public let appleHealth: AppleHealthStore
+  public let whatsApp: WhatsAppStore
   public let jobSearch: JobSearchStore
   public let tools: ToolsStore
   public let builtInSkills: BuiltInSkillsStore
@@ -38,6 +39,7 @@ public final class RoomServices {
     webSearch = WebSearchStore(account)
     homeAssistant = HomeAssistantStore(account)
     appleHealth = AppleHealthStore(account)
+    whatsApp = WhatsAppStore(account)
     jobSearch = JobSearchStore(account)
     tools = ToolsStore(account)
     builtInSkills = BuiltInSkillsStore(account)
@@ -90,6 +92,7 @@ public final class RoomServices {
     homeAssistant.page.suspend()
     appleHealth.stopSync()
     appleHealth.page.suspend()
+    whatsApp.page.suspend()
     jobSearch.page.suspend()
     tools.suspend()
     builtInSkills.suspend()
@@ -117,6 +120,7 @@ public final class RoomServices {
     webSearch.page.activate()
     homeAssistant.page.activate()
     appleHealth.page.activate()
+    whatsApp.page.activate()
     jobSearch.page.activate()
     tools.workspace.activate()
     tools.google.activate()
@@ -142,6 +146,7 @@ public final class RoomServices {
     Task { await webSearch.page.invalidate() }
     Task { await homeAssistant.page.invalidate() }
     Task { await appleHealth.page.invalidate() }
+    Task { await whatsApp.page.invalidate() }
     Task { await jobSearch.page.invalidate() }
     Task { await tools.workspace.invalidate() }
     Task { await tools.google.invalidate() }
