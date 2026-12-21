@@ -161,7 +161,7 @@ export function customProvidersResolverModel(
 }
 
 const REASONING_MODEL =
-  /(?:^|[/:-])(?:o[134](?:$|[-.])|gpt-[56]|deepseek-r1|qwq|r1(?:$|[-.])|claude-(?:3\.7|4|sonnet-4|opus-4)|gemini-(?:2\.5|3)|grok-[34])|reason|think/i;
+  /(?:^|[/:-])(?:o[134](?:$|[-.])|gpt-[56]|deepseek-(?:r1|v[34])|qwq|r1(?:$|[-.])|claude-(?:3\.7|4|sonnet-4|opus-4)|gemini-(?:2\.5|3)|grok-[34])|reason|think/i;
 
 export function customProvidersModelOf(
   provider: string,
@@ -181,7 +181,7 @@ export function customProvidersModelOf(
     input: row.vision === 1 ? ['text', 'image'] : ['text'],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow,
-    maxTokens: Math.max(1024, Math.min(16_384, Math.floor(contextWindow / 4))),
+    maxTokens: Math.max(1024, Math.min(32_768, Math.floor(contextWindow / 4))),
     compat: {
       supportsStore: false,
       supportsDeveloperRole: false,
