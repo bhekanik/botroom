@@ -1,6 +1,7 @@
 import type { SurfaceInput } from './surface-options.ts';
 import { wireSnapshot } from './surface-snapshot.ts';
 import { wireClose } from './surface-close.ts';
+import { wireWhatsAppInbound } from './whatsapp-inbound.ts';
 import { WORKSPACE_OWNER } from '../../access/index.ts';
 import { inferBotProfile } from '../../../contracts/index.ts';
 import { buildBotGreetingPrompt, suggestBotProfile, summarizeBotPeer } from '../../bots/index.ts';
@@ -60,6 +61,7 @@ export function wireSurface(before: SurfaceInput, late: Late) {
     webSearch,
     homeAssistant,
     appleHealth,
+    whatsapp,
     appConnections,
     mcpServers,
     mail,
@@ -160,6 +162,15 @@ export function wireSurface(before: SurfaceInput, late: Late) {
       flags: { approvalOnlyComputer },
     };
   }
+  wireWhatsAppInbound({
+    whatsapp,
+    store,
+    privacy,
+    desks,
+    submit,
+    transcript,
+    publicOrigin: () => pagesConfig.appOrigin || process.env.BOTROOM_PUBLIC_ORIGIN || null,
+  });
   return {
     pendingTeammateTask: (chatId: string) => before.delegatedRuns.pendingTeammates(chatId)(chatId),
     taskThreadsOf: (chatId: string) => [...scheduleRuns.tasksFor(chatId), ...wake.tasksFor(chatId)],
@@ -286,6 +297,7 @@ export function wireSurface(before: SurfaceInput, late: Late) {
     webSearch,
     homeAssistant,
     appleHealth,
+    whatsapp,
     appConnections,
     mcpServers,
     mail,

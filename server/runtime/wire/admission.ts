@@ -326,6 +326,7 @@ export function wireAdmission(before: AdmissionInput, late: Late) {
     if (!hasT3CodeWorker(execution.workers())) hidden.push('t3_thread');
     hidden.push('heartbeat_outcome', ...appConnections.hiddenTools(account));
     if (!late.heartbeats?.hasAnyRows()) hidden.push('set_heartbeat');
+    if (!account || !before.whatsapp.isConnected(account)) hidden.push('whatsapp_send');
     return {
       tools: registeredTools.filter((name) => !hidden.includes(name)).sort(),
       settings: store.settings(),

@@ -47,6 +47,7 @@ export type AdmissionInput = Pick<
     | 'modelName'
     | 'usableModelsNow'
     | 'appConnections'
+    | 'whatsapp'
   > &
   Pick<
     UtilityModelsStage,

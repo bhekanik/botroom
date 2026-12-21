@@ -63,6 +63,7 @@ export type ToolsInput = Pick<
     | 'jobSearch'
     | 'homeAssistant'
     | 'appleHealth'
+    | 'whatsapp'
     | 'assertPrivateConnection'
     | 'appConnections'
     | 'mcpServers'

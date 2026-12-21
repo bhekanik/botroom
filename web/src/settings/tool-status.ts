@@ -2,6 +2,7 @@ import { STATE_LABEL, providerState, type VoiceProvider } from '@/voice';
 import type { WebSearchSettings } from '@/web-search';
 import type { AppleHealthSettings } from '@/settings/apple-health';
 import type { HomeAssistantSettings } from '@/settings/home-assistant';
+import type { WhatsAppSettings } from '@/settings/whatsapp';
 import type { SettingsState } from '@/data';
 
 export type ToolStatus = { value?: string; help?: string };
@@ -40,6 +41,28 @@ export function appleHealthStatus(data: AppleHealthSettings): ToolStatus {
   return {
     value: 'Ready to sync',
     help: 'Waiting for your first sync from iPhone or Health Auto Export.',
+  };
+}
+
+export function whatsappStatus(data: WhatsAppSettings): ToolStatus {
+  if (data.status === 'connected') {
+    return {
+      value: data.botPhone ?? 'Connected',
+      help: data.ownerPhone ? `Messages go to ${data.ownerPhone}.` : 'Ready to send messages.',
+    };
+  }
+  if (data.status === 'pairing') {
+    return { value: 'Pairing…', help: 'Scan the QR code or enter the pairing code.' };
+  }
+  if (data.status === 'connecting' || data.status === 'reconnecting') {
+    return { value: 'Reconnecting…', help: 'Restoring the linked WhatsApp session.' };
+  }
+  if (data.status === 'logged_out' || data.status === 'error') {
+    return { value: 'Needs attention', help: data.lastError ?? 'Pair WhatsApp again.' };
+  }
+  return {
+    value: 'Not connected',
+    help: 'Link a dedicated WhatsApp account so bots can message you.',
   };
 }
 

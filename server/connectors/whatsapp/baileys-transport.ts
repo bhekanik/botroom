@@ -1,0 +1,299 @@
+import makeWASocket, {
+  Browsers,
+  DisconnectReason,
+  fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
+  makeCacheableSignalKeyStore,
+} from 'baileys';
+import type { AuthenticationState, WAMessage, WAVersion } from 'baileys';
+import { jidToPhone } from './phone.ts';
+import type {
+  WhatsAppDisconnectKind,
+  WhatsAppInboundMessage,
+  WhatsAppTransport,
+  WhatsAppTransportConnectOptions,
+  WhatsAppTransportSession,
+} from './types.ts';
+
+type MinimalLogger = {
+  level: string;
+  child: () => MinimalLogger;
+  trace: (...args: unknown[]) => void;
+  debug: (...args: unknown[]) => void;
+  info: (...args: unknown[]) => void;
+  warn: (...args: unknown[]) => void;
+  error: (...args: unknown[]) => void;
+  fatal: (...args: unknown[]) => void;
+};
+
+function createSilentLogger(onDecryptError: () => void): MinimalLogger {
+  const inspect = (args: unknown[]) => {
+    for (const item of args) {
+      const text =
+        typeof item === 'string'
+          ? item
+          : item && typeof item === 'object' && 'err' in item
+            ? String((item as { err?: unknown }).err ?? '')
+            : '';
+      if (/Bad MAC|No session record/i.test(text)) {
+        onDecryptError();
+        return;
+      }
+    }
+  };
+  const logger: MinimalLogger = {
+    level: 'silent',
+    child: () => logger,
+    trace: () => {},
+    debug: () => {},
+    info: () => {},
+    warn: (...args) => inspect(args),
+    error: (...args) => inspect(args),
+    fatal: (...args) => inspect(args),
+  };
+  return logger;
+}
+
+function parsePinnedVersion(raw: string | undefined): WAVersion | null {
+  if (!raw?.trim()) return null;
+  const parts = raw
+    .trim()
+    .split(/[.,]/)
+    .map((part) => Number(part.trim()));
+  if (parts.length !== 3 || parts.some((n) => !Number.isInteger(n) || n < 0)) return null;
+  return [parts[0]!, parts[1]!, parts[2]!];
+}
+
+async function resolveWhatsAppVersion(): Promise<WAVersion | undefined> {
+  const pinned = parsePinnedVersion(process.env.BOTROOM_WHATSAPP_WEB_VERSION);
+  if (pinned) return pinned;
+  try {
+    const live = await fetchLatestWaWebVersion({ signal: AbortSignal.timeout(10_000) });
+    if (live?.version?.length === 3 && !live.error) return live.version;
+  } catch {}
+  try {
+    const fallback = await fetchLatestBaileysVersion();
+    if (fallback?.version?.length === 3 && !fallback.error) return fallback.version;
+  } catch {}
+  return undefined;
+}
+
+function classifyDisconnect(statusCode: number | null): WhatsAppDisconnectKind {
+  if (statusCode === DisconnectReason.loggedOut || statusCode === 401) return 'logged_out';
+  if (statusCode === DisconnectReason.restartRequired || statusCode === 515)
+    return 'restart_required';
+  if (statusCode === 405) return 'version_outdated';
+  if (statusCode === DisconnectReason.connectionReplaced || statusCode === 440)
+    return 'connection_replaced';
+  return 'transient';
+}
+
+function disconnectStatusCode(error: unknown): number | null {
+  if (!error || typeof error !== 'object') return null;
+  const output = (error as { output?: { statusCode?: unknown } }).output;
+  if (typeof output?.statusCode === 'number') return output.statusCode;
+  const code = (error as { statusCode?: unknown }).statusCode;
+  return typeof code === 'number' ? code : null;
+}
+
+function disconnectReason(error: unknown, statusCode: number | null): string {
+  if (error instanceof Error && error.message.trim()) return error.message.trim();
+  if (statusCode !== null) return `WhatsApp connection closed (${statusCode}).`;
+  return 'WhatsApp connection closed.';
+}
+
+function unwrapMessageContent(message: WAMessage['message']): WAMessage['message'] {
+  if (!message) return message;
+  if (message.ephemeralMessage?.message)
+    return unwrapMessageContent(message.ephemeralMessage.message);
+  if (message.viewOnceMessage?.message)
+    return unwrapMessageContent(message.viewOnceMessage.message);
+  if (message.viewOnceMessageV2?.message)
+    return unwrapMessageContent(message.viewOnceMessageV2.message);
+  return message;
+}
+
+function extractInboundTextAndQuote(msg: WAMessage): {
+  text: string;
+  quotedMessageId: string | null;
+} {
+  const content = unwrapMessageContent(msg.message);
+  if (!content) return { text: '', quotedMessageId: null };
+  const text =
+    content.conversation ||
+    content.extendedTextMessage?.text ||
+    content.imageMessage?.caption ||
+    content.videoMessage?.caption ||
+    content.documentMessage?.caption ||
+    '';
+  const quotedMessageId =
+    content.extendedTextMessage?.contextInfo?.stanzaId ||
+    content.imageMessage?.contextInfo?.stanzaId ||
+    content.videoMessage?.contextInfo?.stanzaId ||
+    content.documentMessage?.contextInfo?.stanzaId ||
+    null;
+  return { text: text.trim(), quotedMessageId };
+}
+
+function messageTimestampMs(raw: WAMessage['messageTimestamp']): number | null {
+  if (typeof raw === 'number' && Number.isFinite(raw)) return raw * 1000;
+  if (typeof raw === 'string' && /^\d+$/.test(raw)) return Number(raw) * 1000;
+  if (raw && typeof raw === 'object' && 'toNumber' in raw && typeof raw.toNumber === 'function') {
+    const num = raw.toNumber();
+    return Number.isFinite(num) ? num * 1000 : null;
+  }
+  return null;
+}
+
+async function resolveSenderPhone(
+  msg: WAMessage,
+  auth: AuthenticationState,
+): Promise<string | null> {
+  const direct = jidToPhone(msg.key.remoteJid) ?? jidToPhone(msg.key.remoteJidAlt);
+  if (direct) return direct;
+  const remote = msg.key.remoteJid;
+  if (typeof remote === 'string' && remote.endsWith('@lid')) {
+    const lidUser = remote.split('@')[0]?.split(':')[0] ?? '';
+    if (lidUser) {
+      try {
+        const mapped = await auth.keys.get('lid-mapping', [lidUser, `${lidUser}_reverse`]);
+        const value = mapped[lidUser] ?? mapped[`${lidUser}_reverse`];
+        if (typeof value === 'string') {
+          const digits = value.replace(/\D/g, '');
+          if (/^[1-9]\d{6,14}$/.test(digits)) return `+${digits}`;
+        }
+      } catch {}
+    }
+  }
+  return null;
+}
+
+async function toInboundMessage(
+  msg: WAMessage,
+  auth: AuthenticationState,
+): Promise<WhatsAppInboundMessage | null> {
+  const remoteJid = msg.key.remoteJid;
+  const waMessageId = msg.key.id;
+  if (!remoteJid || !waMessageId || msg.key.fromMe) return null;
+  if (
+    remoteJid.endsWith('@g.us') ||
+    remoteJid.endsWith('@newsletter') ||
+    remoteJid === 'status@broadcast'
+  ) {
+    return null;
+  }
+  const { text, quotedMessageId } = extractInboundTextAndQuote(msg);
+  if (!text) return null;
+  const senderPhone = await resolveSenderPhone(msg, auth);
+  return {
+    waMessageId,
+    senderJid: remoteJid,
+    senderPhone,
+    text,
+    quotedMessageId,
+    timestampMs: messageTimestampMs(msg.messageTimestamp),
+  };
+}
+
+export function createBaileysTransport(): WhatsAppTransport {
+  return {
+    async connect(options: WhatsAppTransportConnectOptions): Promise<WhatsAppTransportSession> {
+      const { auth, saveCreds, pairingPhoneDigits, handlers } = options;
+      const version = await resolveWhatsAppVersion();
+      const logger = createSilentLogger(() => handlers.onDecryptError());
+      const sock = makeWASocket({
+        auth: {
+          creds: auth.creds,
+          keys: makeCacheableSignalKeyStore(auth.keys, logger as never),
+        },
+        ...(version ? { version } : {}),
+        logger: logger as never,
+        browser: Browsers.macOS('Botroom'),
+        syncFullHistory: false,
+        markOnlineOnConnect: false,
+        connectTimeoutMs: 30_000,
+        defaultQueryTimeoutMs: 30_000,
+      });
+
+      let closedLocally = false;
+      let pairingRequested = false;
+
+      sock.ev.on('creds.update', () => {
+        void saveCreds().catch(() => {});
+      });
+
+      sock.ev.on('messages.upsert', ({ messages, type }) => {
+        if (closedLocally || type !== 'notify' || !handlers.onInboundMessage) return;
+        for (const msg of messages) {
+          void toInboundMessage(msg, auth)
+            .then((inbound) => {
+              if (!closedLocally && inbound) handlers.onInboundMessage?.(inbound);
+            })
+            .catch(() => {});
+        }
+      });
+
+      sock.ev.on('connection.update', (update) => {
+        if (closedLocally) return;
+        if (update.qr) {
+          if (pairingPhoneDigits && !pairingRequested && !auth.creds.registered) {
+            pairingRequested = true;
+            void sock
+              .requestPairingCode(pairingPhoneDigits)
+              .then((code) => {
+                if (!closedLocally && code) handlers.onPairingCode(code);
+              })
+              .catch(() => {
+                if (!closedLocally && update.qr) handlers.onQr(update.qr);
+              });
+          } else if (!pairingPhoneDigits) {
+            handlers.onQr(update.qr);
+          }
+        }
+        if (update.connection === 'open') {
+          const botJid = sock.user?.id ?? auth.creds.me?.id ?? null;
+          handlers.onOpen({ botJid, botPhone: jidToPhone(botJid) });
+        }
+        if (update.connection === 'close') {
+          const err = update.lastDisconnect?.error;
+          const statusCode = disconnectStatusCode(err);
+          handlers.onClose({
+            kind: classifyDisconnect(statusCode),
+            statusCode,
+            reason: disconnectReason(err, statusCode),
+          });
+        }
+      });
+
+      return {
+        async sendText(jid: string, text: string): Promise<string | null> {
+          const sent = await sock.sendMessage(jid, { text });
+          return sent?.key?.id ?? null;
+        },
+        async sendPresence(jid: string, state: 'composing' | 'paused'): Promise<void> {
+          try {
+            await sock.sendPresenceUpdate(state, jid);
+          } catch {}
+        },
+        async logout(): Promise<void> {
+          closedLocally = true;
+          try {
+            await Promise.race([
+              sock.logout(),
+              new Promise<void>((resolve) => setTimeout(resolve, 4_000).unref()),
+            ]);
+          } catch {}
+          try {
+            await sock.end(undefined);
+          } catch {}
+        },
+        async close(): Promise<void> {
+          closedLocally = true;
+          try {
+            await sock.end(undefined);
+          } catch {}
+        },
+      };
+    },
+  };
+}

@@ -64,6 +64,7 @@ export const OWN_ACCOUNT_WRITES: ReadonlySet<string> = new Set([
   'notion_create_page',
   'todoist_create_task',
   'todoist_complete_task',
+  'whatsapp_send',
 ]);
 export const HEARTBEAT_OWN_ACCOUNT_WRITES: ReadonlySet<string> = new Set([
   'gmail_create_draft',

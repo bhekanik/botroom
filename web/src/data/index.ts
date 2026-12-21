@@ -1,5 +1,4 @@
-export * from './webhook-api';
-export * from './apple-health-api';
+export * from './connector-apis';
 export * from './heartbeat-api';
 export {
   FIRECRAWL_SECRET,

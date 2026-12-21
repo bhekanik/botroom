@@ -189,6 +189,13 @@ export const TOOL_SINKS: Readonly<Record<string, ToolSink>> = Object.freeze({
   starling_read: connectorRead(['api.starlingbank.com']),
   apple_health: Object.freeze({ sink: 'local_read', dataClass: 'private' }),
   apple_health_checkin: state,
+  whatsapp_send: Object.freeze({
+    sink: 'net.send',
+    dataClass: 'private',
+    hosts: Object.freeze(['web.whatsapp.com']),
+    methods: Object.freeze(['POST']),
+    via: 'connection_write',
+  }),
   mcp_call: Object.freeze({
     sink: 'net.send',
     dataClass: 'private',

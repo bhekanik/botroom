@@ -27,6 +27,7 @@ const SETTINGS_SECTIONS: Record<string, { title: string; actionLabel: string }> 
   'job-search': { title: 'Configure job search', actionLabel: 'Open Job search' },
   'home-assistant': { title: 'Connect Home Assistant', actionLabel: 'Open Home Assistant' },
   'apple-health': { title: 'Set up Apple Health', actionLabel: 'Open Apple Health' },
+  whatsapp: { title: 'Connect WhatsApp', actionLabel: 'Open WhatsApp' },
   computers: { title: 'Pair or manage a computer', actionLabel: 'Open Computers' },
   usage: { title: 'Review usage and limits', actionLabel: 'Open Usage & limits' },
   secrets: { title: 'Manage saved secrets', actionLabel: 'Open Secrets' },

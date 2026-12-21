@@ -69,6 +69,10 @@ export const KEEP = Object.freeze({
   provider_keys:
     "Each account's own encrypted provider keys (OpenRouter, every speech provider, web search and Home Assistant).",
   home_assistant_links: "Each account's own Home Assistant address; its token is in provider_keys.",
+  whatsapp_connections:
+    "Each account's linked WhatsApp bot connection metadata and owner recipient number.",
+  whatsapp_auth_state:
+    "Each account's AES-256-GCM encrypted WhatsApp Linked Device credentials and Signal keys.",
   apple_health_connections:
     "Each account's Apple Health connector settings, source priorities, and hashed webhook token.",
   apple_health_samples:
@@ -197,6 +201,7 @@ export const DELETE = Object.freeze([
   'run_outcomes',
   'work_watches',
   'work_watch_actions',
+  'whatsapp_messages',
   't3_thread_watches',
   'watch_sources',
   'standing_actions',

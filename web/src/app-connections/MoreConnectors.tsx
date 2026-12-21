@@ -7,6 +7,7 @@ const ITEMS = [
   ['job-search', 'Search roles, hiring contacts and public company context.'],
   ['voice', 'Dictation and read-aloud speech providers.'],
   ['phone', 'Let bots place calls.'],
+  ['whatsapp', 'Link a dedicated WhatsApp account so bots can message you.'],
   ['apple-health', 'Sync sleep and exercise from Apple Watch or Fitbit Air.'],
   ['computers', 'Run tools, browsers and coding agents on your own machines.'],
 ] as const;

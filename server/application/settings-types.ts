@@ -110,6 +110,17 @@ export type SettingsDependencies = {
     principal: Principal,
     input: { deviceId: string; sampleType: string; newAnchor: string | null },
   ) => unknown;
+  whatsapp: (principal: Principal) => unknown;
+  pairWhatsApp: (
+    principal: Principal,
+    input: { ownerPhone: string; mode?: 'qr' | 'code'; botPhone?: string },
+  ) => Promise<unknown>;
+  setWhatsAppRecipient: (
+    principal: Principal,
+    input: { ownerPhone?: string; defaultBotId?: string | null },
+  ) => unknown;
+  testWhatsApp: (principal: Principal) => Promise<unknown>;
+  disconnectWhatsApp: (principal: Principal, input: { logout?: boolean }) => Promise<unknown>;
   doctor: (
     principal: Principal,
     query: { status: string | null; cursor: string | null },

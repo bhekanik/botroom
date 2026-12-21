@@ -71,6 +71,7 @@ export type SurfaceInput = Pick<Supplied, 'directory'> &
     | 'webSearch'
     | 'homeAssistant'
     | 'appleHealth'
+    | 'whatsapp'
     | 'appConnections'
     | 'mcpServers'
     | 'mail'

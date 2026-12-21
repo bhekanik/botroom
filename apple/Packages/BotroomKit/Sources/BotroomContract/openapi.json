@@ -38522,6 +38522,246 @@
         ],
         "type": "object"
       },
+      "WhatsApp": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": {},
+        "properties": {
+          "botPhone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "defaultBotId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastConnectedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastMessageAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ownerPhone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pairingCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "pairingMode": {
+            "enum": [
+              "qr",
+              "code"
+            ],
+            "type": "string"
+          },
+          "qr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "storage": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "storage",
+          "connected",
+          "status"
+        ],
+        "type": "object"
+      },
+      "WhatsAppDisconnectInput": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "logout": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "WhatsAppEnvelope": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/WhatsApp"
+          },
+          "meta": {
+            "properties": {
+              "contractVersion": {
+                "const": "1",
+                "type": "string"
+              },
+              "cursor": {
+                "pattern": "^\\d{1,16}$",
+                "type": "string"
+              },
+              "epoch": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "requestId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "contractVersion"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "WhatsAppPairInput": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "botPhone": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "ownerPhone": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "ownerPhone"
+        ],
+        "type": "object"
+      },
+      "WhatsAppRecipientInput": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "defaultBotId": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "ownerPhone": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WhatsAppTestResult": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": {},
+        "properties": {
+          "chunks": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "messageIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "status": {
+            "const": "sent",
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "to",
+          "chunks",
+          "messageIds"
+        ],
+        "type": "object"
+      },
+      "WhatsAppTestResultEnvelope": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/WhatsAppTestResult"
+          },
+          "meta": {
+            "properties": {
+              "contractVersion": {
+                "const": "1",
+                "type": "string"
+              },
+              "cursor": {
+                "pattern": "^\\d{1,16}$",
+                "type": "string"
+              },
+              "epoch": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "requestId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "contractVersion"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
       "WorkControl": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
@@ -60340,6 +60580,171 @@
               }
             },
             "description": "Arm or cancel test-event capture mode on a webhook trigger"
+          }
+        }
+      }
+    },
+    "/api/v1/whatsapp": {
+      "get": {
+        "operationId": "whatsapp.read",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppEnvelope"
+                }
+              }
+            },
+            "description": "The signed-in account's linked WhatsApp bot connection status and pairing details"
+          }
+        }
+      }
+    },
+    "/api/v1/whatsapp/disconnect": {
+      "post": {
+        "operationId": "whatsapp.disconnect",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatsAppDisconnectInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppEnvelope"
+                }
+              }
+            },
+            "description": "Disconnect the linked WhatsApp account and clear saved session credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          }
+        }
+      }
+    },
+    "/api/v1/whatsapp/pair": {
+      "post": {
+        "operationId": "whatsapp.pair",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatsAppPairInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppEnvelope"
+                }
+              }
+            },
+            "description": "Start linking a dedicated WhatsApp account by QR code or pairing code"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          }
+        }
+      }
+    },
+    "/api/v1/whatsapp/recipient": {
+      "post": {
+        "operationId": "whatsapp.recipient",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatsAppRecipientInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppEnvelope"
+                }
+              }
+            },
+            "description": "Update the personal WhatsApp phone number bots are allowed to message"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          }
+        }
+      }
+    },
+    "/api/v1/whatsapp/test": {
+      "post": {
+        "operationId": "whatsapp.test",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppTestResultEnvelope"
+                }
+              }
+            },
+            "description": "Send a test WhatsApp message to the account owner’s configured phone number"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
           }
         }
       }

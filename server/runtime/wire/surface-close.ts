@@ -30,6 +30,7 @@ export function wireClose(before: SurfaceInput, late: Late) {
     firstGroupSweep,
     calls,
     outboundPhone,
+    whatsapp,
     push,
     trustSweep,
     firstAttentionSweep,
@@ -68,6 +69,7 @@ export function wireClose(before: SurfaceInput, late: Late) {
         live.close();
         calls.close();
         outboundPhone.close();
+        await whatsapp.close();
         push.close();
         await late.acknowledgements.close();
         trace.mark('acknowledgements');

@@ -6,6 +6,7 @@ import { voiceQuery } from '@/voice';
 import { webSearchQuery } from '@/web-search';
 import { appleHealthQuery } from './apple-health/apple-health-api';
 import { homeAssistantQuery } from './home-assistant/home-assistant-api';
+import { whatsappQuery } from './whatsapp/whatsapp-api';
 import {
   aboutYouQuery,
   connectionQuery,
@@ -53,6 +54,7 @@ export function prefetchSettingsSection(client: QueryClient, section: SectionId 
       quiet(client.prefetchQuery(webSearchQuery));
       quiet(client.prefetchQuery(homeAssistantQuery));
       quiet(client.prefetchQuery(appleHealthQuery));
+      quiet(client.prefetchQuery(whatsappQuery));
       quiet(client.prefetchQuery(vaultQuery));
       quiet(client.prefetchQuery(pageExpiryQuery));
       quiet(client.prefetchQuery(voiceQuery));
@@ -68,6 +70,9 @@ export function prefetchSettingsSection(client: QueryClient, section: SectionId 
       return;
     case 'apple-health':
       quiet(client.prefetchQuery(appleHealthQuery));
+      return;
+    case 'whatsapp':
+      quiet(client.prefetchQuery(whatsappQuery));
       return;
     case 'voice':
       quiet(client.prefetchQuery(voiceQuery));
@@ -103,6 +108,7 @@ export function prefetchAllSettings(client: QueryClient) {
   quiet(client.prefetchQuery(webSearchQuery));
   quiet(client.prefetchQuery(homeAssistantQuery));
   quiet(client.prefetchQuery(appleHealthQuery));
+  quiet(client.prefetchQuery(whatsappQuery));
   quiet(client.prefetchQuery(vaultQuery));
   quiet(client.prefetchQuery(pageExpiryQuery));
   quiet(client.prefetchQuery(voiceQuery));
