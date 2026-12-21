@@ -56,6 +56,7 @@ export const CLEARED = Object.freeze({
   calls: 'Voice calls placed in or from the cleared conversation.',
   meetings: 'Meeting captures processed in the cleared conversation.',
   outbound_calls: 'Outbound phone calls placed from the cleared conversation.',
+  whatsapp_messages: 'WhatsApp reply-routing ids for messages in the cleared conversation.',
   failure_seen: 'Which failures of cleared runs a person saw.',
   doctor_cases: 'Doctor cases of cleared runs.',
   doctor_judgements: 'Doctor judgements of cleared runs.',
