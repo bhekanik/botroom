@@ -4,6 +4,7 @@ import type { ConnectorCli } from '../../../workers/protocol/connector-clis.ts';
 import { ApplicationFailure } from '../../access/index.ts';
 import { currentArrivalIds, indexedArrivalIds } from './mail-arrival.ts';
 import { INDEXED_MAIL_CLIS, mailQuery, parseIndexedMail } from './mxr-read.ts';
+import { compactGmailMessage } from './mail-format.ts';
 import {
   indexedFallbackQuery,
   isComposioFallbackError,
@@ -459,12 +460,14 @@ export class Mail {
       });
     try {
       const result = bounded(
-        await this.options.apps.execute(
-          owner,
-          ref.binding,
-          GMAIL.read.slug,
-          GMAIL.read.args(ref.nativeId),
-          context,
+        compactGmailMessage(
+          await this.options.apps.execute(
+            owner,
+            ref.binding,
+            GMAIL.read.slug,
+            GMAIL.read.args(ref.nativeId),
+            context,
+          ),
         ),
       );
       return {
