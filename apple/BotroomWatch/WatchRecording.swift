@@ -1,10 +1,43 @@
 import Foundation
 
+nonisolated enum WatchRecordingKind: String, Codable, Equatable, Sendable {
+  case voiceTurn = "voice_turn"
+  case voiceNote = "voice_note"
+}
+
 nonisolated struct WatchRecording: Codable, Identifiable, Sendable {
   let id: UUID
   let startedAt: Date
   let duration: TimeInterval
   let botId: String?
+  let kind: WatchRecordingKind
+
+  init(
+    id: UUID,
+    startedAt: Date,
+    duration: TimeInterval,
+    botId: String?,
+    kind: WatchRecordingKind = .voiceNote
+  ) {
+    self.id = id
+    self.startedAt = startedAt
+    self.duration = duration
+    self.botId = botId
+    self.kind = kind
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case id, startedAt, duration, botId, kind
+  }
+
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    id = try container.decode(UUID.self, forKey: .id)
+    startedAt = try container.decode(Date.self, forKey: .startedAt)
+    duration = try container.decode(TimeInterval.self, forKey: .duration)
+    botId = try container.decodeIfPresent(String.self, forKey: .botId)
+    kind = try container.decodeIfPresent(WatchRecordingKind.self, forKey: .kind) ?? .voiceNote
+  }
 
   var audioURL: URL { Self.directory.appendingPathComponent(id.uuidString).appendingPathExtension("m4a") }
   var metadataURL: URL { Self.directory.appendingPathComponent(id.uuidString).appendingPathExtension("json") }

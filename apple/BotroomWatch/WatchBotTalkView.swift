@@ -170,64 +170,93 @@ struct WatchBotTalkView: View {
             .id("thinking")
           }
 
-          VStack(spacing: 6) {
-            TextFieldLink(prompt: Text("Talk to \(bot.name)")) {
-              HStack(spacing: 6) {
-                Image(systemName: "mic.fill")
-                  .font(.subheadline.weight(.semibold))
-                Text("Talk")
-                  .font(.headline)
-              }
-              .foregroundStyle(.black)
-              .frame(maxWidth: .infinity)
-              .padding(.vertical, 6)
-            } onSubmit: { text in
-              speaker.stop()
-              session.selectBot(id: bot.id)
-              session.sendDictatedMessage(text, toBotId: bot.id)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(.orange)
-            .accessibilityLabel("Talk to \(bot.name)")
-
-            HStack(spacing: 6) {
+          if let startedAt = recorder.startedAt {
+            WatchRecordingCard(recorder: recorder, startedAt: startedAt)
+              .padding(.top, 4)
+              .id("composer")
+          } else {
+            VStack(spacing: 6) {
               Button {
                 speaker.stop()
                 session.selectBot(id: bot.id)
-                Task { await recorder.start() }
+                Task { await recorder.start(mode: .voiceTurn, botId: bot.id) }
               } label: {
-                Label("Note", systemImage: "waveform")
-                  .font(.caption2.weight(.medium))
-                  .frame(maxWidth: .infinity)
-              }
-              .buttonStyle(.bordered)
-              .disabled(recorder.isStarting || recorder.startedAt != nil)
-
-              Button {
-                speaker.stop()
-                callStatus = "Starting call on iPhone…"
-                session.requestPhoneCall(botId: bot.id) { ok in
-                  callStatus = ok ? "Call started on iPhone" : "Open Botroom on iPhone"
+                HStack(spacing: 6) {
+                  Image(systemName: "mic.fill")
+                    .font(.subheadline.weight(.semibold))
+                  Text("Talk")
+                    .font(.headline)
                 }
-              } label: {
-                Label("Call", systemImage: "phone.fill")
-                  .font(.caption2.weight(.medium))
+                .foregroundStyle(.black)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+              }
+              .buttonStyle(.borderedProminent)
+              .tint(.orange)
+              .disabled(recorder.isStarting)
+              .accessibilityLabel("Talk to \(bot.name)")
+
+              HStack(spacing: 6) {
+                TextFieldLink(prompt: Text("Message \(bot.name)")) {
+                  Image(systemName: "keyboard")
+                    .font(.caption2.weight(.medium))
+                    .frame(maxWidth: .infinity)
+                } onSubmit: { text in
+                  speaker.stop()
+                  session.selectBot(id: bot.id)
+                  session.sendDictatedMessage(text, toBotId: bot.id)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel("Type to \(bot.name)")
+
+                Button {
+                  speaker.stop()
+                  session.selectBot(id: bot.id)
+                  Task { await recorder.start(mode: .voiceNote, botId: bot.id) }
+                } label: {
+                  Image(systemName: "waveform")
+                    .font(.caption2.weight(.medium))
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .disabled(recorder.isStarting)
+                .accessibilityLabel("Record voice note for \(bot.name)")
+
+                Button {
+                  speaker.stop()
+                  callStatus = "Starting call on iPhone…"
+                  session.requestPhoneCall(botId: bot.id) { ok in
+                    callStatus = ok ? "Call started on iPhone" : "Open Botroom on iPhone"
+                  }
+                } label: {
+                  Image(systemName: "phone.fill")
+                    .font(.caption2.weight(.medium))
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(.green)
+                .accessibilityLabel("Call \(bot.name) on iPhone")
+              }
+
+              if let callStatus {
+                Text(callStatus)
+                  .font(.caption2)
+                  .foregroundStyle(.secondary)
+                  .multilineTextAlignment(.center)
                   .frame(maxWidth: .infinity)
               }
-              .buttonStyle(.bordered)
-              .tint(.green)
-            }
 
-            if let callStatus {
-              Text(callStatus)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+              if let error = recorder.errorMessage ?? session.transferError {
+                Text(error)
+                  .font(.caption2)
+                  .foregroundStyle(.orange)
+                  .multilineTextAlignment(.center)
+                  .frame(maxWidth: .infinity)
+              }
             }
+            .padding(.top, 4)
+            .id("composer")
           }
-          .padding(.top, 4)
-          .id("composer")
         }
         .padding(.horizontal, 4)
       }
@@ -242,6 +271,11 @@ struct WatchBotTalkView: View {
       .onChange(of: isAwaiting) { _, waiting in
         if waiting {
           withAnimation { proxy.scrollTo("thinking", anchor: .bottom) }
+        }
+      }
+      .onChange(of: recorder.startedAt != nil) { _, recording in
+        if recording {
+          withAnimation { proxy.scrollTo("composer", anchor: .bottom) }
         }
       }
     }

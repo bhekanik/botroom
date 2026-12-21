@@ -19,9 +19,11 @@ struct BotroomWatchApp: App {
         .onOpenURL { url in
           guard url.scheme?.lowercased() == "botroom-watch" else { return }
           if url.host?.lowercased() == "record" {
-            Task { await recorder.start() }
+            Task { await recorder.start(mode: .voiceNote) }
           } else {
-            quickLaunchBanner = "Tap Talk to speak with \(recorder.session.selectedBotName)"
+            quickLaunchBanner = nil
+            speaker.stop()
+            Task { await recorder.start(mode: .voiceTurn) }
           }
         }
     }

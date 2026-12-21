@@ -59,6 +59,7 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
   private(set) var lastReplyAt: Date?
   var onBotReply: ((_ botId: String, _ text: String, _ turnId: String) -> Void)?
   var activeRecordingId: UUID?
+  private var inFlightVoiceTurnIds: Set<UUID> = []
 
   func turns(for botId: String) -> [WatchTurn] {
     turnsByBot[botId] ?? []
@@ -229,6 +230,76 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     }
   }
 
+  func sendVoiceTurn(_ recording: WatchRecording) {
+    let targetId = recording.botId ?? activeBotId
+    if let targetId {
+      awaitingReplyBotId = targetId
+    }
+    transferError = nil
+    refreshPendingCount()
+    guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+    if WCSession.default.isReachable,
+       let data = try? Data(contentsOf: recording.audioURL),
+       !data.isEmpty,
+       data.count <= 60_000 {
+      var payload: [String: Any] = [
+        "kind": "voice_turn",
+        "id": recording.id.uuidString,
+        "startedAt": recording.startedAt.timeIntervalSince1970,
+        "duration": recording.duration,
+        "audio": data,
+      ]
+      if let targetId {
+        payload["botId"] = targetId
+      }
+      let recordingId = recording.id
+      inFlightVoiceTurnIds.insert(recordingId)
+      WCSession.default.sendMessage(
+        payload,
+        replyHandler: { reply in
+          let ackRaw = (reply["ackRecordingId"] as? String) ?? recordingId.uuidString
+          Task { @MainActor in
+            self.inFlightVoiceTurnIds.remove(recordingId)
+            self.markRecordingAcknowledged(id: UUID(uuidString: ackRaw) ?? recordingId)
+          }
+        },
+        errorHandler: { _ in
+          Task { @MainActor in
+            self.inFlightVoiceTurnIds.remove(recordingId)
+            self.queuePending()
+          }
+        }
+      )
+      return
+    }
+    queuePending()
+  }
+
+  private func markRecordingAcknowledged(id: UUID) {
+    if let item = WatchRecording.loadPending().first(where: { $0.id == id }) {
+      item.remove()
+    }
+    lastSentAt = Date()
+    lastSentBotName = selectedBotName
+    transferError = nil
+    refreshPendingCount()
+  }
+
+  private func recordUserTranscript(id: String, botId: String, text: String) {
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return }
+    appendTurn(WatchTurn(id: "u-\(id)", botId: botId, isUser: true, text: trimmed, at: Date()))
+    awaitingReplyBotId = botId
+    transferError = nil
+  }
+
+  private func recordVoiceError(botId: String?, message: String) {
+    if botId == nil || awaitingReplyBotId == botId {
+      awaitingReplyBotId = nil
+    }
+    transferError = message
+  }
+
   private func recordBotReply(id: String, botId: String, text: String) {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return }
@@ -295,11 +366,12 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
     transferError = nil
     let queued = Set(WCSession.default.outstandingFileTransfers.compactMap { $0.file.metadata?["recordingId"] as? String })
-    for recording in WatchRecording.loadPending() where recording.id != activeRecordingId && !queued.contains(recording.id.uuidString) {
+    for recording in WatchRecording.loadPending() where recording.id != activeRecordingId && !inFlightVoiceTurnIds.contains(recording.id) && !queued.contains(recording.id.uuidString) {
       var metadata: [String: Any] = [
         "recordingId": recording.id.uuidString,
         "startedAt": recording.startedAt.timeIntervalSince1970,
         "duration": recording.duration,
+        "kind": recording.kind.rawValue,
       ]
       if let botId = recording.botId ?? self.activeBotId {
         metadata["botId"] = botId
@@ -385,23 +457,57 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
   }
 
   nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
-    if (message["kind"] as? String) == "bot_reply",
+    let kind = message["kind"] as? String
+    if kind == "bot_reply",
        let botId = message["botId"] as? String,
        let text = message["text"] as? String {
       let replyId = (message["replyId"] as? String) ?? UUID().uuidString.lowercased()
       Task { @MainActor in
         self.recordBotReply(id: replyId, botId: botId, text: text)
       }
+      return
+    }
+    if kind == "user_transcript",
+       let botId = message["botId"] as? String,
+       let text = message["text"] as? String {
+      let turnId = (message["turnId"] as? String) ?? UUID().uuidString.lowercased()
+      Task { @MainActor in
+        self.recordUserTranscript(id: turnId, botId: botId, text: text)
+      }
+      return
+    }
+    if kind == "voice_error", let text = message["message"] as? String {
+      let botId = message["botId"] as? String
+      Task { @MainActor in
+        self.recordVoiceError(botId: botId, message: text)
+      }
     }
   }
 
   nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
-    if (userInfo["kind"] as? String) == "bot_reply",
+    let kind = userInfo["kind"] as? String
+    if kind == "bot_reply",
        let botId = userInfo["botId"] as? String,
        let text = userInfo["text"] as? String {
       let replyId = (userInfo["replyId"] as? String) ?? UUID().uuidString.lowercased()
       Task { @MainActor in
         self.recordBotReply(id: replyId, botId: botId, text: text)
+      }
+      return
+    }
+    if kind == "user_transcript",
+       let botId = userInfo["botId"] as? String,
+       let text = userInfo["text"] as? String {
+      let turnId = (userInfo["turnId"] as? String) ?? UUID().uuidString.lowercased()
+      Task { @MainActor in
+        self.recordUserTranscript(id: turnId, botId: botId, text: text)
+      }
+      return
+    }
+    if kind == "voice_error", let text = userInfo["message"] as? String {
+      let botId = userInfo["botId"] as? String
+      Task { @MainActor in
+        self.recordVoiceError(botId: botId, message: text)
       }
       return
     }
@@ -413,12 +519,7 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     }
     guard let raw = userInfo["ackRecordingId"] as? String, let id = UUID(uuidString: raw) else { return }
     Task { @MainActor in
-      if let item = WatchRecording.loadPending().first(where: { $0.id == id }) {
-        item.remove()
-      }
-      self.lastSentAt = Date()
-      self.lastSentBotName = self.selectedBotName
-      self.refreshPendingCount()
+      self.markRecordingAcknowledged(id: id)
     }
   }
 
