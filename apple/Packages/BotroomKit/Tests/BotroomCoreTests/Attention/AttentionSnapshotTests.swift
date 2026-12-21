@@ -150,7 +150,7 @@ import Testing
   @Test func watchVoiceTurnTranscribesAudioAndRejectsBlankReplies() async throws {
     let server = FakeServer()
     let state = HTTPResult(status: 200, headers: [:], body: Self.state)
-    let okTranscript = #"{"data":{"text":"  Check my schedule for tomorrow.  "},"meta":{"contractVersion":"1","requestId":"t1"}}"#
+    let okTranscript = #"{"data":{"text":"  Check my schedule for tomorrow.  ","seconds":3,"provider":"whisper","cap":"ok"},"meta":{"contractVersion":"1","requestId":"t1"}}"#
     server.replies = [
       "GET /api/v1/state": state,
       "GET /api/v1/attention": .init(status: 200, headers: [:], body: attention(items: [])),
@@ -172,7 +172,7 @@ import Testing
     #expect(request.url?.path == "/api/v1/voice/transcribe")
     #expect(request.value(forHTTPHeaderField: "Content-Type") == "audio/mp4")
 
-    let emptyTranscript = #"{"data":{"text":"   "},"meta":{"contractVersion":"1","requestId":"t2"}}"#
+    let emptyTranscript = #"{"data":{"text":"   ","seconds":1,"provider":"whisper","cap":"ok"},"meta":{"contractVersion":"1","requestId":"t2"}}"#
     server.replies["POST /api/v1/voice/transcribe"] = .init(status: 200, headers: [:], body: Data(emptyTranscript.utf8))
     let blank = await room.transcribeWatchVoiceTurn(botId: "b", audio: Data([0, 1]), durationSec: 1)
     #expect(blank == .failure(.empty))
