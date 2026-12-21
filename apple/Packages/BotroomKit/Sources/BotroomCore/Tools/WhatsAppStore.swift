@@ -201,16 +201,15 @@ public final class WhatsAppStore {
   @discardableResult
   public func sendTest() async -> Bool {
     testSentMessage = nil
-    guard let result = await page.change(
+    let result = await page.change(
       Key.test,
       .service("/api/v1/whatsapp/test"),
       decode: ServiceEnvelope<WhatsAppTestReceipt>.decode,
       adopt: { _ in nil }
     ) { before, now in
       now.lastMessageAt != nil && now.lastMessageAt != before.lastMessageAt
-    } else {
-      return false
     }
+    guard let result else { return false }
     if let receipt = result.receipt {
       testSentMessage = "Test message sent to \(receipt.to)."
     } else if let ownerPhone = value?.ownerPhone {

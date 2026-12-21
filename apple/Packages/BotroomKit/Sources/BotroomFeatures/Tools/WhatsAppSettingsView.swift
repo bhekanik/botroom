@@ -331,6 +331,7 @@ private struct WhatsAppQrCodeView: View {
   }
 }
 
+@MainActor
 private enum WhatsAppQrRenderer {
   private static let context = CIContext()
 
