@@ -500,6 +500,11 @@ test('references reject another owner, mailbox, modified signature and expiry', 
   f.pair();
   const accountId = f.accounts()[0]!.accountId;
   const ref = (await f.search('indexed')).groups[0]!.messages[0]!.messageRef;
+  assert.equal(f.mail.resolveReference('account:alice', accountId, `${ref}"`).nativeId, LOCAL_ID);
+  assert.equal(
+    f.mail.resolveReference('account:alice', accountId, ` "${ref}" `).nativeId,
+    LOCAL_ID,
+  );
   for (const [owner, id, value] of [
     ['account:bob', accountId, ref],
     ['account:alice', 'other', ref],

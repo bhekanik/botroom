@@ -7,6 +7,7 @@ import {
 } from '../../server/connectors/managed/gmail-attribution.ts';
 import { gmailWebUrl } from '../../server/connectors/managed/mail-schemas.ts';
 import { mailQuery } from '../../server/connectors/managed/mxr-read.ts';
+import { compactGmailMessage } from '../../server/connectors/managed/mail-format.ts';
 
 test('botChatUrl builds encoded chat deep link only for http(s) origins', () => {
   assert.equal(
@@ -91,4 +92,54 @@ test('gmailWebUrl builds multi-account authuser links pointing to #all', () => {
     gmailWebUrl('person@example.org', 'msg123'),
     'https://mail.google.com/mail/?authuser=person%40example.org#all/msg123',
   );
+});
+
+test('compactGmailMessage strips huge attachment IDs, headers, and HTML styles into structured text and links', () => {
+  const raw = {
+    messageId: '1a298b06842db75a',
+    threadId: '1a298b06842db75a',
+    subject: 'Your receipt #2490-7709',
+    sender: 'Billing <billing@example.com>',
+    to: 'owner@example.com',
+    messageTimestamp: '2026-12-21T13:00:27Z',
+    labelIds: ['INBOX', 'UNREAD'],
+    attachmentList: [
+      {
+        attachmentId: 'A'.repeat(450),
+        filename: 'Invoice-0057.pdf',
+        mimeType: 'application/pdf',
+      },
+    ],
+    messageText:
+      '<html><head><style>' +
+      '.x{color:red}'.repeat(2000) +
+      '</style></head><body><p>Paid &pound;63.56 on 21 Dec.</p><a href="https://billing.example.com/receipt/2490">View receipt</a><img src="https://cdn.example.com/logo.png"></body></html>',
+    payload: {
+      headers: [
+        { name: 'DKIM-Signature', value: 'x'.repeat(2000) },
+        { name: 'Received', value: 'y'.repeat(2000) },
+      ],
+    },
+  };
+
+  const compact = compactGmailMessage(raw) as {
+    messageId: string;
+    subject: string;
+    from: string;
+    date: string;
+    messageText: string;
+    links: string[];
+    attachments: Array<{ filename: string; mimeType: string }>;
+  };
+  assert.equal(compact.messageId, '1a298b06842db75a');
+  assert.equal(compact.subject, 'Your receipt #2490-7709');
+  assert.equal(compact.from, 'Billing <billing@example.com>');
+  assert.equal(compact.date, '2026-12-21T13:00:27Z');
+  assert.match(compact.messageText, /Paid £63\.56 on 21 Dec\./);
+  assert.doesNotMatch(compact.messageText, /color:red/);
+  assert.deepEqual(compact.links, ['https://billing.example.com/receipt/2490']);
+  assert.deepEqual(compact.attachments, [
+    { filename: 'Invoice-0057.pdf', mimeType: 'application/pdf' },
+  ]);
+  assert.ok(JSON.stringify(compact).length < 1000);
 });

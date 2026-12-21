@@ -354,11 +354,28 @@ test('custom provider model definitions enable reasoning effort for reasoning-ca
     listed: 1,
     updated: 1,
   };
-  for (const id of ['gpt-5', 'o3-mini', 'claude-sonnet-4', 'deepseek-r1', 'gemini-2.5-pro']) {
+  for (const id of [
+    'gpt-5',
+    'o3-mini',
+    'claude-sonnet-4',
+    'deepseek-r1',
+    'openrouter/deepseek/deepseek-v4.1-flash-1214',
+    'gemini-2.5-pro',
+  ]) {
     const model = customProvidersModelOf('custom:local', id, { ...row, model: id });
     assert.equal(model?.reasoning, true, id);
     assert.equal(model?.compat?.supportsReasoningEffort, true, id);
   }
+  const large = customProvidersModelOf(
+    'custom:local',
+    'openrouter/deepseek/deepseek-v4.1-flash-1214',
+    {
+      ...row,
+      model: 'openrouter/deepseek/deepseek-v4.1-flash-1214',
+      contextWindow: 1_048_576,
+    },
+  );
+  assert.equal(large?.maxTokens, 32_768);
   const plain = customProvidersModelOf('custom:local', 'llama-3.3-70b', {
     ...row,
     model: 'llama-3.3-70b',
