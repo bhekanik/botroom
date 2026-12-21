@@ -15,13 +15,13 @@ import Testing
     #expect(settings.map(\.label) == [
       "Open Settings → Account", "Open Settings → General", "Open Settings → General → Services & technology", "Open Settings → General → Advanced",
       "Open Settings → About you", "Open Settings → People", "Open Settings → Models", "Open Settings → Tools", "Open Settings → Tools → App connections", "Open Settings → Tools → Voice", "Open Settings → Tools → Phone",
-      "Open Settings → Tools → Web search", "Open Settings → Tools → Home Assistant", "Open Settings → Tools → Apple Health", "Open Settings → Tools → Job search", "Open Settings → Tools → Skills",
+      "Open Settings → Tools → Web search", "Open Settings → Tools → Home Assistant", "Open Settings → Tools → Apple Health", "Open Settings → Tools → WhatsApp", "Open Settings → Tools → Job search", "Open Settings → Tools → Skills",
       "Open Settings → Computers", "Open Settings → Safety", "Open Settings → Safety → Keys and passwords", "Open Settings → Usage & limits",
     ])
     for (query, expected) in [
       ("sign-in", "account"), ("dark mode", "general"), ("light mode", "general"), ("time zone", "general"),
       ("ring my iPhone", "general"), ("voice calls", "voice"), ("outbound calls", "phone"), ("spending", "usage"),
-      ("MacBook", "computers"), ("passkeys", "account"), ("aliases", "people"), ("connect apps", "app-connections"), ("fitbit", "apple-health"), ("firecrawl", "job-search"), ("ollama", "models"),
+      ("MacBook", "computers"), ("passkeys", "account"), ("aliases", "people"), ("connect apps", "app-connections"), ("fitbit", "apple-health"), ("whatsapp", "whatsapp"), ("firecrawl", "job-search"), ("ollama", "models"),
     ] {
       #expect(settings.filter { $0.matches(query) }.map(\.id) == ["settings-" + expected])
     }
@@ -30,7 +30,7 @@ import Testing
     #expect(commands.actions.first { $0.matches("phone") && $0.id.hasPrefix("settings-") }?.id == "settings-phone")
     for action in settings { action.run() }
     #expect(root == 2, "Account and General open Settings, because the apps have no page for either.")
-    #expect(opened == [.services, .advanced, .about, .people, .models, .tools, .appConnections, .voice, .phone, .webSearch, .homeAssistant, .appleHealth, .jobSearch, .skills, .computers,
+    #expect(opened == [.services, .advanced, .about, .people, .models, .tools, .appConnections, .voice, .phone, .webSearch, .homeAssistant, .appleHealth, .whatsapp, .jobSearch, .skills, .computers,
                        .safety, .secrets, .usage])
   }
 

@@ -24,6 +24,8 @@ struct ToolsSettingsView: View {
           .accessibilityIdentifier("settings.tools.homeAssistant")
         ToolRow(title: "Apple Health", status: services.appleHealth.value?.tool, page: services.appleHealth.page) { AppleHealthSettingsView(room: room) }
           .accessibilityIdentifier("settings.tools.appleHealth")
+        ToolRow(title: "WhatsApp", status: services.whatsApp.value?.tool, page: services.whatsApp.page) { WhatsAppSettingsView(room: room) }
+          .accessibilityIdentifier("settings.tools.whatsapp")
         ToolRow(title: "Job search", status: services.jobSearch.value?.tool(household: services.workspace?.jobSearchUsesHouseholdKey ?? false), page: services.jobSearch.page) { JobSearchSettingsView(room: room) }
           .accessibilityIdentifier("settings.tools.jobSearch")
         ToolScreenRow(title: "Skills", help: "Instructions bots follow for a kind of task, and the ones you wrote.") { SkillsSettingsView(room: room) }
@@ -41,6 +43,7 @@ struct ToolsSettingsView: View {
     .task { await services.webSearch.page.watch() }
     .task { await services.homeAssistant.page.watch() }
     .task { await services.appleHealth.page.watch() }
+    .task { await services.whatsApp.page.watch() }
     .task { await services.jobSearch.page.watch() }
     .task { await room.voicePreferences.page.watch() }
   }

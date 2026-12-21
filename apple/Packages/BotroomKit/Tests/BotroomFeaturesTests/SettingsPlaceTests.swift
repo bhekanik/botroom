@@ -12,7 +12,7 @@ import Testing
     #expect(SettingsPlace(address.url("/?settings=voice"), at: address) == .voice)
     #expect(SettingsPlace(address.url("/?settings=job-search"), at: address) == .jobSearch)
     #expect(SettingsPlace(address.url("/?settings=about"), at: address) == .about)
-    for (section, place) in [("app-connections", SettingsPlace.appConnections), ("people", .people), ("phone", .phone), ("apple-health", .appleHealth), ("skills", .skills), ("computers", .computers), ("services", .services), ("advanced", .advanced)] {
+    for (section, place) in [("app-connections", SettingsPlace.appConnections), ("people", .people), ("phone", .phone), ("apple-health", .appleHealth), ("whatsapp", .whatsapp), ("skills", .skills), ("computers", .computers), ("services", .services), ("advanced", .advanced)] {
       #expect(SettingsPlace(address.url("/?settings=\(section)"), at: address) == place)
     }
     #expect(SettingsPlace(address.url("/doctor"), at: address) == .doctor && SettingsPlace(address.url("/?settings=doctor"), at: address) == nil)

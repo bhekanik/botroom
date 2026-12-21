@@ -44,6 +44,7 @@ struct PaletteCommands {
     Section(place: .webSearch, label: "Tools → Web search", keywords: ["search", "internet", "tavily", "api key", "sources", "browse"]),
     Section(place: .homeAssistant, label: "Tools → Home Assistant", keywords: ["home", "lights", "smart home", "devices", "token", "switch"]),
     Section(place: .appleHealth, label: "Tools → Apple Health", keywords: ["sleep", "hrv", "readiness", "workouts", "apple watch", "fitbit"]),
+    Section(place: .whatsapp, label: "Tools → WhatsApp", keywords: ["whatsapp", "messages", "qr", "linked devices", "sim"]),
     Section(place: .jobSearch, label: "Tools → Job search", keywords: ["firecrawl", "jobs", "roles", "hiring", "api key"]),
     Section(place: .skills, label: "Tools → Skills", keywords: ["instructions", "import"]),
     Section(place: .computers, label: "Computers", keywords: ["coding agents", "codex", "claude code", "pairing", "paired", "worker", "mac", "macbook", "linux", "cli", "local tools"]),

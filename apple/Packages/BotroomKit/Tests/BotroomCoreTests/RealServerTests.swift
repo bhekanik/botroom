@@ -74,6 +74,8 @@ struct RealServerTests {
     expect("Web search", services.webSearch.page.value, services.webSearch.page.problem?.message)
     await services.homeAssistant.page.refresh()
     expect("Home Assistant", services.homeAssistant.page.value, services.homeAssistant.page.problem?.message)
+    await services.whatsApp.page.refresh()
+    expect("WhatsApp", services.whatsApp.page.value, services.whatsApp.page.problem?.message)
     await services.jobSearch.page.refresh()
     expect("Job search", services.jobSearch.page.value, services.jobSearch.page.problem?.message)
     await services.tools.workspace.refresh()

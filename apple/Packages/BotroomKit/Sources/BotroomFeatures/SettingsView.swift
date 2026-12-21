@@ -37,6 +37,7 @@ public struct SettingsView: View {
   @State private var confirmSignOut = false
   @State private var confirmSwitchServer = false
   @State private var signingOut = false
+  @State private var searchQuery = ""
   @Environment(NotificationCoordinator.self) private var notifications: NotificationCoordinator?
 
   public init(store: AccountStore, profile: ConnectionProfile, room: RoomStore? = nil, isGeneralTab: Bool = false) {
@@ -50,23 +51,41 @@ public struct SettingsView: View {
     profile.account.name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
   }
 
+  private var isSearching: Bool {
+    #if os(iOS)
+    return !searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    #else
+    return false
+    #endif
+  }
+
   public var body: some View {
     Form {
       ProfileRows {
-        accountHeroSection
-        workspaceSection
-        personalSection
-        capabilitiesSection
-        if !isGeneralTab {
-          SettingsAppearanceSection(room: room) {
-            notificationsLink
-          } textSize: {
-            EmptyView()
+        if isSearching {
+          SettingsSearchResultsView(
+            query: searchQuery,
+            store: store,
+            profile: profile,
+            room: room,
+            notifications: notifications
+          )
+        } else {
+          accountHeroSection
+          workspaceSection
+          personalSection
+          capabilitiesSection
+          if !isGeneralTab {
+            SettingsAppearanceSection(room: room) {
+              notificationsLink
+            } textSize: {
+              EmptyView()
+            }
           }
+          privacyAndSecuritySection
+          aboutSection
+          accountActionsSection
         }
-        privacyAndSecuritySection
-        aboutSection
-        accountActionsSection
       }
     }
     .task { if !isGeneralTab { await room?.viewSettings.refresh() } }
@@ -75,6 +94,7 @@ public struct SettingsView: View {
     .formStyle(.grouped)
     .toggleStyle(BotroomSwitchToggleStyle())
     #if os(iOS)
+    .searchable(text: $searchQuery, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search settings")
     .scrollContentBackground(.hidden)
     .background(Palette.background)
     #endif
