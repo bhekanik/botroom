@@ -335,11 +335,11 @@ function ConnectorProblem({ checks }: { checks: ConnectorCheck[] }) {
   };
   const recheck = () => {
     void action.run('check', async () => {
-      const results = [];
-      for (const service of services)
-        results.push(
-          await recheckConnector({ workerId: first.workerId, email: first.email, service }),
-        );
+      const results = await Promise.all(
+        services.map((service) =>
+          recheckConnector({ workerId: first.workerId, email: first.email, service }),
+        ),
+      );
       if (results.every((result) => result.code === 'ok')) leaveFocus();
       await refresh();
       if (results.some((result) => result.code !== 'ok'))
