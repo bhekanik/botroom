@@ -9,6 +9,8 @@ import { openaiProvider } from '@earendil-works/pi-ai/providers/openai';
 import { createAssistantMessageEventStream } from '@earendil-works/pi-ai/utils/event-stream';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createRuntime } from '../../server/runtime/compose.ts';
+import { RequestEnd } from '../../server/conversation/turn/request-end.ts';
+import { DatabaseSync } from 'node:sqlite';
 import { WORKSPACE_OWNER } from '../../server/access/index.ts';
 import { fake } from '../support/fake.ts';
 import { completionSheetWorker } from '../support/completion-sheet-worker.ts';
@@ -220,3 +222,52 @@ test(
     );
   },
 );
+
+test('RequestEnd surfaces an explicit failure notice when a result-ask run finishes with no visible reply', async () => {
+  const pushed: Array<{ target: string | null; body?: string }> = [];
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE runs (id TEXT PRIMARY KEY, status TEXT)');
+  db.prepare("INSERT INTO runs VALUES ('run-result-ask', 'completed')").run();
+  const requestEnd = new RequestEnd({
+    store: {
+      db,
+      chat: () => ({
+        id: 'chat-1',
+        botId: 'bot-1',
+        title: 'Desk',
+        parentId: null,
+        rootId: 'chat-1',
+        created: '2026-12-21T00:00:00Z',
+        lineage: ['chat-1'],
+      }),
+      thread: () => ({
+        chatId: 'chat-1',
+        botId: 'bot-1',
+        kind: 'desk',
+        audience: 'owner',
+        createdAt: 0,
+      }),
+    },
+    push: {
+      finished: (end) => {
+        pushed.push({ target: end.target, body: end.body });
+        return true;
+      },
+    },
+    requesters: { root: () => 'owner' },
+    origin: () => 'owner',
+    pending: () => [],
+    openContinuations: () => false,
+    resultOwed: async () => true,
+    describeResult: async () => ({}),
+    askForResult: () => {},
+  });
+  await requestEnd.ended('chat-1', {
+    id: 'run-result-ask',
+    rootRunId: 'run-root',
+    requestId: 'voice_req-result',
+  });
+  assert.equal(pushed.length, 1);
+  assert.equal(pushed[0]!.target, 'work-status');
+  assert.equal(pushed[0]!.body, 'That request did not finish with a reply.');
+});

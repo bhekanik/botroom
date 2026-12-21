@@ -9,12 +9,20 @@ import {
   waitForVoiceTurn,
   type TranscriptEntryLike,
 } from './call-turns.ts';
+import {
+  extractPersonRefs,
+  isWaitingOnPerson,
+  resolveScheduledOpening,
+  type PersonRefTokens,
+  type VoiceWorkItemLike,
+} from './voice-work-filter.ts';
 
 export {
   DEFAULT_TOOL_CALL_TIMEOUT_MS,
   TOOL_TIMEOUT_HANDOFF,
   extractReplyAfterRun,
   liveTextFromDoc,
+  resolveScheduledOpening,
   textFromModelContent,
   waitForVoiceTurn,
   type TranscriptEntryLike,
@@ -128,17 +136,7 @@ export type RealtimeVoiceRuntime = {
   } | null;
   people?: (() => Array<{ key: string; name?: string | null }>) | null;
   workItems?: {
-    forChat?: (
-      chatId: string,
-      account: string,
-      opts?: { limit?: number },
-    ) => Array<{
-      title: string;
-      status: string;
-      waitingOn?: string | null;
-      nextAction?: string | null;
-      priority?: number;
-    }>;
+    forChat?: (chatId: string, account: string, opts?: { limit?: number }) => VoiceWorkItemLike[];
     context?: (chatId: string, account: string) => string | null;
   } | null;
   userRequests?: {
@@ -219,10 +217,13 @@ function pendingItemsSummary(
   runtime: RealtimeVoiceRuntime,
   account: string,
   chatId: string,
+  personRefs: PersonRefTokens,
 ): string | null {
   const parts: string[] = [];
   try {
-    const items = runtime.workItems?.forChat?.(chatId, account, { limit: 6 }) ?? [];
+    const items = (runtime.workItems?.forChat?.(chatId, account, { limit: 8 }) ?? []).filter(
+      (item) => isWaitingOnPerson(item, personRefs),
+    );
     if (items.length > 0) {
       const sorted = [...items].sort((a, b) => {
         const aWait = a.status === 'waiting' || a.waitingOn ? 1 : 0;
@@ -258,6 +259,7 @@ function otherBotsSummary(
   account: string,
   currentBotId: string,
   personRef: string,
+  personRefs: PersonRefTokens,
 ): string | null {
   try {
     const canSeeBot = (id: string) =>
@@ -298,6 +300,7 @@ function otherBotsSummary(
       const items = runtime.workItems?.forChat?.(chat.id, account, { limit: 4 }) ?? [];
       for (const item of items) {
         if (item.status !== 'waiting' && !item.waitingOn) continue;
+        if (!isWaitingOnPerson(item, personRefs)) continue;
         const detail = item.waitingOn ? `${item.title} (waiting on ${item.waitingOn})` : item.title;
         addFlag(name, detail);
       }
@@ -318,7 +321,12 @@ export async function buildVoiceSystemPrompt(
   account: string,
   chatId: string,
   botId: string,
-): Promise<{ botName: string; personName: string | null; prompt: string }> {
+): Promise<{
+  botName: string;
+  personName: string | null;
+  prompt: string;
+  latestAssistantText: string | null;
+}> {
   const bot = runtime.store.bot(botId);
   const botName = bot?.name || 'Assistant';
   let accountName: string | null = null;
@@ -334,23 +342,24 @@ export async function buildVoiceSystemPrompt(
   } catch {}
   const personName = preferredPersonName(accountName, aboutBlock);
   const personRef = personName || 'the person';
+  const personRefs = extractPersonRefs(accountName, personName);
   const sections: string[] = [
     `You are ${botName}, speaking on a live phone call with ${personRef} inside Botroom. You already know and work with ${personRef} every day.`,
     'Speak like a familiar, trusted personal assistant and colleague, never like a call centre or a stranger. Never say "Thanks for calling", "This is your assistant", or formally re-introduce yourself on every call. Keep replies warm, natural, and concise — 1 to 3 short spoken sentences per turn unless asked to explain more. Never output markdown, bullet lists, or raw URLs when speaking.',
-    'Whenever the person asks you to check real-time information, email, calendar, Home Assistant, files, web search, computers, browser tasks, other bots, remember a fact, or take any action, call the botroom_act tool. Never claim you lack a computer, browser, tool, or way to connect a service from memory alone; if the caller asks what you can access, whether you have a computer, or how to connect an app or account, call botroom_act so the full assistant runtime can check and give an accurate answer. When the caller asks for today\'s brief or a daily rundown, check Recent conversation context first so you can summarize a brief already in chat right away; if you need to call botroom_act for a brief, pass the full broad request (latest brief, calendar, urgent emails/messages, tasks, and pending items) instead of narrowing it to calendar only. Whenever the caller shares a new fact, confirmation, or partial clue about an open work item or pending question (even if incomplete), call botroom_act immediately without a waiting line to record that update so it is not lost after the call. For quick requests like sending a short message, noting a fact, or a single simple lookup, call botroom_act right away without saying "hold on" or "one minute". Only when a request clearly needs a slower multi-step lookup, say at most one short waiting line once for that turn, then stay silent until the result comes back or the caller speaks again. Never repeat filler lines like "one minute" or "hang tight" while waiting.',
+    'Whenever the person asks you to check real-time information, email, calendar, Home Assistant, files, web search, computers, browser tasks, other bots, remember a fact, or take any action, call the botroom_act tool. Never claim you lack a computer, browser, tool, or way to connect a service from memory alone; if the caller asks what you can access, whether you have a computer, or how to connect an app or account, call botroom_act so the full assistant runtime can check and give an accurate answer. When the caller asks for today\'s brief or a daily rundown, check Recent conversation context first so you can summarize a brief already in chat right away; if you need to call botroom_act for a brief, pass the full broad request (latest brief, calendar, urgent emails/messages, tasks, and pending items) instead of narrowing it to calendar only. Whenever the caller shares a new fact, confirmation, or partial clue about an open work item or pending question (even if incomplete) — or says an item from the brief or pending list is already sorted, handled, paid, or dismissed (even if owned by a teammate bot) — call botroom_act immediately without a waiting line to record that update so it is not lost after the call. For quick requests like sending a short message, noting a fact, or a single simple lookup, call botroom_act right away without saying "hold on" or "one minute". Only when a request clearly needs a slower multi-step lookup, say at most one short waiting line once for that turn, then stay silent until the result comes back or the caller speaks again. Never repeat filler lines like "one minute" or "hang tight" while waiting.',
     'Live phone speech-to-text sometimes mishears Botroom terms or product names phonetically (for example "bots" heard as "pots" or "box", or a service name split into similar-sounding words). Interpret ambiguous phrases in the context of Botroom, the teammate bots listed under Other bots in this workspace, and the caller\'s connected tools. If the caller asks whether other bots have anything for them, answer from Other bots in this workspace and call botroom_act if they want a live check with a teammate.',
-    'Once the main reason for the call is clearly resolved and the conversation is wrapping up (before saying goodbye and calling end_call), check your Pending items section: if there is an important pending item waiting on them that has not been covered on this call, briefly and naturally bring up at most 1 or 2 ("By the way, before you go, ..."). Mention pending items at most once per call and cite only the exact items listed in Pending items — never claim there are multiple items when only one is listed, and never repeat an item you already mentioned on this call even when the caller later says "okay", "we\'re good", or says goodbye. If they say they do not remember, are busy, or will check later, accept that in one short sentence and move on immediately without pressing again.',
+    'Once the main reason for the call is clearly resolved and the conversation is wrapping up (before saying goodbye and calling end_call), check your Pending items section: if there is an important pending item waiting on them that has not been covered on this call, briefly and naturally bring up at most 1 or 2 ("By the way, before you go, ...") in plain, everyday words — never repeat cryptic ledger shorthand, internal audit jargon, or system terms aloud. If an item sounds unclear or internal rather than something the person needs to do, skip it or drop it in one plain sentence. Mention pending items at most once per call and cite only the exact items listed in Pending items — never claim there are multiple items when only one is listed, and never repeat an item you already mentioned on this call even when the caller later says "okay", "we\'re good", or says goodbye. If they say they do not remember, are busy, or will check later, accept that in one short sentence and move on immediately without pressing again.',
     'When the caller says goodbye, asks you to hang up, or confirms they are done, say a brief friendly goodbye and call the end_call tool to hang up.',
   ];
   const capabilities = capabilitySummary(runtime, account, botId);
   if (capabilities) {
     sections.push(`Available tools and computers:\n${capabilities}`);
   }
-  const pending = pendingItemsSummary(runtime, account, chatId);
+  const pending = pendingItemsSummary(runtime, account, chatId, personRefs);
   if (pending) {
-    sections.push(`Pending items waiting on ${personRef} or open for this chat:\n${pending}`);
+    sections.push(`Pending items waiting on ${personRef}:\n${pending}`);
   }
-  const otherBots = otherBotsSummary(runtime, account, botId, personRef);
+  const otherBots = otherBotsSummary(runtime, account, botId, personRef, personRefs);
   if (otherBots) {
     sections.push(`Other bots in this workspace:\n${otherBots}`);
   }
@@ -375,6 +384,7 @@ export async function buildVoiceSystemPrompt(
       .filter(Boolean);
     if (lines.length > 0) sections.push(`Recent memories:\n${lines.join('\n').slice(0, 1000)}`);
   } catch {}
+  let latestAssistantText: string | null = null;
   try {
     const history = await runtime.transcript(chatId);
     const rawTurns: Array<{ role: 'user' | 'assistant'; text: string }> = [];
@@ -384,6 +394,12 @@ export async function buildVoiceSystemPrompt(
           const text = textFromModelContent(msg.content);
           if (text) rawTurns.push({ role: msg.role, text });
         }
+      }
+    }
+    for (let i = rawTurns.length - 1; i >= 0; i -= 1) {
+      if (rawTurns[i]!.role === 'assistant') {
+        latestAssistantText = rawTurns[i]!.text.slice(0, 2_000);
+        break;
       }
     }
     const recentTurns = rawTurns.slice(-10);
@@ -401,5 +417,5 @@ export async function buildVoiceSystemPrompt(
       sections.push(`Recent conversation context:\n${formatted.join('\n')}`);
     }
   } catch {}
-  return { botName, personName, prompt: sections.join('\n\n') };
+  return { botName, personName, prompt: sections.join('\n\n'), latestAssistantText };
 }

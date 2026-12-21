@@ -576,3 +576,28 @@ test('call transcripts are stored on call rows and pruned after 30-day retention
   const expired = w.db.prepare('SELECT id FROM calls WHERE id=?').get(started.call.id);
   assert.equal(expired, undefined);
 });
+
+test('scheduled call reasons keep full briefing text beyond 240 chars up to CALL_REASON_MAX', async (t) => {
+  const w = setupCallsWorld(t);
+  w.calls.setAccountCalls('owner', true);
+  w.registerIphone(9);
+  const longBrief = [
+    'Midday briefing for Monday.',
+    `Item 1: ${'details '.repeat(35)}deadline 19:00.`,
+    'Item 2: Monthly invoice needs receipts before tomorrow.',
+    'Item 3: Partner requested a 08:00 video call tomorrow.',
+  ].join('\n');
+  assert.ok(longBrief.length > 350);
+  const res = await w.calls.ringCall({
+    account: 'owner',
+    botId: 'assistant',
+    botName: 'Assistant',
+    chatId: 'chat-brief',
+    trigger: 'schedule',
+    target: 'sched-long-brief',
+    reason: longBrief,
+  });
+  assert.equal(res.ringed, true);
+  assert.equal(res.call?.reason, longBrief);
+  assert.match(res.call?.reason ?? '', /Item 3: Partner requested a 08:00 video call tomorrow\./);
+});

@@ -112,19 +112,26 @@ export class RequestEnd {
           this.pending().some((item) => item.chatId === chatId && item.kind === 'input'),
       });
       if (blocker) return false;
-      if (
-        !resultRecorded &&
-        !String(run.requestId).endsWith(RESULT_SUFFIX) &&
-        (await this.resultOwed(chatId, run.rootRunId))
-      ) {
+      const isResultAsk = String(run.requestId).endsWith(RESULT_SUFFIX);
+      if (!resultRecorded && !isResultAsk && (await this.resultOwed(chatId, run.rootRunId))) {
         await this.askForResult(chatId, run);
         return false;
       }
-      const target = status === 'failed' ? 'work-status' : null;
-      const described =
+      let target: string | null = status === 'failed' ? 'work-status' : null;
+      let described =
         status === 'failed'
           ? { body: 'That request did not finish.' }
           : await this.describeResult(chatId, run.rootRunId);
+      if (
+        status !== 'failed' &&
+        isResultAsk &&
+        !described.body &&
+        !described.entryId &&
+        (await this.resultOwed(chatId, run.rootRunId))
+      ) {
+        target = 'work-status';
+        described = { body: 'That request did not finish with a reply.' };
+      }
       return await this.push.finished({
         chatId,
         rootRunId: run.rootRunId,
