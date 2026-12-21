@@ -182,8 +182,9 @@ export class Mail {
     const payload = Buffer.from(JSON.stringify(value)).toString('base64url');
     return `${payload}.${this.digest(payload)}`;
   }
-  resolveReference(owner: string, accountId: string, value: string) {
-    if (value.length > 2048)
+  resolveReference(owner: string, accountId: string, rawValue: string) {
+    const value = rawValue.trim().replace(/^["']+|["']+$/g, '');
+    if (!value || value.length > 2048)
       throw failure('invalid_reference', 'This mail reference is invalid. Search again.');
     const parts = value.split('.'),
       payload = parts[0],
