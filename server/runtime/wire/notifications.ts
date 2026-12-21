@@ -131,16 +131,32 @@ export function wireNotifications(before: Before, late: Late) {
         .prepare('SELECT id,requestId FROM runs WHERE id=?')
         .get(run.rootRunId) as { id: string; requestId: string } | undefined;
       if (!root || late.closing) return;
-      const answered = modelFallback
-        .attempts(run.id)
-        .findLast((attempt) => attempt.outcome === 'answered');
+      const attempts = modelFallback.attempts(run.id);
+      const failedModels = new Set(
+        attempts
+          .filter((attempt) => attempt.outcome !== 'answered')
+          .map((attempt) => `${attempt.provider}\u0000${attempt.model}`),
+      );
+      const answered = attempts.findLast(
+        (attempt) =>
+          attempt.outcome === 'answered' &&
+          !failedModels.has(`${attempt.provider}\u0000${attempt.model}`),
+      );
       const admitted = store.db
         .prepare('SELECT provider, model FROM input_receipts WHERE runId=?')
-        .get(run.id) as { provider: string; model: string } | undefined;
+        .get(run.id);
+      const admittedRef =
+        admitted &&
+        'provider' in admitted &&
+        'model' in admitted &&
+        admitted.provider &&
+        admitted.model
+          ? { provider: String(admitted.provider), model: String(admitted.model) }
+          : null;
       const model = answered
         ? { provider: answered.provider, model: answered.model }
-        : admitted
-          ? { provider: admitted.provider, model: admitted.model }
+        : admittedRef && !failedModels.has(`${admittedRef.provider}\u0000${admittedRef.model}`)
+          ? admittedRef
           : null;
       const ask = async (tries: number) => {
         if (late.closing) return;

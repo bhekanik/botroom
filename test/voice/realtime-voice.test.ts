@@ -15,7 +15,12 @@ import {
   buildVoiceSystemPrompt,
   extractReplyAfterRun,
   liveTextFromDoc,
+  resolveScheduledOpening,
 } from '../../server/voice/realtime/call-context.ts';
+import {
+  extractPersonRefs,
+  isWaitingOnPerson,
+} from '../../server/voice/realtime/voice-work-filter.ts';
 import { BOTROOM_ACT_TOOL, openingPrompt } from '../../server/voice/realtime/protocol.ts';
 import {
   createStreamingTtsPlayer,
@@ -2196,4 +2201,164 @@ test('buildVoiceSystemPrompt states clearly when no other bots have waiting item
 
   assert.match(prompt, /Teammate bots: DevBot\./);
   assert.match(prompt, /Nothing is currently flagged as waiting on the person from other bots\./);
+});
+
+test('openingPrompt frames scheduled briefings as bot-delivered updates and resolveScheduledOpening expands truncated reasons', () => {
+  const fullBrief =
+    'Midday update.\nItem 1: unpaid book order.\nItem 2: invoice due tomorrow.\nItem 3: partner call at 08:00.';
+  const resolved = resolveScheduledOpening(
+    {
+      status: 'answered',
+      chatId: 'chat-1',
+      botId: 'bot-1',
+      trigger: 'schedule',
+      reason: fullBrief.slice(0, 40),
+    },
+    'chat-1',
+    'bot-1',
+    fullBrief,
+  );
+  assert.equal(resolved, fullBrief);
+
+  const urgent = resolveScheduledOpening(
+    {
+      status: 'answered',
+      chatId: 'chat-1',
+      botId: 'bot-1',
+      trigger: 'urgent',
+      reason: 'Gate alarm triggered.',
+    },
+    'chat-1',
+    'bot-1',
+    fullBrief,
+  );
+  assert.equal(urgent, 'Gate alarm triggered.');
+
+  const prompt = openingPrompt({
+    engine: 'fish-realtime',
+    model: 'realtime-1-mini',
+    voice: 'reese',
+    botName: 'Assistant',
+    personName: 'Alex',
+    systemPrompt: '',
+    opening: fullBrief,
+    language: 'en',
+    apiKey: null,
+    providerConfig: {},
+  });
+  assert.doesNotMatch(prompt, /\bMessage:\s*"/);
+  assert.match(prompt, /Prepared update to deliver:/);
+  assert.match(prompt, /Never thank them for an update/i);
+  assert.match(prompt, /Item 3: partner call at 08:00\./);
+});
+
+test('voice pending and teammate summaries filter out internal audits, monitors, and vendor-only waits', async () => {
+  const refs = extractPersonRefs('Ian Nelson', 'Ian');
+  assert.equal(
+    isWaitingOnPerson(
+      {
+        title: 'Internal queue check',
+        kind: 'task',
+        authority: 'read',
+        status: 'waiting',
+        waitingOn: 'Waiting in queue for next check',
+      },
+      refs,
+    ),
+    false,
+  );
+  assert.equal(
+    isWaitingOnPerson(
+      {
+        title: 'Confirm wire transfer',
+        kind: 'task',
+        authority: 'read',
+        status: 'waiting',
+        waitingOn: 'IN to confirm wire transfer',
+      },
+      refs,
+    ),
+    true,
+  );
+
+  const { prompt } = await buildVoiceSystemPrompt(
+    {
+      store: {
+        chat: () => ({ id: 'chat-main', botId: 'bot-main', title: 'Desk' }),
+        bot: () => ({ id: 'bot-main', name: 'DeskBot' }),
+        bots: () => [
+          { id: 'bot-main', name: 'DeskBot' },
+          { id: 'bot-ops', name: 'OpsBot' },
+        ],
+        chats: () => [
+          { id: 'chat-main', botId: 'bot-main', kind: 'desk' },
+          { id: 'chat-ops', botId: 'bot-ops', kind: 'desk' },
+        ],
+      },
+      people: () => [{ key: ACCOUNT, name: 'Alex Smith' }],
+      attention: { pending: () => [] },
+      workItems: {
+        forChat: (chatId) =>
+          chatId === 'chat-main'
+            ? [
+                {
+                  title: 'Weekly roster audit: verify handoff receipts',
+                  kind: 'task',
+                  authority: 'read',
+                  status: 'waiting',
+                  lastOutcome: 'wait',
+                  waitingOn:
+                    'Authorized specialist receipt records and verification of after-hours delivery',
+                },
+                {
+                  title: 'Vendor dispute follow-up',
+                  kind: 'task',
+                  authority: 'read',
+                  status: 'waiting',
+                  lastOutcome: 'wait',
+                  waitingOn: 'Vendor reply/allocation confirmation (closed until 4 Jan)',
+                },
+                {
+                  title: 'Choose travel insurance renewal',
+                  kind: 'task',
+                  authority: 'ask',
+                  status: 'waiting',
+                  lastOutcome: 'ask',
+                  waitingOn: 'Alex to pick a travel policy before cover ends',
+                },
+              ]
+            : [
+                {
+                  title: 'Quarterly rate monitor',
+                  kind: 'monitor',
+                  authority: 'read',
+                  status: 'waiting',
+                  waitingOn: 'Next 3-day check ~23 Dec',
+                },
+                {
+                  title: 'Send monthly invoice',
+                  kind: 'task',
+                  authority: 'ask',
+                  status: 'waiting',
+                  waitingOn: 'Alex to share the monthly receipt',
+                },
+              ],
+      },
+      transcript: async () => ({ entries: [] }),
+      submit: async () => ({ id: '1', wait: async () => {} }),
+      monitor: async () => ({}),
+    },
+    ACCOUNT,
+    'chat-main',
+    'bot-main',
+  );
+
+  assert.match(prompt, /Pending items waiting on Alex:/);
+  assert.match(prompt, /Choose travel insurance renewal/);
+  assert.doesNotMatch(prompt, /Weekly roster audit/);
+  assert.doesNotMatch(prompt, /Vendor dispute follow-up/);
+  assert.match(prompt, /- OpsBot: Send monthly invoice/);
+  assert.doesNotMatch(prompt, /Quarterly rate monitor/);
+  assert.match(prompt, /already sorted, handled, paid, or dismissed/i);
+  assert.match(prompt, /plain, everyday words/i);
 });

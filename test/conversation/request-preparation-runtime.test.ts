@@ -414,6 +414,8 @@ test('live voice botroom_act turns skip understanding and inject live voice call
   const voiceExecutor = `${voiceCalls[0]!.system}\n${JSON.stringify(voiceCalls[0]!.messages)}`;
   assert.match(voiceExecutor, /<live_voice_call>/);
   assert.match(voiceExecutor, /live phone call/i);
+  assert.match(voiceExecutor, /never run public web searches or paired computer shell commands/i);
+  assert.match(voiceExecutor, /already sorted, handled, paid, or dismissed/i);
 
   const textOutcome = await (
     await h.runtime.submit(h.chat.id, 'Write a detailed summary.', `text_${randomUUID()}`, null, {

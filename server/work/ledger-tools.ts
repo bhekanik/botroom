@@ -196,7 +196,14 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
             Type.String({ minLength: 1, maxLength: WORK_LIMITS.nextAction }),
           ),
           nextActionAt: Type.Optional(Type.Integer({ minimum: 1 })),
-          waitingOn: Type.Optional(Type.String({ minLength: 1, maxLength: WORK_LIMITS.waitingOn })),
+          waitingOn: Type.Optional(
+            Type.String({
+              minLength: 1,
+              maxLength: WORK_LIMITS.waitingOn,
+              description:
+                'Plain-English note stating who is awaited and why (the person, a named outside party, or the next scheduled check). Avoid internal shorthand or jargon.',
+            }),
+          ),
           authority: Type.Optional(
             Type.Union(WORK_AUTHORITIES.map((value) => Type.Literal(value))),
           ),
@@ -234,7 +241,14 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
             Type.String({ minLength: 1, maxLength: WORK_LIMITS.nextAction }),
           ),
           nextActionAt: Type.Optional(Type.Integer({ minimum: 1 })),
-          waitingOn: Type.Optional(Type.String({ minLength: 1, maxLength: WORK_LIMITS.waitingOn })),
+          waitingOn: Type.Optional(
+            Type.String({
+              minLength: 1,
+              maxLength: WORK_LIMITS.waitingOn,
+              description:
+                'Plain-English note stating who is awaited and why (the person, a named outside party, or the next scheduled check). Avoid internal shorthand or jargon.',
+            }),
+          ),
           authority: Type.Optional(
             Type.Union(WORK_AUTHORITIES.map((value) => Type.Literal(value))),
           ),
@@ -349,7 +363,14 @@ export function ledgerTools<Tool extends object>({ tool, Type, deps }: WorkToolO
           nextAction: Type.Optional(
             Type.String({ minLength: 1, maxLength: WORK_LIMITS.nextAction }),
           ),
-          waitingOn: Type.Optional(Type.String({ minLength: 1, maxLength: WORK_LIMITS.waitingOn })),
+          waitingOn: Type.Optional(
+            Type.String({
+              minLength: 1,
+              maxLength: WORK_LIMITS.waitingOn,
+              description:
+                'Plain-English note stating who is awaited and why (the person, a named outside party, or the next scheduled check). Avoid internal shorthand or jargon.',
+            }),
+          ),
           wakeAt: Type.Optional(Type.Integer({ minimum: 1 })),
           evidence: Type.Optional(Type.String({ minLength: 1, maxLength: WORK_LIMITS.evidence })),
           pick: Type.Optional(Type.String({ minLength: 1, maxLength: WORK_LIMITS.evidence })),

@@ -259,6 +259,8 @@ export function recentRingCount(db: DatabaseSync, account: string, since: number
   return row.count;
 }
 
+export const CALL_REASON_MAX = 2_000;
+
 export function insertQueuedCall(
   db: DatabaseSync,
   input: {
@@ -284,7 +286,7 @@ export function insertQueuedCall(
     input.chatId,
     input.trigger,
     input.target,
-    input.reason?.slice(0, 240) ?? null,
+    input.reason?.trim().slice(0, CALL_REASON_MAX) ?? null,
     input.createdAt,
   );
 }

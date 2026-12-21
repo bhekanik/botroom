@@ -14,6 +14,8 @@ import { createAssistantMessageEventStream } from '@earendil-works/pi-ai/utils/e
 import { createRuntime } from '../../server/runtime/compose.ts';
 import { createHttpServer } from '../../server/entry/http-server.ts';
 import { classifyModelFailure } from '../../server/models/model-fallback.ts';
+import { createMeteredRouting } from '../../server/models/metered-routing.ts';
+import type { PiModel } from '../../server/models/model-ref.ts';
 import { fakeOpenRouter, KEY_A, KEY_B } from '../support/openrouter-fixture.ts';
 import { v1 } from '../support/v1-data.ts';
 import { viaV1 } from '../support/surface-client.ts';
@@ -606,4 +608,147 @@ test('set_model picks a paid model only on a person’s own turn in that chat, a
   );
   assert.doesNotMatch(isolation.content[0].text.split('Valid models:')[1]!, /openrouter\//);
   assert.equal(h.runtime.preferences.chatModel(theirs.id).override, null);
+});
+
+test('empty stopReason length responses fail as context overflow and fall back instead of silently completing', async () => {
+  const runCase = async ({
+    chain,
+    primaryContent,
+    primaryStop,
+  }: {
+    chain: Array<{ provider: string; model: string }>;
+    primaryContent: AssistantMessage['content'];
+    primaryStop: AssistantMessage['stopReason'];
+  }) => {
+    const attempts: Array<{
+      provider: string;
+      model: string;
+      outcome: string;
+      failure?: string | null;
+      at: number;
+    }> = [];
+    const routed = createMeteredRouting({
+      fallback: {
+        ledger: {
+          attempts: () => attempts.map((a) => ({ ...a, failure: a.failure ?? null })),
+          record: (_runId, attempt) => {
+            attempts.push({ ...attempt, at: Date.now() });
+            return attempts.length;
+          },
+        },
+        chain: () => chain,
+        resolve: (_account, ref) => ({
+          model: fake<PiModel>({
+            provider: ref.provider,
+            id: ref.model,
+            api: 'openai-completions',
+          }),
+        }),
+        name: (_account, ref) => `${ref.provider}/${ref.model}`,
+        changed: () => {},
+      },
+      start: (_who, model) => {
+        const stream = createAssistantMessageEventStream();
+        const isPrimary = model.id === 'small-context-model';
+        const message: AssistantMessage = isPrimary
+          ? {
+              role: 'assistant',
+              content: primaryContent,
+              api: model.api,
+              provider: model.provider,
+              model: model.id,
+              usage: {
+                input: 214907,
+                output: 1,
+                cacheRead: 0,
+                cacheWrite: 0,
+                totalTokens: 214908,
+                cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+              },
+              stopReason: primaryStop,
+              timestamp: Date.now(),
+            }
+          : {
+              role: 'assistant',
+              content: [{ type: 'text', text: 'Recovered on backup model.' }],
+              api: model.api,
+              provider: model.provider,
+              model: model.id,
+              usage: {
+                input: 1000,
+                output: 10,
+                cacheRead: 0,
+                cacheWrite: 0,
+                totalTokens: 1010,
+                cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+              },
+              stopReason: 'stop',
+              timestamp: Date.now(),
+            };
+        queueMicrotask(() => {
+          stream.push({ type: 'start', partial: message });
+          stream.push({
+            type: 'done',
+            reason: message.stopReason === 'length' ? 'length' : 'stop',
+            message,
+          });
+          stream.end(message);
+        });
+        return { stream, model };
+      },
+      started: () => {},
+      record: () => {},
+    });
+    const stream = routed(
+      { account: 'owner', chatId: '1', runId: 'run-empty-len' },
+      fake<PiModel>({
+        provider: 'custom-local',
+        id: 'small-context-model',
+        api: 'openai-completions',
+      }),
+      { messages: [] },
+      {},
+      'chat',
+    );
+    for await (const _ of stream) {
+    }
+    return { final: await stream.result(), attempts };
+  };
+
+  const withFallback = await runCase({
+    chain: [{ provider: 'openai', model: 'gpt-6-backup' }],
+    primaryContent: [],
+    primaryStop: 'length',
+  });
+  assert.equal(withFallback.final.stopReason, 'stop');
+  assert.equal(withFallback.final.model, 'gpt-6-backup');
+  assert.ok(
+    withFallback.attempts.some(
+      (a) => a.model === 'small-context-model' && a.outcome === 'failed' && a.failure === 'context',
+    ),
+  );
+
+  const thinkingOnly = await runCase({
+    chain: [{ provider: 'openai', model: 'gpt-6-backup' }],
+    primaryContent: [{ type: 'thinking', thinking: 'internal thoughts only' }],
+    primaryStop: 'length',
+  });
+  assert.equal(thinkingOnly.final.stopReason, 'stop');
+  assert.equal(thinkingOnly.final.model, 'gpt-6-backup');
+
+  const withoutFallback = await runCase({
+    chain: [],
+    primaryContent: [],
+    primaryStop: 'length',
+  });
+  assert.equal(withoutFallback.final.stopReason, 'error');
+  assert.match(withoutFallback.final.errorMessage ?? '', /too long|context/i);
+
+  const nonEmptyLength = await runCase({
+    chain: [{ provider: 'openai', model: 'gpt-6-backup' }],
+    primaryContent: [{ type: 'text', text: 'Real partial text.' }],
+    primaryStop: 'length',
+  });
+  assert.equal(nonEmptyLength.final.stopReason, 'length');
+  assert.equal(nonEmptyLength.final.model, 'small-context-model');
 });

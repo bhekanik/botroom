@@ -39,6 +39,27 @@ type RoutingDependencies = {
     extra?: CostMeta | null,
   ) => void;
 };
+function hasActionableContent(
+  message: { content?: ReadonlyArray<{ type: string; text?: string }> } | undefined,
+): boolean {
+  if (!message || !Array.isArray(message.content)) return false;
+  return message.content.some(
+    (part) => (part.type === 'text' && Boolean(part.text?.trim())) || part.type === 'toolCall',
+  );
+}
+
+function isEmptyLengthMessage(message: ModelResponse | undefined): boolean {
+  return message?.stopReason === 'length' && !hasActionableContent(message);
+}
+
+function emptyLengthError(message: ModelResponse): ModelResponse {
+  return {
+    ...message,
+    stopReason: 'error',
+    errorMessage: 'Prompt is too long: maximum context length exceeded before producing a reply.',
+  };
+}
+
 export function createMeteredRouting({ fallback, start, started, record }: RoutingDependencies) {
   return function routed(
     who: Requester,
@@ -323,10 +344,15 @@ export function createMeteredRouting({ fallback, start, started, record }: Routi
           if (classifyModelFailure(message).nextModel && !rest.signal?.aborted)
             return { forwarded: false, message };
         }
-        if (
-          !flowing &&
-          (event.type === 'done' || event.type === 'error' || event.partial?.content?.length > 0)
-        ) {
+        if (event.type === 'done' && isEmptyLengthMessage(event.message)) {
+          message = emptyLengthError(event.message);
+          if (!flowing && !rest.signal?.aborted) return { forwarded: false, message };
+          outer.push({ type: 'error', reason: 'error', error: message });
+          outer.end(message);
+          return { forwarded: true, message };
+        }
+        const partialActionable = 'partial' in event && hasActionableContent(event.partial);
+        if (!flowing && (event.type === 'done' || event.type === 'error' || partialActionable)) {
           flowing = true;
           for (const early of held) outer.push(early);
         }
@@ -336,6 +362,13 @@ export function createMeteredRouting({ fallback, start, started, record }: Routi
         else held.push(event);
       }
       message = (await inner.result().catch(() => message)) ?? message;
+      if (isEmptyLengthMessage(message)) {
+        message = emptyLengthError(message!);
+        if (!flowing && !rest.signal?.aborted) return { forwarded: false, message };
+        outer.push({ type: 'error', reason: 'error', error: message });
+        outer.end(message);
+        return { forwarded: true, message };
+      }
       if (!flowing) {
         if (
           message?.stopReason === 'error' &&

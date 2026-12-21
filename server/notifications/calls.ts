@@ -11,6 +11,7 @@ export type { CallsOptions, RingCallInput, RingCallResult } from './call-types.t
 import {
   CALL_FUSE_MAX,
   CALL_FUSE_WINDOW_MS,
+  CALL_REASON_MAX,
   CALL_RETENTION_MS,
   CALL_RINGING_DEADLINE_MS,
   CALL_RING_TIMEOUT_MS,
@@ -206,7 +207,12 @@ export class Calls {
       .prepare(
         "UPDATE calls SET ringSecret=?,reason=COALESCE(?,reason) WHERE id=? AND account=? AND status='queued'",
       )
-      .run(ringSecret, input.reason?.trim().slice(0, 240) || null, callRow.id, input.account);
+      .run(
+        ringSecret,
+        input.reason?.trim().slice(0, CALL_REASON_MAX) || null,
+        callRow.id,
+        input.account,
+      );
     const result = await this.apns.sendVoip(input.account, {
       callId: callRow.id,
       botName: callRow.botName,
