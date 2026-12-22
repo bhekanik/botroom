@@ -21,7 +21,7 @@ trap cleanup EXIT
 
 cat > "$R/run.sh" <<EOF
 set -a; . $ENV_FILE; set +a
-export DATA_DIR=$R/data PORT=$PORT HOST=127.0.0.1 HOME=$R/home PI_AUTH_PATH=$R/home/.pi/agent/auth.json TMPDIR=$R/tmp
+export BOTROOM_REHEARSAL=1 DATA_DIR=$R/data PORT=$PORT HOST=127.0.0.1 HOME=$R/home PI_AUTH_PATH=$R/home/.pi/agent/auth.json TMPDIR=$R/tmp
 cd $APP
 exec unshare --net /bin/bash -c 'ip link set lo up; exec setpriv --reuid=botroom --regid=botroom --init-groups -- "\$@"' bash "\$@"
 EOF
