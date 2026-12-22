@@ -582,6 +582,8 @@ You can also store your Team ID once in `~/.config/botroom-release/team-id` or i
 
 It needs an App Store Connect API key with the Admin or App Manager role. Keep the key file out of the repo. Store the `.p8` key file outside the repository and keep the issuer ID in a local file such as `~/.config/botroom-release/asc-issuer-id`.
 
+Several API keys can sit on one signing Mac. Write the ID of the key that releases Botroom to `~/.config/botroom-release/asc-key-id`. When `ASC_KEY_ID` is not set, the release script reads the key ID from that file. When `ASC_KEY_PATH` is not set, it uses `~/.appstoreconnect/private_keys/AuthKey_<key id>.p8`. With the team ID, issuer ID and key ID files in place, `node apple/scripts/release.mjs "notes"` needs no variables.
+
 The upload step uses `agent-work` with `AGENT_WORK_IDLE_SECONDS=0` when `agent-work` is on `PATH`. An upload uses almost no CPU for minutes, and the queue ends a job that looks idle for 3 minutes. That cut off the Mac upload of build `202612020626`. When `agent-work` is not installed (or when `BOTROOM_BUILD_WRAPPER=none`), `apple/scripts/release.mjs` invokes `xcodebuild` directly. Set `BOTROOM_BUILD_WRAPPER=<command>` to wrap `xcodebuild` with another runner.
 
 The release script enables Xcode's compiler cache for both archives. The cache stays under `apple/.build/release/dd/CompilationCache.noindex` between releases. If you build with `xcodebuild` directly, pass `COMPILATION_CACHE_ENABLE_CACHING=YES` and reuse the same DerivedData path. A new DerivedData path starts with an empty compiler cache.

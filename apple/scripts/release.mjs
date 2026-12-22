@@ -40,6 +40,13 @@ const issuerId =
   process.env.ASC_ISSUER_ID?.trim() ||
   readTrimmed(join(homedir(), '.config', 'botroom-release', 'asc-issuer-id'));
 if (issuerId && !process.env.ASC_ISSUER_ID) process.env.ASC_ISSUER_ID = issuerId;
+const keyId =
+  process.env.ASC_KEY_ID?.trim() ||
+  readTrimmed(join(homedir(), '.config', 'botroom-release', 'asc-key-id'));
+if (keyId && !process.env.ASC_KEY_ID) process.env.ASC_KEY_ID = keyId;
+if (keyId && !process.env.ASC_KEY_PATH) {
+  process.env.ASC_KEY_PATH = join(homedir(), '.appstoreconnect', 'private_keys', `AuthKey_${keyId}.p8`);
+}
 const { asc } = await import('./asc.mjs');
 const authArgs = ['-allowProvisioningUpdates', '-authenticationKeyPath', process.env.ASC_KEY_PATH,
   '-authenticationKeyID', process.env.ASC_KEY_ID, '-authenticationKeyIssuerID', issuerId];
