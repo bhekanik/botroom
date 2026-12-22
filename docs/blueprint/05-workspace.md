@@ -218,7 +218,7 @@ Do not animate the whole roster on first load, cached hydration or reconnect.
 
 ## The room at home
 
-Open [Home](../changelog/2026-12-12-studio-on-web-home.md) at `/`. Select a bot to open its conversation. On desktop, the header offers four rooms and a lamp switch. [Home](../../web/src/world/Home.tsx) stores the room in `sessionStorage` under `botroom.home.room`. The light override lasts only while Home stays mounted. The daily room and automatic lighting use the workspace time zone.
+Open Home at `/`. Select a bot to open its conversation. On desktop, the header offers four rooms and a lamp switch. [Home](../../web/src/world/Home.tsx) stores the room in `sessionStorage` under `botroom.home.room`. The light override lasts only while Home stays mounted. The daily room and automatic lighting use the workspace time zone.
 
 On phone web, the room occupies `40dvh` above the list. If there are more than ten bots, [Home chooses ten](../../web/src/world/home-bots.ts) by priority. Requests for you come first, then failures, busy bots, waiting bots, completed work, dreaming, idle and offline bots. The selected bots keep their roster order. The count reads `+N more below`.
 
@@ -262,7 +262,7 @@ See [message actions](../message-interactions.md) and D-759.
 
 ### The default view: a conversation with a friend
 
-The default view shows what a chat with a friend shows: what each side said, what the bot made, and the one thing that needs the person. How the work was done is not on screen (D-673). Reason: on 12 November 2026 one request showed twelve rows of machinery between the person's message and the reply, and the same request in Grok Bot showed none ([research](../research/grokbot-vs-botroom-same-task.md)).
+The default view shows what a chat with a friend shows: what each side said, what the bot made, and the one thing that needs the person. How the work was done is not on screen (D-673). Reason: on 12 November 2026 one request showed twelve rows of machinery between the person's message and the reply, and the same request in Grok Bot showed none.
 
 Every kind of row has one place (D-686). This table is the only list of them; other documents point here.
 

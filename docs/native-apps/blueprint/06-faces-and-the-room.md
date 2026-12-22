@@ -148,7 +148,7 @@ The status line's face is the only face that performs (D-NAT-112, main D-751). T
 - Seeded by the run's id, so a re-render does not restart the sequence and a test replays one seed.
 - The turn is the engine's `spin`, 360° of yaw in 700 ms, with the expression changing at the half turn.
 
-The face runs at up to 60 fps while a beat moves and at 20 fps during a hold, on the shared clock. Parity fixtures cover the beat sequence for a fixed seed and the `spin` geometry at fixed times. Grok Bot 1.0.1's working face was measured at 57 fps on the Mac ([the research note](../../research/grokbot-working-face.md)). Botroom's turn has no dots (D-081).
+The face runs at up to 60 fps while a beat moves and at 20 fps during a hold, on the shared clock. Parity fixtures cover the beat sequence for a fixed seed and the `spin` geometry at fixed times. Grok Bot 1.0.1's working face was measured at 57 fps on the Mac. Botroom's turn has no dots (D-081).
 
 > Current code (D-NAT-114): `web/src/faces/engine/performance.ts` defines the beat sequence. `BotroomFaces/Performance.swift` ports it. The status line seeds its 28 pt performance from the chat's real `lastRunId`, with chat id and activity time as the fallback when run metadata is absent. The live web status line does not use the performance module. Fixtures prove agreement between these two implementations, not live-web performance parity.
 

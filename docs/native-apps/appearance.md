@@ -23,10 +23,8 @@ It changes only that view's window and resolves the latest preference after the 
 The installed simulator passes the open-sheet reset and system-change checks.
 The package checks pass 143 Mac and 147 iOS tests. Both app builds pass.
 The detached package test has no app window scene, so it does not establish this presentation behavior.
-The [portable record](../../evidence/verification/native-appearance-20261114/verification.json) retains sources, screenshots, debugger state and proof limits.
 
 Build `202611142155` is available to Household on both TestFlight platforms.
-The [delivery record](../delivery/native-appearance-20261114.md) retains signing and Apple readback.
 
 ## Installed Mac and physical iPhone checks remain open
 

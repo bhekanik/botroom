@@ -456,21 +456,7 @@ This is a repository-wide audit, not a proof that no implicit machine remains. T
 | Full backend, web, and native suites | Not run. This task changed no product code. |
 | Browser, device, and live release | Not exercised. I make no claim about production incidents or microphone leak frequency. |
 
-Audit artifacts sit beside this report in [implicit-state-machines-2026-11-16/](implicit-state-machines-2026-11-16/):
-
-- [inventory.tsv](implicit-state-machines-2026-11-16/inventory.tsv) lists every selected file and its signal lines.
-- [scan.py](implicit-state-machines-2026-11-16/scan.py) reproduces the source inventory.
-- [work-item-probe.mjs](implicit-state-machines-2026-11-16/work-item-probe.mjs) reproduces F1 with in-memory data and a current-run guard.
-- [recorder-probe.ts](implicit-state-machines-2026-11-16/recorder-probe.ts) reproduces F2 with fake resources.
-- [results.json](implicit-state-machines-2026-11-16/results.json) records the observed outputs and focused test result.
-
-From a checkout at the primary SHA, run:
-
-```sh
-python3 /absolute/path/to/scan.py /path/to/pinned-checkout
-node /absolute/path/to/work-item-probe.mjs /path/to/pinned-checkout
-bun /absolute/path/to/recorder-probe.ts /path/to/pinned-checkout
-```
+The inventory, its scan script, both probes and their results are not in this repository.
 
 The probes read source from the supplied checkout. They create no on-disk application database and contact no provider.
 
@@ -487,14 +473,14 @@ Keep the deliberate in-memory spend-hold policy until a separate decision change
 
 Before implementation, read the affected blueprint sections, reuse map, spikes, and design gate. Record a new decision only if the proposed behavior changes direction.
 
-## The next agent can start with the two probes
+## The next agent can start with the two faults
 
 Current state: report complete. Product code unchanged. I created no fixes, issues, commits, PRs, or releases.
 
-Exact next action: re-fetch main and compare it with the two pinned fault paths. Re-run both probes before proposing the first fix.
+Exact next action: re-fetch main and compare it with the two pinned fault paths. Reproduce both faults again before proposing the first fix.
 
 Then implement F1 and F2 as separate small slices, after BK authorizes implementation. Use the catalog to find their callers and recovery boundaries.
 
 Blocker: none for this report. Deeper tracing remains for entries marked C. Live behavior remains unverified.
 
-Evidence: this report, its pinned source links, the two probes, and results.json.
+Evidence: this report and its pinned source links.

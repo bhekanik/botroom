@@ -36,13 +36,13 @@ For each spike, record the request, the response with private data removed, the 
 
 ### S513 is partly answered (2026-12-02)
 
-The apps' speech detector is Apple's sound classifier, with the web's thresholds (D-NAT-182). On the web's recorded sentence, `VoiceSpeechDetectorTests` hears the speech, ignores room noise and ends the turn within the web's range. `VoiceModeStoreTests` runs the whole loop on that recording, through the store, the transcription request and the composer. The record is [S513](../../research/spikes/S513-voice-mode-barge-in.md).
+The apps' speech detector is Apple's sound classifier, with the web's thresholds (D-NAT-182). On the web's recorded sentence, `VoiceSpeechDetectorTests` hears the speech, ignores room noise and ends the turn within the web's range. `VoiceModeStoreTests` runs the whole loop on that recording, through the store, the transcription request and the composer.
 
 Still open, on a real iPhone and a real Mac with the TestFlight build: barge-in on the speaker and on AirPods, the bot never interrupting itself, and the first sound within 700 ms on MacBook. Also only on a device: a route change mid-reply plays the held sentence again on the new route; a pause turns the microphone indicator off; Listen and automatic reading stay silent while voice mode runs. The steps are in the record and in the user test ledger.
 
 ### S504 remains unverified (2026-11-13)
 
-The N3 candidate passes focused schedule, parity and lifecycle checks. Offscreen native comps show the face surfaces in light, dark and reduced-motion variants. These checks do not measure reference-device timing or energy. The iPhone 15 and 2020 M1 Mac measurements, installed send latency and TestFlight design gate remain open. Device support failed installation in the parent session. The implementation continuation did not install or drive a device. See [the N3 handover](../../archive/native-apps/n3-face-motion-handover.md) for commands and evidence.
+The N3 candidate passes focused schedule, parity and lifecycle checks. Offscreen native comps show the face surfaces in light, dark and reduced-motion variants. These checks do not measure reference-device timing or energy. The iPhone 15 and 2020 M1 Mac measurements, installed send latency and TestFlight design gate remain open. Device support failed installation in the parent session. The implementation continuation did not install or drive a device.
 
 ### S504 first pass on a Mac (2026-11-13)
 

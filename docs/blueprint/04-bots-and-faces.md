@@ -196,7 +196,7 @@ Twelve bodies: `blob` (default), `pebble`, `squircle`, `capsule`, `drop`, `shiel
 
 [The bot ID](../../web/src/world/resident-build.ts) determines height, width and animation timing. Two bots with the same portrait can have different builds. [The room outline](../../web/src/faces/engine/resident-shape.ts) keeps the upper contour and reshapes the lower half of each turn. It compensates for the portrait tilt so the body stays over the feet. Sitting changes the height. Sleeping restores the compact portrait.
 
-Compare [the portraits and their room versions](../../evidence/design-gate/home-studio/continuous/lineup.png). The last two pink bots share a portrait and stand at the same depth. The [portrait test](../../web/test/world/portrait.test.tsx) checks the upper contour, eye geometry and base colour at equal gaze for all twelve shapes. The lineup lets a reviewer judge recognition.
+ The last two pink bots share a portrait and stand at the same depth. The [portrait test](../../web/test/world/portrait.test.tsx) checks the upper contour, eye geometry and base colour at equal gaze for all twelve shapes. The lineup lets a reviewer judge recognition.
 
 ### Three-quarter view
 
@@ -315,7 +315,7 @@ The default view shows no row for a step (D-673), so for minutes the status line
 
 The words beside the face, the band of light on them and the height of the line are [05](05-workspace.md#the-status-line)'s.
 
-What was not taken from Grok Bot: its turn goes through three dots. Botroom's turn has no dots, because they are Grok Bot's artwork (D-081), and typing dots say "typing" while the bot may be reading. The measurements are in [the research note](../research/grokbot-working-face.md).
+What was not taken from Grok Bot: its turn goes through three dots. Botroom's turn has no dots, because they are Grok Bot's artwork (D-081), and typing dots say "typing" while the bot may be reading.
 
 ### What presence means on the three markers
 

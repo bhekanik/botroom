@@ -19,7 +19,7 @@ D-761 amends D-755. When a bot wants a clean public-only research helper with no
 
 The public guest is one public workload with its own clean home, separate from the bot's regular home, and no private-range opt-in. Results return as bounded untrusted data. Regular `cloud_acquire` acquires the bot's own computer under D-763 (`egress:public-web`, `block_private`, host-bound vault secrets) — explicit controlled allowlist profiles are opt-in only. Missing boundary metadata denies before locator dispatch. Stop, expiry and the parent's remaining tool budget bind the hidden research run.
 
-See [the operating contract](../computers.md#public-browsing-can-use-a-separate-clean-home) for exact tools, approval scope and proxy checks. [Live acceptance](../delivery/verification/public-browsing-20261114/result.md) passed on 14 November 2026 in release `1e4da936f458`, source `17cbdaafaeaea8630b1077c16c9a0dbb88a44aaa`. The record separates live proof from local proxy and context tests.
+See [the operating contract](../computers.md#public-browsing-can-use-a-separate-clean-home) for exact tools, approval scope and proxy checks. Live acceptance passed on 14 November 2026 in release `1e4da936f458`, source `17cbdaafaeaea8630b1077c16c9a0dbb88a44aaa`.
 
 ## The bot reads with the cheapest tool that works, and its own browser comes before the person's
 
@@ -249,7 +249,7 @@ Revisit only if the browser enforces a confirmation Botroom can verify independe
 
 ## The person watches, and may take control
 
-The viewer exists because a bot working in a browser is a colleague working at a screen, and a colleague's screen is what you look at when you want to know what they are doing (D-080). It is also the place where a login moment happens that only a person can perform. The shape is the one the research found shipping in production, a shared browser plus a live view, with one change: the decision that follows stays in the chat ([research](../research/state-of-the-art-trust-execution-2026.md)).
+The viewer exists because a bot working in a browser is a colleague working at a screen, and a colleague's screen is what you look at when you want to know what they are doing (D-080). It is also the place where a login moment happens that only a person can perform. The shape is the one the research found shipping in production, a shared browser plus a live view, with one change: the decision that follows stays in the chat.
 
 ### What the viewer is, exactly
 

@@ -24,5 +24,4 @@ The renderer and accepted transcript placement remain unchanged.
 
 Implementation and synthetic native runtime checks pass. PR659 merged. Build `202611160524` is available in Household TestFlight on both platforms.
 Installed acceptance remains open.
-See the [delivery record](../delivery/native-conversation-starters-20261116.md) for exact sources and proof limits.
 The full native blueprint remains incomplete.
