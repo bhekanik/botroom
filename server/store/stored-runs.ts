@@ -79,6 +79,7 @@ export function storeBeginRun(
   if (store.run(chatId))
     throw new Error('This chat is already working. Stop it or wait for its reply.');
   const id = randomUUID();
+  const now = Date.now();
   store.db
     .prepare('INSERT INTO runs VALUES (?,?,?,?,?,?,?)')
     .run(
@@ -86,9 +87,9 @@ export function storeBeginRun(
       chatId,
       requestId,
       parentRun?.rootRunId || id,
-      parentRun?.deadline || Date.now() + SLICE_MS,
+      parentRun?.deadline || now + SLICE_MS,
       runSliceTransitions.begin.to[0],
-      Date.now(),
+      now,
     );
   store.db
     .prepare('INSERT INTO run_slices SELECT ?, COUNT(*) FROM runs WHERE rootRunId=?')
