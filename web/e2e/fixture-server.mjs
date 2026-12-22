@@ -1495,7 +1495,7 @@ if (!EMPTY) {
   );
   await turn(
     pa,
-    'Also check the bins schedule every 30 minutes until the council replies.',
+    'Also let me know as soon as the council replies about the missed bin collection.',
     [
       call('propose_schedule', {
         prompt: 'Check the council bins page for a reply',
