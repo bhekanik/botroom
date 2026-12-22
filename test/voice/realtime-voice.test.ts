@@ -21,7 +21,13 @@ import {
   extractPersonRefs,
   isWaitingOnPerson,
 } from '../../server/voice/realtime/voice-work-filter.ts';
-import { BOTROOM_ACT_TOOL, openingPrompt } from '../../server/voice/realtime/protocol.ts';
+import {
+  BOTROOM_ACT_TOOL,
+  briefingCheckIn,
+  callSystemPrompt,
+  openingPrompt,
+  spokenOpening,
+} from '../../server/voice/realtime/protocol.ts';
 import {
   createStreamingTtsPlayer,
   pickStreamingTtsBackend,
@@ -1877,6 +1883,10 @@ test('buildVoiceSystemPrompt lists live computers and apps and forbids denying c
   assert.match(prompt, /Pending items waiting on BK/);
   assert.match(prompt, /Reply to HMRC penalty notice \(waiting on BK confirmation\)/);
   assert.match(prompt, /By the way, before you go/);
+  assert.match(
+    prompt,
+    /If the person has said they want to stop, leave it there, or are done, do not bring up pending items/,
+  );
 
   const inbound = openingPrompt({
     engine: 'fish-realtime',
@@ -2399,7 +2409,7 @@ test('buildVoiceSystemPrompt states clearly when no other bots have waiting item
   assert.match(prompt, /Nothing is currently flagged as waiting on the person from other bots\./);
 });
 
-test('openingPrompt frames scheduled briefings as bot-delivered updates and resolveScheduledOpening expands truncated reasons', () => {
+test('scheduled briefing calls check in first and resolveScheduledOpening expands truncated reasons', () => {
   const fullBrief =
     'Midday update.\nItem 1: unpaid book order.\nItem 2: invoice due tomorrow.\nItem 3: partner call at 08:00.';
   const resolved = resolveScheduledOpening(
@@ -2438,14 +2448,52 @@ test('openingPrompt frames scheduled briefings as bot-delivered updates and reso
     personName: 'Alex',
     systemPrompt: '',
     opening: fullBrief,
+    openingKind: 'briefing',
     language: 'en',
     apiKey: null,
     providerConfig: {},
   });
   assert.doesNotMatch(prompt, /\bMessage:\s*"/);
-  assert.match(prompt, /Prepared update to deliver:/);
+  assert.doesNotMatch(prompt, /Item 3: partner call/);
+  assert.match(prompt, /ask whether now is a good time/);
+  assert.match(prompt, /do not read out, list, or explain any item yet/);
   assert.match(prompt, /Never thank them for an update/i);
-  assert.match(prompt, /Item 3: partner call at 08:00\./);
+
+  const rules = callSystemPrompt('Base.', fullBrief, 'briefing');
+  assert.match(rules, /^Base\./);
+  assert.match(rules, /one at a time, most urgent first/);
+  assert.match(rules, /then stop and wait for their reply/);
+  assert.match(rules, /Never read it out, recite it, or list several items in one turn/);
+  assert.match(rules, /Item 3: partner call at 08:00\./);
+
+  const urgentRules = callSystemPrompt('Base.', 'Gate alarm triggered.', 'reason');
+  assert.match(urgentRules, /deliver the prepared update below/);
+  assert.equal(callSystemPrompt('Base.', undefined, undefined), 'Base.');
+
+  const base = {
+    engine: 'call-cascade',
+    model: 'm',
+    voice: 'v',
+    botName: 'Assistant',
+    personName: 'Alex',
+    systemPrompt: '',
+    language: 'en',
+    apiKey: null,
+    providerConfig: {},
+  };
+  assert.equal(
+    spokenOpening({ ...base, opening: fullBrief, openingKind: 'briefing' }),
+    briefingCheckIn('Alex'),
+  );
+  assert.equal(
+    briefingCheckIn('Alex'),
+    "Hi Alex, I've got your briefing ready. Have you got a few minutes to go through it?",
+  );
+  assert.equal(
+    spokenOpening({ ...base, opening: 'Gate alarm triggered.', openingKind: 'reason' }),
+    'Gate alarm triggered.',
+  );
+  assert.equal(spokenOpening(base), undefined);
 });
 
 test('voice pending and teammate summaries filter out internal audits, monitors, and vendor-only waits', async () => {
