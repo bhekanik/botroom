@@ -89,7 +89,7 @@ Botroom counts each Composio tool call before it runs. It warns in Settings from
 
 ## Known gaps
 
-- Google blocked a Calendar-only sign-in after the service picker went live. The live link and its requested permissions passed the pre-consent check. A private Gmail test succeeded with Botroom’s Google client. Track the production consent and Calendar read checks in [Google blocks the Calendar-only sign-in](../issues/google-blocks-calendar-sign-in.md).
+- Google blocked a Calendar-only sign-in after the service picker went live. The live link and its requested permissions passed the pre-consent check. A private Gmail test succeeded with Botroom’s Google client.
 
 - Live proof is partial. On 2026-11-18 every Composio tool's arguments matched its published schema, and eight accounts had connected. No bot read or approved change had run through a live account. Ledger row 72 is that walk.
 - No drafts, replies in a thread, attachments, event updates or deletes, and no Sheets append: each is a new catalog entry when needed.

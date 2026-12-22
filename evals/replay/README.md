@@ -70,7 +70,7 @@ node evals/replay/record.ts GOAL-02 RECOVERY-02
 agent-work run -- /Users/alex/.local/share/mise/installs/node/24.22.1/bin/node --test --test-concurrency=1 --test-name-pattern='replayed agent run (GOAL|RECOVERY)-' test/workers/agent-replay.test.ts
 ```
 
-GOAL-01, GOAL-02, RECOVERY-01 and RECOVERY-02 have real-model recordings. Strict replay decides whether they match the current contract. The [verification record](../../docs/delivery/verification/outcome-recovery-acceptance-20261207.md) records the new goal and original-page recovery runs.
+GOAL-01, GOAL-02, RECOVERY-01 and RECOVERY-02 have real-model recordings. Strict replay decides whether they match the current contract.
 
 | Case | Actual trigger | Required observations |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ After the initial submission settles, the recovery fixture verifies and removes 
 
 The original scripted Stop baseline was red: crossing the deadline after withdrawal and conversation Stop created another task-chat model run and delivered a wake. The integrated product fix passes the strict no-later-call/effect check. The fixture now awaits actual stop reconciliation before it captures the stopped state. It does not change the clock or relax the no-effect assertion. The dated recording packets preserve later real-model measurements and their source limits.
 
-These cases do not by themselves close S79, S80, hostile-page mandate spike S81 or all of S82. See the [implementation handoff](../../docs/build-log/durable-outcome-evaluations-20261125.md) and the dated verification packets for the actual measured scope.
+These cases do not by themselves close S79, S80, hostile-page mandate spike S81 or all of S82.
 
 The two recovery mechanics checks passed with the scripted provider. Run them without a model or saved cassette:
 
