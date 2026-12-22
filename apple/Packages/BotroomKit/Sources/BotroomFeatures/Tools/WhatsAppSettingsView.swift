@@ -236,7 +236,7 @@ struct WhatsAppSettingsView: View {
         limit: 40,
         mono: true,
         id: "whatsapp.ownerPhone",
-          phone: true
+        phone: true
       )
       .disabled(!idle || !value.storage)
 
