@@ -116,6 +116,8 @@ export function ReminderCard({ request }: { request: ReminderRequest }) {
   const { state, bot } = useWorkspace();
   const decision = useDecision(`reminder-${request.runId}`, { recoverOnError: true });
   const schedule = request.schedule!;
+  const reminder = request.kind !== 'schedule';
+  const noun = reminder ? 'Reminder' : 'Schedule';
   const next = schedule.nextDue
     ? new Date(schedule.nextDue).toLocaleString(undefined, {
         timeZone:
@@ -129,7 +131,7 @@ export function ReminderCard({ request }: { request: ReminderRequest }) {
       <div className="min-w-0 flex-1 rounded-[14px] border border-border px-4 py-3 shadow-card">
         <p className="text-muted-foreground">
           <span className="font-medium text-foreground/90">
-            {schedule.enabled ? 'Reminder scheduled' : 'Reminder paused'}
+            {schedule.enabled ? `${noun} saved` : `${noun} paused`}
           </span>{' '}
           · from your request
           {request.created ? ` · ${shortTime(request.created, state.settings.timezone)}` : ''}
@@ -143,7 +145,7 @@ export function ReminderCard({ request }: { request: ReminderRequest }) {
           {schedule.enabled
             ? 'Active. Your request authorized it; no second approval is needed.'
             : `Paused. Resume it here or in ${bot?.name ?? 'this bot'}’s Schedules.`}{' '}
-          Messages appear in Botroom only. Reminder deliveries can’t run tools.
+          {reminder && 'Messages appear in Botroom only. Reminder deliveries can’t run tools.'}
         </p>
         {decision.problem && (
           <p role="alert" className="mt-1 text-destructive">
@@ -157,7 +159,9 @@ export function ReminderCard({ request }: { request: ReminderRequest }) {
             onClick={() => void decision.run(() => enableSchedule(schedule.id, !schedule.enabled))}
             className="h-8 rounded-[8px] border border-input px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] hover:bg-accent disabled:opacity-50"
           >
-            {schedule.enabled ? 'Undo / Pause reminder' : 'Resume reminder'}
+            {schedule.enabled
+              ? `Undo / Pause ${noun.toLowerCase()}`
+              : `Resume ${noun.toLowerCase()}`}
           </button>
           <ManageSchedules />
         </div>

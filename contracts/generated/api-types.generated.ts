@@ -7621,6 +7621,7 @@ export interface WorkspaceClientReminderRequest {
   runId: string;
   chatId: string;
   body: string;
+  kind: string | null;
   created: number | null;
   schedule: {
     id: string;
@@ -8366,6 +8367,7 @@ export interface WorkspaceClient {
     runId: string;
     chatId: string;
     body: string;
+    kind: string | null;
     created: number | null;
     schedule: {
       id: string;

@@ -108,7 +108,7 @@ The shapes here belong to [07](07-work-and-autonomy.md) and [08](08-helpers-and-
 | `propose_task_card` | Propose one task card for a request that needs crossings that still ask; skipped when a task uses only public browsing, own-account reads, given URLs, create-only tools or direct vault reads (D-664, D-912) | `state.change` · private |
 | `propose_permission` | Draft an exact rule for review; never applies it | `state.change` · private |
 | `propose_access` | Draft a worker-file or cloud-budget review card | `state.change` · private |
-| `propose_schedule` | Create a reminder directly, or an approval card | `state.change` · private |
+| `propose_schedule` | Save the reminder or schedule the person asked for, or show an approval card | `state.change` · private |
 | `manage_schedule` | List, pause, resume, edit, fold or delete schedules | `state.change` · private |
 
 A tool never grants what a card offers. `propose_*` writes a proposal and returns; the person's decision is a separate authenticated act (D-330, D-342).

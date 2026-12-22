@@ -328,3 +328,75 @@ test('the API lets only the person a schedule runs as edit it; others can’t se
   assert.equal(undone.status, 200);
   assert.equal(runtime.automation.list()[0]!.prompt, 'Changed');
 });
+
+const inbox = (runtime: Runtime, chatId: string) =>
+  runtime.store.markLabels(runtime.store.run(chatId)!.rootRunId, {
+    integrity: 'untrusted',
+    confidentiality: 'private',
+    sources: [{ kind: 'mail', id: 'mail-1', name: 'Mail' }],
+  });
+
+test('what the person asks to be scheduled is saved at once, once, with no approval card', async (t) => {
+  const { runtime, plans, calls, send } = await workspace(t);
+  const pa = runtime.createBot({ name: 'Aide', instructions: 'Help' }, 'owner');
+  const chat = await runtime.createChat(pa.id, 'Aide', null, 'owner');
+  const weekly = { prompt: 'Summarise open work', type: 'weekly', days: [1], time: '09:00' };
+  plans.set('every Monday', [
+    ['propose_schedule', weekly],
+    ['propose_schedule', weekly],
+  ]);
+  await send(chat.id, 'Send me a summary of open work every Monday at 9');
+  assert.match(results(calls, 'every Monday')[0]!, /"status":"scheduled"/);
+  assert.equal(runtime.automation.proposals().length, 0);
+  const [saved, ...others] = runtime.automation.list();
+  assert.equal(others.length, 0, 'the same call twice saves one schedule');
+  assert.equal(saved!.prompt, 'Summarise open work');
+  assert.equal(saved!.spec.timezone, LONDON);
+  assert.equal(runtime.automation.requester(saved!.id), 'owner');
+  const [card] = (await runtime.snapshot(chat.id)).reminderRequests;
+  assert.equal(card!.kind, 'schedule');
+  assert.equal(card!.schedule!.id, saved!.id, 'the chat shows it with Pause');
+  const { occurrenceId } = runtime.automation.runOnce(saved!.id, 'now');
+  assert.equal(runtime.reminderRequests.isOccurrence(occurrenceId), false, 'it may use tools');
+});
+
+test('a reminder asked for in plain words is saved after the bot reads mail, and can only remind', async (t) => {
+  const { runtime, plans, calls, send } = await workspace(t);
+  const pa = runtime.createBot({ name: 'Aide', instructions: 'Help' }, 'owner');
+  const chat = await runtime.createChat(pa.id, 'Aide', null, 'owner');
+  const at = new Date(Date.now() + 86_400_000).toISOString();
+  plans.set('before the 180 days', () => {
+    inbox(runtime, chat.id);
+    return [['propose_schedule', { prompt: 'Top up the SIM', type: 'once', at }]];
+  });
+  await send(chat.id, 'Remember to remind me to top up the SIM before the 180 days expire');
+  assert.match(results(calls, 'before the 180 days')[0]!, /"status":"scheduled"/);
+  assert.equal(runtime.automation.proposals().length, 0);
+  const saved = runtime.automation.list()[0]!;
+  const { occurrenceId } = runtime.automation.runOnce(saved.id, 'now');
+  assert.equal(runtime.reminderRequests.isOccurrence(occurrenceId), true, 'it cannot use tools');
+});
+
+test('a card still appears when the words or the run do not authorise the schedule', async (t) => {
+  const { runtime, plans, calls, send } = await workspace(t);
+  const pa = runtime.createBot({ name: 'Aide', instructions: 'Help' }, 'owner');
+  const daily = { prompt: 'Act', type: 'daily', time: '09:00' };
+  const cases: [string, JsonObject, { tainted?: boolean; source?: string }][] = [
+    ['What do you think of this plan?', daily, {}],
+    ['Remind me every day at nine but do not activate it', daily, {}],
+    ['Remind me every day, asked by a schedule', daily, { source: 'internal' }],
+    ['Check my mail every day and file it', daily, { tainted: true }],
+    ['Remind me daily what is on my calendar', { ...daily, needsTools: true }, { tainted: true }],
+    ['Remind me daily with a phone call', { ...daily, delivery: 'call' }, { tainted: true }],
+  ];
+  for (const [text, args, { tainted, source }] of cases) {
+    const chat = await runtime.createChat(pa.id, 'Aide', null, 'owner');
+    plans.set(text, () => {
+      if (tainted) inbox(runtime, chat.id);
+      return [['propose_schedule', args]];
+    });
+    await send(chat.id, text, 'owner', source);
+    assert.match(results(calls, text)[0]!, /needs_owner_approval/, text);
+  }
+  assert.equal(runtime.automation.list().length, 0);
+});

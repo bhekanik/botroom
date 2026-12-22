@@ -41901,6 +41901,12 @@
                     "null"
                   ]
                 },
+                "kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "runId": {
                   "type": "string"
                 },
@@ -46443,6 +46449,12 @@
           "created": {
             "type": [
               "number",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
               "null"
             ]
           },
