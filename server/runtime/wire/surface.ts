@@ -171,6 +171,7 @@ export function wireSurface(before: SurfaceInput, late: Late) {
       submit(chatId, content, requestId, parentRun, {
         ...options,
         onAdmitted: (native) => {
+          options.onAdmitted(native);
           if (native.kind === 'run' && native.inputKind === 'botroom.input') {
             chatOperationReferences.bindOwnerRun({
               account: options.account,
