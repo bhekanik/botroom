@@ -2,6 +2,7 @@ import { Type } from '@earendil-works/pi-ai';
 import { normalizeLabel } from '../trust/index.ts';
 import { describeSpec } from './schedules/schedule-spec.ts';
 import type { BotRow, ChatRow } from '../store/index.ts';
+import type { ScheduleIntent } from './reminder-requests.ts';
 import type { Schedule } from './schedules/automation.ts';
 import {
   ARRIVAL_INTERVAL,
@@ -45,6 +46,15 @@ const SCHEDULE_FIELDS = Object.freeze({
 
 export function scheduleTools<Tool extends object>({ tool, Type, deps }: WorkToolOptions<Tool>) {
   const { visibleIn, store, privacy, accountOf, humanTurn, groups, policy, interactiveTurn } = deps;
+  function askedKind(chat: ChatRow, needsTools: boolean, call: boolean): ScheduleIntent | null {
+    if (!humanTurn(chat) || groups.groupOfChat(chat.id)) return null;
+    const root = store.run(chat.id)?.rootRunId;
+    const intent = deps.reminderRequests.intent(root);
+    const label = normalizeLabel(store.requestLabels(root));
+    if (!intent || label.confidentiality === 'secret') return null;
+    if (label.integrity === 'trusted') return 'schedule';
+    return intent === 'reminder' && !needsTools && !call ? 'reminder' : null;
+  }
   function manageSchedules(args: ManageScheduleArgs, api: ToolApi, chat: ChatRow, bot: BotRow) {
     const everyone = visibleIn(chat).schedules;
     const shown = (schedule: Schedule) => ({
@@ -196,8 +206,12 @@ export function scheduleTools<Tool extends object>({ tool, Type, deps }: WorkToo
   return [
     tool(
       'propose_schedule',
-      'Schedule a server-recognized explicit owner reminder without a redundant approval, or prepare an approval for other automation. The server uses the original request body/time, not a model consent flag. Call even when timezone is missing: the inline answer continues the same request. Results explicitly distinguish scheduled, needs_input and needs_owner_approval. Default delivery is "message" (Botroom message only); set delivery: "call" when the person asks for a scheduled phone call (e.g. a regular check-in call with PA). Shapes: once {at}; interval {minutes}, optionally only on days (0 = Sunday) between start and end (HH:MM, end inclusive; an end before the start crosses midnight); daily {time}; weekly {days, time}; monthly {day 1-31 or "last", time}. A schedule is a time; to react when a public page changes, use work_watch on a work item. Zoned shapes use the workspace timezone.',
-      Type.Object({ prompt: Type.String({ minLength: 1, maxLength: 16000 }), ...SCHEDULE_FIELDS }),
+      'Schedule a server-recognized explicit owner reminder without a redundant approval, or prepare an approval for other automation. Call it only for something they asked for in their own words, never for work you thought of. The server decides from their message: status scheduled means it is saved and active, so confirm it and never ask them to approve it; needs_owner_approval means a card is shown here. Set needsTools true when the occurrence must look something up or act, not only post the reminder text. Call even when timezone is missing: the inline answer continues the same request. Default delivery is "message" (Botroom message only); set delivery: "call" when the person asks for a scheduled phone call (e.g. a regular check-in call with PA). Shapes: once {at}; interval {minutes}, optionally only on days (0 = Sunday) between start and end (HH:MM, end inclusive; an end before the start crosses midnight); daily {time}; weekly {days, time}; monthly {day 1-31 or "last", time}. A schedule is a time; to react when a public page changes, use work_watch on a work item. Zoned shapes use the workspace timezone.',
+      Type.Object({
+        prompt: Type.String({ minLength: 1, maxLength: 16000 }),
+        needsTools: Type.Optional(Type.Boolean()),
+        ...SCHEDULE_FIELDS,
+      }),
       (args, api, _ctx, chat) => {
         const requiresReview =
           policy.decide({ action: 'schedule' }, [...chat.lineage, chat.botId]).decision === 'ask';
@@ -205,7 +219,7 @@ export function scheduleTools<Tool extends object>({ tool, Type, deps }: WorkToo
           !requiresReview &&
           deps.reminderRequests.fulfill(chat.id, args, api.taskId, deps.settingCards);
         if (requested) return requested;
-        const { prompt, ...spec } = args;
+        const { prompt, needsTools, ...spec } = args;
         if (spec.type === 'daily' && !store.settings().timezone) {
           const card = deps.settingCards.request({
             chatId: chat.id,
@@ -219,6 +233,15 @@ export function scheduleTools<Tool extends object>({ tool, Type, deps }: WorkToo
               'Ask the user to answer the timezone card here. Saving continues this exact reminder into an approval card; no repeated request or Settings navigation is needed. Nothing is scheduled yet.',
           };
         }
+        const kind = requiresReview
+          ? null
+          : askedKind(chat, needsTools === true, spec.delivery === 'call');
+        if (kind)
+          return deps.reminderRequests.scheduleAsked(chat.id, {
+            prompt,
+            spec: deps.automation.botSpec(spec),
+            kind,
+          });
         return deps.automation.propose({ chatId: chat.id, prompt, spec });
       },
     ),

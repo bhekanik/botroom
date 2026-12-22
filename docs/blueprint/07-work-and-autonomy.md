@@ -777,7 +777,7 @@ A schedule approved in a group delivers into that group, and a schedule there co
 | The bot's owner | No | Yes | Yes |
 | Anyone else who can see it | No | Yes | No |
 
-Editing decides where money and a computer go; pausing is the safe action and stays open (D-172). After a reply read outside content, even the bot's own schedule change becomes an approval card. `propose_schedule` needs the person's words or a card, always.
+Editing decides where money and a computer go; pausing is the safe action and stays open (D-172). After a reply read outside content, even the bot's own schedule change becomes an approval card. `propose_schedule` needs the person's words or a card, always (D-1254).
 
 ### A constraint can suppress exactly one schedule
 
@@ -787,11 +787,13 @@ A constraint suppresses no alert and no work item. An unexplained suppression is
 
 Constraints are 1–300 characters, at most 20 active per bot, and the `<constraints>` block is capped at 3,000 characters; when it is too large the bot is asked which one to forget rather than shown the list. A constraint may only be written from the person's own message in that private conversation, never from a scheduled, delegated or automatic turn.
 
-### A request becomes a schedule in one of two ways
+### A request becomes a schedule in one of three ways
 
 **A recognised direct reminder.** When a person asks for an ordinary reminder of their own, in their own private conversation, the request itself authorises the exact reminder it describes. The server derives the body and the time from the request, rejects a substituted recurrence or time, and returns `scheduled` with the real schedule instead of another approval (D-537). Replaying the tool or restarting reuses the same schedule, and a paused reminder stays paused.
 
 A reminder occurrence is **notification-only**: it is marked server-side, it runs no model turn, and every model tool call is denied under it. A reminder is a promise to tell someone something, not a licence to act. Delegation, another scheduled task, a continuation, tool output and a historic run cannot create that consent (D-172).
+
+**A schedule the person asked for in their own words.** The server reads the person's own message for a request to schedule or remind, or a short yes. When the run has read nothing from outside, `propose_schedule` saves the schedule at once and the chat shows it with Pause. When the run has read outside content, only a request for a reminder saves at once, and it is notification-only. So text in a mail or a page can change what a reminder says but cannot make the bot act later. A group, a phone call after an outside read, a secret, an **Ask** rule and words that hold back ("not yet", "only draft") all keep the card (D-1254).
 
 **Everything else is a proposal.** `propose_schedule` writes a proposal with up to three preview occurrences, and the person approves or denies the exact persisted proposal once. A bot-authored prompt is a request, not consent, and it is recorded as such.
 

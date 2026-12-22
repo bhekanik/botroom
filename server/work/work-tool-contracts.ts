@@ -159,12 +159,13 @@ type WorkToolsDeps = {
     | 'list'
     | 'create'
     | 'requester'
+    | 'botSpec'
     | 'prepareChanges'
     | 'applyChanges'
     | 'proposeChanges'
     | 'propose'
   >;
-  readonly reminderRequests: Pick<ReminderRequests, 'fulfill'>;
+  readonly reminderRequests: Pick<ReminderRequests, 'fulfill' | 'intent' | 'scheduleAsked'>;
   readonly settingCards: TimezoneCards;
   readonly calls?: Pick<
     Calls,

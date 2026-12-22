@@ -8871,3 +8871,14 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
   5. **An empty length stop is a context failure (`server/models/metered-routing.ts`).** A response with `stopReason: 'length'` and no usable content becomes a `stopReason: 'error'` context-length failure. The next fallback model then runs, or the error reaches the person.
   6. **The result request cannot end in silence (`server/runtime/wire/notifications.ts`, `server/conversation/turn/request-end.ts`).** `askForResult` does not pin a model that already failed in the run. If a `-result` request ends with no reply while a result is still owed, the person gets "That request did not finish with a reply." on the work status.
 - **Verification:** PR 69 (`4082bd100`) passed `npm run check`, `npm run evals:replay` (26 of 26), 53 focused tests and 4 GitHub Actions checks. It went live in VPS release `4a5eec8f101f` on 21 December 2026.
+
+### D-1254. A schedule the person asks for is saved without a second approval (BK, 2026-12-22)
+
+- **Amends:** D-537 and D-172.
+- **Why:** The person wrote "Remember to remind me" about a SIM that expires after 180 days. The bot worked out the date and then asked for approval to save the reminder. Two rules caused this. The server recognised only two fixed phrasings, "every day at" and "every N minutes". The bot had also read a mail to find the date, which marked the run as untrusted.
+- **Rules:**
+  1. **Intent comes from the person's message (`server/work/reminder-requests.ts`).** `scheduleIntent` classifies the owner's own words as `reminder`, `schedule` or neither when the run is recorded. The model cannot set it. Words that hold back win.
+  2. **A clean run saves what was asked (`server/work/schedule-tools.ts`).** Any schedule shape is saved at once, and the chat shows it with Pause.
+  3. **A run that read outside content saves only a plain reminder.** It is notification-only, so its occurrences cannot call tools. A schedule that needs tools or a phone call keeps the card.
+  4. **The card stays** for groups, scheduled, delegated and token messages, secret-tainted runs, an **Ask** rule, and requests with no scheduling words.
+- **Verification:** `test/work/schedule-tools.test.ts` and `test/work/reminder-requests.test.ts` cover the direct, outside-read and card paths.

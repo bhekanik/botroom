@@ -624,6 +624,7 @@ export const ReminderRequestSchema = z.looseObject({
   runId: text,
   chatId: text,
   body: text,
+  kind: optText,
   created: num,
   schedule: maybe(z.looseObject({ id: text, enabled: bool, spec: SpecSchema, nextDue: num })),
 });
