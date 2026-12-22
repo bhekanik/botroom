@@ -5,7 +5,6 @@ The Mac app runs without Node.js. To install the optional [command-line tool](..
 The native apps, built in Swift and SwiftUI from one multiplatform target. The plan is the
 [native-apps blueprint](../docs/native-apps/blueprint/README.md). The apps sign in with a password or passkey, show the bot roster, run direct and group conversations, answer decision cards, and open the Room, voice mode, live computer screens, bot profile tabs, and native Settings, Safety, and Skills screens with `ConfirmSheet` confirmations for destructive actions.
 The Mac also has a menu bar face and quick panel. Closing the main window keeps its live updates running.
-See [native-apps-lack-web-parity.md](../docs/issues/native-apps-lack-web-parity.md) for remaining web parity gaps.
 
 Settings → Appearance offers Follow system, Light and Dark. The choice stays on this device across relaunch and account changes.
 See [the Appearance check](../docs/native-apps/appearance.md) for the open-sheet reset journey and current proof limits.
@@ -352,7 +351,6 @@ Loading, success and failure keep the same frame height. Unsigned images offer O
 Page and HTML rows need matched successful tool results. Both open in a sealed sheet in the app (D-NAT-170).
 An HTML card is also drawn in the row, in the same sealed view (D-NAT-185). A script in its own WebKit content world measures the card and passes its follow-up prompt to the composer. The card cannot see that script. `SealedWebViewTests` checks both, with scripts on and off.
 These output rows have no message actions or unread receipts.
-The [delivery record](../docs/delivery/native-message-content-20261115.md) retains the app-host evidence and remaining installed checks.
 
 Tail reads, older pages and live updates share one reader per conversation, with starts at least 250 ms apart.
 Closing a conversation rejects its late replies. Reopening keeps queued reads when the old view task is cancelled.
@@ -701,7 +699,6 @@ N3_DESIGN_OUTPUT=/tmp/botroom-n3-comps agent-work run -- swift test --package-pa
 ```
 
 These comps do not prove installed behavior. S504, real-device haptics, VoiceOver journeys and the TestFlight design gate remain open.
-See [the N3 handover](../docs/archive/native-apps/n3-face-motion-handover.md) for the evidence and next action.
 
 ## The room (N11)
 

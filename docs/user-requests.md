@@ -88,7 +88,7 @@ The ordinary-answer candidate resumes the original private task only after the e
 
 Pause holds an exact item-bound obligation. Owner Resume rechecks the existing scope and execution generation. Stop and audience changes invalidate it. An original-root completion or the exact linked item's terminal state prevents needless continuation. An unrelated answer-root `done` does not complete the original task. Other continuations reconcile existing results before further work, without repeating finished effects.
 
-Legacy questions without an immutable original admission do not gain automatic recovery. The candidate uses separate named-column question tables, not new reasons or columns in `run_follow_through`. See the [implementation and proof](build-log/ordinary-question-resumption-20261125.md). No live acceptance is claimed.
+Legacy questions without an immutable original admission do not gain automatic recovery. The candidate uses separate named-column question tables, not new reasons or columns in `run_follow_through`. No live acceptance is claimed.
 A card's state cannot be changed through this tool. Questions written before this feature are not backfilled from prose.
 
 The web uses the session-only `GET /api/v1/chats/{chatId}/requests` operation.

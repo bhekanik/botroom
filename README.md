@@ -145,6 +145,7 @@ See the [server scripts](package.json) and [web scripts](web/package.json) for t
 - [Configure connection profiles and extra origins](docs/connections.md) or [operate the private deployment](docs/deployment.md).
 - [Send a message over HTTP](docs/api/conversation-with-curl.md).
 - [Check two-way audio and set up iPhone calls](docs/live-calls.md) for scheduled briefings or urgent requests. To have a bot dial someone else, [connect a phone provider](docs/outbound-phone.md).
+- [Message your bots on WhatsApp](docs/whatsapp.md) with a second number.
 - [Pair a computer](docs/workers.md). Its tools run with the permissions of the paired account.
 - [Set up a bot computer](docs/computers.md).
 - [Add a room to Home](docs/rooms.md) with your own day and night images.
