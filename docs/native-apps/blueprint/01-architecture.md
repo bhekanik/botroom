@@ -255,16 +255,14 @@ Two settings are per device and live in `UserDefaults.standard`: Appearance (Fol
 
 ## Build settings live in xcconfig files
 
-Settings live in `.xcconfig` files, never in `apple/project.yml`'s target settings, so the spec changes only when a target changes (D-NAT-008, D-NAT-075). The spec names the files with `configFiles`, as the companion app's does.
+Shared settings live in `.xcconfig` files (D-NAT-008, D-NAT-075). `apple/project.yml` names them with `configFiles`, as the companion app's does. Per-target values, such as bundle IDs and the team, sit in each target's `settings` in `apple/project.yml`.
 
 ```
 apple/Config/
-  Base.xcconfig            every target: team, deployment targets, Swift settings
-  Debug.xcconfig           #include "Base.xcconfig"; Debug-only values
-  Release.xcconfig         #include "Base.xcconfig"; Release-only values
-  Version.xcconfig         MARKETING_VERSION per rung (D-NAT-026)
-  App.xcconfig             the app target's bundle id, entitlements, Info.plist
-  NotificationService.xcconfig · Share.xcconfig · LiveActivity.xcconfig · UITests.xcconfig
+  Base.xcconfig            every target: MARKETING_VERSION (D-NAT-026, D-NAT-225), local build number
+  Debug.xcconfig           #include "Base.xcconfig"; sandbox APNs, Debug Mac entitlements
+  Release.xcconfig         #include "Base.xcconfig"; production APNs, Release Mac entitlements
+  Local.xcconfig.example   copy to the gitignored Local.xcconfig for your Team ID
 ```
 
 | Setting | Value | Reason |

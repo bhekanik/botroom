@@ -552,7 +552,7 @@ closed string enums, and a field that may be null is optional (`scripts/export-c
 - On iPhone, expand a bot reply notification to read its message preview. Choose **Reply** to answer from the notification, or **Mark as read** to clear its unread state.
 - Add **Needs You** or **Bots** from the widget gallery on the iPhone Home Screen or Mac desktop. On the iPhone Lock Screen, add **Needs You** to open waiting asks.
 - In the system share sheet, choose **Botroom**, select a bot and tap **Queue**. Open and unlock Botroom to send the share. Check the conversation for delivery. [Share flow](../docs/native-apps/blueprint/09-the-iphone-app.md#send-a-share-from-the-iphone-share-sheet)
-- On Apple Watch, tap **Talk** under the bot’s name. Add the **Botroom** complication to open dictation from the watch face.
+- On Apple Watch, tap **Talk** under the bot’s name. Recording starts at once; tap **Send** when you finish. Tap **Type** for the keyboard. The **Botroom** complication on the watch face also starts a Talk recording. [Watch guide](../docs/live-calls.md#talk-or-start-a-call-from-apple-watch)
 - On Mac, press **Control-Option-Space** while Botroom is running, or choose **Message a bot…** from the Botroom menu bar item.
 - In Shortcuts, search for **Talk to Botroom**, **Call Botroom**, **Record Meeting**, or **Message a Bot**. In the system Focus settings, add **Filter Botroom Bots** to choose allowed bots or show urgent asks only. [App Intents](LiveActivity/BotroomIntents.swift)
 
@@ -588,11 +588,12 @@ The release script enables Xcode's compiler cache for both archives. The cache s
 
 If an upload fails with `errSecInternalComponent` while it signs, run `security list-keychains -d user` and `security find-identity -v -p codesigning` on the signing Mac. An Apple Distribution certificate in a locked keychain, such as one that another app's release left on the list, makes Xcode use it and not cloud signing. Take that keychain off the list for the upload only, then put it back in the same place. Its owner may still need it. This stopped the iPhone upload of build `202612141400`. If you use a wrapper script for this (`BOTROOM_BUILD_WRAPPER`), start it with `#!/bin/zsh -f` and keep `/usr/bin` first on `PATH`. With Homebrew's `rsync` first, the export fails with `Copy failed`.
 
-Keep four upload requirements in mind before running `apple/scripts/release.mjs`:
+Keep five upload requirements in mind before running `apple/scripts/release.mjs`:
 
 - Linking HealthKit requires both `NSHealthShareUsageDescription` and `NSHealthUpdateUsageDescription` in `apple/project.yml` even for read-only Apple Health sync, or App Store Connect SPI analysis rejects `xcodebuild -exportArchive` (PR 1349 `f477ebf2c`).
 - The chosen App Store Connect API key must have access to cloud-managed distribution certificates (check the key permissions in App Store Connect). A key that passes bundle-ID reads or capability mutations can still fail `xcodebuild -exportArchive` if it lacks cloud-signing permission.
 - `apple/scripts/release.mjs` stamps `CURRENT_PROJECT_VERSION` with the current UTC minute (`YYYYMMDDHHMM`). App Store Connect rejects any upload whose build number is less than or equal to an already-uploaded build for the same marketing version (`Redundant Binary Upload`). Check active `pueue` archive jobs and App Store Connect `/v1/builds` before starting a second upload.
+- Once Apple approves a marketing version for the App Store, App Store Connect closes that version's TestFlight train and rejects new uploads to it. Raise `MARKETING_VERSION` in `apple/Config/Base.xcconfig` (for example `1.0` to `1.0.1`, PR 81) and merge that before the next upload.
 - By default, `apple/scripts/release.mjs` exports with `testFlightInternalTestingOnly: true` for internal TestFlight only. Pass `BOTROOM_APP_STORE_ELIGIBLE=1` to export a build eligible for external TestFlight and App Store submission.
 
 ### Prepare a public build

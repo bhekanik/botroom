@@ -1444,3 +1444,11 @@ With the height on the inner view, AppKit kept recalculating the toolbar inset w
 This amends D-NAT-078 for the public release. The same build can reach people through the App Store and Household TestFlight. Build numbers alone cannot tell the two apart.
 
 Show [Botroom in the App Store](https://apps.apple.com/app/id6834351064) as soon as the update screen opens. Apple’s check can take long enough to leave someone waiting without a way to update. Switch the link to TestFlight if the iPhone [distributor](https://developer.apple.com/documentation/marketplacekit/appdistributor) reports TestFlight or the Mac has a verified [app transaction](https://developer.apple.com/documentation/storekit/apptransaction/shared) in Apple’s sandbox. The server sets the minimum build. It cannot supply a download address.
+
+### D-NAT-224. Watch Talk records at once; Type opens the keyboard (2026-12-21)
+
+On watchOS, `TextFieldLink` always opens the system text sheet first. Apple gives no way to start it in dictation. So **Talk** in `WatchHomeView` and `WatchBotTalkView` now starts `WatchRecorder` in `voiceTurn` mode, which records for up to 120 seconds. **Send** stops the recording. When the iPhone is reachable and the clip is 60,000 bytes or less, the Watch sends it with `WCSession.sendMessage`. Otherwise it queues the clip as a file transfer. On the iPhone, `WatchSessionBridge` asks `RoomStore.transcribeWatchVoiceTurn` to transcribe the clip with `/api/v1/voice/transcribe`. It sends the text to the bot and returns the transcript to the Watch. A separate **Type** button keeps `TextFieldLink` for typing. The `botroom-watch://dictate` complication link also starts a Talk recording. **Note** keeps the 4-hour `voiceNote` mode. BK chose this over handing Talk off to a live iPhone call. PR 83 (`7fd194859`).
+
+### D-NAT-225. A patch version reopens TestFlight after an App Store approval (2026-12-21)
+
+This amends D-NAT-026. After Apple approved 1.0 for the App Store on 21 December 2026, App Store Connect closed the 1.0 TestFlight train and rejected new 1.0 uploads. BK chose `MARKETING_VERSION = 1.0.1` in `apple/Config/Base.xcconfig` (PR 81, `afd39a678`). After each App Store approval, raise the patch number before the next TestFlight upload. Raise the minor number only for a new rung.
