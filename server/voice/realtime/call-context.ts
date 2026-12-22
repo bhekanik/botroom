@@ -78,7 +78,12 @@ export type RealtimeVoiceRuntime = {
     content: string,
     requestId: string,
     parentRun?: null,
-    options?: { source?: 'owner'; words?: 'person'; account?: string },
+    options?: {
+      source?: 'owner';
+      words?: 'person';
+      account?: string;
+      onAdmitted?: (native: { kind: string; runId?: string }) => void;
+    },
   ) => Promise<{
     id: string | number;
     wait: (ctx?: typeof BACKGROUND_CONTEXT) => Promise<unknown>;
@@ -199,7 +204,10 @@ function capabilitySummary(
   return lines.length > 0 ? lines.join('\n') : null;
 }
 
-function preferredPersonName(accountName: string | null, aboutBlock: string | null): string | null {
+export function preferredPersonName(
+  accountName: string | null,
+  aboutBlock: string | null,
+): string | null {
   if (aboutBlock) {
     const nickname =
       /\b(?:goes by|prefers? to be called|known as)\s+["“]?([A-Z][A-Za-z0-9'-]{1,24})["”]?/.exec(
