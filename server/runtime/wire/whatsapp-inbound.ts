@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Privacy } from '../../access/index.ts';
 import { resolveBotAddressing } from '../../connectors/index.ts';
 import type { WhatsAppOwnerInboundEvent, WhatsAppService } from '../../connectors/index.ts';
+import type { NativeAdmission } from '../../conversation/index.ts';
 import type { Store } from '../../store/index.ts';
 import { extractReplyAfterRun } from '../../voice/index.ts';
 import type { TranscriptEntryLike } from '../../voice/index.ts';
@@ -23,7 +24,12 @@ export type WhatsAppInboundDeps = {
     content: string,
     requestId: string,
     parentRun: null,
-    options: { source: 'owner'; words: 'person'; account: string },
+    options: {
+      source: 'owner';
+      words: 'person';
+      account: string;
+      onAdmitted: (native: NativeAdmission) => void;
+    },
   ) => Promise<Submission>;
   transcript: (chatId: string) => Promise<{ entries: TranscriptEntryLike[] }>;
   publicOrigin: () => string | null;
@@ -34,7 +40,19 @@ export type WhatsAppInboundDeps = {
 
 const ACK_AFTER_MS = 5_000;
 const TYPING_REFRESH_MS = 10_000;
-export const WHATSAPP_ACK_TEXT = 'Got it. I’m working on it and will reply here.';
+export const WHATSAPP_ACK_TEXTS = [
+  'Got it. I’m working on it and will reply here.',
+  'On it. I’ll send the answer here when it’s ready.',
+  'Looking into this now. I’ll reply here shortly.',
+  'Got your message. Give me a moment to work it out.',
+  'Working on it. You’ll get the answer here.',
+] as const;
+
+export function whatsAppAckText(waMessageId: string): string {
+  let hash = 0;
+  for (const char of waMessageId) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return WHATSAPP_ACK_TEXTS[hash % WHATSAPP_ACK_TEXTS.length]!;
+}
 
 function botOriginUrl(origin: string | null | undefined, botId: string): string | null {
   const trimmed = origin?.trim();
@@ -135,7 +153,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     const ackTimer = setTimeout(() => {
       ack = whatsapp
         .sendToOwner(event.account, {
-          message: WHATSAPP_ACK_TEXT,
+          message: whatsAppAckText(event.waMessageId),
           botId: bot.id,
           botName: bot.name,
         })
@@ -147,17 +165,21 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
       clearInterval(typingTimer);
       await ack;
     };
+    const admitted: { runId?: string } = {};
     try {
       const accepted = await submit(chat.id, text, `wa-${event.waMessageId}`, null, {
         source: 'owner',
         words: 'person',
         account: event.account,
+        onAdmitted: (native) => {
+          if (native.kind === 'run') admitted.runId = native.runId;
+        },
       });
       await accepted.wait(BACKGROUND_CONTEXT);
       await settleAck();
       if (whatsapp.hasOutboundSince(event.account, chat.id, startedAt)) return;
       const after = await transcript(chat.id);
-      const reply = extractReplyAfterRun(after.entries, accepted.id).trim();
+      const reply = extractReplyAfterRun(after.entries, admitted.runId ?? accepted.id).trim();
       const body =
         reply ||
         (chatUrl

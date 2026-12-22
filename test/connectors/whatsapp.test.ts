@@ -27,10 +27,26 @@ import type {
   WhatsAppTransportConnectOptions,
   WhatsAppTransportHandlers,
 } from '../../server/connectors/whatsapp/types.ts';
+import type { NativeAdmission } from '../../server/conversation/index.ts';
 import {
   routeWhatsAppBot,
+  whatsAppAckText,
   wireWhatsAppInbound,
 } from '../../server/runtime/wire/whatsapp-inbound.ts';
+
+function admission(chatId: string, requestId: string, runId: string): NativeAdmission {
+  return {
+    kind: 'run',
+    inputKind: 'botroom.input',
+    originalRequestId: requestId,
+    chatId,
+    requestId,
+    runId,
+    rootRunId: runId,
+    deadline: 0,
+    requester: 'owner',
+  };
+}
 import { deriveDataKey } from '../../server/vault/index.ts';
 import {
   HEARTBEAT_OWN_ACCOUNT_WRITES,
@@ -745,8 +761,15 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
       desks: {
         ensure: async (botId: string) => ({ id: `desk-${botId}` }),
       },
-      submit: async (chatId: string, content: string, requestId: string) => {
+      submit: async (
+        chatId: string,
+        content: string,
+        requestId: string,
+        _parent: null,
+        options: { onAdmitted: (native: NativeAdmission) => void },
+      ) => {
         submitted.push({ chatId, content, requestId });
+        options.onAdmitted(admission(chatId, requestId, `run-${submitted.length}`));
         if (alsoCallWhatsappSend) {
           clock += 100;
           await whatsapp.sendToOwner('owner', {
@@ -757,14 +780,15 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
           });
         }
         return {
-          id: `run-${submitted.length}`,
+          id: `submission-${submitted.length}`,
           wait: async () => {},
         };
       },
       transcript: async () => ({
         entries: [
+          { kind: 'botroom.input', data: { runId: `run-${submitted.length}` } },
           {
-            byTaskId: `run-${submitted.length}`,
+            byTaskId: `task-${submitted.length}`,
             model: [{ role: 'assistant', stopReason: 'stop', content: nextReply }],
           },
         ],
@@ -876,9 +900,23 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
       store: { bots: () => bots, db, log: () => {} },
       privacy: { canSeeBot: () => true, ownsBot: () => true },
       desks: { ensure: async (botId: string) => ({ id: `desk-${botId}` }) },
-      submit: async () => ({ id: 'task-1', wait: () => done }),
+      submit: async (
+        chatId: string,
+        _content: string,
+        requestId: string,
+        _parent: null,
+        options: { onAdmitted: (native: NativeAdmission) => void },
+      ) => {
+        options.onAdmitted(admission(chatId, requestId, 'run-1'));
+        return { id: 'submission-1', wait: () => done };
+      },
       transcript: async () => ({
         entries: [
+          { kind: 'botroom.input', data: { runId: 'run-0' } },
+          {
+            byTaskId: 'task-0',
+            model: [{ role: 'assistant', stopReason: 'stop', content: 'An older answer.' }],
+          },
           { kind: 'botroom.input', data: { runId: 'run-1' } },
           {
             byTaskId: 'task-1',
@@ -907,7 +945,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
 
     assert.deepEqual(fake.reads, [{ jid: '447700900123@s.whatsapp.net', id: 'wa-in-slow' }]);
     assert.equal(fake.sent.length, 1);
-    assert.equal(fake.sent[0]!.text, '[PA]\nGot it. I’m working on it and will reply here.');
+    assert.equal(fake.sent[0]!.text, `[PA]\n${whatsAppAckText('wa-in-slow')}`);
     assert.ok(fake.presences.filter((p) => p.state === 'composing').length >= 3);
 
     finish();
