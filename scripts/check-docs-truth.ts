@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { listedFiles } from './check-comments.ts';
+import { listedFiles } from './listed-files.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const HISTORICAL_LINE = /\b(?:retired|gone|legacy|replaced|formerly|404)\b/i;
