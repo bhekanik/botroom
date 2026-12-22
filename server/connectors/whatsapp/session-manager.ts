@@ -314,7 +314,7 @@ export class WhatsAppSessionManager {
       const message =
         kind === 'version_outdated'
           ? 'WhatsApp rejected the web protocol version (405). Try pairing again.'
-          : `WhatsApp pairing ended before the phone finished linking (${reason || 'connection closed'}). Start again and enter the new code or scan the new QR code within a minute.`;
+          : `WhatsApp pairing ended before the phone finished linking (${reason || 'connection closed'}). Start again, then enter the new code or scan the new QR code within two minutes.`;
       this.store.upsertConnection(account, { status: 'error', lastError: message }, this.now());
       this.emit(account);
       return;

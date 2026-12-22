@@ -212,6 +212,8 @@ async function toInboundMessage(
   };
 }
 
+const CODE_PAIRING_QR_TIMEOUT_MS = 60_000;
+
 export function createBaileysTransport(): WhatsAppTransport {
   return {
     async connect(options: WhatsAppTransportConnectOptions): Promise<WhatsAppTransportSession> {
@@ -234,6 +236,7 @@ export function createBaileysTransport(): WhatsAppTransport {
           keys: makeCacheableSignalKeyStore(auth.keys, logger as never),
         },
         ...(version ? { version } : {}),
+        ...(pairingPhoneDigits ? { qrTimeout: CODE_PAIRING_QR_TIMEOUT_MS } : {}),
         logger: logger as never,
         browser: Browsers.macOS('Botroom'),
         syncFullHistory: false,
