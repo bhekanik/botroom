@@ -929,6 +929,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
         ],
       }),
       publicOrigin: () => null,
+      personName: () => 'Sam',
       ackAfterMs: 20,
       typingRefreshMs: 10,
     });
@@ -945,7 +946,9 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
 
     assert.deepEqual(fake.reads, [{ jid: '447700900123@s.whatsapp.net', id: 'wa-in-slow' }]);
     assert.equal(fake.sent.length, 1);
-    assert.equal(fake.sent[0]!.text, `[PA]\n${whatsAppAckText('wa-in-slow')}`);
+    assert.equal(fake.sent[0]!.text, `[PA]\n${whatsAppAckText('wa-in-slow', 'Sam')}`);
+    assert.match(fake.sent[0]!.text, /\bSam\b/);
+    assert.doesNotMatch(whatsAppAckText('wa-in-slow'), /\bSam\b/);
     assert.ok(fake.presences.filter((p) => p.state === 'composing').length >= 3);
 
     finish();

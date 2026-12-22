@@ -1066,6 +1066,143 @@ test('RealtimeVoiceRelay with fish-live extracts numeric byTaskId reply and skip
   assert.deepEqual(appended, []);
 });
 
+test('RealtimeVoiceRelay finds the final answer by admitted runId when submission id does not match transcript task ids', async (t) => {
+  const keyCheck = http.createServer((_req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ items: [{ _id: '1c8ce946e6c847e6a3b32a88cce2a1e4' }] }));
+  });
+  await new Promise<void>((resolve) => keyCheck.listen(0, '127.0.0.1', resolve));
+  t.after(() => keyCheck.close());
+  const keyCheckPort = (keyCheck.address() as { port: number }).port;
+
+  const db = new DatabaseSync(':memory:');
+  const voice = new Voice({
+    db,
+    keys: new ProviderKeys(db, SECRET),
+    costs: new Costs(db),
+    endpoints: { fish: `http://127.0.0.1:${keyCheckPort}` },
+  });
+  await voice.addKey(ACCOUNT, 'fish', 'fish-testKey1234567890abcdefghij');
+  voice.configure(ACCOUNT, { callEngine: 'fish-live' });
+
+  let returnedAnswer = '';
+  const relay = new RealtimeVoiceRelay(
+    {
+      voice,
+      store: {
+        chat: (id) => (id === 'chat-1' ? { id: 'chat-1', botId: 'bot-1', title: 'PA' } : undefined),
+        bot: (id) =>
+          id === 'bot-1' ? { id: 'bot-1', name: 'PA', instructions: 'Be brief.' } : undefined,
+      },
+      transcript: async () => ({
+        entries: [
+          {
+            id: 10,
+            kind: 'botroom.input',
+            data: { runId: 'uuid-older-run' },
+            model: [{ role: 'user', content: 'Old question' }],
+          },
+          {
+            id: 11,
+            kind: 'pi.assistant',
+            byTaskId: 200,
+            model: [{ role: 'assistant', stopReason: 'stop', content: 'Old answer.' }],
+          },
+          {
+            id: 12,
+            kind: 'botroom.input',
+            data: { runId: 'uuid-voice-real' },
+            model: [{ role: 'user', content: 'Is my train on time?' }],
+          },
+          {
+            id: 13,
+            kind: 'pi.assistant',
+            byTaskId: 501,
+            model: [
+              {
+                role: 'assistant',
+                stopReason: 'toolUse',
+                content: [{ type: 'toolCall', id: 'c1', name: 'web_search', arguments: {} }],
+              },
+            ],
+          },
+          {
+            id: 14,
+            kind: 'pi.assistant',
+            byTaskId: 502,
+            model: [
+              {
+                role: 'assistant',
+                stopReason: 'stop',
+                content: [{ type: 'text', text: 'Your train is on time.' }],
+              },
+            ],
+          },
+        ],
+      }),
+      submit: async (_chatId, _content, _requestId, _parentRun, options) => {
+        options?.onAdmitted?.({ kind: 'run', runId: 'uuid-voice-real' });
+        return {
+          id: 'submission-mismatch-id',
+          wait: async () => ({ status: 'completed' }),
+        };
+      },
+      monitor: async () => ({ docs: {} }),
+    },
+    {
+      createDriver: (_resolved, _cfg, callbacks, runTurn) => ({
+        async connect() {
+          callbacks.onReady({
+            engine: 'fish-live',
+            model: 'live-3',
+            voice: '1c8ce946e6c847e6a3b32a88cce2a1e4',
+            inputSampleRate: 16_000,
+            outputSampleRate: 24_000,
+          });
+          returnedAnswer = await runTurn(
+            'Is my train on time?',
+            () => {},
+            new AbortController().signal,
+          );
+          callbacks.onAssistantTranscript(returnedAnswer, true);
+        },
+        sendAudio() {},
+        commit() {},
+        bargeIn() {},
+        close() {},
+      }),
+    },
+  );
+
+  const server = http.createServer();
+  server.on('upgrade', (req, socket, head) => {
+    relay.connect(req, socket, head, {
+      account: ACCOUNT,
+      context: 'ctx-voice-runid',
+      chatId: 'chat-1',
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => {
+    relay.close();
+    server.close();
+  });
+  const port = (server.address() as { port: number }).port;
+
+  const client = new WebSocket(`ws://127.0.0.1:${port}`);
+  t.after(() => client.close());
+  const events: Array<Record<string, unknown>> = [];
+  client.on('message', (data, isBinary) => {
+    if (!isBinary) events.push(JSON.parse(data.toString('utf8')) as Record<string, unknown>);
+  });
+  await new Promise<void>((resolve) => client.on('open', () => resolve()));
+
+  await until(() =>
+    events.some((event) => event.type === 'transcript.assistant' && event.final === true),
+  );
+  assert.equal(returnedAnswer, 'Your train is on time.');
+});
+
 test('Fish Audio Realtime1-Mini negotiates OpenAI GA session, forwards 16k PCM, runs botroom_act, and barges in', async (t) => {
   const server = http.createServer();
   const upstream = new WebSocketServer({ noServer: true });

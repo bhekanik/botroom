@@ -273,10 +273,14 @@ export class RealtimeVoiceRelay {
       signal.addEventListener('abort', stopPolling, { once: true });
 
       try {
+        const admitted: { runId?: string } = {};
         const accepted = await this.runtime.submit(params.chatId, promptText, requestId, null, {
           source: 'owner',
           words: 'person',
           account: params.account,
+          onAdmitted: (native) => {
+            if (native.kind === 'run' && native.runId) admitted.runId = native.runId;
+          },
         });
         if (!signal.aborted && !closed) {
           pollTimer = setInterval(() => {
@@ -291,7 +295,7 @@ export class RealtimeVoiceRelay {
           return TOOL_TIMEOUT_HANDOFF;
         }
         const after = await this.runtime.transcript(params.chatId);
-        const committed = extractReplyAfterRun(after.entries, accepted.id);
+        const committed = extractReplyAfterRun(after.entries, admitted.runId ?? accepted.id);
         return committed || latestLive || 'Done.';
       } finally {
         stopPolling();

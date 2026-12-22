@@ -33,6 +33,7 @@ export type WhatsAppInboundDeps = {
   ) => Promise<Submission>;
   transcript: (chatId: string) => Promise<{ entries: TranscriptEntryLike[] }>;
   publicOrigin: () => string | null;
+  personName?: (account: string, chatId: string) => string | null;
   now?: () => number;
   ackAfterMs?: number;
   typingRefreshMs?: number;
@@ -48,9 +49,21 @@ export const WHATSAPP_ACK_TEXTS = [
   'Working on it. You’ll get the answer here.',
 ] as const;
 
-export function whatsAppAckText(waMessageId: string): string {
+const WHATSAPP_NAMED_ACK_TEMPLATES = [
+  (name: string) => `Got it, ${name}. I’m working on it and will reply here.`,
+  (name: string) => `On it, ${name}. I’ll send the answer here when it’s ready.`,
+  (name: string) => `Looking into this now, ${name}. I’ll reply here shortly.`,
+  (name: string) => `Got your message, ${name}. Give me a moment to work it out.`,
+  (name: string) => `Working on it, ${name}. You’ll get the answer here.`,
+] as const;
+
+export function whatsAppAckText(waMessageId: string, personName?: string | null): string {
   let hash = 0;
   for (const char of waMessageId) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  const cleanName = personName?.trim();
+  if (cleanName) {
+    return WHATSAPP_NAMED_ACK_TEMPLATES[hash % WHATSAPP_NAMED_ACK_TEMPLATES.length]!(cleanName);
+  }
   return WHATSAPP_ACK_TEXTS[hash % WHATSAPP_ACK_TEXTS.length]!;
 }
 
@@ -129,6 +142,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     submit,
     transcript,
     publicOrigin,
+    personName,
     now = Date.now,
     ackAfterMs = ACK_AFTER_MS,
     typingRefreshMs = TYPING_REFRESH_MS,
@@ -151,9 +165,13 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     const typingTimer = setInterval(() => void typing(), typingRefreshMs);
     let ack: Promise<unknown> | null = null;
     const ackTimer = setTimeout(() => {
+      let resolvedName: string | null = null;
+      try {
+        resolvedName = personName?.(event.account, chat.id) ?? null;
+      } catch {}
       ack = whatsapp
         .sendToOwner(event.account, {
-          message: whatsAppAckText(event.waMessageId),
+          message: whatsAppAckText(event.waMessageId, resolvedName),
           botId: bot.id,
           botName: bot.name,
         })

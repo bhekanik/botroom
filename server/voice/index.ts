@@ -90,4 +90,5 @@ export type { ConcreteCallEngine, ResolvedCallEngine } from './realtime/resolve-
 export { RealtimeVoiceRelay } from './realtime/relay.ts';
 export type { CreateRealtimeDriver, RealtimeVoiceRuntime } from './realtime/relay.ts';
 export { extractReplyAfterRun } from './realtime/call-turns.ts';
+export { preferredPersonName } from './realtime/call-context.ts';
 export type { TranscriptEntryLike } from './realtime/call-turns.ts';

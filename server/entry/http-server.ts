@@ -173,6 +173,7 @@ export function createHttpServer(
             runtime.submit(chatId, content, requestId, parentRun ?? null, {
               ...options,
               onAdmitted: (native) => {
+                options?.onAdmitted?.(native);
                 if (native.kind === 'run' && native.inputKind === 'botroom.input') {
                   runtime.chatOperationReferences?.bindOwnerRun?.({
                     account: options?.account ?? native.requester,
