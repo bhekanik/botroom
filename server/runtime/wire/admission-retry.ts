@@ -39,6 +39,7 @@ type Extra = {
 export function wireRetry(before: AdmissionInput, late: Late, extra: Extra) {
   const {
     store,
+    chatOperationReferences,
     messageReplies,
     weather,
     currency,
@@ -132,6 +133,17 @@ export function wireRetry(before: AdmissionInput, late: Late, extra: Extra) {
     scheduleRuns,
     submissionStarts,
     submit,
+    onAdmitted: (native) => {
+      if (native.kind === 'run' && native.inputKind === 'botroom.input') {
+        chatOperationReferences.bindOwnerRun({
+          account: native.requester,
+          chatId: native.chatId,
+          nativeRequestId: native.requestId,
+          runId: native.runId,
+          source: 'retry',
+        });
+      }
+    },
     originOf,
     savedInput,
     scheduledRoot,

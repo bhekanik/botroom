@@ -166,7 +166,27 @@ export function createHttpServer(
   const viewRelay = application?.openBotComputerView ? new ViewRelay() : null;
   const phoneListenRelay = runtime.outboundPhone ? new OutboundPhoneListenRelay() : null;
   const realtimeVoiceRelay = runtime.voice
-    ? new RealtimeVoiceRelay(runtime, realtimeDriver ? { createDriver: realtimeDriver } : {})
+    ? new RealtimeVoiceRelay(
+        {
+          ...runtime,
+          submit: (chatId, content, requestId, parentRun, options) =>
+            runtime.submit(chatId, content, requestId, parentRun ?? null, {
+              ...options,
+              onAdmitted: (native) => {
+                if (native.kind === 'run' && native.inputKind === 'botroom.input') {
+                  runtime.chatOperationReferences?.bindOwnerRun?.({
+                    account: options?.account ?? native.requester,
+                    chatId,
+                    nativeRequestId: native.requestId,
+                    runId: native.runId,
+                    source: 'voice',
+                  });
+                }
+              },
+            }),
+        },
+        realtimeDriver ? { createDriver: realtimeDriver } : {},
+      )
     : null;
   access?.onSessionEnded?.((context) => {
     viewRelay?.endContext(context);

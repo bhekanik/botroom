@@ -167,7 +167,21 @@ export function wireSurface(before: SurfaceInput, late: Late) {
     store,
     privacy,
     desks,
-    submit,
+    submit: (chatId, content, requestId, parentRun, options) =>
+      submit(chatId, content, requestId, parentRun, {
+        ...options,
+        onAdmitted: (native) => {
+          if (native.kind === 'run' && native.inputKind === 'botroom.input') {
+            chatOperationReferences.bindOwnerRun({
+              account: options.account,
+              chatId,
+              nativeRequestId: native.requestId,
+              runId: native.runId,
+              source: 'whatsapp',
+            });
+          }
+        },
+      }),
     transcript,
     publicOrigin: () => pagesConfig.appOrigin || process.env.BOTROOM_PUBLIC_ORIGIN || null,
   });

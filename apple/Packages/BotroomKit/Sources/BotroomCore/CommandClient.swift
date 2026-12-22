@@ -98,7 +98,7 @@ public struct CommandClient: Sendable {
         let header = result.headers.first { $0.key.caseInsensitiveCompare("Retry-After") == .orderedSame }?.value
         return .tooMany(retryAfter: header.flatMap(Int.init) ?? 5)
       }
-      if [400, 413, 422].contains(status) { return .refused(message: message) }
+      if [400, 403, 413, 422].contains(status) { return .refused(message: message) }
       return .unknown
     case .notBotroom, .authError:
       return .unknown

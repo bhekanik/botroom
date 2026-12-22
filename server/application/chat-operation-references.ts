@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { OperationId } from '../../contracts/index.ts';
@@ -8,7 +9,7 @@ const reference = z.strictObject({
   operationId: OperationId,
   chatId: z.string().min(1),
   payloadHash: z.string().regex(/^[a-f0-9]{64}$/),
-  nativeRequestId: z.union([z.uuid(), z.string().regex(/^v1:[a-f0-9]{64}$/)]),
+  nativeRequestId: z.string().min(1).max(200),
   ownerKind: z.enum(['run', 'dream']),
   ownerId: z.string().min(1),
   createdAt: z.number().int().nonnegative().safe(),
@@ -44,8 +45,42 @@ export class ChatOperationReferences {
 
   isMappedRun(runId: string): boolean {
     return !!this.#db
-      .prepare("SELECT 1 FROM chat_operation_references WHERE ownerKind='run' AND ownerId=?")
-      .get(runId);
+      .prepare(
+        `SELECT 1 FROM chat_operation_references
+         WHERE ownerKind='run'
+           AND (ownerId=? OR ownerId=(SELECT rootRunId FROM runs WHERE id=?))
+         LIMIT 1`,
+      )
+      .get(runId, runId);
+  }
+
+  bindOwnerRun(input: {
+    account: string;
+    chatId: string;
+    nativeRequestId: string;
+    runId: string;
+    source: string;
+  }): Readonly<ChatOperationReference> {
+    return this.bind({
+      account: input.account,
+      operationId: randomUUID(),
+      chatId: input.chatId,
+      payloadHash: createHash('sha256')
+        .update(
+          JSON.stringify([
+            'chat.owner-run',
+            input.source,
+            input.account,
+            input.chatId,
+            input.nativeRequestId,
+          ]),
+        )
+        .digest('hex'),
+      nativeRequestId: input.nativeRequestId,
+      ownerKind: 'run',
+      ownerId: input.runId,
+      createdAt: Date.now(),
+    });
   }
 
   bind(input: ChatOperationReference): Readonly<ChatOperationReference> {
