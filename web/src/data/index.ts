@@ -364,6 +364,7 @@ export {
   readVoice,
   readWebSearch,
   recheckConnector,
+  dismissConnector,
   removeHomeAssistant,
   removeSearchKey,
   removeVoiceKey,

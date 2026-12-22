@@ -10681,6 +10681,15 @@ export interface ConnectorRechecked {
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "ConnectorDismissed".
+ */
+export interface ConnectorDismissed {
+  workerId: string;
+  email: string;
+  dismissed: number;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
  * via the `definition` "Connection".
  */
 export interface Connection {
@@ -11602,6 +11611,19 @@ export interface DoctorSkipped {
  */
 export interface ConnectorRecheckedEnvelope {
   data: ConnectorRechecked;
+  meta: {
+    requestId: string;
+    contractVersion: "1";
+    epoch?: string;
+    cursor?: string;
+  };
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "ConnectorDismissedEnvelope".
+ */
+export interface ConnectorDismissedEnvelope {
+  data: ConnectorDismissed;
   meta: {
     requestId: string;
     contractVersion: "1";
@@ -14288,6 +14310,14 @@ export interface ConnectorRecheck {
   workerId: string;
   email: string;
   service: "drive" | "calendar" | "sheets";
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "ConnectorDismiss".
+ */
+export interface ConnectorDismiss {
+  workerId: string;
+  email: string;
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema

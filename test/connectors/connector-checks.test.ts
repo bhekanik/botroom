@@ -45,7 +45,7 @@ class Socket extends EventEmitter {
   }
 }
 
-function setup(t: TestContext, reply: { current: Reply }) {
+function setup(t: TestContext, reply: { current: Reply }, options: Partial<Options> = {}) {
   const { db } = new Store(':memory:');
   const execution = new Execution(db, { maxJobMs: 60_000 });
   const policy = new Policy(
@@ -100,6 +100,7 @@ function setup(t: TestContext, reply: { current: Reply }) {
     store: { db, log: () => {} },
     waitMs: 2000,
     event: (detail) => events.push(detail),
+    ...options,
   });
   return { execution, checks, socket, db, events };
 }
@@ -213,4 +214,72 @@ test('a computer that was offline is recorded as not checked and raises nothing;
   execution.db.prepare('UPDATE execution_workers SET seen=?').run(Date.now());
   await checks.run();
   assert.deepEqual(checks.problems('owner'), []);
+});
+
+const EXPIRED: Reply = (m, done) =>
+  done({ output: fixture('drive-search-invalid-grant.stderr.txt'), exitCode: 1 });
+
+test('a dismissed account stays hidden until its problem changes or clears', async (t) => {
+  const reply: { current: Reply } = { current: EXPIRED };
+  let changed = 0;
+  const { checks, execution } = setup(t, reply, { changed: () => changed++ });
+  await checks.run();
+  const [row] = checks.problems('owner');
+  assert.throws(
+    () => checks.dismiss('someone-else', { workerId: row!.workerId, email: EMAIL }),
+    /not found/,
+  );
+  const before = changed;
+  assert.deepEqual(checks.dismiss('owner', { workerId: row!.workerId, email: EMAIL }), {
+    workerId: row!.workerId,
+    email: EMAIL,
+    dismissed: 3,
+  });
+  assert.equal(changed, before + 1);
+  assert.deepEqual(checks.problems('owner'), []);
+
+  await checks.run();
+  assert.deepEqual(checks.problems('owner'), [], 'the same failure stays dismissed');
+
+  reply.current = SHEETS_OFF;
+  await checks.run();
+  assert.deepEqual(
+    checks.problems('owner').map((row) => row.code),
+    ['api_not_enabled'],
+    'a different failure shows again',
+  );
+
+  reply.current = GOOD;
+  await checks.run();
+  reply.current = EXPIRED;
+  await checks.run();
+  assert.equal(checks.problems('owner').length, 3, 'a failure after a good read shows again');
+  assert.equal(execution.jobs().length, 0);
+});
+
+test('an account App connections already read is not checked on the computer and never shows', async (t) => {
+  const reply: { current: Reply } = { current: EXPIRED };
+  const covered = new Set<string>();
+  const { checks, socket } = setup(t, reply, {
+    appCovers: (owner, service, email) => covered.has(`${owner}|${service}|${email}`),
+  });
+  await checks.run();
+  assert.equal(checks.problems('owner').length, 3);
+  covered.add(`owner|calendar|${EMAIL}`);
+  assert.deepEqual(
+    checks.problems('owner').map((row) => row.service),
+    ['drive', 'sheets'],
+  );
+  socket.messages.length = 0;
+  await checks.run();
+  assert.deepEqual(
+    socket.messages.filter((m) => m.type === 'execute').map((m) => m.job.operation),
+    ['drive_search', 'sheet_read'],
+  );
+  covered.clear();
+  assert.deepEqual(
+    checks.problems('owner').map((row) => row.service),
+    ['drive', 'sheets'],
+    'the covered row was removed rather than left stale',
+  );
 });

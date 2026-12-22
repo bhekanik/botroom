@@ -13804,6 +13804,33 @@
       "status": "v1"
     },
     {
+      "method": "POST",
+      "path": "/api/v1/connectors/check/dismiss",
+      "operation": "connector.dismiss",
+      "channel": "user_api",
+      "input_schema_ref": "contracts/schemas/settings.ts ConnectorDismiss (strict)",
+      "query_schema_ref": "http/settings-routes.ts noQuery",
+      "body_limit_ref": "http/settings-routes.ts small",
+      "identity_permission_ref": "Session only; account-owned connector check rows for one worker and Google account",
+      "effect": "configuration",
+      "revision_idempotency_ref": "Dismissing stores the current failure code; repeating it is harmless and a changed or cleared failure shows again",
+      "status_representation_ref": "contracts/schemas/connector-checks.ts ConnectorDismissed; 400; 403; 404",
+      "tests": [
+        "test/application/settings-http.test.ts",
+        "test/connectors/connector-checks.test.ts"
+      ],
+      "source_refs": [
+        "server/http/settings-routes.ts",
+        "server/application/settings.ts",
+        "server/application/settings-adapter.ts",
+        "server/connectors/connector-checks.ts",
+        "contracts/schemas/connector-checks.ts"
+      ],
+      "application_owner": "server/application/settings.ts",
+      "release_slice": "connector check cleanup",
+      "status": "v1"
+    },
+    {
       "channel": "user_api",
       "application_owner": "server/application/computers.ts:clearBotComputer",
       "release_slice": "rung2e-files",

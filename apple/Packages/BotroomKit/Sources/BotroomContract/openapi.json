@@ -8939,6 +8939,91 @@
         ],
         "type": "object"
       },
+      "ConnectorDismiss": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "email": {
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "type": "string"
+          },
+          "workerId": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "workerId",
+          "email"
+        ],
+        "type": "object"
+      },
+      "ConnectorDismissed": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "dismissed": {
+            "maximum": 9007199254740991,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "email": {
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
+            "type": "string"
+          },
+          "workerId": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "workerId",
+          "email",
+          "dismissed"
+        ],
+        "type": "object"
+      },
+      "ConnectorDismissedEnvelope": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ConnectorDismissed"
+          },
+          "meta": {
+            "properties": {
+              "contractVersion": {
+                "const": "1",
+                "type": "string"
+              },
+              "cursor": {
+                "pattern": "^\\d{1,16}$",
+                "type": "string"
+              },
+              "epoch": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "requestId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "contractVersion"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
       "ConnectorRecheck": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "properties": {
@@ -53770,6 +53855,43 @@
               }
             },
             "description": "One real read on this account connector failure row"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          }
+        }
+      }
+    },
+    "/api/v1/connectors/check/dismiss": {
+      "post": {
+        "operationId": "connector.dismiss",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectorDismiss"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectorDismissedEnvelope"
+                }
+              }
+            },
+            "description": "Hide this computer's failing checks for one Google account until the problem changes"
           },
           "403": {
             "content": {

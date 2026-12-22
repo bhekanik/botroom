@@ -128,6 +128,7 @@ export function registerSettingsRoutes(app: Hono<Environment>, ctx: SettingsRout
   });
   write('/api/v1/doctor/run', (ops, p, _, body) => ops.runDoctor(p, body));
   write('/api/v1/connectors/check', (ops, p, _, body) => ops.recheckConnector(p, body));
+  write('/api/v1/connectors/check/dismiss', (ops, p, _, body) => ops.dismissConnector(p, body));
   write('/api/v1/doctor/settings', (ops, p, _, body) => ops.setDoctor(p, body));
   write('/api/v1/chats/:chatId/doctor/skip', (ops, p, a, body) =>
     ops.skipDoctorRetry(p, a.chatId!, body),

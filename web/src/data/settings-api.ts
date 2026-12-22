@@ -1,5 +1,6 @@
 import { getV1, postV1 } from '@/data/api';
 import {
+  parseConnectorDismissed,
   parseConnectorRechecked,
   parseSettingCard,
   parseSettingCardCancelled,
@@ -24,6 +25,7 @@ import {
 import type {
   BotsModelApply,
   BotsModelUndo,
+  ConnectorDismiss,
   ConnectorRecheck,
   DoctorSettingsSet,
   HomeAssistantConnect,
@@ -48,6 +50,8 @@ const chat = (chatId: string) => `/api/v1/chats/${part(chatId)}`;
 
 export const recheckConnector = (input: ConnectorRecheck) =>
   postV1('/api/v1/connectors/check', input).then(parseConnectorRechecked);
+export const dismissConnector = (input: ConnectorDismiss) =>
+  postV1('/api/v1/connectors/check/dismiss', input).then(parseConnectorDismissed);
 
 export const readConnection = (signal?: AbortSignal) =>
   getV1('/api/v1/settings/connection', signal).then(parseConnection);

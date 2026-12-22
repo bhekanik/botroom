@@ -19,6 +19,7 @@ import { voiceSettingsOpenApiPaths } from './settings-voice-openapi.ts';
 
 export const SETTINGS_OUTPUTS = {
   ConnectorRechecked: contract.ConnectorRechecked,
+  ConnectorDismissed: contract.ConnectorDismissed,
   Connection: contract.Connection,
   TimezoneSaved: contract.TimezoneSaved,
   ViewSettings: contract.ViewSettings,
@@ -54,6 +55,7 @@ export const SETTINGS_OUTPUTS = {
 };
 export const SETTINGS_INPUTS = {
   ConnectorRecheck: contract.ConnectorRecheck,
+  ConnectorDismiss: contract.ConnectorDismiss,
   TimezoneSet: contract.TimezoneSet,
   ViewSettingsSet: contract.ViewSettingsSet,
   SettingCardAnswer: contract.SettingCardAnswer,
@@ -201,6 +203,14 @@ export function settingsPaths(
         'One real read on this account connector failure row',
         'ConnectorRechecked',
         { body: 'ConnectorRecheck', refusals },
+      ),
+    },
+    '/api/v1/connectors/check/dismiss': {
+      post: operation(
+        'connector.dismiss',
+        "Hide this computer's failing checks for one Google account until the problem changes",
+        'ConnectorDismissed',
+        { body: 'ConnectorDismiss', refusals },
       ),
     },
     '/api/v1/web-search': {

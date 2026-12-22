@@ -131,6 +131,26 @@ test('Check again preserves an offline failure and coalesces owned service reads
   }
   assert.equal(sent, 2, 'one read per service, even when two checks finish together');
   assert.equal(h.runtime.connectorChecks.problems('owner').length, 0);
+
+  h.runtime.connectorChecks.record(
+    'owner',
+    { id: worker.workerId, name: 'Synthetic connector Mac' },
+    'owner@example.com',
+    'drive',
+    { code: 'not_signed_in' },
+  );
+  const dismiss = '/api/v1/connectors/check/dismiss';
+  const pair = { workerId: worker.workerId, email: 'owner@example.com' };
+  assert.equal((await h.call(dismiss, { json: pair, auth: h.naledi })).status, 404);
+  assert.equal(
+    (await h.call(dismiss, { json: { ...pair, service: 'drive' }, auth: h.owner })).status,
+    400,
+  );
+  assert.equal(h.runtime.connectorChecks.problems('owner').length, 1);
+  const dismissed = await h.call(dismiss, { json: pair, auth: h.owner });
+  assert.equal(dismissed.status, 200, JSON.stringify(dismissed.body));
+  assert.deepEqual(dismissed.body.data, { ...pair, dismissed: 1 });
+  assert.equal(h.runtime.connectorChecks.problems('owner').length, 0);
 });
 
 async function household(

@@ -324,6 +324,42 @@ describe('WhatsAppService lifecycle and isolation', () => {
     await service.close();
   });
 
+  it('ends an unfinished pairing instead of logging in with unregistered keys, and logs why', async () => {
+    const db = new DatabaseSync(':memory:');
+    const fake = createFakeTransport();
+    const logs: string[] = [];
+    const service = new WhatsAppService({
+      db,
+      secret: 'secret-value-for-test-whatsapp-codes',
+      transport: fake.transport,
+      autoConnect: false,
+      chunkDelayMs: 0,
+      onLog: (message) => logs.push(message),
+    });
+    await service.startPairing('owner', {
+      ownerPhone: '+447700900123',
+      mode: 'code',
+      botPhone: '+447700900456',
+    });
+    fake.connects[0]!.handlers.onPairingCode('ABCD1234');
+    await fake.connects[0]!.saveCreds();
+    assert.equal(service.store.hasAuthCreds('owner'), true);
+    fake.connects[0]!.handlers.onLog?.('pairing code accepted by WhatsApp');
+    fake.connects[0]!.handlers.onClose({
+      kind: 'transient',
+      statusCode: 408,
+      reason: 'QR refs attempts ended',
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const view = service.view('owner');
+    assert.equal(fake.connects.length, 1, 'no login attempt with keys WhatsApp never registered');
+    assert.equal(view.status, 'error');
+    assert.match(view.lastError ?? '', /pairing ended before the phone finished linking/);
+    assert.equal(service.store.hasAuthCreds('owner'), false);
+    assert.deepEqual(logs, ['WhatsApp owner: pairing code accepted by WhatsApp']);
+    await service.close();
+  });
+
   it('requires server secret for storage', async () => {
     const db = new DatabaseSync(':memory:');
     const service = new WhatsAppService({ db, autoConnect: false });

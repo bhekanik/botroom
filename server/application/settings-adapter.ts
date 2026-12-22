@@ -85,6 +85,8 @@ export function createSettingsApplications({
   return createSettingsApplication({
     recheckConnector: (principal, input) =>
       feature('connectorChecks').recheck(principal.account, input),
+    dismissConnector: (principal, input) =>
+      feature('connectorChecks').dismiss(principal.account, input),
     assertPrincipal,
     seeChat: (principal, chatId) => {
       guards.chatOf(principal, chatId);

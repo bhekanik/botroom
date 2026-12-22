@@ -35,7 +35,12 @@ import {
   WebSearchKey,
   WebSearchKeyRemove,
 } from '../../contracts/index.ts';
-import { ConnectorRecheck, ConnectorRechecked } from '../../contracts/index.ts';
+import {
+  ConnectorDismiss,
+  ConnectorDismissed,
+  ConnectorRecheck,
+  ConnectorRechecked,
+} from '../../contracts/index.ts';
 
 import type { Principal } from '../access/index.ts';
 import { ApplicationFailure, requireBot } from '../access/index.ts';
@@ -65,6 +70,17 @@ export function createSettingsApplication(deps: SettingsDependencies) {
         ConnectorRechecked,
         account('inspect'),
         (change) => deps.recheckConnector(principal, change),
+      ),
+    dismissConnector: (principal: Principal, input: unknown) =>
+      write(
+        principal,
+        'dismiss the connector check',
+        '{workerId, email}',
+        ConnectorDismiss,
+        input,
+        ConnectorDismissed,
+        account('configuration'),
+        (change) => deps.dismissConnector(principal, change),
       ),
     readConnection: (principal: Principal) =>
       view(principal, 'read the connection', Connection, () => deps.connection(principal)),

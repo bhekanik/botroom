@@ -71,6 +71,7 @@ export class WhatsAppService {
       emit: (account) => this.emit(account),
       onInbound: (account, message) => this.handleInbound(account, message),
       makeError: (message, status, code) => new WhatsAppError(message, { status, code }),
+      log: (message) => this.onLog(message),
     });
   }
 
