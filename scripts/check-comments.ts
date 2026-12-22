@@ -1,8 +1,8 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseSync } from 'oxc-parser';
+import { listedFiles } from './listed-files.ts';
 
 const here = fileURLToPath(new URL('../', import.meta.url));
 const SCRIPT = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
@@ -13,21 +13,6 @@ const DIRECTIVE =
   /^[*\s]*(eslint-(disable|enable)|@ts-(expect-error|ignore|nocheck|check)\b|prettier-ignore|@vite-ignore|[#@]__(PURE|NO_SIDE_EFFECTS)__|c8 ignore|istanbul ignore|biome-ignore|oxlint-disable|webpackChunkName|@jsxImportSource|\/ <reference |swiftlint:|swift-tools-version:|__PRECACHE__)/;
 
 type Span = { start: number; end: number; text: string };
-
-const UNTRACKED =
-  /(^|\/)(\.git|node_modules|dist|coverage|test-results|playwright-report|\.playwright-mcp|\.orchestrate|\.build|DerivedData)(\/|$)|^(data|auth|attachments|backups)\//;
-
-export function listedFiles(root: string): string[] {
-  if (existsSync(resolve(root, '.git')))
-    return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
-      cwd: root,
-      encoding: 'utf8',
-    }).split('\n');
-  return readdirSync(root, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => resolve(entry.parentPath, entry.name).slice(resolve(root).length + 1))
-    .filter((file) => !UNTRACKED.test(file));
-}
 
 export function codeFiles(root: string): string[] {
   return listedFiles(root)
