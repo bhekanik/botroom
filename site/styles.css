@@ -1881,6 +1881,17 @@ img {
   max-width: 640px;
 }
 
+.film {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin-top: 40px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #0a0a0a;
+}
+
 .arch-grid {
   margin-top: 40px;
   display: grid;
