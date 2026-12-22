@@ -98,6 +98,7 @@ export type WhatsAppTransportHandlers = {
 export type WhatsAppTransportSession = {
   sendText: (jid: string, text: string) => Promise<string | null>;
   sendPresence?: (jid: string, state: 'composing' | 'paused') => Promise<void>;
+  markRead?: (jid: string, waMessageId: string) => Promise<void>;
   logout: () => Promise<void>;
   close: () => Promise<void>;
 };

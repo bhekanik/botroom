@@ -866,6 +866,65 @@ test('liveTextFromDoc reads pi.live generation text and extractReplyAfterRun mat
   assert.equal(extractReplyAfterRun(entries, 'uuid-run-1'), 'You have two meetings today.');
 });
 
+test('extractReplyAfterRun finds the final answer in a later generation after tool calls', () => {
+  const entries = [
+    {
+      id: 1,
+      kind: 'botroom.input',
+      data: { runId: 'earlier' },
+      model: [{ role: 'user', content: 'Hi' }],
+    },
+    {
+      id: 2,
+      kind: 'pi.assistant',
+      byTaskId: 2,
+      model: [{ role: 'assistant', stopReason: 'stop', content: 'Hello.' }],
+    },
+    {
+      id: 3,
+      kind: 'botroom.input',
+      data: { runId: 'uuid-run-2' },
+      model: [{ role: 'user', content: 'What matters today?' }],
+    },
+    {
+      id: 5,
+      kind: 'pi.assistant',
+      byTaskId: 4,
+      model: [
+        {
+          role: 'assistant',
+          stopReason: 'toolUse',
+          content: [
+            { type: 'thinking', thinking: 'check the calendar' },
+            { type: 'toolCall', id: 'call-1', name: 'calendar_read', arguments: {} },
+          ],
+        },
+      ],
+    },
+    {
+      id: 7,
+      kind: 'pi.tool-result',
+      byTaskId: 6,
+      model: [{ role: 'toolResult', content: [{ type: 'text', text: '{"items":[]}' }] }],
+    },
+    {
+      id: 9,
+      kind: 'pi.assistant',
+      byTaskId: 8,
+      model: [
+        {
+          role: 'assistant',
+          stopReason: 'stop',
+          content: [{ type: 'text', text: 'Your calendar is clear.' }],
+        },
+      ],
+    },
+  ];
+  assert.equal(extractReplyAfterRun(entries, 4), 'Your calendar is clear.');
+  assert.equal(extractReplyAfterRun(entries, 'uuid-run-2'), 'Your calendar is clear.');
+  assert.equal(extractReplyAfterRun(entries, 99), '');
+});
+
 test('RealtimeVoiceRelay with fish-live extracts numeric byTaskId reply and skips duplicate transcript writes', async (t) => {
   const keyCheck = http.createServer((_req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' });

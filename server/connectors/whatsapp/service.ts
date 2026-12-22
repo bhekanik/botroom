@@ -347,6 +347,10 @@ export class WhatsAppService {
     });
     this.store.upsertConnection(account, { lastMessageAt: now }, now);
     this.emit(account);
+    void this.sessions.accounts
+      .get(account)
+      ?.session?.markRead?.(message.senderJid, message.waMessageId)
+      .catch(() => {});
 
     if (!this.inboundHandler) return;
     void Promise.resolve(
