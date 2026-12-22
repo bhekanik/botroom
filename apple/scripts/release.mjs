@@ -2,7 +2,6 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { asc } from './asc.mjs';
 
 const apple = join(import.meta.dirname, '..');
 const readTrimmed = (path) => (existsSync(path) ? readFileSync(path, 'utf8').trim() : '');
@@ -41,6 +40,7 @@ const issuerId =
   process.env.ASC_ISSUER_ID?.trim() ||
   readTrimmed(join(homedir(), '.config', 'botroom-release', 'asc-issuer-id'));
 if (issuerId && !process.env.ASC_ISSUER_ID) process.env.ASC_ISSUER_ID = issuerId;
+const { asc } = await import('./asc.mjs');
 const authArgs = ['-allowProvisioningUpdates', '-authenticationKeyPath', process.env.ASC_KEY_PATH,
   '-authenticationKeyID', process.env.ASC_KEY_ID, '-authenticationKeyIssuerID', issuerId];
 const env = { ...process.env, PATH: `/usr/bin:/bin:/usr/sbin:/sbin:${process.env.PATH}` };
