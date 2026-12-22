@@ -111,21 +111,25 @@ export function extractReplyAfterRun(
 ): string {
   if (!Array.isArray(entries)) return '';
   const key = String(runId);
-  const byTask = entries.filter(
-    (entry) =>
-      entry.byTaskId !== undefined && entry.byTaskId !== null && String(entry.byTaskId) === key,
+  const isInput = (entry: TranscriptEntryLike) => entry.kind === 'botroom.input';
+  const owned = (entry: TranscriptEntryLike) =>
+    entry.byTaskId !== undefined && entry.byTaskId !== null && String(entry.byTaskId) === key;
+  let start = entries.findLastIndex(
+    (entry) => isInput(entry) && String(entry.data?.runId ?? '') === key,
   );
-  if (byTask.length > 0) {
-    return assistantTexts(byTask, true) || assistantTexts(byTask, false);
+  if (start < 0) {
+    const firstOwned = entries.findIndex(owned);
+    if (firstOwned < 0) return '';
+    start = entries.slice(0, firstOwned).findLastIndex(isInput);
+    if (start < 0) {
+      const own = entries.filter(owned);
+      return assistantTexts(own, true) || assistantTexts(own, false);
+    }
   }
-  const start = entries.findLastIndex(
-    (entry) => entry.kind === 'botroom.input' && String(entry.data?.runId ?? '') === key,
-  );
-  if (start < 0) return '';
   const after: TranscriptEntryLike[] = [];
   for (let i = start + 1; i < entries.length; i += 1) {
     const entry = entries[i]!;
-    if (entry.kind === 'botroom.input') break;
+    if (isInput(entry)) break;
     after.push(entry);
   }
   return assistantTexts(after, true) || assistantTexts(after, false);

@@ -55,6 +55,7 @@ function createFakeTransport() {
   }> = [];
   const sent: SentRecord[] = [];
   const presences: Array<{ jid: string; state: 'composing' | 'paused' }> = [];
+  const reads: Array<{ jid: string; id: string }> = [];
   let seq = 0;
 
   const transport: WhatsAppTransport = {
@@ -77,6 +78,9 @@ function createFakeTransport() {
         async sendPresence(jid: string, state: 'composing' | 'paused') {
           presences.push({ jid, state });
         },
+        async markRead(jid: string, id: string) {
+          reads.push({ jid, id });
+        },
         async logout() {
           record.loggedOut = true;
         },
@@ -87,7 +91,7 @@ function createFakeTransport() {
     },
   };
 
-  return { transport, connects, sent, presences };
+  return { transport, connects, sent, presences, reads };
 }
 
 describe('WhatsApp phone utilities and formatting', () => {
@@ -843,6 +847,74 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
     assert.equal(fake.sent.length, 3);
     assert.match(fake.sent[2]!.text, /Already sent via tool\./);
 
+    await whatsapp.close();
+  });
+
+  it('marks the message read, keeps typing, says it is working, then still sends the answer', async () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec('CREATE TABLE bot_aliases (name TEXT NOT NULL, botId TEXT NOT NULL)');
+    const fake = createFakeTransport();
+    const whatsapp = new WhatsAppService({
+      db,
+      secret: 'secret-value-for-ack-test',
+      transport: fake.transport,
+      autoConnect: false,
+      chunkDelayMs: 0,
+    });
+    await whatsapp.startPairing('owner', { ownerPhone: '+447700900123' });
+    fake.connects[0]!.handlers.onOpen({
+      botJid: '447700900456:1@s.whatsapp.net',
+      botPhone: '+447700900456',
+    });
+    let finish = () => {};
+    const done = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const bots = [{ id: 'bot-pa', name: 'PA' }];
+    wireWhatsAppInbound({
+      whatsapp,
+      store: { bots: () => bots, db, log: () => {} },
+      privacy: { canSeeBot: () => true, ownsBot: () => true },
+      desks: { ensure: async (botId: string) => ({ id: `desk-${botId}` }) },
+      submit: async () => ({ id: 'task-1', wait: () => done }),
+      transcript: async () => ({
+        entries: [
+          { kind: 'botroom.input', data: { runId: 'run-1' } },
+          {
+            byTaskId: 'task-1',
+            model: [{ role: 'assistant', stopReason: 'toolUse', content: [] }],
+          },
+          {
+            byTaskId: 'task-2',
+            model: [{ role: 'assistant', stopReason: 'stop', content: 'Pay the invoice today.' }],
+          },
+        ],
+      }),
+      publicOrigin: () => null,
+      ackAfterMs: 20,
+      typingRefreshMs: 10,
+    });
+
+    fake.connects[0]!.handlers.onInboundMessage!({
+      waMessageId: 'wa-in-slow',
+      senderJid: '447700900123@s.whatsapp.net',
+      senderPhone: '+447700900123',
+      text: 'What matters today?',
+      quotedMessageId: null,
+      timestampMs: Date.now(),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+
+    assert.deepEqual(fake.reads, [{ jid: '447700900123@s.whatsapp.net', id: 'wa-in-slow' }]);
+    assert.equal(fake.sent.length, 1);
+    assert.equal(fake.sent[0]!.text, '[PA]\nGot it. I’m working on it and will reply here.');
+    assert.ok(fake.presences.filter((p) => p.state === 'composing').length >= 3);
+
+    finish();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.equal(fake.sent.length, 2);
+    assert.equal(fake.sent[1]!.text, '[PA]\nPay the invoice today.');
+    assert.equal(fake.presences.at(-1)!.state, 'paused');
     await whatsapp.close();
   });
 });

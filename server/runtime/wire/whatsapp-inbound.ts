@@ -28,7 +28,13 @@ export type WhatsAppInboundDeps = {
   transcript: (chatId: string) => Promise<{ entries: TranscriptEntryLike[] }>;
   publicOrigin: () => string | null;
   now?: () => number;
+  ackAfterMs?: number;
+  typingRefreshMs?: number;
 };
+
+const ACK_AFTER_MS = 5_000;
+const TYPING_REFRESH_MS = 10_000;
+export const WHATSAPP_ACK_TEXT = 'Got it. I’m working on it and will reply here.';
 
 function botOriginUrl(origin: string | null | undefined, botId: string): string | null {
   const trimmed = origin?.trim();
@@ -98,7 +104,17 @@ export function routeWhatsAppBot(
 }
 
 export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
-  const { whatsapp, store, desks, submit, transcript, publicOrigin, now = Date.now } = deps;
+  const {
+    whatsapp,
+    store,
+    desks,
+    submit,
+    transcript,
+    publicOrigin,
+    now = Date.now,
+    ackAfterMs = ACK_AFTER_MS,
+    typingRefreshMs = TYPING_REFRESH_MS,
+  } = deps;
   whatsapp.setInboundHandler(async (event) => {
     const routed = routeWhatsAppBot(deps, event);
     if (!routed) {
@@ -112,7 +128,25 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     const chat = await desks.ensure(bot.id, event.account);
     const chatUrl = botOriginUrl(publicOrigin(), bot.id);
     const startedAt = now();
-    await whatsapp.setPresence(event.account, 'composing');
+    const typing = () => whatsapp.setPresence(event.account, 'composing').catch(() => {});
+    await typing();
+    const typingTimer = setInterval(() => void typing(), typingRefreshMs);
+    let ack: Promise<unknown> | null = null;
+    const ackTimer = setTimeout(() => {
+      ack = whatsapp
+        .sendToOwner(event.account, {
+          message: WHATSAPP_ACK_TEXT,
+          botId: bot.id,
+          botName: bot.name,
+        })
+        .then(typing)
+        .catch(() => {});
+    }, ackAfterMs);
+    const settleAck = async () => {
+      clearTimeout(ackTimer);
+      clearInterval(typingTimer);
+      await ack;
+    };
     try {
       const accepted = await submit(chat.id, text, `wa-${event.waMessageId}`, null, {
         source: 'owner',
@@ -120,6 +154,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
         account: event.account,
       });
       await accepted.wait(BACKGROUND_CONTEXT);
+      await settleAck();
       if (whatsapp.hasOutboundSince(event.account, chat.id, startedAt)) return;
       const after = await transcript(chat.id);
       const reply = extractReplyAfterRun(after.entries, accepted.id).trim();
@@ -136,6 +171,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
         chatUrl,
       });
     } catch (error) {
+      await settleAck();
       const reason = error instanceof Error ? error.message : String(error);
       store.log(chat.id, 'whatsapp', `Inbound WhatsApp turn failed: ${reason}`);
       await whatsapp

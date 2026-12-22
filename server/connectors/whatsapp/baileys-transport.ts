@@ -247,6 +247,7 @@ export function createBaileysTransport(): WhatsAppTransport {
 
       let closedLocally = false;
       let pairingRequested = false;
+      const subscribed = new Set<string>();
 
       sock.ev.on('creds.update', () => {
         void saveCreds().catch(() => {});
@@ -314,8 +315,27 @@ export function createBaileysTransport(): WhatsAppTransport {
         },
         async sendPresence(jid: string, state: 'composing' | 'paused'): Promise<void> {
           try {
-            await sock.sendPresenceUpdate(state, jid);
-          } catch {}
+            if (state === 'composing') {
+              await sock.sendPresenceUpdate('available');
+              if (!subscribed.has(jid)) {
+                subscribed.add(jid);
+                await sock.presenceSubscribe(jid);
+              }
+              await sock.sendPresenceUpdate('composing', jid);
+            } else {
+              await sock.sendPresenceUpdate('paused', jid);
+              await sock.sendPresenceUpdate('unavailable');
+            }
+          } catch (error) {
+            log(`presence ${state} failed: ${logText(error) || 'unknown error'}`);
+          }
+        },
+        async markRead(jid: string, waMessageId: string): Promise<void> {
+          try {
+            await sock.readMessages([{ remoteJid: jid, id: waMessageId, fromMe: false }]);
+          } catch (error) {
+            log(`read receipt failed: ${logText(error) || 'unknown error'}`);
+          }
         },
         async logout(): Promise<void> {
           closedLocally = true;
