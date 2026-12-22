@@ -17,6 +17,8 @@ In a second terminal, run the Vite dev server for hot reload on `http://localhos
 npm --prefix web run dev
 ```
 
+To add a room to Home, follow [the room guide](docs/rooms.md).
+
 ## Checks before opening a PR
 
 Run the repository checks and tests from the root:

@@ -17,7 +17,7 @@ Botroom started as a self-hosted clone of Grok Bot. Then we started adding the t
   <img src="docs/screenshots/launch-film.webp" alt="Watch the two-minute Botroom video. A computer under a desk shows the bots’ room on its front." width="100%">
 </a>
 
-[Watch the two-minute video](https://botroom.planetaryescape.xyz/#video). We built its greenhouse for the video. It’s an example of what you can add.
+[Watch the two-minute video](https://botroom.planetaryescape.xyz/#video). We built its greenhouse for the video. It’s an example of what you can add. To make your own, [add a room to Home](docs/rooms.md).
 
 ## What you control in Botroom
 
@@ -68,6 +68,8 @@ If OpenAI cannot redirect you to Botroom, paste the final callback URL into `Set
 To change one bot’s model, open its panel and select `Details > Default model`. For other providers, see [model connections and spending limits](docs/safety.md).
 
 ## Botroom on iPhone, Mac and Apple Watch
+
+Get [Botroom for iPhone and Apple Watch](https://apps.apple.com/app/id6834351064) from the App Store. It needs iOS 26 or later. Open the app and enter the address of your Botroom server. To run the Mac app, [build it from source](apple/README.md).
 
 Scout lets you know your train to Edinburgh now leaves 40 minutes earlier. Pip drafts a note to Jo and waits for you to tap `Send`.
 
@@ -145,6 +147,7 @@ See the [server scripts](package.json) and [web scripts](web/package.json) for t
 - [Check two-way audio and set up iPhone calls](docs/live-calls.md) for scheduled briefings or urgent requests. To have a bot dial someone else, [connect a phone provider](docs/outbound-phone.md).
 - [Pair a computer](docs/workers.md). Its tools run with the permissions of the paired account.
 - [Set up a bot computer](docs/computers.md).
+- [Add a room to Home](docs/rooms.md) with your own day and night images.
 - [Inspect and manage repeatable code-mode routine scripts](docs/code-mode.md).
 - [Find a server module](docs/blueprint/01-architecture.md) or [read the design decisions](docs/blueprint/31-decision-log.md).
 - [Contribute](CONTRIBUTING.md), review the [security policy](SECURITY.md), or read the [MIT license](LICENSE).

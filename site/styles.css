@@ -1993,10 +1993,12 @@ img {
   color: var(--muted);
 }
 
+.arch-cell a,
 .install-links a {
   color: var(--info);
 }
 
+.arch-cell a:hover,
 .install-links a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;

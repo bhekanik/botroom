@@ -136,5 +136,31 @@ From the repository root, run `node scripts/build-public-site.ts <new-output-dir
 Choose a new directory outside the checkout. The command copies the static files and puts the
 contact address on the support and privacy pages. It refuses to overwrite an existing directory.
 
-Serve the output with clean URLs. Check `/support` and `/privacy` in a signed-out browser.
-Both pages must show the correct email address and open a message to it.
+CAUTION: Deploy the output directory, never `site/` itself. If you deploy `site/`, the support and
+privacy pages lose the contact address and link to GitHub Discussions instead. The App Store listing
+points to both pages.
+
+Serve the output with clean URLs. Then compare every page with the build, including the pages you
+did not change:
+
+```sh
+for page in index support privacy; do
+  path=$([ "$page" = index ] && echo "" || echo "$page")
+  curl -fsS "https://<your-site>/$path" | cmp - "<new-output-directory>/$page.html" && echo "$page matches"
+done
+curl -fsS https://<your-site>/support | grep -c mailto:
+curl -fsS https://<your-site>/privacy | grep -c mailto:
+```
+
+You should see three `matches` lines, then `1` twice. Open the email link on both pages in a
+signed-out browser and check the address.
+
+### Replace the video or another asset
+
+`site/vercel.json` tells browsers to keep files under `/assets/` for a year without checking for a
+new copy. Give a replacement file a new name and update every page that uses it. If you reuse the
+name, people who visited before keep the old file.
+
+The video on the home page uses three files in `site/assets/film/`: the MP4, its poster image and
+its captions. The README uses its own still, `docs/screenshots/launch-film.webp`. Replace all four
+together so that the captions and pictures match the video.
