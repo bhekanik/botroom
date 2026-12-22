@@ -13,11 +13,11 @@ Botroom started as a self-hosted clone of Grok Bot. Then we started adding the t
   <img src="docs/screenshots/botroom-light.webp" alt="Botroom on the web. Pip and Scout are pinned in the sidebar. In the room, Pip is waiting for approval." width="100%">
 </picture>
 
-<a href="https://botroom.planetaryescape.xyz/#film">
-  <img src="docs/screenshots/launch-film.webp" alt="Watch the two-minute Botroom film. A computer under a desk shows the bots’ room on its front." width="100%">
+<a href="https://botroom.planetaryescape.xyz/#video">
+  <img src="docs/screenshots/launch-film.webp" alt="Watch the two-minute Botroom video. A computer under a desk shows the bots’ room on its front." width="100%">
 </a>
 
-[Watch the two-minute film](https://botroom.planetaryescape.xyz/#film). We built its greenhouse for the film. It’s an example of what you can add.
+[Watch the two-minute video](https://botroom.planetaryescape.xyz/#video). We built its greenhouse for the video. It’s an example of what you can add.
 
 ## What you control in Botroom
 
