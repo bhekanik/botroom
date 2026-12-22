@@ -1,7 +1,7 @@
 import type { Repeat, ScheduleForm } from '@/data';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib';
-import { Choose, Field, inputClass } from '@/forms';
+import { SelectField, Field, inputClass } from '@/forms';
 import { DayPicker } from './ScheduleDayPicker';
 
 const REPEATS = [
@@ -34,7 +34,7 @@ export function ScheduleTimingFields({
   return (
     <>
       <Field label="Repeat" htmlFor="schedule-repeat">
-        <Choose
+        <SelectField
           id="schedule-repeat"
           label="Repeat"
           value={form.repeat}
@@ -54,7 +54,7 @@ export function ScheduleTimingFields({
           htmlFor="schedule-day"
           hint="In a shorter month, a day it doesn’t have runs on its last day."
         >
-          <Choose
+          <SelectField
             id="schedule-day"
             label="Day of the month"
             value={form.day}

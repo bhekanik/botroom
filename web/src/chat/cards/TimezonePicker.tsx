@@ -1,3 +1,4 @@
+import { SelectField } from '@/forms';
 import { deviceZone, zoneLabel } from './timezone-choices';
 
 export function TimezonePicker({
@@ -16,23 +17,15 @@ export function TimezonePicker({
       <label htmlFor={id} className="sr-only">
         Workspace timezone
       </label>
-      <select
+      <SelectField
         id={id}
-        data-setting-timezone
         required
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-9 min-w-0 flex-1 rounded-[10px] border border-input bg-background px-2.5 text-base text-foreground outline-none focus:border-ring"
-      >
-        <option value="" disabled>
-          Choose a timezone…
-        </option>
-        {zones.map((zone) => (
-          <option key={zone} value={zone}>
-            {zoneLabel(zone)}
-          </option>
-        ))}
-      </select>
+        onChange={onChange}
+        placeholder="Choose a timezone…"
+        options={zones.map((zone) => ({ value: zone, label: zoneLabel(zone) }))}
+        className="flex-1"
+      />
       <button
         type="button"
         onClick={() => onChange(deviceZone())}

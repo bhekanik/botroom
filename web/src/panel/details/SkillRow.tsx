@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import type { Skills } from '../../../../contracts/generated/api-types.generated.ts';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
-import { Choose, Disclosure, Mono, Problem, textareaClass } from '@/forms';
+import { SelectField, Disclosure, Mono, Problem, textareaClass } from '@/forms';
 import { TextAction } from '../rows';
 
 export type CatalogSkill = Skills['skills'][number];
@@ -39,7 +39,7 @@ function SkillRowDetails({
       )}
       {skill.versions.length > 1 && (
         <div className="flex items-center gap-2">
-          <Choose
+          <SelectField
             label={`${skill.name} version`}
             value={version}
             options={skill.versions.map((v) => ({

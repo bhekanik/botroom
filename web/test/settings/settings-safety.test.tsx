@@ -10,6 +10,7 @@ import {
   v1Error,
   workspaceValue,
 } from '../workspace/harness';
+import { pickOption } from '../workspace/pick-option';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -25,6 +26,7 @@ const button = (name: string) => screen.getByRole('button', { name });
 const click = (name: string) => fireEvent.click(button(name));
 const change = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const pick = (label: string, option: string) => pickOption(screen.getByLabelText(label), option);
 const show = (ui: React.ReactNode) => renderWorkspace(ui, workspaceValue(snapshot()));
 
 it('keeps one person’s fields and ID together, including after a failed save', async () => {
@@ -99,7 +101,7 @@ it('only merges the named pair after confirmation and lets the person cancel del
   await screen.findByText('Forget Sam?');
   click('Cancel');
   click('Merge Ada');
-  change('Same person as', 'sam');
+  await pick('Same person as', 'Sam');
   click('Review merge');
   await screen.findByText('Merge Ada into Sam?');
   expect(calls.filter((c) => c.body)).toHaveLength(0);
@@ -123,15 +125,17 @@ it('keeps every merge target for a single search result and reports a refused me
   await waitFor(() => expect(screen.queryByText('Sam')).toBeNull());
   await screen.findByText('Ada');
   click('Merge Ada');
-  expect(screen.getByRole('option', { name: 'Sam' })).toBeTruthy();
+  fireEvent.click(screen.getByLabelText('Same person as'));
+  expect(await screen.findByRole('option', { name: 'Sam' })).toBeTruthy();
   expect(screen.queryByRole('option', { name: 'Ada' })).toBeNull();
-  change('Same person as', 'sam');
+  fireEvent.pointerDown(screen.getByRole('option', { name: 'Sam' }), { pointerType: 'mouse' });
+  fireEvent.click(screen.getByRole('option', { name: 'Sam' }));
   click('Review merge');
   await screen.findByText('Merge Ada into Sam?');
   click('Merge people');
   expect(await screen.findByText('Shorten the notes first.')).toBe(document.activeElement);
   expect(screen.getByRole('alert')).toBe(document.activeElement);
-  expect(screen.getByLabelText<HTMLSelectElement>('Same person as').value).toBe('sam');
+  expect(screen.getByLabelText('Same person as').textContent).toContain('Sam');
   expect(screen.getByDisplayValue('Ada')).toBeTruthy();
   expect(calls.filter((c) => c.body)).toMatchObject([
     { path: '/api/v1/people/ada/merge', body: { targetId: 'sam' } },
@@ -249,22 +253,25 @@ it('keeps the saved provider on failure and isolates drafts and key deletion by 
     return { provider: body ? 'vapi' : 'agentphone', connected: true };
   });
   show(<PhoneSection />);
-  const provider = await screen.findByLabelText<HTMLSelectElement>('Active calling provider');
-  expect(screen.getByText('Twilio Direct (unavailable)').hasAttribute('disabled')).toBe(true);
+  const provider = await screen.findByLabelText('Active calling provider');
+  fireEvent.click(provider);
+  const twilio = await screen.findByRole('option', { name: 'Twilio Direct (unavailable)' });
+  expect(twilio.getAttribute('aria-disabled')).toBe('true');
+  fireEvent.click(provider);
   change(/AgentPhone API key/, 'draft-key');
   click('Save key');
   await screen.findByText('Update failed');
   expect(screen.getByDisplayValue('draft-key')).toBeTruthy();
   change(/Your mobile number/, '+14155550199');
   change('AI disclosure line', 'unsaved');
-  change('Active calling provider', 'vapi');
-  await waitFor(() => expect(provider.disabled).toBe(false));
-  expect(provider.value).toBe('agentphone');
+  await pick('Active calling provider', 'Vapi');
+  await waitFor(() => expect(provider.hasAttribute('disabled')).toBe(false));
+  expect(provider.textContent).toContain('AgentPhone');
   click('Disconnect');
   await screen.findByText('Disconnect AgentPhone?');
   click('Keep key');
   fail = false;
-  change('Active calling provider', 'vapi');
+  await pick('Active calling provider', 'Vapi');
   await screen.findByLabelText(/Vapi Private API/);
   expect(screen.queryByDisplayValue('draft-key')).toBeNull();
   expect(screen.getByDisplayValue('unsaved')).toBeTruthy();
@@ -376,7 +383,7 @@ it('saves coaching preferences without turning Apple Health back on', async () =
   const { calls } = stubFetch(() => savedHealth);
   show(<AppleHealthSection />);
   await screen.findByText(/Sync is off/);
-  change('Fitness focus', 'strength');
+  await pick('Fitness focus', 'Strength');
   click('Save preferences');
   await waitFor(() =>
     expect(calls.find((c) => c.body)?.body).toMatchObject({
@@ -439,16 +446,16 @@ it('keeps a saved Twilio selection until the person switches to a supported prov
     readable: true,
   }));
   show(<PhoneSection />);
-  const provider = await screen.findByLabelText<HTMLSelectElement>('Active calling provider');
-  expect(provider.value).toBe('twilio');
+  const provider = await screen.findByLabelText('Active calling provider');
+  expect(provider.textContent).toContain('Twilio Direct');
   expect(screen.queryByText('Save key')).toBeNull();
   click('Disconnect');
   await screen.findByText('Disconnect Twilio Direct?');
   click('Keep key');
   expect(calls.filter((c) => c.body)).toHaveLength(0);
-  change('Active calling provider', 'agentphone');
+  await pick('Active calling provider', 'AgentPhone');
   await screen.findByLabelText(/AgentPhone API key/);
-  expect(provider.value).toBe('agentphone');
+  expect(provider.textContent).toContain('AgentPhone');
 });
 
 it('avoids asking for an import if the saved key is unreadable', async () => {

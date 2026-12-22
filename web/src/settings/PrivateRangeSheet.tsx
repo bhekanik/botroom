@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { setBotComputerPrivateRange, type Bot } from '@/data';
 import { Button } from '@/components/ui/button';
 import {
-  Choose,
+  SelectField,
   Field,
   inputClass,
   PanelSheet,
@@ -111,7 +111,7 @@ export function PrivateRangeSheet({
           />
         </Field>
         <Field label="Ends" htmlFor={ids.ends}>
-          <Choose id={ids.ends} label="Ends" value={days} options={ENDS} onChange={setDays} />
+          <SelectField id={ids.ends} value={days} options={ENDS} onChange={setDays} />
         </Field>
         <Problem>{save.problem}</Problem>
       </div>

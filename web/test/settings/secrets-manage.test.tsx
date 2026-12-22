@@ -1,6 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { SecretsSection } from '@/settings/SecretsSection';
+import { pickOption } from '../workspace/pick-option';
 import {
   BOT,
   renderWorkspace,
@@ -184,7 +185,7 @@ test('the owner reviews Starling access for one bot and can revoke it', async ()
   const field = screen.getByLabelText('Dedicated read-only Starling token');
   expect(field.getAttribute('type')).toBe('password');
   fireEvent.change(field, { target: { value: 'mock-token' } });
-  fireEvent.change(screen.getByRole('combobox'), { target: { value: BOT.id } });
+  await pickOption(screen.getByRole('combobox', { name: 'Bot' }), BOT.name);
   expect(screen.getByText(/can list accounts/).textContent).toContain(BOT.name);
   fireEvent.click(screen.getByText('Allow read access'));
   fireEvent.click(await screen.findByText('Revoke access'));
