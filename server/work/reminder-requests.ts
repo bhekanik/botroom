@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Store } from '../store/index.ts';
 import type { Automation, Schedule } from './schedules/automation.ts';
+import type { ScheduleSpec } from './schedules/schedule-spec.ts';
 import type { TaskKey, Timestamp } from './units.ts';
 
 export type ReminderSpec =
@@ -9,15 +10,34 @@ export type ReminderSpec =
   | { type: 'daily'; time: string; minutes?: undefined; timezone?: string | null };
 export type ParsedReminder = { body: string; spec: ReminderSpec };
 
+const HOLD =
+  /\b(?:do not|don['’]t)\s+(?:activate|schedule|create|enable)|\b(?:only\s+(?:draft|prepare)|not yet|without activating)\b/i;
+
+export type ScheduleIntent = 'reminder' | 'schedule';
+const NO_REMINDER = /\b(?:do not|don['’]t|never|stop)\s+remind/i;
+const REMINDER =
+  /\bremind\s+(?:me|us)\b|\b(?:set|add|create|make|schedule|need|want)\b[^.?!\n]{0,40}\breminders?\b/i;
+const DAY =
+  '(?:day|week|weekday|weekend|month|morning|afternoon|evening|night|hour|minute|mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?s?';
+const SCHEDULE = new RegExp(
+  `\\b(?:schedule|every\\s*(?:other\\s+)?(?:\\d+\\s+)?${DAY}|daily|weekly|monthly|hourly|tomorrow|tonight|later|in\\s+(?:\\d+|an?)\\s+${DAY}|at\\s+\\d{1,2}|(?:on|next)\\s+${DAY})\\b`,
+  'i',
+);
+const AGREED =
+  /^(?:yes|yep|yeah|ok|okay|sure|go ahead|do it|please do|sounds good)\b[^?\n]{0,60}$/i;
+
+export function scheduleIntent(value: unknown): ScheduleIntent | null {
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  if (HOLD.test(text) || NO_REMINDER.test(text)) return null;
+  if (REMINDER.test(text)) return 'reminder';
+  return SCHEDULE.test(text) || AGREED.test(text) ? 'schedule' : null;
+}
+
 export function parseReminderRequest(value: unknown): ParsedReminder | null {
   if (typeof value !== 'string' || /[\r\n]/.test(value) || value.length > 4000) return null;
   const text = value.trim();
-  if (
-    /\b(?:do not|don't)\s+(?:activate|schedule|create|enable)|\b(?:only\s+(?:draft|prepare)|not yet|without activating)\b/i.test(
-      text,
-    )
-  )
-    return null;
+  if (HOLD.test(text)) return null;
   const prefix = /^(?:please\s+)?remind me\s+(?:to\s+)?(.+)$/i.exec(text)?.[1];
   if (!prefix) return null;
   const interval = /^(.+?)\s+every\s+(\d+)\s+minutes?[.!]?$/i.exec(prefix) as
@@ -109,6 +129,7 @@ type ReminderRequestRow = {
   chatId: string;
   body: string;
   spec: string;
+  kind: ScheduleIntent;
   status: ReminderStatus;
   scheduleId: string | null;
   created: Timestamp;
@@ -149,6 +170,15 @@ export class ReminderRequests {
       this.db.exec("ALTER TABLE run_origins ADD COLUMN words TEXT NOT NULL DEFAULT 'person'");
     if (!columns.includes('tokenName'))
       this.db.exec('ALTER TABLE run_origins ADD COLUMN tokenName TEXT');
+    if (!columns.includes('scheduleIntent'))
+      this.db.exec('ALTER TABLE run_origins ADD COLUMN scheduleIntent TEXT');
+    const requestColumns = this.db.prepare('PRAGMA table_info(reminder_requests)').all() as {
+      name: string;
+    }[];
+    if (!requestColumns.some((column) => column.name === 'kind'))
+      this.db.exec(
+        "ALTER TABLE reminder_requests ADD COLUMN kind TEXT NOT NULL DEFAULT 'reminder'",
+      );
   }
   record(
     run: { id: string; chatId: string },
@@ -172,10 +202,13 @@ export class ReminderRequests {
         throw new Error('A replayed request changed its content or source.');
       return;
     }
+    const own = source === 'owner' && words === 'person';
     this.db
-      .prepare('INSERT INTO run_origins(runId,source,inputHash,words,tokenName) VALUES (?,?,?,?,?)')
-      .run(run.id, source, hash, words, tokenName);
-    const parsed = source === 'owner' && words === 'person' ? parseReminderRequest(content) : null;
+      .prepare(
+        'INSERT INTO run_origins(runId,source,inputHash,words,tokenName,scheduleIntent) VALUES (?,?,?,?,?,?)',
+      )
+      .run(run.id, source, hash, words, tokenName, own ? scheduleIntent(content) : null);
+    const parsed = own ? parseReminderRequest(content) : null;
     if (parsed)
       this.db
         .prepare('INSERT INTO reminder_requests(runId,chatId,body,spec,created) VALUES (?,?,?,?,?)')
@@ -238,7 +271,7 @@ export class ReminderRequests {
   isOccurrence(id: string): boolean {
     return !!this.db
       .prepare(
-        'SELECT 1 FROM schedule_occurrences o JOIN reminder_requests r ON r.scheduleId=o.scheduleId WHERE o.id=?',
+        "SELECT 1 FROM schedule_occurrences o JOIN reminder_requests r ON r.scheduleId=o.scheduleId WHERE o.id=? AND r.kind='reminder'",
       )
       .get(id);
   }
@@ -363,6 +396,79 @@ export class ReminderRequests {
       };
     } catch (error) {
       if (!inTransaction) this.db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+  intent(rootRunId: unknown): ScheduleIntent | null {
+    const row =
+      typeof rootRunId === 'string'
+        ? (this.db
+            .prepare(
+              "SELECT scheduleIntent FROM run_origins WHERE runId=? AND source='owner' AND words='person'",
+            )
+            .get(rootRunId) as { scheduleIntent: ScheduleIntent | null } | undefined)
+        : null;
+    return row?.scheduleIntent ?? null;
+  }
+  scheduleAsked(
+    chatId: string,
+    { prompt, spec, kind }: { prompt: string; spec: ScheduleSpec; kind: ScheduleIntent },
+  ): ReminderAnswer {
+    const root = this.store.run(chatId)?.rootRunId;
+    if (!root || !this.intent(root)) throw new Error('The person did not ask for a schedule here.');
+    const saved = JSON.stringify(spec);
+    const id = `${root}:${createHash('sha256')
+      .update(JSON.stringify([kind, prompt, saved]))
+      .digest('hex')
+      .slice(0, 16)}`;
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const prior = this.db
+        .prepare('SELECT scheduleId FROM reminder_requests WHERE runId=? AND chatId=?')
+        .get(id, chatId) as Pick<ReminderRequestRow, 'scheduleId'> | undefined;
+      let schedule = prior
+        ? (this.automation.list().find((s) => s.id === prior.scheduleId) ?? null)
+        : null;
+      if (!prior) {
+        schedule = this.automation.create(
+          { chatId, prompt, spec },
+          { account: this.automation.requesters?.run(root) },
+        );
+        this.db
+          .prepare(
+            'INSERT INTO reminder_requests(runId,chatId,body,spec,kind,created) VALUES (?,?,?,?,?,?)',
+          )
+          .run(id, chatId, prompt, saved, kind, Date.now());
+        this.moveReminder('schedule', 'runId=?', [id], { scheduleId: schedule.id });
+        this.store.log(
+          chatId,
+          'reminder',
+          `Saved the ${kind} the person asked for. Pause or undo is available in this conversation.`,
+        );
+      }
+      this.db.exec('COMMIT');
+      if (!schedule)
+        return {
+          status: 'removed',
+          schedule: null,
+          notice:
+            'The person removed this schedule. A retry does not bring it back. Do not schedule it again or claim it is active.',
+        };
+      return {
+        status: schedule.enabled ? 'scheduled' : 'paused',
+        schedule,
+        notice: schedule.enabled
+          ? `Saved and active. The person already asked for it: do not ask them to approve or confirm it. Say in one sentence what happens and when, with the timezone. ${
+              kind === 'reminder'
+                ? 'It posts the reminder text in Botroom and cannot run tools, send email or act.'
+                : 'delivery' in spec && spec.delivery === 'call'
+                  ? 'It rings their iPhone at that time when Calls are turned on.'
+                  : 'The result appears in Botroom.'
+            }`
+          : 'The person paused this schedule. A retry does not resume it. Do not ask for approval or claim it is active.',
+      };
+    } catch (error) {
+      this.db.exec('ROLLBACK');
       throw error;
     }
   }

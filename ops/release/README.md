@@ -57,6 +57,9 @@ the release until a person approves it ([approve a held release](#approve-a-held
 second start must change nothing. Rows that a start rewrites by design (`execution_jobs`,
 `push_sent`, `run_given_addresses`, `run_door_hosts`, and sign-in bookkeeping in `access`) are named
 in `EPHEMERAL` with the reason.
+The rehearsal sets `BOTROOM_REHEARSAL=1`. With it, the server does not reconnect saved WhatsApp
+sessions: the copy has no network, and each failed attempt would change `whatsapp_connections` and add
+`activity` rows.
 `botroom_computers_state` is compared by field (`computer-state.ts`, D-1133): the time accounting of a
 computer that is running before and after passes, with the usage rows it bills. Any other change
 holds, and the reason names the field.

@@ -30,8 +30,6 @@ Full checks pass 157 Mac and 161 iOS tests. Both Debug app builds pass.
 
 The installed Debug simulator opens the read-only design fixture, then relaunches with `--conversation-offline-fixture`.
 Every fixture network request fails. The six saved messages stay visible and Send stays disabled.
-The [offline screenshot](../../evidence/design-gate/native-offline-conversations-20261114/offline-relaunch.png) shows that synthetic history.
-The [portable record](../../evidence/verification/native-offline-conversations-20261114/verification.json) pins source, checks and scrolling traces.
 The rich-reply and 500-entry checks pass at 355 and 346 frames over six seconds at requested 60 Hz.
 Both travel 6,000 points, with no transcript update or offset correction during measurement.
 
@@ -39,4 +37,3 @@ Physical iPhone, installed TestFlight, Mac UI, 120 Hz and energy acceptance rema
 The Mac console is locked, which prevents its UI-test helper from starting.
 
 Build `202611142305` is available through Household TestFlight on both platforms.
-The [delivery record](../delivery/native-offline-conversations-20261114.md) pins signing and Apple readback.

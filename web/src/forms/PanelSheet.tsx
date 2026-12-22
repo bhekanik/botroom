@@ -1,12 +1,5 @@
 import type { FormEvent, ReactNode } from 'react';
 import { cn } from '@/lib';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { ModalToastViewport } from '@/components';
 import { useWorkspace } from '@/workspace-context';
@@ -107,52 +100,6 @@ export const inputClass =
   'h-9 w-full rounded-[10px] border border-input bg-transparent px-3 text-base outline-none transition-colors placeholder:text-muted-foreground focus:border-ring disabled:opacity-50';
 export const textareaClass =
   'w-full resize-none rounded-[10px] border border-input bg-transparent px-3 py-2 text-base outline-none transition-colors placeholder:text-muted-foreground focus:border-ring';
-
-export type Option = { value: string; label: string };
-
-export function Choose({
-  id,
-  value,
-  options,
-  onChange,
-  label,
-  disabled,
-  className,
-}: {
-  id?: string;
-  value: string;
-  options: readonly Option[];
-  onChange: (value: string) => void;
-  label: string;
-  disabled?: boolean;
-  className?: string;
-}) {
-  return (
-    <Select
-      items={options}
-      value={value}
-      onValueChange={(next) => {
-        if (typeof next === 'string') onChange(next);
-      }}
-      disabled={disabled ?? false}
-    >
-      <SelectTrigger
-        id={id}
-        aria-label={label}
-        className={cn('h-9 w-full rounded-[10px] px-3 text-base', className)}
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
 
 export function Problem({ children }: { children: ReactNode }) {
   if (!children) return null;

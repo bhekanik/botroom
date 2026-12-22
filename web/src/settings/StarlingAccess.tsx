@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { addSecret, updateSecret } from '@/data';
-import { fieldClass, primaryButton, quietButton, type useAction } from '@/forms';
+import { SelectField, fieldClass, primaryButton, quietButton, type useAction } from '@/forms';
 import type { Vault } from './secrets-data';
 
 type Props = {
@@ -114,6 +114,7 @@ function SavedStarlingReview({
 
 function NewStarlingToken({ vault, action, apply, onDone }: Props & { onDone: () => void }) {
   const [botId, setBotId] = useState('');
+  const botFieldId = useId();
   const bot = vault.bots.find((item) => item.id === botId);
   return (
     <form
@@ -138,22 +139,17 @@ function NewStarlingToken({ vault, action, apply, onDone }: Props & { onDone: ()
       }}
     >
       <h3 className="font-medium">Read Starling from Botroom</h3>
-      <label className="grid gap-1 text-sm">
-        Bot
-        <select
+      <div className="grid gap-1 text-sm">
+        <label htmlFor={botFieldId}>Bot</label>
+        <SelectField
+          id={botFieldId}
           required
-          className={fieldClass}
           value={botId}
-          onChange={(event) => setBotId(event.target.value)}
-        >
-          <option value="">Choose a bot</option>
-          {vault.bots.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
+          onChange={setBotId}
+          placeholder="Choose a bot"
+          options={vault.bots.map((item) => ({ value: item.id, label: item.name }))}
+        />
+      </div>
       <label className="grid gap-1 text-sm">
         Dedicated read-only Starling token
         <input

@@ -42,7 +42,7 @@ These routes retain authenticated owner/household sessions and existing same-ori
 
 ### About you
 
-All of these act for the signed-in account only ([D-UI-234](archive/blueprints/ui/09-decision-log.md)); another account's entry answers `400 That isn't in About you any more.` (the entry is named in the path of an update, remove or restore) Unknown, prototype or wrong-typed fields fail with `400` and no effect, and recognizable credentials are refused.
+All of these act for the signed-in account only (D-UI-234); another account's entry answers `400 That isn't in About you any more.` (the entry is named in the path of an update, remove or restore) Unknown, prototype or wrong-typed fields fail with `400` and no effect, and recognizable credentials are refused.
 
 - `GET /api/v1/about-you` (`about_you.read`) returns `{enabled, name, categories, sensitiveCategories, limits, entries:[{id,text,category,sensitive,pinned,origin:'chat'|'manual'|'dream',botId,chatId,entryId,created,confirmed,revision,removed,forgotten,quote,earlier:[{text,changedAt}]}]}`, pinned first, then the most recently confirmed. No query fields. A `read` token that names no bots may call it; a token narrowed to bots is refused (`403`).
 - `GET /api/v1/about-you/export` (`about_you.export`) returns `{markdown}`, grouped by category. Session only.
@@ -444,6 +444,7 @@ Rung 2d, slice 7b (D-750). The legacy routes for settings, a bot's preferences, 
 - App connections: `GET /api/v1/managed-connections` and `POST` on the same path with a strict `ManagedConnectionChange` (`connect`, `check`, `reconnect`, `cancel`, `remove`). Setup is session-only and account-scoped. [What ships](managed-connectors/IMPLEMENTATION.md).
 - Outside services: `GET /api/v1/outside-services` lists every outside service, what each receives, its DPA and privacy links, whether it is on for this account, and the technology Botroom is built on. It reads local settings only and is session-only.
 - Home Assistant: `GET /api/v1/home-assistant`, `POST /api/v1/home-assistant/connect` `{url, token}` and `/remove`.
+- WhatsApp ([message your bots on WhatsApp](whatsapp.md)): `GET /api/v1/whatsapp`, `POST /api/v1/whatsapp/pair` `{ownerPhone, mode?, botPhone?}` (`mode` is `'qr'` or `'code'`, and `'code'` needs `botPhone`), `/recipient` `{ownerPhone?, defaultBotId?}`, `/test` and `/disconnect` `{logout?}`.
 - Apple Health ([connect Apple Health](apple-health.md)): `GET /api/v1/apple-health`, `POST /api/v1/apple-health/config`, `/webhook/rotate`, `/webhook/revoke`, `/disconnect` `{deleteData}`, `/checkpoint-rebase`, and `/sync-pages` (up to 2 MiB for atomic iOS HealthKit change-pages). Push ingestion from Health Auto Export or Shortcuts posts JSON up to 2 MiB to the unauthenticated token-bound endpoint `POST /api/webhooks/apple-health/<token>` (`brh_` token).
 - The doctor, for the workspace owner (anyone else gets `404`): `GET /api/v1/doctor?status=&cursor=`, `GET /api/v1/doctor/case?id=`, `POST /api/v1/doctor/run`, `POST /api/v1/doctor/settings` and `POST /api/v1/chats/:chatId/doctor/skip` `{actionId}`.
 - A reply's content: `GET /api/v1/media/image?u=&s=&dl=` and `GET /api/v1/chats/:chatId/html-card?call=&theme=&accent=`.
@@ -560,7 +561,7 @@ Zoned shapes run on wall-clock time in their timezone: a time the clocks skip ru
 
 `workspace.read` includes `settings: {timezone: string|null}`, selected-chat `settingCards`, and `scheduleProposals` with pending/approved/denied history. Pending schedule entries include up to three `occurrences` in UTC milliseconds; an expired one-time proposal has none and cannot activate. Daily `propose_schedule` uses the saved workspace timezone, ignoring model guesses. If unset, it returns `needs_input` and a persisted in-chat setting card. For generic automation, saving the answer prepares the original proposal; direct requested reminders follow the continuation below. `request_workspace_timezone` can offer a proposed value but cannot apply it. Each chat has at most five pending setting cards; state returns pending cards first, then bounded history. Owner-created schedules can explicitly choose another timezone in the existing preview/confirm form. The read-only `app_status` exposes actual settings, pending same-chat cards and implemented controls/limitations; it cannot answer cards or grant access.
 
-Selected-chat `reminderRequests` contains bounded request history and the actual referenced `schedule` (or `null`). For recognized authenticated direct-owner daily/interval reminders, `propose_schedule` returns `scheduled` with the actual schedule instead of another approval. The server uses the source-derived body/time, rejects substituted recurrence/time, and reuses the same schedule on tool replay or restart. A paused reminder stays paused on retry. If timezone is missing, its card carries `reminderRequestId`; answering schedules that already-authorized reminder, whereas historical/generic cards continue to produce proposals. Scheduled reminder occurrences are marked notification-only server-side and all model tool calls are denied under the original run budget. Delegation, other scheduled tasks, continuations, tool output and historic runs without provenance cannot create direct-owner reminder consent. This exception adds no worker, account, spending or external-message authority.
+Selected-chat `reminderRequests` contains bounded request history and the actual referenced `schedule` (or `null`). For recognized authenticated direct-owner daily/interval reminders, `propose_schedule` returns `scheduled` with the actual schedule instead of another approval. The server uses the source-derived body/time, rejects substituted recurrence/time, and reuses the same schedule on tool replay or restart. A paused reminder stays paused on retry. If timezone is missing, its card carries `reminderRequestId`; answering schedules that already-authorized reminder, whereas historical/generic cards continue to produce proposals. Scheduled reminder occurrences are marked notification-only server-side and all model tool calls are denied under the original run budget. Delegation, other scheduled tasks, continuations, tool output and historic runs without provenance cannot create direct-owner reminder consent. This exception adds no worker, account, spending or external-message authority. `reminderRequests` also lists schedules saved directly from the person's own words (D-1254). Their `kind` is `reminder` when occurrences are notification-only and `schedule` when an ordinary scheduled run follows.
 
 Cloud actions and attestation fields are listed in [cloud computers](computers.md). Raw screenshot data and shell output are sensitive task results, not operational log payloads. There is no API for reading secrets, protected login or vault provisioning.
 
@@ -648,7 +649,6 @@ Rung 2d, slice 6 (D-748). The legacy `/api/openrouter*`, `/api/ollama*`, `/api/p
 
 `POST /api/v1/budgets {source, monthlyUsd}` (`budget.set`) sets or clears (`null`) the account's own monthly limit for `openrouter`, `cloud_computer`, `speech`, `web_search` or `overall`; it is the one call for every limit, the OpenRouter one included. `POST /api/v1/fixed-costs {name, monthlyUsd}` (`fixed_cost.add`) and `POST /api/v1/fixed-costs/:id/remove` (`fixed_cost.remove`) add and stop a fixed cost; only the workspace owner may (`403` otherwise). Each answers with the current month's report. Unknown fields are `400`. No token reaches these three.
 
-
 `workspace.read` chats carry `retry:{runId,canRetry,failedModels:[{provider,id}]}` while the latest turn failed and can be retried (else `null`), and each provider error in `view.entries` and in the transcript carries `failure:{kind,retryable,text}` (plain reason, from `describeFailure` in `model-fallback.ts`) beside the raw `errorMessage`. OpenRouter models in `models` carry `overCap:true` when the account's monthly limit is used up.
 
 For the workspace owner only, `workspace.read` also carries `doctorSettings:{enabled,revision,waiting,lastGaveUpAt}` and each chat `doctor:{status,attempts,maxAttempts,nextAt,reason,actionId}\|null` (the doctor's line for the latest turn, for a direct chat or a delegated one, only where the owner asked; `status` is `waiting`, `retrying`, `gave_up` or `not_retried`). For every other account both keys are absent, not null ([doctor](doctor.md)).
@@ -661,7 +661,6 @@ A page is `{id, botId, botName, chatId, title, visibility, version, keep, expire
 
 - `GET /api/pages/open?page=<id>&v=<n>` is a navigation, not an API call. It starts the sign-in handoff: a browser with no session goes to `/sign-in?next=…`, a browser with one is sent to the page host with a grant that works once for 60 seconds. With no page host it goes to `/p/<id>/`.
 
-
 `GET /api/v1/trust` also returns `pageAudit`: `[{id, kind: 'page', createdAt, botId, pageId, version, event, detail, actor}]` for this account, newest first. `event` is `publish`, `visibility`, `scripts_on`, `scripts_off`, `delete` or `expire`. `detail` is the visibility chosen, or "scripts on" or "scripts off" for a publish.
 
 An unknown id, another account's page and a page the caller cannot open all answer 404. A page that has gone answers 410 on its own host.
@@ -670,7 +669,7 @@ An unknown id, another account's page and a page the caller cannot open all answ
 
 The browser client validates trust reads, boundaries, capabilities, rules, decisions, narrowing and file-grant revocation against their complete output schemas.
 An incomplete accepted result reports uncertainty. Recovery reads current state without submitting another mutation.
-The operation paths and authorization stay unchanged. The [delivery record](delivery/generated-trust-20261115.md) pins release `971bf8567cad`.
+The operation paths and authorization stay unchanged.
 
 ## Message actions and work results validate generated outputs
 
@@ -679,8 +678,6 @@ Both bind the stored message target. Submit a reply through `chat.submit` with i
 The server resolves the quote and keeps quoted content outside typed-word grants.
 Schedule and dream adapters validate complete generated results before success or cache writes.
 If an accepted result is incomplete, read current state before another change.
-The [delivery record](delivery/shared-message-work-20261115.md) retains the accepted source and proof limits.
-
 
 ## Onboarding and ask_user routes
 

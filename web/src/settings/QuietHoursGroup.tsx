@@ -9,7 +9,7 @@ import {
   type QuietWindow,
   type WorkspaceQuietHoursView,
 } from '@/data';
-import { Group, InlineError, Row, quietButton } from '@/forms';
+import { Group, InlineError, Row, SelectField, quietButton } from '@/forms';
 import { useWorkspace } from '@/workspace-context';
 
 const PRESETS: readonly { label: string; window: QuietWindow }[] = [
@@ -43,6 +43,13 @@ const DAYS = [
   'Friday',
   'Saturday',
 ] as const;
+
+const DAY_OPTIONS = DAYS.map((day, index) => ({ value: String(index), label: day }));
+
+const KIND_OPTIONS = [
+  { value: 'daily', label: 'Daily' },
+  { value: 'weekly', label: 'Weekly' },
+];
 
 function scheduleKey(win: QuietWindow): string {
   return win.kind === 'daily'
@@ -291,17 +298,19 @@ export function QuietHoursGroup() {
           disabled={locked}
           className="min-w-0 flex flex-wrap items-end gap-2 border-t border-border/50 px-4 py-3 text-xs"
         >
-          <label className="flex flex-col gap-1">
-            <span className="text-[11px] text-muted-foreground">Type</span>
-            <select
+          <div className="flex flex-col gap-1">
+            <span aria-hidden className="text-[11px] text-muted-foreground">
+              Type
+            </span>
+            <SelectField
+              label="Type"
+              size="sm"
               value={kind}
-              onChange={(e) => setKind(e.target.value as 'daily' | 'weekly')}
-              className="h-7 rounded-[8px] border border-border bg-background px-2 text-xs"
-            >
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-            </select>
-          </label>
+              onChange={(next) => setKind(next === 'weekly' ? 'weekly' : 'daily')}
+              options={KIND_OPTIONS}
+              className="w-24"
+            />
+          </div>
           <label className="flex flex-col gap-1">
             <span className="text-[11px] text-muted-foreground">Label</span>
             <input
@@ -312,20 +321,19 @@ export function QuietHoursGroup() {
             />
           </label>
           {kind === 'weekly' && (
-            <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">From day</span>
-              <select
-                value={startDay}
-                onChange={(e) => setStartDay(Number(e.target.value))}
-                className="h-7 rounded-[8px] border border-border bg-background px-2 text-xs"
-              >
-                {DAYS.map((d, i) => (
-                  <option key={d} value={i}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="flex flex-col gap-1">
+              <span aria-hidden className="text-[11px] text-muted-foreground">
+                From day
+              </span>
+              <SelectField
+                label="From day"
+                size="sm"
+                value={String(startDay)}
+                onChange={(next) => setStartDay(Number(next))}
+                options={DAY_OPTIONS}
+                className="w-28"
+              />
+            </div>
           )}
           <label className="flex flex-col gap-1">
             <span className="text-[11px] text-muted-foreground">Start</span>
@@ -337,20 +345,19 @@ export function QuietHoursGroup() {
             />
           </label>
           {kind === 'weekly' && (
-            <label className="flex flex-col gap-1">
-              <span className="text-[11px] text-muted-foreground">To day</span>
-              <select
-                value={endDay}
-                onChange={(e) => setEndDay(Number(e.target.value))}
-                className="h-7 rounded-[8px] border border-border bg-background px-2 text-xs"
-              >
-                {DAYS.map((d, i) => (
-                  <option key={d} value={i}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="flex flex-col gap-1">
+              <span aria-hidden className="text-[11px] text-muted-foreground">
+                To day
+              </span>
+              <SelectField
+                label="To day"
+                size="sm"
+                value={String(endDay)}
+                onChange={(next) => setEndDay(Number(next))}
+                options={DAY_OPTIONS}
+                className="w-28"
+              />
+            </div>
           )}
           <label className="flex flex-col gap-1">
             <span className="text-[11px] text-muted-foreground">End</span>

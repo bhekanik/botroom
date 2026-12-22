@@ -40,7 +40,7 @@ Record each in `docs/research/spikes/` and in [16](16-open-questions.md).
 
 ## Foundation F1: both apps install from TestFlight, and I can sign in and out
 
-**Status (2026-11-13): on TestFlight, BK's walk pending.** Botroom (App Store Connect App Store Connect app record) has build `202611130403` for iOS and macOS in the internal group Household, and BK is invited. The sign-in journey passes on the iPhone simulator against the live server. Open: install on BK's iPhone and Mac, and the device checks in the [user test ledger](../../delivery/user-test-ledger.md) (rows 59 to 61). The second household account is not invited yet; it needs that person's Apple Account email (row 62).
+**Status (2026-11-13): on TestFlight, BK's walk pending.** Botroom (App Store Connect App Store Connect app record) has build `202611130403` for iOS and macOS in the internal group Household, and BK is invited. The sign-in journey passes on the iPhone simulator against the live server. Open: install on BK's iPhone and Mac, and the device checks. The second household account is not invited yet; it needs that person's Apple Account email.
 
 **Previously:** nothing native. **Now:** Botroom for iPhone and Botroom for Mac install from TestFlight on BK's devices. He adds the address, signs in with his password, sees his name in Settings → Account, and signs out. This is not a product rung (D-NAT-072).
 
@@ -101,7 +101,6 @@ Record each in `docs/research/spikes/` and in [16](16-open-questions.md).
 ## Rung N2: Scooter: I can talk to my bots from my iPhone and my Mac
 
 N2a reading and N7a ownership are on main. N2b adds the text composer, durable sending, recovery, Stop, steering, drafts and request details.
-Its implementation and remaining device checks are in [the N2b handover](../../archive/native-apps/n2b-handover.md).
 N2 remains open until the TestFlight journey and design gate pass on both devices.
 
 **Previously:** BK sees his bots. **Now:** he opens one, or a group, reads its conversation and talks to it.
@@ -157,7 +156,7 @@ N2 remains open until the TestFlight journey and design gate pass on both device
 
 **Left out:** the room; the face editor.
 
-> Current candidate: the roster, header, status line and Welcome use live faces. `RoomStore` confirms completed runs before one shared 1.8-second done overlay. Schedule enumeration leaves display state unchanged. Stream loss freezes faces during the caption grace. The open conversation owns state announcements and iPhone arrival haptics. Settings → Appearance adds Reduce Motion, combined with the system setting. Focused checks and offscreen source comps are recorded in [the N3 handover](../../archive/native-apps/n3-face-motion-handover.md). N3 remains incomplete: S504 reference-device timing and energy, installed send latency, the TestFlight demo and the on-device design gate still need evidence.
+> Current candidate: the roster, header, status line and Welcome use live faces. `RoomStore` confirms completed runs before one shared 1.8-second done overlay. Schedule enumeration leaves display state unchanged. Stream loss freezes faces during the caption grace. The open conversation owns state announcements and iPhone arrival haptics. Settings → Appearance adds Reduce Motion, combined with the system setting. N3 remains incomplete: S504 reference-device timing and energy, installed send latency, the TestFlight demo and the on-device design gate still need evidence.
 
 ## Rung N4: Motorbike: when a bot needs me, I answer it in the app
 
@@ -184,7 +183,7 @@ N2 remains open until the TestFlight journey and design gate pass on both device
 - The design gate passes for the card states.
 - Main rung 19 is accepted: N1 to N4 are released and their gates pass.
 
-> Current code (merged to `main` in `3683cf0c7`; on TestFlight in build `202611302212`): a row in the attention list opens its conversation, and a send, a command, a tool call and a worker approval are answered in the card (D-1011 to D-1016). Questions, the timezone, schedule proposals and schedule changes are answered in the card too, on a branch and not yet on TestFlight (D-NAT-160). The other kinds D-1012 hands off keep an **Open on the web** button. Built to the approved comps, with the differences listed in [the N4 delivery record](../../delivery/native-answer-cards-20261125.md). N4 remains incomplete: the TestFlight demo, the on-device design gate, the Mac keys 1, 2 and 3, scrolling to an older card, the held-check retry and the other kinds' native cards are not done. Row 86 of the user test ledger is BK's device walk.
+> Current code (merged to `main` in `3683cf0c7`; on TestFlight in build `202611302212`): a row in the attention list opens its conversation, and a send, a command, a tool call and a worker approval are answered in the card (D-1011 to D-1016). Questions, the timezone, schedule proposals and schedule changes are answered in the card too, on a branch and not yet on TestFlight (D-NAT-160). The other kinds D-1012 hands off keep an **Open on the web** button. Built to the approved comps. N4 remains incomplete: the TestFlight demo, the on-device design gate, the Mac keys 1, 2 and 3, scrolling to an older card, the held-check retry and the other kinds' native cards are not done.
 
 **Left out:** push; the lock screen.
 
@@ -214,7 +213,7 @@ N2 remains open until the TestFlight journey and design gate pass on both device
 - A finished task pushes once when BK is away, even with the Mac app running (D-NAT-071).
 - While BK uses the Mac, a notification of an ask shows on the Mac and the iPhone stays quiet. Two minutes after he leaves the Mac, or when it locks or sleeps, the iPhone gets the next one (D-NAT-084).
 - A card that expires lowers the lock-screen badge through the badge-only push (D-NAT-081).
-- With the app open on ButlerBot, an attention push for PA still shows a banner. Grok Bot's iPhone 1.0 silenced every bot while its app was open ([grokbot-release-history](../../research/grokbot-release-history.md), L8).
+- With the app open on ButlerBot, an attention push for PA still shows a banner. Grok Bot's iPhone 1.0 silenced every bot while its app was open.
 - The design gate passes for the notification and the priming row.
 - Main rung 19b is accepted.
 
@@ -290,7 +289,7 @@ N2 remains open until the TestFlight journey and design gate pass on both device
 
 **Previously:** password only. **Now:** passkey sign-in through the system sheet, and a Devices list on the web that can sign out a phone or a Mac.
 
-**Status (2026-12-02): built, not on TestFlight yet; BK's walk pending** (D-NAT-181, [user test ledger](../../delivery/user-test-ledger.md) row 106). The server, the web page, the web's and the apps' Devices lists and **Use a passkey** for a new token are built and tested on the server's own code. The passkey prompt itself needs a real device (S510).
+**Status (2026-12-02): built, not on TestFlight yet; BK's walk pending** (D-NAT-181). The server, the web page, the web's and the apps' Devices lists and **Use a passkey** for a new token are built and tested on the server's own code. The passkey prompt itself needs a real device (S510).
 
 **Promise:** "I sign in the way I sign in everywhere else, and I can sign out a lost phone from the web."
 
@@ -441,7 +440,7 @@ The original N12c target was a ring at the chosen time. [Current behaviour](../.
 - visionOS.
 - Offline sending (D-NAT-030 says no today).
 - QR device pairing (D-NAT-011, deferred).
-- Developer ID and Sparkle for the Mac, if TestFlight's 90-day expiry bites (D-NAT-026). Weigh it against Grok Bot's cost: more than twenty changes to its own updater in three months, seven of them in 0.71.2 alone ([grokbot-release-history](../../research/grokbot-release-history.md), L2).
+- Developer ID and Sparkle for the Mac, if TestFlight's 90-day expiry bites (D-NAT-026). Weigh it against Grok Bot's cost: more than twenty changes to its own updater in three months, seven of them in 0.71.2 alone.
 - A Mac "incoming call" panel while the app runs (D-NAT-099).
 - Answering a card by voice during a call, with its own spike (D-NAT-098).
 - Share suggestions for group conversations (D-NAT-104).

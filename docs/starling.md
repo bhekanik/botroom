@@ -36,4 +36,4 @@ Return to **Keys and passwords** and find **Starling read access**.
 
 To switch keys, stop the current connection first. Then choose the other option. Deleting the shared `starling_read_token` would also remove MacBook’s key.
 
-See [how Botroom checks the grant](blueprint/20-credentials-and-vault.md#starling-checks-the-grant-before-and-after-a-read) and [how to test both paths](issues/starling-owner-activation.md).
+See [how Botroom checks the grant](blueprint/20-credentials-and-vault.md#starling-checks-the-grant-before-and-after-a-read).

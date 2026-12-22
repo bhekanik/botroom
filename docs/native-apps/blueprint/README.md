@@ -28,13 +28,7 @@ The main log records this blueprint as D-718. It replaces D-107 (Expo), the "no 
 | 15 | [Decision log](15-decision-log.md) | Every decision, D-NAT-001 to D-NAT-219 (058 and 059 unused; 111 is the app icon's, on its branch), with the options rejected |
 | 16 | [Open questions](16-open-questions.md) | Spikes S500–S524 (`S516` and `S517` unused), the results of S515 and S518, and questions Q539–Q545 |
 
-Research behind these decisions:
-
-- [../../research/native-apple-clients-2026.md](../../research/native-apple-clients-2026.md): how leading AI apps and open-source clients build native iOS and Mac apps in 2026, with sources.
-- [../../research/grokbot-native-study.md](../../research/grokbot-native-study.md): Grok Bot on the iPhone and the Mac, and what the apps take and leave.
-- [../../research/grokbot-vs-botroom-same-task.md](../../research/grokbot-vs-botroom-same-task.md): the same task in Grok Bot and Botroom.
-- [../../research/grokbot-release-history.md](../../research/grokbot-release-history.md): Grok Bot's three months of releases, the faults that came back, and the lessons D-NAT-078 and D-NAT-080 to D-NAT-090 take from them.
-- [../../research/calls-and-direct-share.md](../../research/calls-and-direct-share.md): how the companion app rings an iPhone, how a bot can call BK, and how the share sheet suggests a bot (D-NAT-091 to D-NAT-108).
+The research notes behind these decisions are not in this repository. The [decision log](15-decision-log.md) keeps the decisions they led to.
 
 ## Summary
 

@@ -136,7 +136,7 @@ export function botTools<Tool>(deps: BotToolDeps<Tool>) {
               timezone:
                 'change_setting timezone for a known intended timezone. request_workspace_timezone asks missing intent inline.',
               schedules:
-                'propose_schedule schedules recognized direct-owner reminders without a second approval; other automation needs inline approval. Shapes: once, interval (optionally on days between start and end), daily, weekly, monthly. manage_schedule list/pause/resume/edit/delete/fold: your own schedules change at once with Undo in chat when the person asks in their own message; another bot’s become one approval card that person confirms here. Only the person a schedule runs as can change it. No event triggers. People also edit, pause and delete in the bot panel’s Details.',
+                'propose_schedule saves what the person asked for in their own message at once, with Pause in chat. After the run reads outside content it saves only a plain reminder, and anything else shows an approval card. Shapes: once, interval (optionally on days between start and end), daily, weekly, monthly. manage_schedule list/pause/resume/edit/delete/fold: your own schedules change at once with Undo in chat when the person asks in their own message; another bot’s become one approval card that person confirms here. Only the person a schedule runs as can change it. No event triggers. People also edit, pause and delete in the bot panel’s Details.',
               memory:
                 'remember saves a note after knowledge_search; knowledge_read and knowledge_source read one. People correct, forget, share and export notes in the bot panel Memory tab.',
               aboutYou:

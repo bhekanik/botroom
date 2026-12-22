@@ -1,8 +1,8 @@
 # The conversation doctor
 
-Generic private-owner deadline, tool-budget and restart recovery is not Doctor retry. The [busy-handoff candidate](build-log/durable-slice-busy-handoff-20261125.md) records the obligation in the existing follow-through ledger. Local checks cover busy side turns, restart and original-permission fences. Parent integration and live acceptance remain pending. A pending row means work is owed, not finished.
+Generic private-owner deadline, tool-budget and restart recovery is not Doctor retry. A busy hand-off records the obligation in the existing follow-through ledger. Local checks cover busy side turns, restart and original-permission fences. Parent integration and live acceptance remain pending. A pending row means work is owed, not finished.
 
-The doctor retries a direct chat's failed reply by itself when the failure clears up on its own. On that path it is deterministic: no model decides anything, and tokens are spent only by the retried turn. Only the workspace owner knows it exists ([D-UI-220](archive/blueprints/ui/09-decision-log.md), [D-UI-221](archive/blueprints/ui/09-decision-log.md)). Code: `doctor.ts`. Shipped: stage 1, the deterministic rules for delegated chats (3a and 3b), the [nightly checkup](#nightly-checkup) (4), [dream's judgement](#old-failures-dreams-judgement) of failures older than 72 hours (5), re-sending [hand-offs made by scheduled tasks](#a-hand-off-a-scheduled-task-made) (6a), and [retention](#retention) (6b). Group chats remain out of scope.
+The doctor retries a direct chat's failed reply by itself when the failure clears up on its own. On that path it is deterministic: no model decides anything, and tokens are spent only by the retried turn. Only the workspace owner knows it exists (D-UI-220, D-UI-221). Code: `doctor.ts`. Shipped: stage 1, the deterministic rules for delegated chats (3a and 3b), the [nightly checkup](#nightly-checkup) (4), [dream's judgement](#old-failures-dreams-judgement) of failures older than 72 hours (5), re-sending [hand-offs made by scheduled tasks](#a-hand-off-a-scheduled-task-made) (6a), and [retention](#retention) (6b). Group chats remain out of scope.
 
 ## What it retries
 
@@ -31,11 +31,11 @@ Do not certify a charged external call from its name, read label, HTTP method or
 
 Automatic recovery now uses the saved input and original model under the same root, requester, labels, scope and Stop epoch. It keeps the failed run's deadline. It does not record fresh owner authority, renew a capability or reset root spending. Current policy still checks each tool. Missing legacy snapshots, expired deadlines and changed original access end through the existing `not_allowed` blocker. The original admission is checked again after awaits and inside admission, so sharing and then unsharing does not revive it.
 
-See the [candidate proof and limits](build-log/doctor-certified-local-read-20261125.md). The [earlier blocked investigation](build-log/doctor-verified-read-recovery-20261125.md) is historical. Other later slices and hand-offs retain their own safeguards.
+Other later slices and hand-offs retain their own safeguards.
 
 ## Superseded hand-offs
 
-A failed hand-off (a bot asked another bot for something and that run failed) that a later hand-off already redid is closed, not retried ([D-UI-222](archive/blueprints/ui/09-decision-log.md)). A delegated chat D whose latest run `failed` is closed when another delegated chat D′ exists with all of these:
+A failed hand-off (a bot asked another bot for something and that run failed) that a later hand-off already redid is closed, not retried (D-UI-222). A delegated chat D whose latest run `failed` is closed when another delegated chat D′ exists with all of these:
 
 - the same target bot (`chats.botId`);
 - a parent chat whose bot is the same sending bot as D's parent's;
@@ -52,7 +52,7 @@ On the page the case shows under All as "Closed: a later hand-off to <bot> succe
 
 ## Nightly checkup
 
-Once a night the doctor looks further back than the live window ([D-UI-224](archive/blueprints/ui/09-decision-log.md), [D-UI-225](archive/blueprints/ui/09-decision-log.md), [D-UI-226](archive/blueprints/ui/09-decision-log.md)). Code: `doctor-nightly.ts`; the doctor itself changed only by a `window` and a `by` on `discover` and `scan`.
+Once a night the doctor looks further back than the live window (D-UI-224, D-UI-225, D-UI-226). Code: `doctor-nightly.ts`; the doctor itself changed only by a `window` and a `by` on `discover` and `scan`.
 
 - **When.** At `doctor_nightly.time` in the workspace timezone, 02:30 unless the owner moved it on the doctor page (`POST /api/v1/doctor/settings { nightlyTime, expectedRevision }`). 02:30 runs before dream's 03:00, so dream reads chats that have already healed. The occurrence comes from `nextOccurrence` (`automation.ts`), shared with reminders: a time the clocks skip runs at the first valid minute after the gap, a repeated time runs once.
 - **What.** Every direct chat whose latest turn failed less than 72 hours ago, with no newer turn and no case, goes through `Doctor.discover` with that window. The rules, the ladder, the three-attempt cap and the switch are the live doctor's, because it is the same code; a found case's `found` event carries `by: 'nightly'` and its timeline says "Found by the nightly checkup". A failure 73 hours old or more is left for the dream's judgement (stage 5). It does not run the hand-off rule (that stays on the five-minute scan) and calls no model.
@@ -67,7 +67,7 @@ Once a night the doctor looks further back than the live window ([D-UI-224](arch
 
 ## Old failures: dream's judgement
 
-A direct chat whose latest turn failed more than 72 hours ago, and less than 30 days ago, is past the live doctor and the nightly checkup. Dream judges it, once ([D-UI-360](archive/blueprints/ui/09-decision-log.md) to [D-UI-364](archive/blueprints/ui/09-decision-log.md)). Code: `doctor-judge.ts`; the nightly pass calls it after its scan.
+A direct chat whose latest turn failed more than 72 hours ago, and less than 30 days ago, is past the live doctor and the nightly checkup. Dream judges it, once (D-UI-360 to D-UI-364). Code: `doctor-judge.ts`; the nightly pass calls it after its scan.
 
 - **Which failures.** The latest root run of a direct chat failed, with no newer run, no doctor case (a case at `gave_up` is the one exception, judged once and never re-run), no judgement yet, the chat not resolved, settling, a group's or excluded from dreaming, and the doctor switched on. Exactly 72 hours is still the checkup's and exactly 30 days is out of reach. Only the bot owner's own conversations qualify (the asker, the chat's owner and the bot's owner are one account), so one call never mixes two people's chats.
 - **The call.** At most one per bot per night and at most 10 failures in it; the rest wait for the next night. The night is recorded per bot (`doctor_judge_calls`) just before the call, so a restart that sweeps the same night again, or a call that failed, never leads to a second call that night. The bot's dream model runs through dream's own call path (`createDreamGenerator`, with this file's prompt and a 1200-token cap) and the same guards: a message that looks like a credential is never sent and never judged, an answer that looks like one is refused, and a model that is unavailable, slow (45 seconds) or invalid leaves everything as it was, so the next night asks again. With nothing qualifying there is no call and no write. Each failure goes in as `{ ref, message (600 characters), failure (the plain reason), failedAt, ageDays, canRerun, laterChats }`; `laterChats` are the labels and start dates of the person's helper and task threads with that bot that began after the failure. Never another thread's messages.
@@ -79,7 +79,7 @@ A direct chat whose latest turn failed more than 72 hours ago, and less than 30 
 
 ## Re-sending a failed hand-off
 
-A failed hand-off that no later hand-off replaced is sent again by the doctor, word for word, as the person whose turn it came from ([D-UI-227](archive/blueprints/ui/09-decision-log.md)). The ladder, the same-model rule, the fallback and paid-model rules, the three attempts, `settle`, the restart re-attach and the 24-hour window are the direct chat's own: `check`, `attempt`, `settle` and `attemptThrew` in `doctor-attempts.ts` serve both, and a case is a hand-off's when its chat has a parent.
+A failed hand-off that no later hand-off replaced is sent again by the doctor, word for word, as the person whose turn it came from (D-UI-227). The ladder, the same-model rule, the fallback and paid-model rules, the three attempts, `settle`, the restart re-attach and the 24-hour window are the direct chat's own: `check`, `attempt`, `settle` and `attemptThrew` in `doctor-attempts.ts` serve both, and a case is a hand-off's when its chat has a parent.
 
 A hand-off becomes a case when all of these hold ([`Doctor.discoverHandoff`](../server/doctor/doctor-handoffs.ts), reading `handoffState` in `server/conversation/turn/retry.ts`):
 
@@ -105,7 +105,7 @@ At every attempt the doctor re-checks all of it, in this order, and ends the cas
 
 ### A hand-off a scheduled task made
 
-A scheduled task's turn is a root run with origin `internal` and the request id of its occurrence (`schedule-<scheduleId>-<due>`, a row in `schedule_occurrences`); `scheduledRoot` in `server/runtime/wire/admission.ts` recognises it by that row, not by the prefix alone, so a forged `schedule-…` id with no occurrence behind it is not one ([D-UI-580](archive/blueprints/ui/09-decision-log.md)). A **reminder occurrence is never one**: it runs as origin `reminder`, is notification-only and can call no tool, so it cannot hand anything off, and `scheduledRoot` also refuses any occurrence of a schedule a reminder request created.
+A scheduled task's turn is a root run with origin `internal` and the request id of its occurrence (`schedule-<scheduleId>-<due>`, a row in `schedule_occurrences`); `scheduledRoot` in `server/runtime/wire/admission.ts` recognises it by that row, not by the prefix alone, so a forged `schedule-…` id with no occurrence behind it is not one (D-UI-580). A **reminder occurrence is never one**: it runs as origin `reminder`, is notification-only and can call no tool, so it cannot hand anything off, and `scheduledRoot` also refuses any occurrence of a schedule a reminder request created.
 
 On top of every rule above, the schedule's own permission is read again at every check, discovery included (`scheduleAllowsHandoff`, called from `handoffRefusal`), and any miss ends the case as `not_retried`, `not_allowed` (no case is opened if it fails at discovery):
 
@@ -113,7 +113,7 @@ On top of every rule above, the schedule's own permission is read again at every
 - the schedule is still in the chat its turn ran in, and `policy.decide({ action: 'schedule' }, [...chat.lineage, chat.botId])` for that chat is `allow`, the check `performSubmit` makes before a scheduled delivery;
 - the schedule's requester (`schedule_requesters`) is the account the doctor acts for, and that account may still run schedules in the chat (`automation.mayRun`, the scheduler's own SEC-7 check), besides still being able to send in the delegating chat.
 
-A doctor re-send is its own root run, so the second attempt finds its schedule through the chat's latest `delegate-` run (a re-send only ever follows the latest run, so nothing newer can sit between) and reads it the same way. Paid models are unchanged: the re-send's origin is `internal`, so neither the scheduled turn nor the bot a re-send wakes may choose a pay-per-use model ([D-UI-581](archive/blueprints/ui/09-decision-log.md)).
+A doctor re-send is its own root run, so the second attempt finds its schedule through the chat's latest `delegate-` run (a re-send only ever follows the latest run, so nothing newer can sit between) and reads it the same way. Paid models are unchanged: the re-send's origin is `internal`, so neither the scheduled turn nor the bot a re-send wakes may choose a pay-per-use model (D-UI-581).
 
 While the hand-off chat or its delegating chat is busy the attempt waits 30 seconds with the same attempt number, as a direct chat does. A waiting case is also closed at once, not when it falls due, when the 3a rule finds a later hand-off.
 
@@ -194,7 +194,7 @@ They were built as side tables. D-504 and D-784 now allow a release to reshape o
 
 ## Retention
 
-The nightly checkup ends by pruning what is past its window ([`DoctorRetention`](../server/doctor/doctor-retention.ts), [D-UI-582](archive/blueprints/ui/09-decision-log.md)): after the sweep and the judge, in the same pass, so a failure the checkup could still heal or dream could still judge is never deleted first. No model, no setting.
+The nightly checkup ends by pruning what is past its window ([`DoctorRetention`](../server/doctor/doctor-retention.ts), D-UI-582): after the sweep and the judge, in the same pass, so a failure the checkup could still heal or dream could still judge is never deleted first. No model, no setting.
 
 | What | Kept | Then |
 | --- | --- | --- |
@@ -204,7 +204,7 @@ The nightly checkup ends by pruning what is past its window ([`DoctorRetention`]
 
 A window is "more than": a case last changed exactly 90 days ago, or an audit row exactly 365 days old, stays until the next millisecond. `doctor_judge_calls` already holds one row per bot (the latest night), so it needs no pruning, and a judgement that belongs to no case (a `rerun` that found nothing to do) is not this pass's.
 
-One exception keeps a failure out of the attention list: a `superseded` case with reason `later_handoff`, `judged_done` or `judged_unfinished` is what hides its failed run there ([D-UI-222](archive/blueprints/ui/09-decision-log.md), [D-UI-361](archive/blueprints/ui/09-decision-log.md)). It stays for as long as that run is still its chat's latest, because deleting it would list a failure someone already dealt with; once the chat has a later run the case does nothing and goes like any other.
+One exception keeps a failure out of the attention list: a `superseded` case with reason `later_handoff`, `judged_done` or `judged_unfinished` is what hides its failed run there (D-UI-222, D-UI-361). It stays for as long as that run is still its chat's latest, because deleting it would list a failure someone already dealt with; once the chat has a later run the case does nothing and goes like any other.
 
 A night with nothing due reads twice (one index search for cases, one for audit rows) and writes nothing: no delete, no update and no event. When it deletes, it writes one `pruned` event with no case, `{ cases, events }`, in the same transaction as the deletes. A pruning error is logged and never costs the night's result. Nothing changes shape: two indexes were added, so schema rollback needs no step (the previous release ignores `pruned` events and the new indexes). A rollback does not restore expired history that was already deleted.
 
@@ -221,9 +221,9 @@ For a direct request naming a sheet or page, an HTTP link alone cannot establish
 
 If the tool says the artifact is unverified, inspect its original-root tool results. Reopen the artifact and read its complete contents before retrying `run_outcome done`. A setup link, failed creation, old page from another root, truncated read or unavailable verifier does not certify the result. Record `ask` or `blocked` if the contents cannot be checked. Do not create another artifact just to obtain a new receipt.
 
-The Work artifact closure candidate checks both terminal tools for items bound through their original creation journal to a recognized owner artifact request. A fresh successful built-in receipt must belong to the closing root and account. It proves structural existence without another read or model call. For an artifact created under an older root, readback must belong to the closing root. The verifier checks the original admitted request and the item's current criterion. A model edit cannot replace the original request. If the item changes during the check, read its current revision before retrying. This rule does not infer provenance for legacy items or unmatched freeform criteria. See the [candidate scope and proof](build-log/work-item-artifact-closure-20261124.md).
+The Work artifact closure candidate checks both terminal tools for items bound through their original creation journal to a recognized owner artifact request. A fresh successful built-in receipt must belong to the closing root and account. It proves structural existence without another read or model call. For an artifact created under an older root, readback must belong to the closing root. The verifier checks the original admitted request and the item's current criterion. A model edit cannot replace the original request. If the item changes during the check, read its current revision before retrying. This rule does not infer provenance for legacy items or unmatched freeform criteria.
 
-This check adds no routine approval or provider setting. Existing budgets and account rules still apply. [The owning spec](blueprint/07-work-and-autonomy.md#done-is-checked-against-the-request) gives the contract. [The artifact proof](delivery/verification/checked-artifact-completion-20261124/README.md) lists unsupported observations. [The live record](delivery/checked-artifact-completion-20261124.md) separates accepted behavior from remaining checks.
+This check adds no routine approval or provider setting. Existing budgets and account rules still apply. [The owning spec](blueprint/07-work-and-autonomy.md#done-is-checked-against-the-request) gives the contract.
 
 ## A missing task outcome receives one same-root repair
 
@@ -247,5 +247,4 @@ Ordinary replies and explicit `wait`, `ask` or `blocked` outcomes do not start t
 Only the existing persisted sheet, spreadsheet, page and choice forms qualify. This is not a general task classifier.
 The substantial-request candidate extends eligibility beyond the artifact/choice parser when existing request preparation returns a validated `standard` or `multi_part` brief. It persists classification and criteria before execution, including cached briefs. `simple`, unavailable and invalid briefs add no requirement. No extra classifier call runs. Requests outside both existing parser coverage and validated substantial preparation remain outside this check.
 
-`run_follow_through` also stores immutable admission observations for simple private requests. Observation alone never starts repair. Terminal observations settle during boot so they do not keep task capabilities alive. `run_completion_briefs` references those observations and clears with them. Do not reconstruct missing old admission rows from current privacy. This candidate does not change Doctor retries, certify repeat-safe effects, or expand the D-915 artifact verifier. See the [candidate handover](build-log/substantial-request-outcomes-20261125.md).
-Use the [scoped proof](delivery/verification/missing-task-outcome-20261124/README.md) for commands, fixture coverage and the remaining parent-owned checks.
+`run_follow_through` also stores immutable admission observations for simple private requests. Observation alone never starts repair. Terminal observations settle during boot so they do not keep task capabilities alive. `run_completion_briefs` references those observations and clears with them. Do not reconstruct missing old admission rows from current privacy. This candidate does not change Doctor retries, certify repeat-safe effects, or expand the D-915 artifact verifier.

@@ -4,7 +4,7 @@ import { forgetNote, restoreKnowledge, saveNote, type Bot, type Note } from '@/d
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components';
 import { useWorkspace } from '@/workspace-context';
-import { Choose, Field, inputClass, PanelSheet, Problem, textareaClass } from '@/forms';
+import { SelectField, Field, inputClass, PanelSheet, Problem, textareaClass } from '@/forms';
 import { useBusyAction as useAction } from '@/forms';
 
 const TYPES = [
@@ -138,7 +138,7 @@ export function NoteSheet({
           />
         </Field>
         <Field label="Type" htmlFor="note-type">
-          <Choose
+          <SelectField
             id="note-type"
             label="Type"
             value={form.type}
@@ -245,7 +245,7 @@ export function SupersedeSheet({
       <div className="flex flex-col gap-4">
         {options.length > 0 && (
           <Field label="Replacement note" htmlFor="supersede-pick">
-            <Choose
+            <SelectField
               id="supersede-pick"
               label="Replacement note"
               value={options.some((o) => o.value === replacement) ? replacement : ''}

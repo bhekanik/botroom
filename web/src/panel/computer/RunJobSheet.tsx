@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components';
 import { useWorkspace } from '@/workspace-context';
 import { Confirm } from '../Confirm';
-import { Choose, Field, inputClass, PanelSheet, Problem, textareaClass } from '@/forms';
+import { SelectField, Field, inputClass, PanelSheet, Problem, textareaClass } from '@/forms';
 import { useEnsureChat } from '../use-chat';
 import { useBusyAction as useAction } from '@/forms';
 import { useSettingsNavigation } from '@/routes';
@@ -135,7 +135,7 @@ export function RunJobSheet({
           </div>
         )}
         <Field label="Job" htmlFor="job-kind">
-          <Choose id="job-kind" label="Job" value={kind} options={KINDS} onChange={setKind} />
+          <SelectField id="job-kind" label="Job" value={kind} options={KINDS} onChange={setKind} />
         </Field>
         <Field
           label="Workspace ID"
@@ -152,7 +152,7 @@ export function RunJobSheet({
           />
         </Field>
         <Field label="Computer" htmlFor="job-worker">
-          <Choose
+          <SelectField
             id="job-worker"
             label="Computer"
             value={form.workerId}
@@ -239,7 +239,7 @@ export function FreshSessionDialog({
     >
       <div className="flex flex-col gap-3">
         <Field label="Engine" htmlFor="fresh-engine">
-          <Choose
+          <SelectField
             id="fresh-engine"
             label="Engine"
             value={engine}

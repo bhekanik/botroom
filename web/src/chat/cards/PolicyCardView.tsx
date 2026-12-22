@@ -25,6 +25,7 @@ import { policyRecordWords, policyTitle, roleChange, type RoleChange } from './a
 import { actionWords, blockedCrossing, shellReview, toolReview, CARD_COPY } from '@/trust';
 import { useSettingsNavigation } from '@/routes';
 import { Field } from './ApprovalField';
+import { SelectField } from '@/forms';
 
 const POLICY_ALLOW: Record<string, string> = {
   knowledge: 'Share this exact note',
@@ -334,20 +335,17 @@ function NarrowingCard({ card }: { card: PolicyCard }) {
       </p>
       <div className="mt-1 grid gap-3 sm:grid-cols-2">
         {knownWorkspaces.length > 1 ? (
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="text-muted-foreground">Computer folder</span>
-            <select
+          <div className="flex flex-col gap-1 text-sm">
+            <span aria-hidden className="text-muted-foreground">
+              Computer folder
+            </span>
+            <SelectField
+              label="Computer folder"
               value={workspaceId}
-              onChange={(event) => setWorkspaceId(event.target.value)}
-              className="h-9 rounded-[8px] border border-input bg-background px-2.5 text-sm text-foreground outline-none focus:border-ring"
-            >
-              {knownWorkspaces.map((id) => (
-                <option key={id} value={id}>
-                  {id}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={setWorkspaceId}
+              options={knownWorkspaces.map((id) => ({ value: id, label: id }))}
+            />
+          </div>
         ) : (
           <Field
             label="Computer folder"

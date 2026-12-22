@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { Store } from '../../server/store/store.ts';
 import { Automation } from '../../server/work/schedules/automation.ts';
 import { SettingCards } from '../../server/conversation/setting-cards.ts';
-import { ReminderRequests, parseReminderRequest } from '../../server/work/reminder-requests.ts';
+import {
+  ReminderRequests,
+  parseReminderRequest,
+  scheduleIntent,
+} from '../../server/work/reminder-requests.ts';
 import type { TestContext } from 'node:test';
 import type { Schedule } from '../../server/work/schedules/automation.ts';
 import type { ReminderAnswer } from '../../server/work/reminder-requests.ts';
@@ -189,4 +193,21 @@ test('a reminder retried after the person removed its schedule does not bring th
   assert.equal(retried!.status, 'removed');
   assert.equal(f.automation.list().length, 0);
   assert.equal(f.requests.current('one')!.scheduleId, scheduled.schedule.id);
+});
+
+test('schedule intent comes from the person’s words, and holding back wins', () => {
+  const cases: [string, ReturnType<typeof scheduleIntent>][] = [
+    ['Remember to remind me to top up the SIM before the 180 days expire', 'reminder'],
+    ['Can you set a quick reminder for Friday?', 'reminder'],
+    ['Check that page again tomorrow', 'schedule'],
+    ['Call me every weekday at 8:30', 'schedule'],
+    ['yes please', 'schedule'],
+    ['Go ahead', 'schedule'],
+    ['Do not remind me about this', null],
+    ['Draft a weekly check but not yet live', null],
+    ['Spend it on money matters', null],
+    ['Yesterday was good', null],
+    ['How does this work?', null],
+  ];
+  for (const [text, intent] of cases) assert.equal(scheduleIntent(text), intent, text);
 });

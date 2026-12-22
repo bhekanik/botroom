@@ -2,7 +2,7 @@
 
 Use `server/computers/manager.ts` with the coordinator's `DatabaseSync` connection and a provider adapter. Cloud execution is disabled unless configuration explicitly supplies `enabled: true`, a configured provider and positive `budgetMinutes`. A provider reports itself configured through `configured()`; without that method the manager applies the E2B rule, a nonempty `apiKey`. The worker-hosted provider described below needs no key. Nothing here installs a worker, broker, Tailscale identity, native agent login or guest credential.
 
-The manager is wired in `server/runtime/wire/computers.ts` through `cloud.ts`, owner HTTP routes, the **Cloud computer** section of the bot panel's **Computer** tab, and the inline conversation computer bar (`web/src/chat/BotComputerBar.tsx`, `apple/Packages/BotroomKit/Sources/BotroomFeatures/Computer/ConversationComputerBar.swift`). The paid E2B provider and its restore path remain unverified live. Worker-hosted protected lease recovery passed the [live check](delivery/verification/public-browsing-20261114/result.md). This does not establish A7-A9 or protected-browser login.
+The manager is wired in `server/runtime/wire/computers.ts` through `cloud.ts`, owner HTTP routes, the **Cloud computer** section of the bot panel's **Computer** tab, and the inline conversation computer bar (`web/src/chat/BotComputerBar.tsx`, `apple/Packages/BotroomKit/Sources/BotroomFeatures/Computer/ConversationComputerBar.swift`). The paid E2B provider and its restore path remain unverified live. Worker-hosted protected lease recovery passed a live check. This does not establish A7-A9 or protected-browser login.
 
 ## Worker-hosted bot computers (verified 14 November 2026)
 
@@ -34,7 +34,7 @@ sqlite3 <data>/app.sqlite "SELECT name, json_extract(inventory, '$.boundary') FR
 
 A computer that works on your things shows `{"directSocket":"open","checkedAt":<ms>}`. A native job's mode is on its first event: `SELECT jobId, payload FROM execution_events WHERE kind = 'session'`.
 
-The installer does not set up a computer to host bot computers. That still needs a container runtime and a password at a terminal: `workers/host/setup-linux-host.sh` on an Arch-family host ([issue](issues/add-computer-installer-does-not-host.md)). To undo an install, revoke the computer in Settings, then run `systemctl --user disable --now botroom-helper.service` (Linux) or `launchctl bootout gui/$(id -u)/life.botroom.helper` (macOS) and delete `~/.botroom`.
+The installer does not set up a computer to host bot computers. That still needs a container runtime and a password at a terminal: `workers/host/setup-linux-host.sh` on an Arch-family host. To undo an install, revoke the computer in Settings, then run `systemctl --user disable --now botroom-helper.service` (Linux) or `launchctl bootout gui/$(id -u)/life.botroom.helper` (macOS) and delete `~/.botroom`.
 
 ## Bots control their own computers
 
@@ -62,7 +62,7 @@ Public and controlled home boundaries receive separate token lists. Public token
 
 The worker must advertise `egress:public-browser`. Older workers refuse public allocation. Plain HTTP and ports other than 443 remain unsupported. Research shares the parent's remaining tool budget and deadline. Stop cancels its hidden run and computer. The missing-metadata refusal and paused-lease recovery guards remain in place.
 
-[Verification](delivery/verification/public-browsing-20261114/result.md) records the live two-site journey, private-network refusal, brief-card design checks and local isolation/proxy tests. Release `1e4da936f458` from main `17cbdaafaeaea8630b1077c16c9a0dbb88a44aaa` passed the guarded channel on 14 November 2026. Live browsing was checked on Workbox; installed-worker checks do not prove browsing on every host.
+A live check on 14 November 2026 covered the live two-site journey, private-network refusal, brief-card design checks and local isolation/proxy tests. Release `1e4da936f458` from main `17cbdaafaeaea8630b1077c16c9a0dbb88a44aaa` passed the guarded channel on 14 November 2026. Live browsing was checked on Workbox; installed-worker checks do not prove browsing on every host.
 
 ## Reacquire a lease after a confirmed pause
 
@@ -70,7 +70,7 @@ Retry `cloud_acquire` with the same request key. For a confirmed pause or an end
 
 Completed jobs, explicit cancellation, unknown actions, identity failures and unconfirmed stops do not recover this way. Acquisition never replays the failed action. After acquisition, retry the intended step through its normal policy and page checks.
 
-The [handover](delivery/public-browsing-20261114.md#release-and-live-acceptance-are-complete) records the completed browser and recovery checks. The protected recovery check ran on preceding release `ff4fa2146a50`; the final release carries the same recovery code. D-754 defines recovery; D-755 adds the public-context boundary.
+The protected recovery check ran on preceding release `ff4fa2146a50`; the final release carries the same recovery code. D-754 defines recovery; D-755 adds the public-context boundary.
 
 ## Check locally without allocating compute
 
@@ -137,7 +137,7 @@ For the initial baseline, configure `templateApprovalId` only after the owner ha
 3. Choose **Take over** and confirm. Check for **You have control** and verify that input reaches the same computer.
 4. Choose **Hand back**. Check that the viewer returns to the live watch view on the same computer. Close the viewer and ask the bot to release its computer.
 
-The sandboxed viewer uses the parent app's authenticated stream (D-1184). Reloading the frame replaces its connection and resets the trackpad setting. Desktop and phone fixtures passed for PR 1212. The deployed viewer still needs the worker-host walk above. See [the viewer issue record](issues/bot-computer-view-iframe-has-no-sandbox.md).
+The sandboxed viewer uses the parent app's authenticated stream (D-1184). Reloading the frame replaces its connection and resets the trackpad setting. Desktop and phone fixtures passed for PR 1212. The deployed viewer still needs the worker-host walk above.
 
 ## Host computers on a paired worker
 
@@ -241,7 +241,7 @@ It protects:
 It does not protect against:
 
 - Kernel or container-runtime exploits. A sandboxed runtime such as gVisor is future hardening.
-- Other machines, if the egress guard is missing or the containers run under an account it doesn't match. A host worker on current code checks this at start: it dials its own LAN and tailnet addresses from a test container started as a bot computer is, and does not offer `computer:host` if a request arrives (D-568). Use `network: "none"` in the worker config for no network at all. Every Linux host has the guard now, in its cgroup form, so this is the state when a new host is added without one ([C3](issues/C3-workbox-container-egress.md)).
+- Other machines, if the egress guard is missing or the containers run under an account it doesn't match. A host worker on current code checks this at start: it dials its own LAN and tailnet addresses from a test container started as a bot computer is, and does not offer `computer:host` if a request arrives (D-568). Use `network: "none"` in the worker config for no network at all. Every Linux host has the guard now, in its cgroup form, so this is the state when a new host is added without one.
 - Chrome's own sandbox, on today's Linux hosts. Chrome starts with it at every start. Podman's default seccomp profile refuses the namespaces it needs, so Chrome exits at once with the namespace error, and `botroom-desktop` starts it again with `--no-sandbox`. Any other early exit keeps Chrome down and the computer is not ready. The managed policy `CommandLineFlagSecurityWarningsEnabled: false` hides Chrome's own `--no-sandbox` bar. `botroom-ready` reads the state from the arguments of the browser that runs, so a step cannot change it by rewriting a file. The Computer tab then shows "Browser sandbox unavailable on this computer". The approval card for a bot-computer step says "This bot’s browser runs without its own sandbox. The container is the boundary." Settings → Advanced → Commands on your computers has one `computer_sandbox_refused` row per container start. A resume of a container that kept running writes no row (`recordSandbox` in `server/computers/manager.ts`, `auditSandboxRefused` in `cloud.ts`, D-655).
 - Anything typed into the desktop. Shell access is arbitrary code inside the container.
 
@@ -279,7 +279,7 @@ Run this after a host has the new worker source and a rebuilt image (D-727). Eac
    ssh workbox 'sudo runuser -u botcomputers -- env XDG_RUNTIME_DIR=/run/user/1003 sh -c "podman tag localhost/botroom-computer:keep localhost/botroom-computer:latest && podman image exists localhost/botroom-computer:latest && echo restored"'
    ```
 
-Repeat on LinuxBox. On MacBook, run the same `podman` commands against its rootless Podman in the VM, with no `runuser`. Record the host, the release and the three results in the [ledger](delivery/user-test-ledger.md).
+Repeat on LinuxBox. On MacBook, run the same `podman` commands against its rootless Podman in the VM, with no `runuser`. Record the host, the release and the three results.
 
 ## Call the manager
 
@@ -364,7 +364,7 @@ The manager creates only `botroom_computers_state`, a versioned SQLite row conta
 
 One allocation queue prevents parallel creation of two primaries. A paused, unleased primary keeps its logical computer ID. The worker can replace its container when the egress route or configured image changes. The coordinator then saves the new provider ID, while the named home volume stays attached. A replacement discards the old container's writable layer and its temporary `/tmp` filesystem.
 
-A replacement that changes both the egress route and the image writes one `computer_image_recreated` row too. That fix is in code and needs a host worker release. See [the image-restart issue](issues/bot-computer-keeps-its-first-image.md) for the observed case and the live check still to run.
+A replacement that changes both the egress route and the image writes one `computer_image_recreated` row too. That fix is in code and needs a host worker release.
 
 A full home and a computer that cannot start each tell the bot what happened, once. A home over its size limit returns `computer_home_full` with the ten largest files, by path and size. A command that fills the disk returns `home_full` with the same list. The bot tells the person once and deletes nothing unless they say yes. A start that fails returns `computer_unavailable` with the host's reason (for example `podman_failed`, `image_missing` or `guard_stale`). Host capacity, a missing host and the other limits keep their own messages. A host from before this release sends neither the list nor the reason, so the bot gets the messages it had before.
 

@@ -2,7 +2,7 @@
 
 > A private, self-hosted workspace of persistent bots, each a colleague with a face, a responsibility and a memory, that you talk to in one continuous conversation and that do real work on your paired computers and their own desktops, inside a trust boundary that decides what they may read and what may leave.
 
-This blueprint defines the product, including work that remains open. Read the chapter for the area you change, and check the code and tests for shipped behaviour. Earlier blueprints and their decision IDs are indexed in the [archive](../archive/blueprints/ID-MAP.md).
+This blueprint defines the product, including work that remains open. Read the chapter for the area you change, and check the code and tests for shipped behaviour.
 
 ## Chapters by domain
 
@@ -43,27 +43,12 @@ This blueprint defines the product, including work that remains open. Read the c
 | 31 | [Decision log](31-decision-log.md) | Every decision, consolidated, with rejected options and reversals |
 | 32 | [Open questions and spikes](32-open-questions.md) | Spike gates, recorded results, and product questions. |
 
-Research behind these decisions:
+Background for these decisions:
 
-- [State-machine convention](../research/state-machine-conventions-20261116.md) and [implicit-state audit](../research/implicit-state-machines-2026-11-16.md): checked framework facts, two reproduced faults, and the gated reference workflows (D-767 through D-772).
+- [Implicit-state audit](../research/implicit-state-machines-2026-11-16.md): checked framework facts, two reproduced faults, and the gated reference workflows (D-767 through D-772).
+- [Managed app connections](../managed-connectors/IMPLEMENTATION.md) (Composio, D-778). Botroom owns the app contracts; vendor adapters remain replaceable.
 
-- [Managed app connections](../managed-connectors/IMPLEMENTATION.md) (Composio, D-778) and the [comparison](../research/managed-connectors-2026.md). The older feature blueprint is history in [archive](../archive/managed-connectors-blueprint/README.md). Botroom owns the app contracts; vendor adapters remain replaceable.
-- [../research/state-of-the-art-agents-2026.md](../research/state-of-the-art-agents-2026.md): persistent-agent products, memory architectures, long conversations, agent UX and evals, as of November 2026.
-- [../research/state-of-the-art-trust-execution-2026.md](../research/state-of-the-art-trust-execution-2026.md): prompt-injection defences, sandboxes and microVMs, host-side credential injection, approval fatigue, shared human-and-agent browsers.
-- [../research/always-on-agents-scorecard.md](../research/always-on-agents-scorecard.md): the 44 principles from Lee Robinson's lecture on always-on agents, the blueprint's score against each, and the adjustments it led to (D-488 to D-494).
-- [../research/wrapvm-implementation-notes.md](../research/wrapvm-implementation-notes.md): what wrapvm's code and tests do, read in full, and the seven corrections it led to (D-497 to D-503).
-- [../research/native-apple-clients-2026.md](../research/native-apple-clients-2026.md) and [../research/grokbot-native-study.md](../research/grokbot-native-study.md): native Swift clients in 2026 and Grok Bot on the iPhone and the Mac, behind the native-apps blueprint (D-718).
-- [../research/grokbot-vs-botroom-same-task.md](../research/grokbot-vs-botroom-same-task.md): one task run in Grok Bot and in Botroom on 12 November 2026, what each did, and the lessons and rulings that followed (D-659 to D-691).
-- [../research/mac-messages-access.md](../research/mac-messages-access.md): reading Messages on a person's Mac, why the permission sits on a helper, and what each macOS permission would give (D-593 to D-601).
-- [../research/agent-published-pages.md](../research/agent-published-pages.md): how Google, Claude Artifacts and the self-hosted artifact servers host agent-written HTML, and what Botroom's pages take from them (D-582 to D-586, D-588 to D-590).
-- [../research/trust-egress-prior-art.md](../research/trust-egress-prior-art.md): the lethal trifecta, Rule of Two, CaMeL, FIDES and the egress designs the trust model borrows from.
-- [../research/one-thread-architectures.md](../research/one-thread-architectures.md), [one-thread-ux.md](../research/one-thread-ux.md), [one-thread-context-helpers-dream.md](../research/one-thread-context-helpers-dream.md), [one-thread-current-model.md](../research/one-thread-current-model.md): why one continuous conversation per bot, and how others keep it from running out.
-- [../research/agent-autonomy.md](../research/agent-autonomy.md): the autonomy contract and the PA responsibility.
-- [../research/runtime-services.md](../research/runtime-services.md) and [runtime-services-spikes/](../research/runtime-services-spikes/F1.md): the application contract and its spikes.
-- [../research/agent-faces.md](../research/agent-faces.md), [face-engines.md](../research/face-engines.md): the faces engine choice.
-- [../research/grokbot-working-face.md](../research/grokbot-working-face.md): Grok Bot's working line recorded at 57 frames a second on 13 November 2026, and the performing face it led to (D-751).
-- [../research/voice-providers.md](../research/voice-providers.md), [react-shadcn-stack.md](../research/react-shadcn-stack.md), [conversation-navigation.md](../research/conversation-navigation.md).
-- [../research/agent-context/report.md](../research/agent-context/report.md) and [pass-2-report.md](../research/agent-context/pass-2-report.md): blinded ablations behind the minimal `AGENTS.md` (later extended with D-1207 reliability invariants), pruned blueprint code restatements, and executable governance and doc-truth checks (D-1204, D-1206).
+The other research notes are not in this repository. The [decision log](31-decision-log.md) keeps the decisions they led to.
 
 ## Summary
 

@@ -39,7 +39,7 @@ The rules that make this safe:
 
 ### Procedural memory comes first
 
-A forgotten rule is wrong the same way every time and the person notices; a forgotten status update is rarely noticed ([research](../research/state-of-the-art-agents-2026.md): Lindy and LangChain both report procedural memory as the highest-value memory). So the pass reads its own rules before it reads the window, and rules outrank summaries in three places:
+A forgotten rule is wrong the same way every time and the person notices; a forgotten status update is rarely noticed (Lindy and LangChain both report procedural memory as the highest-value memory). So the pass reads its own rules before it reads the window, and rules outrank summaries in three places:
 
 1. **Input.** The bot's responsibility, its active constraints and the names and descriptions of its enabled skills are in the prompt as read-only context.
 2. **Output.** If the window contains a rule stated by the person, the effect must be a `profile` or `constraint` proposal citing that entry. The verifier refuses a `knowledge` note whose subject matches an active constraint, because a rule stored as a note is a rule the gate cannot enforce (D-200, D-218).
@@ -304,7 +304,7 @@ Dream is the riskiest unattended write path, so its evals are scenario evals sco
 | 12 | Dreaming off, and a bot with no conversation | Nothing runs, nothing appears, no cost row |
 | 13 | A provider error | Nothing published, one typed reason, the next night is a fresh pass |
 
-The suite lives in `test/memory-evals/`, which does not exist yet, and is the gate that decides whether FTS5, a new prompt or a larger bound is safe to change ([27](27-doctor-observability-and-evals.md), D-210). It is also the only honest way to answer whether a dream pass helps: memory leaderboards swing 20–35 points by who ran them, and a full-context baseline beat most memory products in one paper's own table ([research](../research/state-of-the-art-agents-2026.md)).
+The suite lives in `test/memory-evals/`, which does not exist yet, and is the gate that decides whether FTS5, a new prompt or a larger bound is safe to change ([27](27-doctor-observability-and-evals.md), D-210). It is also the only honest way to answer whether a dream pass helps: memory leaderboards swing 20–35 points by who ran them, and a full-context baseline beat most memory products in one paper's own table.
 
 ## Data model
 

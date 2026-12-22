@@ -17,7 +17,7 @@ Code facts are read at `origin/main` `3f4ff9cb` (2026-11-13). The web files cite
 
 Rungs: the roster lands in N1; the conversation, transcript, sending, live reply, Stop, drafts, Markdown, images and file tiles in N2; the faces' motion in N3; cards in N4; attachments, dictation and HTML pages in N6; search landings in N7. D-NAT-138 brings manual Listen into shared message actions. Full voice mode stays in N12.
 
-Grok Bot's release history shows where a chat app on these surfaces breaks after launch: a bot that goes quiet, a transcript that jumps, a send shown as stuck, and a Stop that leaves work running ([grokbot-release-history](../../research/grokbot-release-history.md)). The rules below that answer those faults cite D-NAT-080, D-NAT-085, D-NAT-086, D-NAT-087 and D-NAT-088.
+Grok Bot's release history shows where a chat app on these surfaces breaks after launch: a bot that goes quiet, a transcript that jumps, a send shown as stuck, and a Stop that leaves work running. The rules below that answer those faults cite D-NAT-080, D-NAT-085, D-NAT-086, D-NAT-087 and D-NAT-088.
 
 ## The roster is a column of faces in the order BK set
 

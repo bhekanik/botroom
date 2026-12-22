@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { useOnChange } from '@/lib';
 import { errorMessage, grantCapability } from '@/data';
 import { GrantSheet, TRUST_COPY, addExpiries, type ExpiryChoice, type GrantScope } from '@/trust';
-import { fieldClass } from '@/forms';
+import { SelectField, fieldClass } from '@/forms';
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOST =
@@ -95,18 +95,12 @@ export function AddCapability({
       expiries={expiries}
       defaultExpiry={defaultExpiry}
       bot={
-        <select
-          aria-label="Bot"
+        <SelectField
+          label="Bot"
           value={activeBotId}
-          onChange={(event) => setBotId(event.target.value)}
-          className={fieldClass}
-        >
-          {bots.map((bot) => (
-            <option key={bot.id} value={bot.id}>
-              {bot.name}
-            </option>
-          ))}
-        </select>
+          onChange={setBotId}
+          options={bots.map((bot) => ({ value: bot.id, label: bot.name }))}
+        />
       }
       crossing={
         <div role="radiogroup" aria-label="Crossing" className="flex flex-col">

@@ -242,7 +242,6 @@ References guide the experience. Botroom's faces, palette, approved conversation
 
 The [ChatGPT iOS Mobbin collection](https://mobbin.com/apps/chat-gpt-ios-a96b7f4c-6bfa-4c9d-a6b7-562160feb391/7db88e58-d2ff-45e2-979c-e530e65c3015/screens)
 and [message-writing flow](https://mobbin.com/flows/8fb44197-0185-4f58-8f73-9ac86fc3d378) identify the inspected revision.
-The [agent-face study](../../research/agent-faces.md) retains the dots and Muse sources.
 Screenshots establish appearance. Use a running flow to assess timing, gestures and continuity.
 
 | Reference | What makes it good | Take | Leave |

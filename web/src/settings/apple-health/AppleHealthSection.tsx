@@ -17,6 +17,7 @@ import {
   InlineError,
   Row,
   SectionTitle,
+  SelectField,
   StatusDot,
   destructiveButton,
   fieldClass,
@@ -285,20 +286,15 @@ function PreferencesGroup({
             <label htmlFor={ids.focus} className="text-sm text-muted-foreground">
               Fitness focus
             </label>
-            <select
+            <SelectField
               id={ids.focus}
               value={fitnessFocus}
-              onChange={(e) =>
-                setFitnessFocus(e.target.value as AppleHealthSettings['fitnessFocus'])
-              }
-              className={fieldClass}
-            >
-              {FOCUS_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onChange={(next) => {
+                const option = FOCUS_OPTIONS.find((opt) => opt.value === next);
+                if (option) setFitnessFocus(option.value);
+              }}
+              options={FOCUS_OPTIONS}
+            />
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor={ids.birthYear} className="text-sm text-muted-foreground">
@@ -319,18 +315,7 @@ function PreferencesGroup({
             <label htmlFor={ids.sex} className="text-sm text-muted-foreground">
               HRmax formula profile
             </label>
-            <select
-              id={ids.sex}
-              value={sex}
-              onChange={(e) => setSex(e.target.value)}
-              className={fieldClass}
-            >
-              {SEX_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+            <SelectField id={ids.sex} value={sex} onChange={setSex} options={SEX_OPTIONS} />
           </div>
         </div>
 

@@ -1,12 +1,18 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { listedFiles } from './check-comments.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const HISTORICAL_LINE = /\b(?:retired|gone|legacy|replaced|formerly|404)\b/i;
 const REPO_PATH =
   /`((?:server|web|contracts|workers|scripts|test|ops|evals|apple)\/[A-Za-z0-9_./-]+\.(?:ts|tsx|mjs|js|swift|json|md))`/g;
+const FENCE = /^\s*(?:>\s*)*(`{3,}|~{3,})(.*)$/;
+const INLINE_CODE = /(`+)(?!`).*?(?<!`)\1(?!`)/g;
+const MARKDOWN_LINK = /\]\(\s*(?:<([^>]*)>|([^\s()]*(?:\([^\s()]*\)[^\s()]*)*))[^)]*\)/g;
+const LINK_DEFINITION = /^\s{0,3}\[[^\]]+\]:\s*(?:<([^>]*)>|(\S+))/g;
+const NOT_A_FILE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|#|$)/i;
 const STALE_SYMBOLS: readonly { token: string; reason: string }[] = [
   { token: 'OWNER_EFFECTS', reason: 'OWNER_EFFECTS no longer exists in server/policy/' },
   {
@@ -67,6 +73,51 @@ export function operatingDocPaths(repoRoot: string): string[] {
     }
   }
   return results.sort();
+}
+
+function decodedPath(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
+export function brokenLinkProblems(repoRoot = root): string[] {
+  const files = listedFiles(repoRoot).filter((file) => file && existsSync(resolve(repoRoot, file)));
+  const known = new Set(['.']);
+  for (const file of files) {
+    for (let path = file; !known.has(path); path = posix.dirname(path)) known.add(path);
+  }
+  const problems: string[] = [];
+  for (const rel of files.filter((file) => file.endsWith('.md')).sort()) {
+    let fence = '';
+    for (const [index, line] of readFileSync(resolve(repoRoot, rel), 'utf8')
+      .split('\n')
+      .entries()) {
+      const marker = FENCE.exec(line);
+      if (fence) {
+        if (marker && marker[1]!.startsWith(fence) && !marker[2]!.trim()) fence = '';
+        continue;
+      }
+      if (marker) {
+        fence = marker[1]!;
+        continue;
+      }
+      const prose = line.replace(INLINE_CODE, '');
+      for (const match of [...prose.matchAll(MARKDOWN_LINK), ...prose.matchAll(LINK_DEFINITION)]) {
+        const link = match[1] ?? match[2]!;
+        if (NOT_A_FILE.test(link)) continue;
+        const target = decodedPath(link.split(/[?#]/)[0]!);
+        const path = target.startsWith('/')
+          ? target.slice(1)
+          : posix.join(posix.dirname(rel), target);
+        if (!known.has(posix.normalize(path || '.').replace(/\/$/, '')))
+          problems.push(`${rel}:${index + 1}: link to missing file ${link}`);
+      }
+    }
+  }
+  return problems;
 }
 
 export function docsTruthProblems(repoRoot = root, docs = operatingDocPaths(repoRoot)): string[] {
@@ -137,13 +188,13 @@ export function docsTruthProblems(repoRoot = root, docs = operatingDocPaths(repo
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const problems = docsTruthProblems(root);
+  const problems = [...docsTruthProblems(root), ...brokenLinkProblems(root)];
   if (problems.length) {
-    console.error(`Operating doc truth check failed (${problems.length}):\n${problems.join('\n')}`);
+    console.error(`Doc truth check failed (${problems.length}):\n${problems.join('\n')}`);
     process.exitCode = 1;
   } else {
     console.log(
-      `Operating docs match live routes and repository paths (${operatingDocPaths(root).length} files).`,
+      `Operating docs match live routes and repository paths (${operatingDocPaths(root).length} files). Every relative Markdown link resolves.`,
     );
   }
 }

@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { ChevronDown, ChevronLeft, ScrollText } from 'lucide-react';
+import { ChevronLeft, ScrollText } from 'lucide-react';
 import { age, dateInfo, settingsState, type Bot } from '@/data';
 import { cn } from '@/lib';
 import { useWorkspace } from '@/workspace-context';
-import { Disclosure, Group, Row } from '@/forms';
+import { Disclosure, Group, Row, SelectField } from '@/forms';
 import { activitySentence } from './activity-words';
 import { LogsDeliveriesSection } from './LogsDeliveriesSection';
 import { LogsHeartbeatsSection } from './LogsHeartbeatsSection';
@@ -109,27 +109,16 @@ function LogsFilterBar({
           </button>
         ))}
       </div>
-      <label className="relative flex items-center text-sm text-muted-foreground">
-        <span className="sr-only">Filter by bot</span>
-        <select
-          aria-label="Filter by bot"
-          value={selectedBot ?? ''}
-          onChange={(event) => onSelectBot(event.target.value || undefined)}
-          className="h-8 appearance-none rounded-[10px] border border-border bg-background pr-8 pl-3 text-sm text-foreground transition-colors duration-[120ms] hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-        >
-          <option value="">All bots</option>
-          {bots.map((bot) => (
-            <option key={bot.id} value={bot.id}>
-              {bot.name}
-            </option>
-          ))}
-        </select>
-        <ChevronDown
-          aria-hidden
-          className="pointer-events-none absolute right-2.5 size-3.5 text-muted-foreground"
-          strokeWidth={1.75}
-        />
-      </label>
+      <SelectField
+        label="Filter by bot"
+        value={selectedBot ?? ''}
+        onChange={(next) => onSelectBot(next || undefined)}
+        options={[
+          { value: '', label: 'All bots' },
+          ...bots.map((bot) => ({ value: bot.id, label: bot.name })),
+        ]}
+        className="h-8 w-auto max-w-56 data-[size=default]:h-8"
+      />
     </div>
   );
 }

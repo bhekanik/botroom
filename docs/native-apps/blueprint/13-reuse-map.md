@@ -39,12 +39,10 @@ The OpenMausBot licence (`web/src/faces/engine/LICENSE-OpenMausBot`, Apache-2.0)
 
 - `evidence/ui-redesign-v2/grokbot-ios/SCREENS.md`: 117 Grok Bot iPhone screens from Mobbin, 2026-11-04.
 - `evidence/ui-redesign-v2/grokbot-desktop/SCREENS.md`: 74 Grok Bot Mac captures and 12 animation frames, 2026-11-04.
-- [docs/research/grokbot-native-study.md](../../research/grokbot-native-study.md): today's Mac study and what the apps take and leave.
-- [docs/research/native-apple-clients-2026.md](../../research/native-apple-clients-2026.md): the state of the art, with sources.
 
 ## From the companion app (calls): read them, don't copy
 
-BK's the companion app rings an iPhone with a VoIP push and CallKit, and its calling code is Swift 6 on iOS 26 ([calls-and-direct-share](../../research/calls-and-direct-share.md)). Botroom's contract, sign-in and voice pipeline differ, and memory `modernise-dont-port` says BK's other projects are references, not code to copy. So N12b writes its own code from these files, and treats their tests as the specification of the rules (D-NAT-091, D-NAT-097).
+BK's the companion app rings an iPhone with a VoIP push and CallKit, and its calling code is Swift 6 on iOS 26. Botroom's contract, sign-in and voice pipeline differ, and memory `modernise-dont-port` says BK's other projects are references, not code to copy. So N12b writes its own code from these files, and treats their tests as the specification of the rules (D-NAT-091, D-NAT-097).
 
 Source: `companion-app` @ `d50aae65` (origin/main, 2026-10-16), read with `git show`.
 

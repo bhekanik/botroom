@@ -240,6 +240,72 @@ export function QuietSelect<T extends string>({
   );
 }
 
+export type FieldOption = { value: string; label: string; disabled?: boolean };
+
+export function SelectField({
+  id,
+  value,
+  options,
+  onChange,
+  label,
+  placeholder,
+  disabled,
+  required,
+  size = 'default',
+  className,
+}: {
+  id?: string;
+  value: string;
+  options: readonly FieldOption[];
+  onChange: (value: string) => void;
+  label?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  required?: boolean;
+  size?: 'sm' | 'default';
+  className?: string;
+}) {
+  const items = options.map((option) => ({
+    value: option.value === '' ? null : option.value,
+    label: option.label,
+  }));
+  return (
+    <Select
+      items={items}
+      value={value === '' ? null : value}
+      onValueChange={(next) => onChange(typeof next === 'string' ? next : '')}
+      disabled={disabled ?? false}
+      required={required ?? false}
+    >
+      <SelectTrigger
+        id={id}
+        aria-label={label}
+        className={cn(
+          'w-full min-w-0 bg-background/60 dark:bg-background/60',
+          size === 'sm'
+            ? 'h-7 rounded-[8px] pr-1.5 pl-2 text-xs data-[size=default]:h-7'
+            : 'h-9 rounded-[10px] pr-2.5 pl-3 text-sm data-[size=default]:h-9',
+          className,
+        )}
+      >
+        <SelectValue placeholder={placeholder ?? 'Choose…'} className="min-w-0 truncate" />
+      </SelectTrigger>
+      <SelectContent alignItemWithTrigger={false} className="max-h-72">
+        {options.map((option) => (
+          <SelectItem
+            key={option.value}
+            value={option.value === '' ? null : option.value}
+            disabled={option.disabled ?? false}
+            className={size === 'sm' ? 'text-xs' : undefined}
+          >
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
 export function InlineError({
   message,
   className,

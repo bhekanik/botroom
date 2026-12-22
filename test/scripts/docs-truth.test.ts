@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { docsTruthProblems } from '../../scripts/check-docs-truth.ts';
+import { brokenLinkProblems, docsTruthProblems } from '../../scripts/check-docs-truth.ts';
 
 test('docs truth check catches retired routes with boundary matching, stale symbols, broken paths and indented Current code blocks', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'botroom-docs-truth-'));
@@ -46,4 +46,36 @@ test('docs truth check catches retired routes with boundary matching, stale symb
   assert.ok(problems.some((line) => line.includes('OWNER_EFFECTS')));
   assert.ok(problems.some((line) => line.includes('companion.html')));
   assert.ok(problems.some((line) => line.includes('Current code restatement block')));
+});
+
+test('docs truth check reports relative Markdown links and images whose file is missing', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'botroom-docs-links-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const files: Record<string, string> = {
+    'README.md': 'Read the [guide](docs/Guide.md).\n',
+    'docs/a file (1).md': 'Target.\n',
+    'docs/Guide.md': [
+      '[Home](../README.md#start), [folder](../docs/), [root](/README.md) and [top](#top).',
+      '[Site](https://example.com/a.md), [mail](mailto:a@example.com) and [spaced](<a file (1).md>).',
+      '[Encoded](a%20file%20(1).md "Title") and `[sample](sample.md)`.',
+      '```md',
+      '[fenced](fenced.md)',
+      '```',
+      'See [`gone`](gone.md#part) and ![shot](images/gone.png).',
+      '[Wrong case](guide.md) and [odd](100%.md).',
+      '',
+      '[reference]: ../archive/gone.md',
+    ].join('\n'),
+  };
+  for (const [file, text] of Object.entries(files)) {
+    await mkdir(dirname(join(dir, file)), { recursive: true });
+    await writeFile(join(dir, file), text);
+  }
+  assert.deepEqual(brokenLinkProblems(dir), [
+    'docs/Guide.md:7: link to missing file gone.md#part',
+    'docs/Guide.md:7: link to missing file images/gone.png',
+    'docs/Guide.md:8: link to missing file guide.md',
+    'docs/Guide.md:8: link to missing file 100%.md',
+    'docs/Guide.md:10: link to missing file ../archive/gone.md',
+  ]);
 });

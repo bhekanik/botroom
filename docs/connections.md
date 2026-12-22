@@ -12,6 +12,7 @@ Choose the transport for your own deployment without embedding a personal hostna
 | `BOTROOM_EXTRA_ORIGINS` | Optional. Other addresses the same server answers on: comma-separated HTTPS origins (HTTP only for loopback), each written exactly as a browser sends it (lower-case, no trailing slash, no path or credentials). At most eight |
 | `BOTROOM_WORKER_ORIGIN` | Optional. The address computers connect to, one of the origins above. Defaults to `BOTROOM_PUBLIC_ORIGIN` |
 | `BOTROOM_WEBHOOK_ORIGIN` | Optional. Public HTTPS origin used for inbound webhook URLs (for example a path-restricted Tailscale Funnel host, D-1209). Does not need to appear in `BOTROOM_EXTRA_ORIGINS` |
+| `BOTROOM_WHATSAPP_WEB_VERSION` | Optional. Pins the WhatsApp Web version Botroom connects with, as three numbers. Botroom looks up the current version when this is unset. See [WhatsApp](whatsapp.md) |
 | `BOTROOM_CONNECTION_MODE` | `local`, `https` or `tailscale`. Defaults to `https` (`token` setup) when `BOTROOM_PUBLIC_ORIGIN` is set, unless the origin ends in `.ts.net` (which defaults to `tailscale`) |
 | `BOTROOM_HOME_DOMAINS` | Optional. Comma-separated private domain suffixes (for example `home.example.com`) treated as home LAN hosts alongside `.local`, `.lan`, `.home`, `.internal`, and `.ts.net` |
 | `BOTROOM_HOST_PROVIDER` | Optional. Hosting provider label shown in Settings > Services (defaults to `Your server host`). Optional `BOTROOM_DNS_PROVIDER`, `BOTROOM_TLS_ISSUER`, `BOTROOM_REVERSE_PROXY`, and `BOTROOM_NETWORK_TAILSCALE` override the remaining infrastructure disclosures |

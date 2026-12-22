@@ -321,7 +321,7 @@ conversation (one slice of the root: 10 min, 50 tools)
 
 Background mode requires a teammate the requester owns and uses that teammate's own model. It refuses model overrides, token requests, groups, schedules, initiative and nested background tasks. Inline delegation keeps its existing entry points and rescue behavior. While a required background result is pending, the caller can continue independent work but cannot record the request as done. Stop cancels the task tree even after the caller's slice ends.
 
-The stored background authority never grows. Each slice rechecks the original requester, private audience, Stop epoch, current grants, mandate and spending limits. A valid task receives a fresh execution deadline, not new authority. Pending tasks and result delivery survive runtime recovery through stable request identities and delivery receipts. `server/work/delegated-task-runner.ts` anchors each delegated task's child run lookup on its own `requestId` (so a retry under the same `rootRunId` on a reused `childChatId` never replays an earlier completed run) and falls back to the last non-empty assistant text within the same task when a trailing continuation settles empty (D-1250). Runtime tests cover a real process kill after a durable child effect. A kill precisely between result admission and its delivery receipt remains unverified. The [implementation evidence](../build-log/d795-background-tasks-20261123.md) names the checks and limits.
+The stored background authority never grows. Each slice rechecks the original requester, private audience, Stop epoch, current grants, mandate and spending limits. A valid task receives a fresh execution deadline, not new authority. Pending tasks and result delivery survive runtime recovery through stable request identities and delivery receipts. `server/work/delegated-task-runner.ts` anchors each delegated task's child run lookup on its own `requestId` (so a retry under the same `rootRunId` on a reused `childChatId` never replays an earlier completed run) and falls back to the last non-empty assistant text within the same task when a trailing continuation settles empty (D-1250). Runtime tests cover a real process kill after a durable child effect. A kill precisely between result admission and its delivery receipt remains unverified.
 
 The following shared collaboration rules retain inline model rescue and model overrides only in inline mode.
 
@@ -352,7 +352,7 @@ Every bot owns the goal of the work that comes to it, from the person or from an
 - **How it reaches the person:** it does not. It ends `blocked` with its question in `nextAction`. The main thread asks the person and passes the answer back with `helper_steer`, which gives the helper a new round in its own chat on the same model (D-1152).
 - **What comes back:** one typed report and the helper's own trail, its latest 12 tool calls with their results.
 - **When work stalls:** the same call twice in a row in one turn, or 3 failed calls in a row, is a stall (D-1153). `StallWatch` (`server/runtime/stall-watch.ts`) ignores `slice_budget` errors and hashes full canonical sorted JSON arguments with SHA-256 instead of comparing truncated prefixes, so parallel calls sharing long envelopes (such as `mail_read` message refs) never trigger false handoffs. A stalled helper ends `failed/stalled` and hands its trail back; the main thread then retries on a stronger model, does the step itself or asks the person. A stalled main thread hands the job to one fresh helper on its own model, once per request.
-- **Measured:** each `helper_runs` row keeps its model, the run that started it and what started it (`bot` or `stall`). The report that reads them is [an open issue](../issues/helper-delegation-report.md).
+- **Measured:** each `helper_runs` row keeps its model, the run that started it and what started it (`bot` or `stall`).
 
 ## A helper that writes code gets its own worktree
 
@@ -361,7 +361,7 @@ Every bot owns the goal of the work that comes to it, from the person or from an
 - One worktree per helper run, named from the run id, never a shared checkout.
 - No host mounts and no write into the live tree; the container limits and the microVM path are the same as any bot computer (D-306, D-383, [16](16-bot-computers.md)).
 - The result names the branch, the commit and the tests that ran. A helper that cannot prove its build says so, and the parent does not merge on trust.
-- Why: multi-agent runs help most with reading. Writing subagents work only when each has its own workspace and a merge step, and a shared tree turns two parallel writers into a corrupted file ([state-of-the-art-agents-2026.md](../research/state-of-the-art-agents-2026.md) §"Subagents pay off for reading, not for writing"). We keep the read-only helper as the default for exactly this reason.
+- Why: multi-agent runs help most with reading. Writing subagents work only when each has its own workspace and a merge step, and a shared tree turns two parallel writers into a corrupted file. We keep the read-only helper as the default for exactly this reason.
 
 Helpers otherwise never write: `researcher`, `reader`, `browser` and `librarian` cannot mutate a repository, a document or a mailbox.
 

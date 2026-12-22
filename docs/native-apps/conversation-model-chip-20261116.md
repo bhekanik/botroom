@@ -14,7 +14,7 @@ The quiet capsule uses the model’s name and an information symbol. It offers a
 Tapping it says “This conversation uses {model}. Change it in the web app.”
 The control keeps a 44 pt target. The full name remains accessible when its visible label truncates.
 
-Codex accepts the [bounded prototype](../../evidence/design-gate/native-model-chip-20261116/prototype.json) on BK’s behalf under D-NAT-074.
+Codex accepts the bounded prototype on BK’s behalf under D-NAT-074.
 It preserves D-NAT-140. This is comp approval before production code, not installed or accessibility acceptance.
 Mac light/dark composition and iPhone standard/AX3 explanation checks pass.
 The corrected popover carries the preview’s text size and remains readable above the keyboard.
@@ -23,7 +23,6 @@ Outside-tap dismissal preserves the typed words. The default prototype has no ch
 Production source `d6b7dc89` passes both app builds and both package suites.
 The iPhone app passes explanation, typing, separate drafts and default/no-chip checks in both themes.
 A long AX3 explanation scrolls to its final instruction above the keyboard.
-The [verification receipt](../../evidence/design-gate/native-model-chip-20261116/verification.json) keeps exact counts, source hashes and captures.
 
 The Mac input gate executes and passes after the Return and selection corrections at `de254b81`.
 Its fixture audit records no attempted sends. Source `482f20d3` waits for the exact complete draft after synthesized typing.

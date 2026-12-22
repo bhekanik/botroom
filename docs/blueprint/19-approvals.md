@@ -14,7 +14,7 @@ The trust boundary itself is in [18](18-trust-and-egress.md): labels, sinks, the
 
 D-761 checks public-research briefs automatically. A public-only brief runs without a card. A private, uncertain or failed check uses D-755's existing typed-tool card for `public_research` and names the concern. The card shows the whole brief and says that all its text can go to public websites. The approval binds the exact brief hash, owner account, bot, parent chat, request root and expiry. It has one use and no persistent grant. A changed brief needs a new check. Stop, expiry, replay and a different owner or root cannot reuse the approval.
 
-After that handoff, ordinary public site visits need no host-grant cards. The separate research model has no private context or tools. Its findings return as untrusted data. Sends retain their own checks. See [the operating contract](../computers.md#public-browsing-can-use-a-separate-clean-home). The card UI is unchanged. [The live design gate](../delivery/verification/public-browsing-20261114/result.md) passed at three widths in both themes, with keyboard focus and reduced-motion checks.
+After that handoff, ordinary public site visits need no host-grant cards. The separate research model has no private context or tools. Its findings return as untrusted data. Sends retain their own checks. See [the operating contract](../computers.md#public-browsing-can-use-a-separate-clean-home). The card UI is unchanged. The live design gate passed at three widths in both themes, with keyboard focus and reduced-motion checks.
 
 ## The layers must do the work, and a card is the last line
 

@@ -71,7 +71,7 @@ An agent may walk a row on the live server with Claude's household account, `cla
 
 1. Install Household build `202612112329` or a later build with [the fix](https://github.com/bhekanik/botroom/pull/1461). Record the installed build and iOS version. Sign in and open a room.
 2. Return to the Home Screen and leave Botroom in the background. Record the time. [AppDelegate](../../../apple/Botroom/AppDelegate.swift) sets the earliest start time to 15 minutes after the request. iOS chooses when to run it.
-3. Check the device logs for a launch of `xyz.planetaryescape.Botroom.refresh` and its completion. If Botroom crashes, [match the report to the archive](../../../apple/README.md#trace-an-iphone-crash-during-background-refresh). If you cannot confirm that the task ran, leave [row 119](../../delivery/user-test-ledger.md) open. A quiet return to the app does not prove the task ran.
+3. Check the device logs for a launch of `xyz.planetaryescape.Botroom.refresh` and its completion. If Botroom crashes, [match the report to the archive](../../../apple/README.md#trace-an-iphone-crash-during-background-refresh). If you cannot confirm that the task ran, leave the background refresh check open. A quiet return to the app does not prove the task ran.
 
 [BotroomApp](../../../apple/Botroom/BotroomApp.swift) reads the room and syncs shared integrations only when it has a current profile and room. Botroom reports success if the task finishes without cancellation. Check the room contents separately if you need to confirm fresh data.
 
@@ -85,7 +85,7 @@ Sign in to the same account on the web and in TestFlight. Allow notifications, u
 
 For a timing comparison, record the tap and the screen together. Count frames from the tap to the first readable words in the app, then to the matching message or actionable card in the transcript. Divide each count by the recording frame rate to get seconds. If the transcript appears first, use that frame for both. Compare the same phone, network and task across builds. Report cold launches separately from returns to an open app. Keep any missed or wrong destinations in the results.
 
-Record the build and results in [rows 116–118](../../delivery/user-test-ledger.md).
+Record the build and results.
 
 ## Phase 0: the Apple accounts and two keys
 
