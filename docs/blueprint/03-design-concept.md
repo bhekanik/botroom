@@ -350,7 +350,7 @@ On web Home, a bot’s expression and position help you read its activity. A bot
 
 The Studio’s day and night images include the desk, sofa and lamps. The first two work seats use that desk. The first lounge row uses the pictured sofa. Drawing the usual furniture over them would duplicate both. Extra desks still appear when more bots work. The Studio also hides the watercooler bubbles. Other rooms keep their separate furniture layers (D-1210).
 
-When replacing either image, check both light settings at the same size. The first laptops sit near 37% of the room height and the sofa seats at 32.6%. The layout uses those positions to place bots on the furniture. See [room layout](../../web/src/world/scenes/room-layout.ts) and the [day and night captures](../../evidence/design-gate/home-studio/README.md).
+When replacing either image, check both light settings at the same size. The first laptops sit near 37% of the room height and the sofa seats at 32.6%. The layout uses those positions to place bots on the furniture. See [room layout](../../web/src/world/scenes/room-layout.ts).
 
 Light falls on the [bot’s surface](04-bots-and-faces.md#bodies) from the window or lamps. A turn mirrors the face and reverses the gradient so the lit side still faces the light. Contact shadows follow the supporting surface. Laptop and TV light adds a cool reflection. This is an approximation. Furniture does not block individual rays of light.
 

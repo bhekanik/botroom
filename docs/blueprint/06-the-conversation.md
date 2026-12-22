@@ -257,7 +257,7 @@ Compaction changes what the model reads. It never changes what the person sees (
 - **A citation opens the original entry**, because the original is always on screen.
 - **Asking for a cut** ("condense earlier messages") is a control in the panel's Memory tab. Pinning a message so that it is never condensed stays a message action.
 
-Reason: on 12 November 2026 a conversation showed two "condensed" rows where its messages had been, and the second cut had hidden the person's own request while the bot was still working on it ([issue](../issues/condensed-transcript-hides-the-request-and-misdates-records.md)). A person does not think in context windows. To them it is one long conversation, and it should look like one.
+Reason: on 12 November 2026 a conversation showed two "condensed" rows where its messages had been, and the second cut had hidden the person's own request while the bot was still working on it. A person does not think in context windows. To them it is one long conversation, and it should look like one.
 
 **Triggers, in this order** (D-141):
 

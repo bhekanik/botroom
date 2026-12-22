@@ -26,7 +26,7 @@ Regular `cloud_acquire` defaults to a bot-owned computer under `egress:public-we
 
 The public context cannot use `secret_fill`, request credentials or acquire a controlled profile. The private main context still uses `needs: "credential"` for protected work. The existing account, bot and declared-host scope remains; D-773 removes per-fill approvals.
 
-See [the operating contract](../computers.md#public-browsing-can-use-a-separate-clean-home) for exact tools, approval scope and proxy checks. [Live acceptance](../delivery/verification/public-browsing-20261114/result.md) passed on 14 November 2026 in release `1e4da936f458`, source `17cbdaafaeaea8630b1077c16c9a0dbb88a44aaa`. The record separates live proof from local proxy and context tests.
+See [the operating contract](../computers.md#public-browsing-can-use-a-separate-clean-home) for exact tools, approval scope and proxy checks. Live acceptance passed on 14 November 2026 in release `1e4da936f458`, source `17cbdaafaeaea8630b1077c16c9a0dbb88a44aaa`.
 
 ## Secrets are used, never read
 
@@ -124,7 +124,7 @@ The [tool](../../server/connectors/starling/tool.ts) checks the active run and p
 
 A request can already be at the bank when the owner revokes access. Before returning data, the [vault](../../server/vault/starling-credential.ts) checks the grant again, including the secret ID, version and scope audit ID. If that check fails, the reader discards the result. Revocation cannot recall a request the bank already received or erase data already delivered to chat.
 
-Run the [approval and revocation checks](../issues/starling-owner-activation.md) with simulated responses.
+Run approval and revocation checks with simulated responses.
 
 ## One reference syntax, three carriers
 

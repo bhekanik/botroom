@@ -20,7 +20,7 @@ Source commits, as reviewed on 2026-11-10:
 - Botroom: `bhekanik/botroom` @ `0bae528efc16e49a0e238293677846839e6e1a80` (this repo's HEAD at review). `origin/main` had already moved to `6517ebba59568cacd1b9f35edc85faf9ab94a607` (2026-11-10); fetch and diff before editing any row below.
 - mxr: `planetaryescape/mxr` @ `cf313d46ff70162a3dfa67d40b3ea1af7fa05f06` (Apache-2.0).
 - OpenMausBot: `milind-soni/OpenMausBot` @ `542f8e55f3f9c5be5550aac0e99fcec050308d69` (Apache-2.0). The vendored copy was taken at `597e70d7930db632747acfb4ea047ca520bd958c`, and the default branch has moved since, so diff before taking anything new.
-- wrapvm: `tobi/wrapvm` @ `41e3b0b3ef40fde457241cd7f17ae3410455256f` (no licence file). Its code was read in full on 2026-11-11; the notes are in [wrapvm implementation notes](../research/wrapvm-implementation-notes.md). It runs the agents inside the machine. Botroom does not: the loop stays on the coordinator.
+- wrapvm: `tobi/wrapvm` @ `41e3b0b3ef40fde457241cd7f17ae3410455256f` (no licence file). Its code was read in full on 2026-11-11. It runs the agents inside the machine. Botroom does not: the loop stays on the coordinator.
 - agent-browser: `vercel-labs/agent-browser` @ `e7519957b9067c541825afa21a792fbe1f483047` (Apache-2.0).
 - agent-desktop: `vercel-labs/agent-desktop` @ `ab7dfb218cddc1594aa1d87a5bfcd0ac76da2276` (Apache-2.0).
 - voxl: `tembo/voxl` @ `b00f3b8b8c156b14e0c75abdfcf5cae9a14a865f` (MIT).
@@ -188,7 +188,6 @@ The map decays in one specific way: a path moves, a size changes and a copy land
 ## State-machine adoption reuses the existing domain protocols
 
 D-767 through D-772 add XState v5 after S103 verifies its pin. D-813 makes the library a default for complex lifecycles, not a requirement; see [33](33-state-machines.md) for when to use it.
-The [checked research](../research/state-machine-conventions-20261116.md) lists the primary documentation and candidate release.
 This adoption vendors no third-party machine source.
 
 Source baseline: origin/main at ec1f3bf9653443f8f919ee71b73edaaeadb9f3e6.

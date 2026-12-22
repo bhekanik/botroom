@@ -14,7 +14,7 @@ The public guest is one public workload with its own clean home, separate from t
 
 A confirmed provider pause or ended idle/time window can issue a new lease for the same job and root. Recovery rechecks admission. Cancellation, budgets, ownership, controller, unknown-action, identity and unconfirmed-stop fences remain (D-754).
 
-See [the operating contract](../computers.md#public-browsing-can-use-a-separate-clean-home) for exact tools, approval scope and proxy checks. [Live acceptance](../delivery/verification/public-browsing-20261114/result.md) passed on 14 November 2026 in release `1e4da936f458`, source `17cbdaafaeaea8630b1077c16c9a0dbb88a44aaa`. The record separates live proof from local proxy and context tests.
+See [the operating contract](../computers.md#public-browsing-can-use-a-separate-clean-home) for exact tools, approval scope and proxy checks. Live acceptance passed on 14 November 2026 in release `1e4da936f458`, source `17cbdaafaeaea8630b1077c16c9a0dbb88a44aaa`.
 
 ## Public and controlled work use separate homes per bot and host
 
@@ -447,7 +447,7 @@ Motion is the room's: one settle of 240 ms, and nothing translates under reduced
 
 - A bot computer is a container on a shared kernel, not a virtual machine. The microVM is the target, not the state (D-383).
 - Chrome's own sandbox is tried at every start. On today's Linux hosts the container refuses it, and then the computer says so: "Browser sandbox unavailable on this computer" on the Computer tab, the card's boundary line, and one audit row per start (D-380, D-655).
-- Every host that hosts bot computers loads a guard, and a host on current code proves it at start or does not host. A uid-form rule can watch an account that is not hosting and report drops while protecting nothing; the probe sees through that, and a host that fails it is a host to fix, not a rule to relax (D-379, D-568, [changelog](../changelog/2026-11-10-egress-guard-buildhost-linuxbox.md)).
+- Every host that hosts bot computers loads a guard, and a host on current code proves it at start or does not host. A uid-form rule can watch an account that is not hosting and report drops while protecting nothing; the probe sees through that, and a host that fails it is a host to fix, not a rule to relax (D-379, D-568).
 - Worker-hosted minutes cost nothing today and are still metered, because the answer to "what did this bot use" must not change when hosting starts to cost money (D-312). They do not ration the bot (D-682).
 - The viewer is evidence and a takeover surface, never an approval surface (D-317, D-381).
 - A wait is a state, not a failure and not a result. Nothing here may resend, rephrase or narrate it as progress (D-186).

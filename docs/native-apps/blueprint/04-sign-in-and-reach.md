@@ -233,7 +233,7 @@ The `https` sentence shortens the web's two-part message ("Can't reach Botroom" 
 | **Signed out** | A stream attempt or any request got `401 auth_required` | The sign-in step with "You were signed out. Sign in to continue." | D-NAT-051: the cache is deleted, drafts are kept for the same account |
 | **Reset** | The stream sent `reset`, or a reopen found the epoch changed or the cursor unknown | Nothing | Refetch the snapshot and every open conversation's tail; draw the result in place. No arrival animation replays and no bot appears to say again what it said (D-057). Card buttons wait until that snapshot lands (D-615) |
 
-Offline, Unreachable and Signed out show at once, because each is a fact, not a wait (D-NAT-085). Grok Bot learned this after it dropped banners for brief reconnects (0.58.0) and kept "You're offline" for a computer that is truly offline (0.79.2) ([grokbot-release-history](../../research/grokbot-release-history.md)).
+Offline, Unreachable and Signed out show at once, because each is a fact, not a wait (D-NAT-085). Grok Bot learned this after it dropped banners for brief reconnects (0.58.0) and kept "You're offline" for a computer that is truly offline (0.79.2).
 
 Before the first stream of a launch opens there is no pill: Home shows the cached frame, as on the web (`live.tsx:83-84`). A first connection that fails moves straight to the state its attempt lands in.
 

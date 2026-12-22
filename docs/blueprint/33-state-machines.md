@@ -6,8 +6,8 @@ Use this convention when adding or changing a workflow whose state depends on se
 D-767 through D-772 define the direction.
 This chapter is the authoring handbook.
 It specifies target behavior and tooling.
-The [S103 result](../research/s103-work-item-state-machine-20261116.md) selects XState 5.33.4 and canonical-row codec v1.
-The work-item reference (PR 694) and the recorder reference (PR 695, [S104 result](../research/s104-recorder-state-machine-20261116.md)) passed live acceptance in release `8628fe3eef99` ([delivery record](../delivery/state-machines-20261116.md)).
+S103 selects XState 5.33.4 and canonical-row codec v1.
+The work-item reference (PR 694) and the recorder reference (PR 695, S104) passed live acceptance in release `8628fe3eef99`.
 Rung 2h adds the scaffold, the generated [catalog](../state-machines/README.md), and the owner checks. They are on main.
 
 ## One library and one owner make the next workflow predictable
@@ -23,7 +23,7 @@ Native progress leases extend the existing job and receipt owners, not the nativ
 A simple dialog flag does not require XState.
 Derived values such as activity and attention keep their canonical inputs and selectors.
 
-The substantial-request candidate keeps private admission and owed-turn state with `FollowThroughs`. Its completion-brief sidecar records validated advisory criteria by run and steering version. Capturing an admission or a brief does not schedule work. Only settlement promotes an eligible missing outcome into the existing pending repair. Root admission fields stay immutable across automatic successors. Boot settles terminal observations. The existing table layouts and positional rollback writers remain unchanged. See the [candidate handover](../build-log/substantial-request-outcomes-20261125.md) for verification status.
+The substantial-request candidate keeps private admission and owed-turn state with `FollowThroughs`. Its completion-brief sidecar records validated advisory criteria by run and steering version. Capturing an admission or a brief does not schedule work. Only settlement promotes an eligible missing outcome into the existing pending repair. Root admission fields stay immutable across automatic successors. Boot settles terminal observations. The existing table layouts and positional rollback writers remain unchanged.
 
 The [audit](../research/implicit-state-machines-2026-11-16.md) groups 113 workflow families.
 It does not identify 113 defects, and not every family needs XState.
@@ -345,7 +345,6 @@ Then settle every family, area by area (D-821, [rung 2j](30-roadmap.md#rung-2j-e
 Work in this order: request and Stop handling, approvals, computer recovery, client uncertainty, schedules, maintenance, then the rest.
 Do not block unrelated work in flight on this conversion.
 
-S103 settles the dependency pin and work-item codec in its [result](../research/s103-work-item-state-machine-20261116.md).
-The [S104 result](../research/s104-recorder-state-machine-20261116.md) records recorder effect ordering.
+S103 settles the dependency pin and work-item codec. S104 settles recorder effect ordering.
 It finds that the pilots share only the library, the descriptor fields, and the disposition vocabulary.
 Rung 2h follows that result: the scaffold generates local adapters, and no shared runtime helper exists.
