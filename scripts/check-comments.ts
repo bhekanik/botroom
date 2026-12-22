@@ -17,7 +17,7 @@ type Span = { start: number; end: number; text: string };
 const UNTRACKED =
   /(^|\/)(\.git|node_modules|dist|coverage|test-results|playwright-report|\.playwright-mcp|\.orchestrate|\.build|DerivedData)(\/|$)|^(data|auth|attachments|backups)\//;
 
-function listedFiles(root: string): string[] {
+export function listedFiles(root: string): string[] {
   if (existsSync(resolve(root, '.git')))
     return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
       cwd: root,
