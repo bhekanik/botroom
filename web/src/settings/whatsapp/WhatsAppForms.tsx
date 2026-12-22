@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { QrCode } from 'lucide-react';
 import { cn } from '@/lib';
-import { Row, fieldClass, primaryButton, quietButton } from '@/forms';
+import { Row, SelectField, fieldClass, primaryButton, quietButton } from '@/forms';
 
 export function WhatsAppSetupForm({
   initialOwnerPhone,
@@ -203,21 +203,18 @@ export function WhatsAppDefaultBotRow({
       help="Used when you message WhatsApp without replying to a bot or starting with @BotName."
       className="border-t border-border"
     >
-      <select
+      <SelectField
         id={selectId}
-        aria-label="Default bot for WhatsApp messages"
+        label="Default bot for WhatsApp messages"
         value={defaultBotId ?? ''}
         disabled={busy}
-        onChange={(event) => onChange(event.target.value || null)}
-        className={cn(fieldClass, 'w-48')}
-      >
-        <option value="">Last active bot</option>
-        {bots.map((bot) => (
-          <option key={bot.id} value={bot.id}>
-            {bot.name}
-          </option>
-        ))}
-      </select>
+        onChange={(next) => onChange(next || null)}
+        options={[
+          { value: '', label: 'Last active bot' },
+          ...bots.map((bot) => ({ value: bot.id, label: bot.name })),
+        ]}
+        className="w-48"
+      />
     </Row>
   );
 }

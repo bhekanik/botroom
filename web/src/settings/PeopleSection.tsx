@@ -15,6 +15,7 @@ import {
   Help,
   InlineError,
   SectionTitle,
+  SelectField,
   focusOnMount,
   groupAction,
   quietButton,
@@ -232,23 +233,19 @@ function PersonRow({
           <label htmlFor={`merge-${person.id}`} className="text-muted-foreground">
             Same person as
           </label>
-          <select
+          <SelectField
             id={`merge-${person.id}`}
+            size="sm"
             disabled={busy}
             value={targetId}
-            onChange={(e) => setTargetId(e.target.value)}
-            className="rounded border border-border bg-background px-2 py-1 text-xs text-foreground"
-          >
-            <option value="" disabled>
-              Choose a person
-            </option>
-            {others.map((other) => (
-              <option key={other.id} value={other.id}>
-                {other.displayName}
-                {other.relationship ? ` (${other.relationship})` : ''}
-              </option>
-            ))}
-          </select>
+            onChange={setTargetId}
+            placeholder="Choose a person"
+            options={others.map((other) => ({
+              value: other.id,
+              label: `${other.displayName}${other.relationship ? ` (${other.relationship})` : ''}`,
+            }))}
+            className="w-auto max-w-56"
+          />
           <button
             type="button"
             className="rounded bg-primary px-2 py-1 text-xs font-medium text-primary-foreground"

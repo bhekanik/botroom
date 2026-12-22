@@ -1,5 +1,5 @@
 import { cn } from '@/lib';
-import { Choose, Field, inputClass } from '@/forms';
+import { Field, SelectField, inputClass } from '@/forms';
 import { type VoiceProvider } from '@/voice';
 
 const PLACEHOLDERS = new Map([
@@ -23,9 +23,8 @@ export function ConfigField({
   return (
     <Field label={field.label} htmlFor={id} hint={field.help}>
       {field.type === 'select' ? (
-        <Choose
+        <SelectField
           id={id}
-          label={field.label}
           value={value}
           options={field.options ?? []}
           onChange={onChange}

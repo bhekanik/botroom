@@ -2,7 +2,7 @@ export { focusOnMount } from './focus-on-mount';
 export { UsingHouseholdKey, useOwnerName } from './HouseholdKey';
 export { ReasonStepNote } from './ReasonStepNote';
 export { StorageNotice } from './StorageNotice';
-export { Choose, Field, PanelSheet, Problem, inputClass, textareaClass } from './PanelSheet';
+export { Field, PanelSheet, Problem, inputClass, textareaClass } from './PanelSheet';
 export { ConfirmDialog } from './ConfirmDialog';
 export {
   CopyButton,
@@ -17,6 +17,7 @@ export {
   Row,
   SectionHeading,
   SectionTitle,
+  SelectField,
   StatusDot,
   SubPageHeader,
   destructiveButton,
@@ -25,6 +26,7 @@ export {
   groupAction,
   primaryButton,
   quietButton,
+  type FieldOption,
   type Option,
   type Tone,
 } from './ui';

@@ -17,6 +17,7 @@ import {
   InlineError,
   Row,
   SectionTitle,
+  SelectField,
   quietButton,
   useAction,
 } from '@/forms';
@@ -54,23 +55,19 @@ function ProviderCard({
           <label htmlFor="phone-provider" className="text-xs font-medium text-muted-foreground">
             Active calling provider
           </label>
-          <select
+          <SelectField
             id="phone-provider"
             value={current}
             disabled={busy}
-            onChange={(e) => {
-              const id = e.target.value;
+            onChange={(id) => {
               if (id === 'agentphone' || id === 'vapi') onSelect(id);
             }}
-            className="rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground"
-          >
-            {(['agentphone', 'vapi', 'twilio'] as const).map((id) => (
-              <option key={id} value={id} disabled={id === 'twilio'}>
-                {PROVIDER_LABELS[id].name}
-                {id === 'twilio' && ' (unavailable)'}
-              </option>
-            ))}
-          </select>
+            options={(['agentphone', 'vapi', 'twilio'] as const).map((id) => ({
+              value: id,
+              label: `${PROVIDER_LABELS[id].name}${id === 'twilio' ? ' (unavailable)' : ''}`,
+              disabled: id === 'twilio',
+            }))}
+          />
           <p className="text-xs text-muted-foreground">{PROVIDER_LABELS[current].detail}</p>
         </div>
       </div>
