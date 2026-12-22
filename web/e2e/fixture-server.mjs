@@ -1495,14 +1495,14 @@ if (!EMPTY) {
   );
   await turn(
     pa,
-    'Also check the bins schedule every 30 minutes until the council replies.',
+    'Also keep an eye out for the council’s reply about the bins.',
     [
       call('propose_schedule', {
         prompt: 'Check the council bins page for a reply',
         type: 'interval',
         minutes: 30,
       }),
-      say('I’ve prepared a schedule. It isn’t active until you approve it.'),
+      say('I can check the council page every 30 minutes. It isn’t active until you approve it.'),
     ],
     1_800_000,
   );
