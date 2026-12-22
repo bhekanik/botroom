@@ -145,8 +145,8 @@ did not change:
 
 ```sh
 for page in index support privacy; do
-  path=$([ "$page" = index ] && echo "" || echo "$page")
-  curl -fsS "https://<your-site>/$path" | cmp - "<new-output-directory>/$page.html" && echo "$page matches"
+  route=${page#index}
+  curl -fsS "https://<your-site>/$route" | cmp - "<new-output-directory>/$page.html" && echo "$page matches"
 done
 curl -fsS https://<your-site>/support | grep -c mailto:
 curl -fsS https://<your-site>/privacy | grep -c mailto:
