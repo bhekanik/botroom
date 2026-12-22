@@ -25,13 +25,23 @@ On iPhone and Mac, `LiveCallScreen` takes over the conversation view with the bo
 
 While the bot runs a live lookup, it says at most one short waiting line and stays quiet until the answer returns (unless you speak again). Lookups during a call aim for a short spoken summary. If a deeper lookup takes longer than 90 seconds, the bot tells you it is finishing in the background and posts the full answer in chat once it completes.
 
+During a call, the bot only lists items that are waiting on you. Botroom leaves out the bot's own checks, scheduled follow-ups and items that wait only on a company or another bot. The bot's call instructions also cover two more cases:
+
+- If you say an item is already sorted, paid or not needed, the bot saves that on the item before it moves on.
+- If you ask about a Botroom item, brief or schedule, the bot answers from Botroom's own records. It does not search the web or run commands on your computers for this.
+
 To finish a call, select **End**, say goodbye, or ask the bot to hang up. On speech-to-speech engines, the bot finishes its closing line and ends the call through `end_call`. Spoken call turns stay out of text chat bubbles so the thread stays clean, and the server keeps the call transcript for 30 days on `calls.transcriptJson` so nightly Dream passes can remember what you discussed.
 
 On iPhone, two-way calls use Bluetooth HFP only (`CallCoordinator.swift`), so AirPods carry both playback and your microphone instead of falling back to the handset mic.
 
 ## Talk or start a call from Apple Watch
 
-Open **Botroom** on Apple Watch to dictate a message to any bot in your roster and hear the reply read aloud on your wrist, or record an offline voice note that syncs when your iPhone reconnects. Inside a bot thread on Watch, select **Call** to hand off directly to a live call on your iPhone.
+Open **Botroom** on Apple Watch and tap **Talk**. Recording starts straight away. Speak, then tap **Send**. Your iPhone sends the clip to your Botroom server, which turns it into text and gives it to the bot. The reply appears on the Watch and is read aloud. A Talk clip can be up to 2 minutes long. Tap **Cancel** to throw it away.
+
+- To type instead, tap **Type**. This opens the watchOS keyboard and Scribble.
+- To record a longer note, tap **Note**. A note can be up to 4 hours long. If your iPhone is out of reach, the note waits on the Watch and is sent when the iPhone reconnects.
+- The **Botroom** complication on the watch face starts a Talk recording.
+- In a bot thread on the Watch, select **Call** to start a live call on your iPhone.
 
 ## Let a bot ring your iPhone
 
@@ -58,6 +68,6 @@ with a general briefing. Include what needs my attention today.
 
 Check the days, time zone and **call me** delivery before accepting the schedule. On the web, open the bot’s **Work > Schedules** to review or pause it.
 
-At noon the PA starts work. Once the reply reaches chat, Botroom tries to ring. If the reply is there but the phone never rang, check the call settings and registration before creating another schedule. A muted bot, another active call or four rings in the past hour can prevent a ring.
+At noon the PA starts work. Once the reply reaches chat, Botroom tries to ring. When you answer, the bot gives you that update in its own words. It covers each item that needs you today, then asks where you want to start. If the stored call reason was shortened, the bot uses the full brief from chat. If the reply is there but the phone never rang, check the call settings and registration before creating another schedule. A muted bot, another active call or four rings in the past hour can prevent a ring.
 
 To call a business or another person, use [outbound phone calling](outbound-phone.md). That requires a phone provider and a separate approval for each dial.

@@ -411,7 +411,7 @@ function initWatch() {
   });
 
   dictateBtn?.addEventListener('click', () => {
-    if (statusEl) statusEl.textContent = 'Listening for dictation…';
+    if (statusEl) statusEl.textContent = 'Recording… tap Send when you finish';
   });
 
   noteBtn?.addEventListener('click', () => {
