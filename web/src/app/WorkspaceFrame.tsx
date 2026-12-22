@@ -12,6 +12,7 @@ import { RAIL_WIDTH, SIDEBAR_WIDTH, useWorkspace, type WorkspaceLayout } from '@
 import { Home } from '@/world';
 import { BehindModals } from './BehindModals';
 import { FirstRun } from './FirstRun';
+import { OpenInApp } from './OpenInApp';
 import { Sidebar } from './Sidebar';
 import { useDeviceTimezone } from './use-device-timezone';
 
@@ -90,6 +91,7 @@ function MainArea({ routeId }: { routeId: string }) {
     state.bots.length > 0 && !ownPage && ((!!groupId && groupId !== 'new') || (!groupId && !!bot));
   return (
     <main id="main" tabIndex={-1} className="outline-none relative flex min-w-0 flex-1 flex-col">
+      <OpenInApp />
       <Suspense fallback={<div className="flex-1" />}>
         <CurrentView routeId={routeId} />
       </Suspense>
