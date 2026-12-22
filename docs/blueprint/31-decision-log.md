@@ -8871,3 +8871,14 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
   5. **An empty length stop is a context failure (`server/models/metered-routing.ts`).** A response with `stopReason: 'length'` and no usable content becomes a `stopReason: 'error'` context-length failure. The next fallback model then runs, or the error reaches the person.
   6. **The result request cannot end in silence (`server/runtime/wire/notifications.ts`, `server/conversation/turn/request-end.ts`).** `askForResult` does not pin a model that already failed in the run. If a `-result` request ends with no reply while a result is still owed, the person gets "That request did not finish with a reply." on the work status.
 - **Verification:** PR 69 (`4082bd100`) passed `npm run check`, `npm run evals:replay` (26 of 26), 53 focused tests and 4 GitHub Actions checks. It went live in VPS release `4a5eec8f101f` on 21 December 2026.
+
+### D-1254. A scheduled briefing call checks in first and goes one item at a time (BK, 2026-12-22)
+
+- **Amends:** D-1253 rule 2.
+- **Why:** On 22 December 2026 the noon briefing call (`8f1fbd1f`, `fish-realtime` on `realtime-1-mini`) read the whole 2,000-character brief for about 1 minute 45 seconds before it let BK speak. It did not greet him or ask if he had time, and it read out items that needed no action. When BK said "Nothing", the invoice due that day was dropped. After he said "let's leave it there", it raised one more pending item. D-1253 had told the model to cover every item before asking. Fish Duplex and the streaming cascade also spoke the stored brief word for word as their first line.
+- **Rules:**
+  1. **Check in first (`server/voice/realtime/protocol.ts`).** When `call.trigger` is `schedule`, the relay sets `openingKind: 'briefing'`. `openingPrompt` then asks the model to greet the person and ask whether now is a good time, without listing any item. `spokenOpening` gives engines that speak a fixed first line (`fish-live`, `call-cascade`) the line from `briefingCheckIn` instead of the brief. Other call triggers keep the D-1253 opening.
+  2. **One item at a time (`callSystemPrompt`).** The brief goes into the system prompt as private notes, not a script. The model goes through items that need the person one at a time, most urgent first, waits after each, and records decisions with `botroom_act`. It leaves out items that need no action unless asked. If the person is busy, it offers chat or a callback. If the person says "nothing" or wants to stop, it names an uncovered item due today once and lets them go.
+  3. **Stop means stop (`server/voice/realtime/call-context.ts`).** When the person has said they want to stop or leave it there, the bot raises no pending items and says goodbye.
+- **Known limit:** on `fish-live` and `call-cascade`, turns after the opening run through the bot's text model with `<live_voice_call>`, which does not carry the one-item rule.
+

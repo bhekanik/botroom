@@ -6,6 +6,7 @@ import {
   type RealtimeCallbacks,
   type RealtimeDriver,
   type RealtimeSessionConfig,
+  spokenOpening,
 } from './protocol.ts';
 
 export type FishRunTurn = (
@@ -151,7 +152,7 @@ export function createFishDuplexDriver(
   const greet = (): void => {
     const replyId = `r-greet-${Date.now()}`;
     const text =
-      config.opening?.trim() ||
+      spokenOpening(config) ||
       (config.personName?.trim()
         ? `Hey ${config.personName.trim()}, what's up?`
         : 'Hey, what can I do for you?');

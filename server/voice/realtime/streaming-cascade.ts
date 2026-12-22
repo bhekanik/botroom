@@ -10,6 +10,7 @@ import {
   type RealtimeCallbacks,
   type RealtimeDriver,
   type RealtimeSessionConfig,
+  spokenOpening,
 } from './protocol.ts';
 import { readSpeechCredential } from './resolve-engine.ts';
 import { createStreamingTtsPlayer } from './streaming-tts.ts';
@@ -85,7 +86,7 @@ export function createStreamingCascadeDriver(options: StreamingCascadeOptions): 
     callbacks.onPhase('speaking');
     try {
       await tts.speakChunk(
-        config.opening ??
+        spokenOpening(config) ??
           (config.personName?.trim()
             ? `Hey ${config.personName.trim()}, what's up?`
             : 'Hey, what can I do for you?'),
