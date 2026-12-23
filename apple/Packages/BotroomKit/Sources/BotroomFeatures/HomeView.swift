@@ -63,6 +63,7 @@ struct HomeView: View {
           .modifier(LinksInApp(opener: opener(room)))
           .opensSettings(room, route: settingsRoute)
           .onChange(of: room.appConnectionsAsked) { settingsRoute.place = .appConnections }
+          .onChange(of: room.modelsAsked) { settingsRoute.place = .models }
           .environment(store)
           .environment(player)
           .environment(panels)

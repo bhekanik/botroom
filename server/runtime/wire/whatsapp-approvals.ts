@@ -11,7 +11,8 @@ export type PendingAskKind =
   | 'intent'
   | 'credential'
   | 'setting'
-  | 'reconnect';
+  | 'reconnect'
+  | 'chatgpt';
 
 export type PendingWhatsAppAsk = {
   key: string;
@@ -103,6 +104,7 @@ function parseAttentionTarget(target: string): { kind: PendingAskKind; id: strin
     ['credential-', 'credential'],
     ['setting-', 'setting'],
     ['reconnect-', 'reconnect'],
+    ['chatgpt-', 'chatgpt'],
   ];
   for (const [prefix, kind] of prefixes) {
     if (target.startsWith(prefix)) {

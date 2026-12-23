@@ -39,6 +39,7 @@ private enum RuleFixtures {
       #expect(set?.cards.contains { $0.id == id && $0.isPending } == true, "\(kind) has no card for \(id)")
     }
     #expect(NeedsPlace(target: "reconnect-r1") == .appConnections)
+    #expect(NeedsPlace(target: "chatgpt-s1") == .models)
     #expect(NeedsPlace(target: "setup-pa") == .conversation(.card("setup")))
     #expect(NeedsPlace(target: "constraint-r1") == .conversation(.card("constraint-r1")))
   }

@@ -70,6 +70,7 @@ const OPEN: Readonly<Record<string, { target: string; state: Record<string, unkn
     state: { onboarding: { botId: 'bot', status: 'paused', step: 'name' } },
   },
   reconnect: { target: 'reconnect-r9', state: {} },
+  chatgpt: { target: 'chatgpt-s1', state: {} },
 };
 
 test('every kind of Needs you item has a place the person can act on', () => {
@@ -81,8 +82,9 @@ test('every kind of Needs you item has a place the person can act on', () => {
   }
 });
 
-test('a reconnect request opens App connections; a rule opens its card in the conversation', () => {
+test('a reconnect request opens App connections and a ChatGPT one opens Models; a rule opens its card in the conversation', () => {
   expect(needsPlace('reconnect-r9', snapshot())).toEqual({ settings: 'app-connections' });
+  expect(needsPlace('chatgpt-s1', snapshot())).toEqual({ settings: 'models' });
   expect(needsPlace('constraint-r1', snapshot(OPEN.constraint!.state))).toEqual({
     card: 'constraint-r1',
   });

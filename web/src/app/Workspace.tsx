@@ -23,7 +23,7 @@ import { useConversationNavigation } from './use-conversation-navigation';
 import { useGrantVisit } from './use-grant-visit';
 import { usePanelLayout } from './use-panel-layout';
 import { useResolvedFaces } from './use-resolved-faces';
-import { useAppConnectionsCard, useRouteGuards } from './use-route-guards';
+import { useSettingsCard, useRouteGuards } from './use-route-guards';
 import { useDeepLinkDraft } from './use-deep-link-draft';
 import { useWarmChunks } from './use-warm-chunks';
 import { useWarmDesks } from './use-warm-desks';
@@ -67,7 +67,7 @@ export function Workspace() {
   useDraftContext(state, query.isPlaceholderData);
   useRouteGuards({ route, state, settled, chatGone });
   useDeepLinkDraft({ botId: route.routeBot, chatId: route.routeChat, draft: search.draft });
-  useAppConnectionsCard(search.card);
+  useSettingsCard(search.card);
 
   const faces = useResolvedFaces(state?.bots ?? NO_BOTS);
   const activity = useActivities(state, route.routeChat, settled);

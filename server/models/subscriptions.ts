@@ -20,6 +20,8 @@ import type {
   RefreshResult,
 } from './subscription-types.ts';
 
+import { SubscriptionExpiry, expires } from './subscription-expiry.ts';
+
 import { Subscriptions } from './subscription-sign-in.ts';
 
 import {
@@ -66,30 +68,12 @@ export { OWN_SIGN_IN } from './subscription-runtime.ts';
 
 export { subscriptionAuthPath } from './subscription-runtime.ts';
 
-const AUTH_FAILURE_VERDICTS = Object.freeze({
-  apply: 'expire',
-  unknown_account: 'ignore',
-  stale_generation: 'ignore',
-  signing_out: 'ignore',
-  already_expired: 'ignore',
-});
-
-export function authFailureVerdict(
-  entry: Readiness | undefined,
-  provider: string,
-  generation: number,
-): keyof typeof AUTH_FAILURE_VERDICTS {
-  if (!entry) return 'unknown_account';
-  if (entry.generation !== generation) return 'stale_generation';
-  if (entry.signingOut) return 'signing_out';
-  return entry.expired.has(provider) ? 'already_expired' : 'apply';
-}
-
 export const refreshIsCurrent = (entry: Readiness, generation: number) =>
   generation === entry.generation && !entry.signingOut;
 
 export class SubscriptionAccounts {
   declare db: DatabaseSync;
+  declare expiry: SubscriptionExpiry;
   declare open: (account: string) => OpenedSubscription | Promise<OpenedSubscription>;
   declare owner: string;
   declare shared: OpenedSubscription | null;
@@ -143,9 +127,9 @@ export class SubscriptionAccounts {
     });
     this.telling = new Set();
     db.exec(`CREATE TABLE IF NOT EXISTS subscription_accounts (account TEXT PRIMARY KEY, created INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS subscription_expiry (account TEXT NOT NULL, provider TEXT NOT NULL, PRIMARY KEY(account,provider));
       CREATE TABLE IF NOT EXISTS subscription_audit (id INTEGER PRIMARY KEY AUTOINCREMENT, account TEXT NOT NULL, action TEXT NOT NULL, at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS subscription_live_models (provider TEXT NOT NULL, id TEXT NOT NULL, model TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY(provider, id))`);
+    this.expiry = new SubscriptionExpiry(db);
     this.entries = new Map();
     this.loading = new Map();
     this.liveModels = new Map();
@@ -185,13 +169,7 @@ export class SubscriptionAccounts {
       list: [],
       generation: 0,
       signingOut: false,
-      expired: new Set(
-        (
-          this.db
-            .prepare('SELECT provider FROM subscription_expiry WHERE account=?')
-            .all(account) as { provider: string }[]
-        ).map((row) => row.provider),
-      ),
+      expired: this.expiry.providers(account),
     };
     entry.login = new Subscriptions(
       entry.models,
@@ -202,7 +180,9 @@ export class SubscriptionAccounts {
         changed: () => this.tell(account),
       },
     );
-    entry.catalog = await entry.choices();
+    const rejected = new Set<string>();
+    entry.catalog = await entry.choices((provider) => rejected.add(provider));
+    for (const provider of rejected) this.expiry.latch(entry, provider);
     entry.list = entry.catalog.filter((model) => !entry.expired.has(model.provider));
     this.liveFetched.set(account, this.now());
     return entry as AccountEntry;
@@ -324,17 +304,17 @@ export class SubscriptionAccounts {
   }
   expire(account: string, provider: string, generation: number): void {
     const entry = this.entry(account);
-    if (AUTH_FAILURE_VERDICTS[authFailureVerdict(entry, provider, generation)] !== 'expire') return;
-    entry!.expired.add(provider);
+    if (!expires(entry, provider, generation)) return;
     entry!.list = entry!.list.filter((model) => model.provider !== provider);
     try {
-      this.db
-        .prepare('INSERT OR IGNORE INTO subscription_expiry (account,provider) VALUES (?,?)')
-        .run(account, provider);
+      this.expiry.latch(entry!, provider);
     } finally {
       this.onChange();
       this.tell(account);
     }
+  }
+  accounts(): string[] {
+    return this.sharedEntry ? [this.sharedEntry.account] : [...this.entries.keys()];
   }
   status(account: string) {
     const entry = this.entry(account);
@@ -432,18 +412,17 @@ export class SubscriptionAccounts {
     if (entry.signingOut) return { connected: false, models: [] };
     const generation = audited === 'signed_in' ? ++entry.generation : entry.generation;
     if (audited === 'signed_in') {
-      this.db
-        .prepare('DELETE FROM subscription_expiry WHERE account=? AND provider=?')
-        .run(account, 'openai');
-      entry.expired.delete('openai');
+      this.expiry.renew(entry, 'openai');
       for (const provider of REASONING_PROVIDER_IDS) this.onSignedIn(account, provider);
     }
     if (audited) this.audit(account, audited);
     if (typeof entry.models.refresh === 'function')
       await entry.models.refresh({ allowNetwork: false, providers: REASONING_PROVIDER_IDS });
-    const list = await entry.choices();
+    const rejected = new Set<string>();
+    const list = await entry.choices((provider) => rejected.add(provider));
     if (!refreshIsCurrent(entry, generation))
       return { connected: this.connected(account), models: this.choicesOf(account) };
+    for (const provider of rejected) this.expiry.latch(entry, provider);
     entry.catalog = list;
     entry.list = list.filter((model) => !entry.expired.has(model.provider));
     this.liveFetched.set(account, this.now());
@@ -466,8 +445,7 @@ export class SubscriptionAccounts {
     entry.signOutPromise = (async () => {
       try {
         for (const provider of REASONING_PROVIDER_IDS) await entry.models.logout(provider);
-        this.db.prepare('DELETE FROM subscription_expiry WHERE account=?').run(account);
-        entry.expired.clear();
+        this.expiry.forget(entry);
         this.audit(account, 'signed_out');
       } finally {
         entry.signingOut = false;

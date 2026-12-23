@@ -37,6 +37,7 @@ export class ConnectionAccounts {
       ...(options.allowance ? { allowance: options.allowance } : {}),
     });
     this.reconnects = new ReconnectRequests({
+      table: 'app_reconnect_requests',
       db: options.db,
       place: options.place,
       changed: options.changed,

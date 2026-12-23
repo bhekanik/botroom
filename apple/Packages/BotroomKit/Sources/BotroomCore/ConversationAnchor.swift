@@ -37,9 +37,16 @@ public enum ConversationAnchor: Hashable, Sendable {
 
 extension RoomStore {
   public func arrive(botId: String, at anchor: ConversationAnchor) {
-    if case .card(let target) = anchor, NeedsPlace(target: target) == .appConnections {
-      appConnectionsAsked &+= 1
-      return
+    if case .card(let target) = anchor {
+      switch NeedsPlace(target: target) {
+      case .appConnections:
+        appConnectionsAsked &+= 1
+        return
+      case .models:
+        modelsAsked &+= 1
+        return
+      case .conversation, nil: break
+      }
     }
     guard let chatId = chatIds[botId], let conversation = conversation(forBot: botId) else { return }
     conversation.expect(anchor, cards: cards(chatId: chatId))

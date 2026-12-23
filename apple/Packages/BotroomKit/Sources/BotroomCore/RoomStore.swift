@@ -19,6 +19,7 @@ public final class RoomStore {
   public private(set) var orderMovesLive = false
   public var waitingThread: WaitingThread?
   public internal(set) var appConnectionsAsked = 0
+  public internal(set) var modelsAsked = 0
   @ObservationIgnored private var pendingLiveRead = false
 
   public let profile: ConnectionProfile

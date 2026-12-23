@@ -28,10 +28,13 @@ afterEach(() => {
 });
 if (!Element.prototype.scrollTo) Element.prototype.scrollTo = () => {};
 
-test('a link to a reconnect request opens Settings at App connections', async () => {
+test.each([
+  ['a reconnect request', 'reconnect-r1', 'app-connections'],
+  ['an expired ChatGPT sign-in', 'chatgpt-s1', 'models'],
+])('a link to %s opens Settings where it is fixed', async (_name, card, settings) => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   stubFetch((path) => (path.startsWith('/api/v1/workspace') ? snapshot() : {}));
-  window.history.pushState({}, '', '/b/bot/c/here?card=reconnect-r1');
+  window.history.pushState({}, '', `/b/bot/c/here?card=${card}`);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createAppRouter(client);
   await act(async () => {
@@ -44,9 +47,7 @@ test('a link to a reconnect request opens Settings at App connections', async ()
       </ToastProvider>
     </QueryClientProvider>,
   );
-  await waitFor(() =>
-    expect(router.state.location.search).toEqual({ settings: 'app-connections' }),
-  );
+  await waitFor(() => expect(router.state.location.search).toEqual({ settings }));
   expect(router.state.location.pathname).toBe('/b/bot/c/here');
   expect(await screen.findByRole('dialog', { name: 'Settings' }, { timeout: 8000 })).toBeTruthy();
 });

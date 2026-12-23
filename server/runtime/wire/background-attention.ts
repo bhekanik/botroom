@@ -36,6 +36,7 @@ export function wireAttention(before: BackgroundInput, late: Late, extra: Extra)
     monitor,
     quietCards,
     appConnections,
+    subscriptionReconnects,
   } = before;
   const { ownChatOf } = extra;
   function crossingOf(raw: string) {
@@ -296,6 +297,15 @@ export function wireAttention(before: BackgroundInput, late: Late, extra: Extra)
           target: `reconnect-${row.id}`,
           at: row.created,
           body: formatNotificationBody(`Reconnect ${row.title}`) ?? null,
+        });
+      for (const row of subscriptionReconnects.open())
+        pending.push({
+          id: row.id,
+          chatId: row.chatId,
+          kind: 'input',
+          target: `chatgpt-${row.id}`,
+          at: row.created,
+          body: 'Your sign-in expired. Bots can’t use your ChatGPT plan until you sign in again.',
         });
       for (const row of store.db
         .prepare(

@@ -56,6 +56,7 @@ export type SurfaceInput = Pick<Supplied, 'directory'> &
   Pick<
     ProvidersStage,
     | 'subscriptions'
+    | 'subscriptionReconnects'
     | 'costs'
     | 'credentials'
     | 'vault'

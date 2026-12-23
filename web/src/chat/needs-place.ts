@@ -1,16 +1,17 @@
-import {
-  NEEDS_KINDS,
-  needsKind,
-  opensAppConnections,
-} from '../../../contracts/display/waiting-words.ts';
+import { NEEDS_KINDS, needsKind, settingsPlace } from '../../../contracts/display/waiting-words.ts';
 import { waitingCards } from '@/transcript';
 import type { WorkspaceState } from '@/data';
 
-export type NeedsPlace = { settings: 'app-connections' } | { card: string };
+export type NeedsPlace = { settings: 'app-connections' | 'models' } | { card: string };
 type Resolve = (target: string, state: WorkspaceState) => NeedsPlace | null;
 
 const card: Resolve = (target, state) =>
   waitingCards(state).has(target) ? { card: target } : null;
+
+const settings: Resolve = (target) => {
+  const place = settingsPlace(target);
+  return place ? { settings: place } : null;
+};
 
 export const NEEDS_PLACES: Readonly<Record<string, Resolve>> = {
   approval: card,
@@ -23,7 +24,8 @@ export const NEEDS_PLACES: Readonly<Record<string, Resolve>> = {
   schedule: card,
   setup: (target, state) =>
     state.onboarding?.botId === target.slice('setup-'.length) ? { card: 'setup' } : null,
-  reconnect: (target) => (opensAppConnections(target) ? { settings: 'app-connections' } : null),
+  reconnect: settings,
+  chatgpt: settings,
 };
 
 export const unresolvedNeeds = (): string[] =>

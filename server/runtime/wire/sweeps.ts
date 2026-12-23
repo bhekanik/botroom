@@ -22,7 +22,7 @@ type Before = Pick<
     ConversationStage,
     'constraints' | 'goalRuns' | 'workControls' | 'compactions' | 'settleCompactions'
   > &
-  Pick<ProvidersStage, 'appConnections' | 'whatsapp'>;
+  Pick<ProvidersStage, 'appConnections' | 'subscriptionReconnects' | 'whatsapp'>;
 
 export function wireSweeps(before: Before, late: Late) {
   const {
@@ -38,6 +38,7 @@ export function wireSweeps(before: Before, late: Late) {
     attention,
     goalRuns,
     appConnections,
+    subscriptionReconnects,
   } = before;
   try {
     appConnections.reconcileReconnects();
@@ -46,6 +47,15 @@ export function wireSweeps(before: Before, late: Late) {
       null,
       'error',
       `App connections to sign in again: ${String((error as Error).message).slice(0, 300)}`,
+    );
+  }
+  try {
+    subscriptionReconnects.reconcile();
+  } catch (error) {
+    store.log(
+      null,
+      'error',
+      `ChatGPT sign-ins to renew: ${String((error as Error).message).slice(0, 300)}`,
     );
   }
   const sweepTrust = () => {

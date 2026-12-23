@@ -81,7 +81,7 @@ export type SignInStatusView = {
 export type OpenedSubscription = {
   models: SignInRuntime;
   guarded: GuardedModels;
-  choices: () => Promise<SubscriptionChoice[]>;
+  choices: (rejected?: (provider: string) => void) => Promise<SubscriptionChoice[]>;
 };
 
 export type AccountEntry = OpenedSubscription & {

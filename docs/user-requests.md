@@ -29,6 +29,14 @@ Each start raises a request for an account that is already broken and has none.
 The ledger lists it as kind `reconnect` with the title "Sign in again to {app} ({account})". It has no deadline.
 Only the account that owns the connection sees it. A cleared conversation removes it; the next bot that meets the broken account, or the next start, raises it again.
 
+## Botroom asks you to sign in to ChatGPT again
+
+When OpenAI refuses to renew your ChatGPT sign-in, the server raises one request (D-1260). No bot has to say it, and your bots use your fallback models until you sign in.
+The request is on the row of the bot in your private conversation with the latest run. The row says "Needs you to sign in to ChatGPT again". It pushes once. Opening it on the web, the iPhone or the Mac opens Settings → Models.
+When you sign in again, the request is answered. When you sign out, it is withdrawn. Each start raises a request for a sign-in that is already expired and has none.
+A renewal that fails for another reason, such as no network, raises nothing and keeps your ChatGPT models.
+The ledger does not list it, because no bot can act on it. Only the account that owns the sign-in sees it.
+
 ## You keep or drop a rule the overnight review proposed
 
 Dream can propose a rule from your own stop or always words. It does nothing until you decide (D-220, D-1161).
