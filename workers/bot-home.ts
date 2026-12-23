@@ -39,6 +39,12 @@ const ALLOWED = new Set([
 const allowed: (key: string) => boolean = (key) => ALLOWED.has(key) || /^LC_[A-Z]+$/.test(key);
 
 const XDG = { XDG_CONFIG_HOME: '.config', XDG_DATA_HOME: '.local/share', XDG_CACHE_HOME: '.cache' };
+const SIGNED_IN_ENV = [
+  ...Object.keys(XDG),
+  'XDG_STATE_HOME',
+  'XDG_RUNTIME_DIR',
+  'DBUS_SESSION_BUS_ADDRESS',
+];
 
 const CLAUDE_LINKS = ['.claude', '.claude.json'];
 const KEYCHAIN = 'Library/Keychains/login.keychain-db';
@@ -146,7 +152,7 @@ export function writeBotBin(
   }
   for (const [name, binary] of Object.entries(signedIn)) {
     if (!BOT_ID.test(name) || !binary) continue;
-    const xdg = Object.keys(XDG).map((key) =>
+    const restored = SIGNED_IN_ENV.map((key) =>
       typeof source[key] === 'string'
         ? `${key}=${quote(source[key])}; export ${key}`
         : `unset ${key}`,
@@ -157,7 +163,7 @@ export function writeBotBin(
         '#!/bin/sh',
         `# Written by the Botroom worker: ${name} runs as the person, with their own home and sign-in.`,
         `HOME=${quote(personHome)}; export HOME`,
-        ...xdg,
+        ...restored,
         `PATH=\${PATH#${quote(`${dir}:`)}}; export PATH`,
         `exec ${quote(binary)} "$@"`,
         '',
