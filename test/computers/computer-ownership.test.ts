@@ -268,7 +268,7 @@ test('a delegated sub-chat and a scheduled task run as the account that asked or
     .run(h.bot.id, B, 'owner', Date.now());
   const chat = await h.runtime.createChat(h.bot.id, '', null, B);
   const schedule = h.runtime.automation.create(
-    { chatId: chat.id, prompt: 'check node', spec: { type: 'interval', minutes: 5 } },
+    { chatId: chat.id, prompt: 'check node', spec: { type: 'interval', minutes: 60 } },
     { reviewed: true, account: B },
   );
   h.runtime.store.db
