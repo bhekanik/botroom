@@ -377,7 +377,7 @@ export class WhatsAppService {
         botId: input.botId ?? null,
         chatId: input.chatId ?? null,
         waMessageId: waId,
-        runId: input.runId ?? null,
+        runId: input.runId ?? (input.priority === 'ack' ? 'wa-ack' : null),
         direction: 'outbound',
         createdAt: this.now(),
       });

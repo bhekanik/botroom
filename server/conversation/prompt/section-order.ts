@@ -13,6 +13,7 @@ const CHANGING_LAST = [
   'about_you_proposals',
   'request_brief',
   'voice_call',
+  'whatsapp_channel',
   'watches',
   'heartbeat',
   'open_work',

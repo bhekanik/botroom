@@ -12,6 +12,7 @@ import { inputEnrichment } from './input-enrichment.ts';
 import { withTemporalContext } from './temporal-context.ts';
 import { inPromptOrder } from './section-order.ts';
 import { withVoiceCallSection } from './voice-call-context.ts';
+import { withWhatsAppChannelSection } from './whatsapp-channel-context.ts';
 import { beatStartsTaintConfidentiality, withToolEnvelopes } from '../../trust/index.ts';
 import { PUBLIC_RESEARCH_SYSTEM } from '../../tools/index.ts';
 import { OPENROUTER } from '../../models/index.ts';
@@ -446,7 +447,7 @@ export function createPromptInput(deps: PromptInputDeps) {
         ];
       }
     }
-    handoff = withVoiceCallSection(handoff, isVoiceTurn);
+    handoff = withWhatsAppChannelSection(withVoiceCallSection(handoff, isVoiceTurn), run, store.db);
     if (run && followThroughs.completionExpected(run.rootRunId) && handoff[0]?.role === 'system') {
       const originalCriteria = followThroughs.completionBrief(run.rootRunId, 0);
       handoff = [

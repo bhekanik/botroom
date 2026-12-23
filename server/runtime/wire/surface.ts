@@ -168,6 +168,18 @@ export function wireSurface(before: SurfaceInput, late: Late) {
     store,
     privacy,
     desks,
+    resultLinks,
+    voice,
+    attachments,
+    attention,
+    policy,
+    execution,
+    interactions,
+    automation,
+    stopTree,
+    wakeContinuations: () => {
+      void late.continuations.tickExternal().catch(() => {});
+    },
     submit: (chatId, content, requestId, parentRun, options) =>
       submit(chatId, content, requestId, parentRun, {
         ...options,
