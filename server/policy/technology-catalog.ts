@@ -67,10 +67,10 @@ export const TECHNOLOGIES: readonly Technology[] = Object.freeze([
     'Sign-in, sessions and passkeys.',
     'server',
     'https://better-auth.com',
-    '1.7.14',
+    '1.7.16',
     'MIT',
   ),
-  npm('root', 'hono', 'Serves the Botroom API.', 'server', 'https://hono.dev', '4.13.14', 'MIT'),
+  npm('root', 'hono', 'Serves the Botroom API.', 'server', 'https://hono.dev', '4.13.26', 'MIT'),
   npm(
     'root',
     'xstate',
@@ -113,7 +113,7 @@ export const TECHNOLOGIES: readonly Technology[] = Object.freeze([
     'Keeps live connections to paired computers.',
     'server',
     'https://github.com/websockets/ws',
-    '8.22.0',
+    '8.23.0',
     'MIT',
   ),
   npm(
@@ -134,7 +134,7 @@ export const TECHNOLOGIES: readonly Technology[] = Object.freeze([
     '2.9.0',
     'ISC',
   ),
-  npm('root', 'e2b', 'Controls E2B cloud computers.', 'server', 'https://e2b.dev', '2.56.0', 'MIT'),
+  npm('root', 'e2b', 'Controls E2B cloud computers.', 'server', 'https://e2b.dev', '2.68.0', 'MIT'),
   tool(
     'Ollama',
     'Runs local models, if you connect a server.',
