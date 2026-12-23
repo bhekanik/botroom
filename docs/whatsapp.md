@@ -33,7 +33,7 @@ Send a message that starts with the bot's name:
 3. The last bot that used this WhatsApp chat.
 4. The first bot you own.
 
-You see `typing…` while the bot works. If it needs more than five seconds, it first sends a short note, such as `On it. I’ll send the answer here when it’s ready.` The answer starts with the bot's name and links to its chat in Botroom, where the whole conversation is saved.
+You see `typing…` while the bot works. If it needs more than five seconds, it first sends a short note, such as `On it, Alex. I’ll send the answer here when it’s ready.` The name comes from your Botroom account, or from **About you** if you told Botroom what you like to be called. The answer starts with the bot's name and links to its chat in Botroom, where the whole conversation is saved.
 
 ## Know what gets through
 
