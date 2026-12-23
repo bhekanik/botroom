@@ -10,7 +10,7 @@ import { createAssistantMessageEventStream } from '@earendil-works/pi-ai/utils/e
 import { createRuntime } from '../../server/runtime/compose.ts';
 import { INITIATIVE_TOOLS } from '../../server/policy/initiative.ts';
 import { Mandates } from '../../server/work/mandates.ts';
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
 import type { ScriptedCall } from '../support/run-tools-fixture.ts';
 

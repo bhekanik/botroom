@@ -2,8 +2,8 @@ import type { createOutsideReads } from './tool-wrapper-reads.ts';
 import type { HelperHandOff } from './stall-watch.ts';
 import type { createOutsideSource } from './tool-wrapper-source.ts';
 
-import type { Context } from '@earendil-works/chord';
-import type { TSchema } from '@earendil-works/pi-ai';
+import type { Context } from '@earendil-works/chord/context';
+import type { TSchema } from 'typebox';
 import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
 import type { Cloud } from '../computers/index.ts';
 import type { StopEpochs } from '../conversation/index.ts';

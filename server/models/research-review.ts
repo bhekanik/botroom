@@ -1,5 +1,6 @@
 import { resultText as text } from '../trust/index.ts';
-import { Type, validateToolArguments } from '@earendil-works/pi-ai';
+import { validateToolArguments } from '@earendil-works/pi-ai';
+import { Type } from 'typebox';
 import { raceWithAbortSignal } from '@earendil-works/pi-ai/utils/abort';
 import type { AssistantMessageEvent, Context } from '@earendil-works/pi-ai';
 import type { ModelResponse, ModelSet, PiModel } from './model-ref.ts';

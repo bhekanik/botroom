@@ -1,6 +1,6 @@
 import type { wireToolGroups } from './tools-groups.ts';
 import type { wireToolPrompt } from './tools-prompt.ts';
-import { Type } from '@earendil-works/pi-ai';
+import { Type } from 'typebox';
 import { promptSections } from '../prompt-sections.ts';
 import { deferredToolsSection } from '../deferred-tools-section.ts';
 import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
@@ -86,7 +86,7 @@ export function wireToolExtension(before: ToolsInput, late: Late, extra: Extra) 
         (hook as PiHook)(CompactionTask, {
           beforeCompact: (request, api, context) =>
             publicResearch.get(api.conversationId)
-              ? { decline: true }
+              ? { kind: 'decline' }
               : createBeforeCompact({
                   store,
                   privacy,

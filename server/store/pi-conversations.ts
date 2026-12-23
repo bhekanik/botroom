@@ -1,3 +1,5 @@
+export const CLEARED_ENTRY = 'botroom.cleared';
+
 type PiRow = Record<string, unknown>;
 type PiTransaction = {
   all(sql: string, ...values: unknown[]): Promise<PiRow[]>;

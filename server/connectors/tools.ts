@@ -7,7 +7,7 @@ import {
   type GoogleRead,
 } from './google-reads.ts';
 import { READ_TOOLS, WRITE_TOOLS } from './managed/catalog.ts';
-import type { Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder } from 'typebox';
 import type { ConnectorArgs } from './connector-types.ts';
 import { buildAppleHealthTools } from './apple-health/tools.ts';
 import { buildMcpTools } from './mcp/mcp-tools.ts';

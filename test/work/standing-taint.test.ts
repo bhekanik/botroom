@@ -8,7 +8,7 @@ import { Store } from '../../server/store/store.ts';
 import { Knowledge } from '../../server/memory/knowledge.ts';
 import { HeartbeatStore } from '../../server/work/heartbeat/heartbeat-store.ts';
 import { heartbeatTools } from '../../server/work/heartbeat/heartbeat-tools.ts';
-import { Type } from '@earendil-works/pi-ai';
+import { Type } from 'typebox';
 import { WorkItems } from '../../server/work/work-items.ts';
 import { initializeWorkItems } from '../../server/work/work-item-schema.ts';
 import {

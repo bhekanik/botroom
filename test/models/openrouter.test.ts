@@ -153,9 +153,9 @@ test('the provider gate lets OpenRouter through only with a per-request key, and
 
 test('live OpenRouter chat+tools models absent from pi’s static catalog are curated, synthesized, and survive restart; non-chat entries are skipped', async () => {
   const neonEntry: OpenRouterEntry = {
-    id: 'google/gemini-4-neon',
-    name: 'Google: Gemini 4 Neon',
-    canonical_slug: 'google/gemini-4-neon-20261118',
+    id: 'google/gemini-99-neon',
+    name: 'Google: Gemini 99 Neon',
+    canonical_slug: 'google/gemini-99-neon-20261118',
     created: 1795006977,
     context_length: 1048576,
     top_provider: { context_length: 1048576, max_completion_tokens: 943718 },
@@ -178,8 +178,8 @@ test('live OpenRouter chat+tools models absent from pi’s static catalog are cu
   };
   const rejected: OpenRouterEntry[] = [
     {
-      id: 'google/gemini-4-neon:batch',
-      name: 'Google: Gemini 4 Neon (batch)',
+      id: 'google/gemini-99-neon:batch',
+      name: 'Google: Gemini 99 Neon (batch)',
       context_length: 1048576,
       supported_parameters: ['tools'],
       architecture: { input_modalities: ['text'], output_modalities: ['text'] },
@@ -220,7 +220,7 @@ test('live OpenRouter chat+tools models absent from pi’s static catalog are cu
   assert.equal(models.getModel('openrouter', neonEntry.id), undefined);
   const list = curateOpenRouter([neonEntry, ...rejected], models.getModels('openrouter'));
   const gemini = list.curated.find((item) => item.family === 'Gemini');
-  assert.equal(gemini?.id, 'google/gemini-4-neon');
+  assert.equal(gemini?.id, 'google/gemini-99-neon');
   assert.equal(gemini?.tier, 'strongest');
   assert.deepEqual(gemini?.input, ['text', 'image']);
   assert.deepEqual(gemini?.price, { input: 3, output: 15, cacheRead: 0.15 });
@@ -242,7 +242,7 @@ test('live OpenRouter chat+tools models absent from pi’s static catalog are cu
   await first.addKey('owner', KEY_A);
   await first.catalog('owner');
 
-  const resolved = first.resolverModel('google/gemini-4-neon', 'owner');
+  const resolved = first.resolverModel('google/gemini-99-neon', 'owner');
   assert.ok(resolved);
   assert.equal(resolved.api, 'openai-completions');
   assert.equal(resolved.baseUrl, 'https://openrouter.ai/api/v1');
@@ -262,8 +262,8 @@ test('live OpenRouter chat+tools models absent from pi’s static catalog are cu
     fetch: remote.fetch,
     now: () => now,
   });
-  const persisted = restarted.resolverModel('google/gemini-4-neon');
-  assert.equal(persisted?.id, 'google/gemini-4-neon');
+  const persisted = restarted.resolverModel('google/gemini-99-neon');
+  assert.equal(persisted?.id, 'google/gemini-99-neon');
   assert.equal(persisted?.contextWindow, 1048576);
   assert.equal(persisted?.thinkingLevelMap?.off, null);
 });

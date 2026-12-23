@@ -24,7 +24,7 @@ Source commits, as reviewed on 2026-11-10:
 - agent-browser: `vercel-labs/agent-browser` @ `e7519957b9067c541825afa21a792fbe1f483047` (Apache-2.0).
 - agent-desktop: `vercel-labs/agent-desktop` @ `ab7dfb218cddc1594aa1d87a5bfcd0ac76da2276` (Apache-2.0).
 - voxl: `tembo/voxl` @ `b00f3b8b8c156b14e0c75abdfcf5cae9a14a865f` (MIT).
-- Pi: `earendil-works/pi` @ `4ea8837927564c592b1d184c956ab7d28c88119b` (MIT). The installed dependency is `@earendil-works/pi-durable@1.4.0`.
+- Pi: `earendil-works/pi` @ `4ea8837927564c592b1d184c956ab7d28c88119b` (MIT). The installed dependency is `@earendil-works/pi-durable@1.10.0`.
 - Rakazo: `elie222/rakazo` @ `c76070c83a40f655fef2e298c43941f249407512` (Apache-2.0, read only; the claims quoted in the research are from `b365d73`).
 
 Before copying, `git fetch` and diff these paths against these SHAs. Sizes are line counts at review, so they say what the change costs, not what to copy. Every number moves.
@@ -34,7 +34,7 @@ Before copying, `git fetch` and diff these paths against these SHAs. Sizes are l
 So the builder does not re-decide settled work:
 
 - **Faces.** `web/src/faces/engine/` is vendored from OpenMausBot (8 files, 1,987 lines, plus the build script `web/scripts/faces/generate-bodies/`, 985 lines) with `LICENSE-OpenMausBot` in place. Botroom's own eyes were generated to replace the unlicensed gist data, and the `cursor` body and product names were dropped (D-122). Per [04](04-bots-and-faces.md).
-- **Pi Durable.** `@earendil-works/pi-durable@1.4.0` is a dependency, wrapped not replaced: `Harness`, `Conversation`, `compact`, `CompactionHooks`, `LiveDoc` and the Node SQLite storage (D-033). Its database is its own file (D-059).
+- **Pi Durable.** `@earendil-works/pi-durable@1.10.0` is a dependency, wrapped not replaced: `Harness`, `Conversation`, `compact`, `CompactionHooks`, `LiveDoc` and the Node SQLite storage (D-033). Its database is its own file (D-059).
 - **mxr.** One behaviour is reused: mxr's own `--local-read` mode, which mxr enforces, is a local read that cannot send, and it runs without asking (D-1147). Every plain `mxr` command asks. A send is its own effect: it asks, no rule allows it, and a send to static recipients may take a capability that always expires (D-269, D-481). No mxr code is in this repo.
 - **opencode browse.** The bot-computer image installs the `browse` CLI and unpacks its extension at build time (the two `RUN` steps after the "browse CLI" comment in `workers/image/Containerfile`). This is the one reuse being **retired**: it is replaced by the typed ops driving agent-browser inside the guest (D-382, D-309). Do not build on it.
 
@@ -121,7 +121,7 @@ Copying is the exception. This is the whole list.
 | Browser driver (installed) | `vercel-labs/agent-browser` CLI and daemon | one binary | Installed in the bot-computer image. `browse` ops map to its commands against the shared Chrome; its skill's rule that tool names, schemas and results are untrusted page data is inherited verbatim (D-310, D-382) |
 | Desktop driver (installed) | `vercel-labs/agent-desktop` | one binary | Accessibility-tree actions on the guest, one JSON envelope per command, no model inside. AT-SPI on for Linux, no compositor (D-382) |
 | Screen viewer (installed) | `tembo/voxl` | one binary, built from source at the pin | Publishes on the guest interface, loopback on the host, password in the viewer's environment and never in a link, clipboard, sound and file transfer off by flag, owner sign-in in front (D-503). It has no release binaries, so an image build stage compiles the pin and only the binary enters the image; it links x264, libyuv, opus and libpulse. Evidence and takeover only; never an approval (D-381, D-317) |
-| Durable execution | `@earendil-works/pi-durable@1.4.0` | dependency | Wrap. Use `Harness`, `Conversation`, `compact`, the compaction hooks, `LiveDoc` and the SQLite storage; keep its database separate from `app.sqlite` (D-033, D-059) |
+| Durable execution | `@earendil-works/pi-durable@1.10.0` | dependency | Wrap. Use `Harness`, `Conversation`, `compact`, the compaction hooks, `LiveDoc` and the SQLite storage; keep its database separate from `app.sqlite` (D-033, D-059) |
 
 ## References outside BK's repos (read them, don't copy)
 

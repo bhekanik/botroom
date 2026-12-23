@@ -101,7 +101,9 @@ export function normalizeRequest(
     systemPrompt: clean(context?.systemPrompt ?? null),
     system: clean(system.map(({ toolsAdded: _tools, ...rest }) => rest)),
     tools: clean(allTools),
-    messages: clean(messages.filter((m) => m.role !== 'system')) as unknown[],
+    messages: clean(
+      messages.filter((m) => m.role !== 'system').map((m) => ({ ...m, thinkingLevel: undefined })),
+    ) as unknown[],
   };
 }
 

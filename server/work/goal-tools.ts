@@ -1,4 +1,4 @@
-import type { Static, TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder, Static, TSchema } from 'typebox';
 import type { Mandates } from './mandates.ts';
 import type { WorkItem } from './work-items.ts';
 

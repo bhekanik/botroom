@@ -68,9 +68,9 @@ test('ChatGPT subscription discovers newly released OpenAI models live, runs the
   });
   assert.equal(daybreak, null);
 
-  const sol62Entry = {
-    slug: 'gpt-6.2-sol',
-    display_name: 'GPT-6.2-Sol',
+  const sol992Entry = {
+    slug: 'gpt-99.2-sol',
+    display_name: 'GPT-99.2-Sol',
     visibility: 'list',
     supported_in_api: true,
     context_window: 500000,
@@ -84,10 +84,10 @@ test('ChatGPT subscription discovers newly released OpenAI models live, runs the
     ],
     supports_reasoning_effort_updates: true,
   };
-  const sol63Entry = {
-    ...sol62Entry,
-    slug: 'gpt-6.3-sol',
-    display_name: 'GPT-6.3-Sol',
+  const sol993Entry = {
+    ...sol992Entry,
+    slug: 'gpt-99.3-sol',
+    display_name: 'GPT-99.3-Sol',
   };
 
   const dir = await mkdtemp(join(tmpdir(), 'botroom-live-sub-'));
@@ -132,12 +132,12 @@ test('ChatGPT subscription discovers newly released OpenAI models live, runs the
     return m;
   };
 
-  let feed = [sol62Entry];
+  let feed = [sol992Entry];
   let fetchCount = 0;
   let now = Date.UTC(2026, 11, 8, 12);
   const seen: string[] = [];
   const models = makeModels(seen);
-  assert.equal(models.getModel('openai', 'gpt-6.2-sol'), undefined);
+  assert.equal(models.getModel('openai', 'gpt-99.2-sol'), undefined);
 
   const runtime = await createRuntime(dir, {
     models,
@@ -154,13 +154,17 @@ test('ChatGPT subscription discovers newly released OpenAI models live, runs the
   });
 
   assert.equal(fetchCount, 1);
-  assert.equal(runtime.preferred?.id, 'gpt-6.2-sol');
-  const listed = runtime.models.find((m) => m.provider === 'openai' && m.id === 'gpt-6.2-sol');
+  assert.equal(runtime.preferred?.id, 'gpt-99.2-sol');
+  const listed = runtime.models.find((m) => m.provider === 'openai' && m.id === 'gpt-99.2-sol');
   assert.ok(listed);
-  assert.equal(listed.name, 'GPT-6.2 Sol');
+  assert.equal(listed.name, 'GPT-99.2 Sol');
   assert.equal(listed.contextWindow, 500000);
 
-  const bot = runtime.createBot({ name: 'Live Sub Bot', provider: 'openai', model: 'gpt-6.2-sol' });
+  const bot = runtime.createBot({
+    name: 'Live Sub Bot',
+    provider: 'openai',
+    model: 'gpt-99.2-sol',
+  });
   const chat = await runtime.createChat(bot.id);
   await (
     await runtime.submit(chat.id, 'hello', randomUUID(), null, {
@@ -169,18 +173,18 @@ test('ChatGPT subscription discovers newly released OpenAI models live, runs the
       account: 'owner',
     })
   ).wait(ctx);
-  assert.deepEqual(seen, ['openai/gpt-6.2-sol']);
+  assert.deepEqual(seen, ['openai/gpt-99.2-sol']);
 
   await runtime.subscriptions.refreshIfStale('owner');
   assert.equal(fetchCount, 1, 'within TTL, no extra network call');
 
-  feed = [sol63Entry, sol62Entry];
+  feed = [sol993Entry, sol992Entry];
   now += 3600_000;
   await runtime.subscriptions.refreshIfStale('owner');
   assert.equal(fetchCount, 2, 'after TTL, refreshes automatically');
   assert.ok(
-    runtime.models.some((m) => m.provider === 'openai' && m.id === 'gpt-6.3-sol'),
-    'newly released gpt-6.3-sol appears automatically',
+    runtime.models.some((m) => m.provider === 'openai' && m.id === 'gpt-99.3-sol'),
+    'newly released gpt-99.3-sol appears automatically',
   );
   await runtime.close();
 
@@ -195,7 +199,7 @@ test('ChatGPT subscription discovers newly released OpenAI models live, runs the
     await restarted.close();
   });
   assert.ok(
-    restarted.models.some((m) => m.provider === 'openai' && m.id === 'gpt-6.2-sol'),
+    restarted.models.some((m) => m.provider === 'openai' && m.id === 'gpt-99.2-sol'),
     'cached live model stays available after offline restart',
   );
   await (
@@ -205,5 +209,5 @@ test('ChatGPT subscription discovers newly released OpenAI models live, runs the
       account: 'owner',
     })
   ).wait(ctx);
-  assert.deepEqual(offlineSeen, ['openai/gpt-6.2-sol']);
+  assert.deepEqual(offlineSeen, ['openai/gpt-99.2-sol']);
 });

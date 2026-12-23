@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Type } from '@earendil-works/pi-ai';
+import { Type } from 'typebox';
 import { everydayTools } from '../../server/tools/tools.ts';
 import { fake } from '../support/fake.ts';
 import { runTools } from '../support/run-tools-fixture.ts';

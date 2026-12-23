@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { MAIN_BOT_TOOLS } from '../work/index.ts';
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { BotRow, ChatRow, RunRow, Store } from '../store/index.ts';
 import type { Helpers, Stuck, TrailStep } from '../work/index.ts';
 import type { CallArgs, ToolApi, ToolOutput } from './tool-wrapper-contracts.ts';

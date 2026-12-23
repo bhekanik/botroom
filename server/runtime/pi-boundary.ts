@@ -1,8 +1,7 @@
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { createBotAdmin } from '../bots/index.ts';
 import type {
   PiEntry,
-  PiViewState,
   createAdmission,
   createChatTreeRemoval,
   createChats,
@@ -76,7 +75,6 @@ type OwnConversation = {
     context: Context,
   ): Promise<PiEntryPage>;
   compact(instructions: string | undefined, context: Context): Promise<unknown>;
-  viewState(context: Context): Promise<PiViewState>;
   abort(context: Context): Promise<unknown>;
   waitForIdle(context: Context): Promise<void>;
   commit<Result>(change: (tx: Tx) => Result | Promise<Result>, context: Context): Promise<Result>;

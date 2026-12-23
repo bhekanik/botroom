@@ -1,5 +1,5 @@
-import type { Context } from '@earendil-works/chord';
-import type { Static, TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Context } from '@earendil-works/chord/context';
+import type { Type as TypeBuilder, Static, TSchema } from 'typebox';
 import type { Tx } from '@earendil-works/pi-durable';
 import type { BotRow, ChatRow, RunRow, Store } from '../store/index.ts';
 import type { Helpers } from './bounded-helpers.ts';

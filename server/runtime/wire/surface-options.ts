@@ -86,6 +86,7 @@ export type SurfaceInput = Pick<Supplied, 'directory'> &
   Pick<
     ConversationStage,
     | 'recaps'
+    | 'trackedRuns'
     | 'recapSweep'
     | 'conversationGoals'
     | 'workItems'

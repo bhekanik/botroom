@@ -1,5 +1,5 @@
 import type { Policy } from '../../policy/index.ts';
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { RunRow, Store } from '../../store/index.ts';
 import type { ReminderRequests } from '../reminder-requests.ts';
 import type { TranscriptEntry } from '../wake-runs.ts';

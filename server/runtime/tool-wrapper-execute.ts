@@ -17,7 +17,7 @@ import { redactDeep } from '../vault/index.ts';
 import { toolLogLine } from '../conversation/index.ts';
 import { imageOutput, withQuoteCheck } from './tool-wrapper-output.ts';
 import { maybeRequestPreferenceCard } from './tool-wrapper-preference-card.ts';
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 
 import type { RunRow } from '../store/index.ts';
 import type {

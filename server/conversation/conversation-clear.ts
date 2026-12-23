@@ -1,4 +1,4 @@
-import { conversationChats } from '../store/index.ts';
+import { CLEARED_ENTRY, conversationChats } from '../store/index.ts';
 import {
   CHAT_COLUMNS,
   RUN_COLUMNS,
@@ -349,9 +349,18 @@ export async function clearPiConversation(
           )
         ).map((row) => String(row.id))
       : [];
+    const markers = (
+      await tx.all(
+        `SELECT MAX(id) AS id FROM entries WHERE head IS NOT NULL AND json_extract(record,'$.kind')=? AND conversation_id IN ${ids([...listed])} GROUP BY conversation_id`,
+        CLEARED_ENTRY,
+        ...listed,
+      )
+    ).map((row) => String(row.id));
     const entries = (
       await tx.all(`SELECT id FROM entries WHERE conversation_id IN ${ids(all)}`, ...all)
-    ).map((row) => String(row.id));
+    )
+      .map((row) => String(row.id))
+      .filter((id) => !markers.includes(id));
     const submissions = (
       await tx.all(`SELECT id FROM submissions WHERE conversation_id IN ${ids(all)}`, ...all)
     ).map((row) => String(row.id));
@@ -362,7 +371,12 @@ export async function clearPiConversation(
       );
       await tx.run(`DELETE FROM documents WHERE id IN ${ids(documents)}`, ...documents);
     }
-    for (const table of ['entries', 'tasks', 'submissions'])
+    await tx.run(
+      `DELETE FROM entries WHERE conversation_id IN ${ids(all)} AND id NOT IN ${ids(markers)}`,
+      ...all,
+      ...markers,
+    );
+    for (const table of ['tasks', 'submissions'])
       await tx.run(`DELETE FROM ${table} WHERE conversation_id IN ${ids(all)}`, ...all);
     if (unlisted.length)
       await tx.run(`DELETE FROM conversations WHERE id IN ${ids(unlisted)}`, ...unlisted);

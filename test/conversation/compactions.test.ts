@@ -278,7 +278,8 @@ function overflowHook({ previous = null }: { previous?: string | null } = {}) {
         claim: () => ({ id: 'cut', audit: {} }),
         audited() {},
         release() {},
-        latestRecorded: () => (previous && { summary: previous }) as { summary: string } | null,
+        latestRecorded: () =>
+          (previous && { summary: previous }) as { kind: 'summary'; summary: string } | null,
       },
       costs: { lastPrompt: () => null },
       preferences: { chatModel: () => ({ effective: null }) },
@@ -322,7 +323,7 @@ test('an overflow in a later slice cuts the earlier slice and keeps the personâ€
     reason: 'overflow',
     entries: [{ id: 'tool', data: { runId: 'run-1' }, model: [] }],
     messages: [],
-  })) as { summary: string };
+  })) as { kind: 'summary'; summary: string };
   assert.match(
     later.summary,
     /Book the Old Hall for the 14th\./,
@@ -334,7 +335,7 @@ test('a cut of the running request is declined unless it is an overflow that spa
   const entries = [said('run-1', 'Book the Old Hall.')],
     messages = entries.flatMap((entry) => entry.model);
   assert.deepEqual(await overflowHook()({ reason: 'threshold', entries, messages }), {
-    decline: true,
+    kind: 'decline',
   });
   assert.deepEqual(
     await overflowHook()({
@@ -342,11 +343,11 @@ test('a cut of the running request is declined unless it is an overflow that spa
       entries: [...entries, said('run-2', 'Live words.')],
       messages,
     }),
-    { decline: true },
+    { kind: 'decline' },
   );
   assert.deepEqual(
     await overflowHook()({ reason: 'overflow', entries, messages: [] }),
-    { decline: true },
+    { kind: 'decline' },
     'words withheld from the summary mean no cut',
   );
   assert.deepEqual(
@@ -357,7 +358,7 @@ test('a cut of the running request is declined unless it is an overflow that spa
       entries: [{ id: 'tool', data: { runId: 'run-1' }, model: [] }],
       messages: [],
     }),
-    { decline: true },
+    { kind: 'decline' },
   );
 });
 

@@ -26,6 +26,7 @@ import {
 } from '../../conversation/index.ts';
 import { OPENROUTER } from '../../models/index.ts';
 import { EventBus, LiveUpdates } from '../../notifications/index.ts';
+import { openConversationView } from '../conversation-view.ts';
 import type { Late } from './late.ts';
 
 export function wireConversation(before: ConversationInput, late: Late) {
@@ -308,7 +309,7 @@ export function wireConversation(before: ConversationInput, late: Late) {
   }
   async function monitor(id: string) {
     if (!views.has(id)) {
-      const view = await (await conversation(id)).viewState(ctx);
+      const view = await openConversationView(late.harness, id);
       views.set(id, view);
       live.watch(id, view);
     }

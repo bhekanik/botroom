@@ -15,11 +15,11 @@ import { createOutsideReads } from './tool-wrapper-reads.ts';
 import { createToolExecutor } from './tool-wrapper-execute.ts';
 import { createStallWatch } from './stall-watch.ts';
 import { CORE_TOOLS } from './core-tools.ts';
-import { Type } from '@earendil-works/pi-ai';
+import { Type } from 'typebox';
 import { defineTool } from '@earendil-works/pi-durable';
 import { PUBLIC_RESEARCH_TOOLS } from '../tools/index.ts';
 import { isParallelTool } from '../work/index.ts';
-import type { TSchema } from '@earendil-works/pi-ai';
+import type { TSchema } from 'typebox';
 import type { ToolRegistration } from '@earendil-works/pi-durable';
 
 export type {

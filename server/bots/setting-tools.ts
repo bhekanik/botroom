@@ -1,4 +1,4 @@
-import type { TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder, TSchema } from 'typebox';
 import type { DatabaseSync } from 'node:sqlite';
 import { assertPersonAskedHere } from '../access/index.ts';
 

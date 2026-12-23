@@ -58,6 +58,7 @@ export type ConversationClearDeps = {
   live: { chatAudience(chatId: string): Iterable<string> | null; touch(): unknown };
   stopTree: (chatId: string) => Promise<unknown>;
   withdrawQueuedWrites: (chatIds: readonly string[]) => Promise<unknown>;
+  startAfresh: (chatId: string) => Promise<unknown>;
   trackedRuns: { get(runId: string): Promise<unknown> | undefined };
   submissionStarts: { get(chatId: string): { promise?: Promise<unknown> | null } | undefined };
   recaps: { stop(chatId: string): unknown };
@@ -92,6 +93,7 @@ export function createConversationClear(deps: ConversationClearDeps) {
     live,
     stopTree,
     withdrawQueuedWrites,
+    startAfresh,
     trackedRuns,
     submissionStarts,
     recaps,
@@ -195,6 +197,7 @@ export function createConversationClear(deps: ConversationClearDeps) {
         if (unfinished().length || jobsStopping() || (await piBusy(piStorage.db, treeIds())))
           throw new ConversationClearError('still_stopping');
         await withdrawQueuedWrites(treeIds());
+        for (const id of treeIds()) await startAfresh(id);
         await clearPiConversation(
           piStorage.db,
           rootId,

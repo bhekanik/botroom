@@ -1,4 +1,6 @@
 import { BACKGROUND_CONTEXT as ctx } from '@earendil-works/chord/context';
+import type { ConversationId } from '@earendil-works/pi-durable';
+import { CLEARED_ENTRY } from '../../store/index.ts';
 import type { PiConversation } from '../pi-boundary.ts';
 import type { PiViewState } from '../../conversation/index.ts';
 import type { wireConversationWakeModels } from './conversation-wake-models.ts';
@@ -210,6 +212,17 @@ export function wireConversationLifecycle(before: ConversationInput, late: Late,
         (id) => late.harness.submission(id, ctx),
         ({ conversationId }) => !!conversationId && chatIds.includes(conversationId),
       ),
+    startAfresh: async (chatId) => {
+      const conversation = await late.harness.conversation(chatId, ctx);
+      await conversation?.commit(
+        (tx) =>
+          tx.appendEntry(conversation.id as unknown as ConversationId, {
+            kind: CLEARED_ENTRY,
+            head: 'self',
+          }),
+        ctx,
+      );
+    },
     trackedRuns,
     get libraryPending() {
       return late.libraryPending;

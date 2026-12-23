@@ -1,4 +1,4 @@
-import { Type } from '@earendil-works/pi-ai';
+import { Type } from 'typebox';
 import { createToolArtifactChecks } from './tool-artifact-checks.ts';
 import { currentQuestionInput } from '../question-input.ts';
 import {

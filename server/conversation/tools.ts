@@ -9,7 +9,7 @@ import {
   SHOW_HTML_DESCRIPTION,
   showHtml,
 } from './html-cards.ts';
-import type { TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder, TSchema } from 'typebox';
 import type { BotRow, ChatRow, RunRow, Store } from '../store/index.ts';
 import type {
   ConversationRequestResolution,

@@ -1,4 +1,4 @@
-import type { TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder, TSchema } from 'typebox';
 import type { RunRow } from '../../store/index.ts';
 import type { McpServerManager } from './mcp-servers.ts';
 

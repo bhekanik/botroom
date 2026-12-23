@@ -3,7 +3,7 @@ import { WORKSPACE_OWNER } from '../access/index.ts';
 import { DELEGATION_REFUSALS, childRefusal } from './delegation.ts';
 import { deletePiConversations } from '../store/index.ts';
 import type { ChatRow, Store } from '../store/index.ts';
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, ToolRegistration, Tx } from '@earendil-works/pi-durable';
 
 export type ChatsDeps = {

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { reportNotice } from '../tools/index.ts';
 import { redactDeep } from '../vault/index.ts';
 import { helperAnswer, helperPrompt, modelOf, trailOf } from './helper-context.ts';
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { BotRow, ChatRow, RunRow, Store } from '../store/index.ts';
 import type { DelegationRequest } from '../policy/index.ts';
 import type { Helpers } from './bounded-helpers.ts';

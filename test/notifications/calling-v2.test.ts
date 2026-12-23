@@ -8,7 +8,7 @@ import type { AddressInfo } from 'node:net';
 import type { Notification } from '@parse/node-apn';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { openaiProvider } from '@earendil-works/pi-ai/providers/openai';
-import { Type } from '@earendil-works/pi-ai';
+import { Type } from 'typebox';
 import { createAccess } from '../../server/access/index.ts';
 import { createRuntime } from '../../server/runtime/compose.ts';
 import { createHttpServer } from '../../server/entry/http-server.ts';

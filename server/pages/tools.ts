@@ -11,7 +11,7 @@ import type { PageExecution } from './page-path-source.ts';
 import { PAGE_LIMITS } from './pages.ts';
 import type { Pages } from './pages.ts';
 import { normalizeLabel } from '../trust/index.ts';
-import type { TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder, TSchema } from 'typebox';
 
 type ToolChat = { id: string; lineage: string[] };
 type ToolCapture = { run: { id: string; rootRunId: string } };

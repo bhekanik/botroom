@@ -11,7 +11,7 @@ import { EventEmitter } from 'node:events';
 import { createRuntime } from '../../server/runtime/compose.ts';
 import { INITIATIVE_TOOLS, initiativeAllows } from '../../server/policy/initiative.ts';
 import { fake } from '../support/fake.ts';
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
 
 import type { DispatchedJob, WorkerMessage } from '../../server/execution/index.ts';

@@ -1,4 +1,4 @@
-import type { TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder, TSchema } from 'typebox';
 import type { NativeSkills } from './native-skills.ts';
 import type { SkillDraft, SkillProposals } from './skill-proposals.ts';
 

@@ -158,8 +158,10 @@ export async function wireHarness(before: Before, late: Late) {
         afterFailedRun: 'continue',
         ...(compactionOptions ? { compaction: compactionOptions } : {}),
       },
-      onReport: (error, info) => {
-        console.error(`[pi:${info.type}] ${(error as Error)?.message || 'runtime report'}`);
+      onReport: (report) => {
+        console.error(
+          `[pi:${report.kind}] ${(report.error as Error)?.message || 'runtime report'}`,
+        );
       },
     },
     ctx,

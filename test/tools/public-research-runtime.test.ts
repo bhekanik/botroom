@@ -319,7 +319,6 @@ for (const automatic of [false, true])
         context as Parameters<typeof convertResponsesMessages>[1],
         new Set([model.provider]),
         {
-          includeSystemPrompt: false,
           supportsMidConvoSystemMessages: true,
           supportsAdditionalTools: true,
         },

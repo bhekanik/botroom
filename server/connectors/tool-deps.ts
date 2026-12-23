@@ -1,4 +1,4 @@
-import type { TSchema } from '@earendil-works/pi-ai';
+import type { TSchema } from 'typebox';
 import type { RunRow } from '../store/index.ts';
 import type { Vault } from '../vault/index.ts';
 import type { AppleHealth } from './apple-health/service.ts';
