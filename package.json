@@ -83,7 +83,7 @@
     "commander": "14.0.3",
     "e2b": "2.56.0",
     "esbuild": "0.28.2",
-    "hono": "4.13.14",
+    "hono": "4.13.28",
     "json-schema-to-typescript": "16.0.0",
     "marked": "18.1.2",
     "mime-types": "3.0.2",
