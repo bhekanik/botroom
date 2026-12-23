@@ -1310,7 +1310,7 @@ The [implicit-state audit](../research/implicit-state-machines-2026-11-16.md) gr
 | Family | Workflow | Outcome | Where |
 |---|---|---|---|
 | SM-067 | Subscription sign-in | table | [`server/models/subscription-sign-in.ts`](../../server/models/subscription-sign-in.ts) `SIGN_IN_FLOW_EDGES` |
-| SM-068 | Provider account readiness | table | [`server/models/subscriptions.ts`](../../server/models/subscriptions.ts) `authFailureVerdict` |
+| SM-068 | Provider account readiness | table | [`server/models/subscription-expiry.ts`](../../server/models/subscription-expiry.ts) `authFailureVerdict` |
 | SM-069 | Model fallback and route backoff | table | [`server/models/model-failure.ts`](../../server/models/model-failure.ts) `FAILURE_CLASSES` |
 | SM-070 | Spend holds | table | [`server/spend/personal-spend-holds.ts`](../../server/spend/personal-spend-holds.ts) `SPEND_HOLD_EDGES` |
 | SM-071 | Cost warning and cap | derived | [`server/spend/cost-budgets.ts`](../../server/spend/cost-budgets.ts) `budgetState` |

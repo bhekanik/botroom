@@ -285,8 +285,9 @@ Each bot's backing thread is a `threads` row of kind `group`, hidden from the si
 | `openrouter_settings` | `account` PK, `monthlyCapMicros` | PK | `openrouter.ts` |
 | `openrouter_picker_choices` | `(account,model)` PK, `enabled`, `updated` | PK | `openrouter.ts` |
 | `subscription_accounts` | `account` PK, `created` | PK | `subscriptions.ts` |
-| `subscription_expiry` | `(account,provider)` PK | PK | `subscriptions.ts` |
+| `subscription_expiry` | `(account,provider)` PK | PK | `subscription-expiry.ts` |
 | `subscription_audit` | `id` PK, `account`, `action`, `at` | PK | `subscriptions.ts` |
+| `subscription_reconnect_requests` | `id` PK, `account`, `connectionId` (the account), `chatId`, `title`, `status`, `created`, `settled` | PK, one pending per `connectionId` | `reconnect-requests.ts` |
 | `subscription_installation` | `id=1`, `deviceId` | single row | `subscriptions.ts` |
 | `account_job_models` | `(account,job)` PK, `provider`, `model` | PK | `background-models.ts` |
 | `provider_sessions` | `sessionId` PK, `chatId` | PK | `metered-models.ts` |

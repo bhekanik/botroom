@@ -348,6 +348,7 @@ export const DELETE = Object.freeze([
   'computer_private_ranges',
   'app_writes',
   'app_reconnect_requests',
+  'subscription_reconnect_requests',
   'conversation_requests',
   'conversation_question_answers',
   'conversation_question_deliveries',

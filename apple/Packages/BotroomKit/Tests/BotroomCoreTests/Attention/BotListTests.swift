@@ -127,6 +127,16 @@ private final class ListServer: HTTPClient, @unchecked Sendable {
     #expect(room.appConnectionsAsked == 2 && conversation.revealError == nil)
   }
 
+  @Test func aRequestToSignInToChatGPTAgainOpensModelsAndNotTheConversation() async throws {
+    let http = server(bots: [bot("pa", signal: "approval", waiting: Self.waiting("Needs you to sign in to ChatGPT again", "desk", "chatgpt-s1"))],
+                      chats: [chat("desk", "pa", kind: "desk")])
+    let room = try await room(http)
+    #expect(room.openWaiting(botId: "pa") == nil)
+    #expect(room.modelsAsked == 1 && room.appConnectionsAsked == 0)
+    let conversation = try #require(room.conversation(forBot: "pa"))
+    #expect(!conversation.landsOnTarget)
+  }
+
   @Test func openingABotWithANewReplyArrivesAtTheFirstUnreadOne() async throws {
     let items: [[String: Any]] = [["chatId": "desk", "kind": "result", "target": "received-12", "eventId": 12, "at": 1], ["chatId": "desk", "kind": "result", "target": "received-20", "eventId": 20, "at": 2]]
     let room = try await room(server(bots: [bot("pa", signal: "reply")], chats: [chat("desk", "pa", kind: "desk")], items: items))

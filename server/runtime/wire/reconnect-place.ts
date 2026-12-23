@@ -5,6 +5,13 @@ type Owners = {
   chatOwner(chatId: string): string;
 };
 
+const ARRIVAL_TOOLS: Readonly<Record<string, string[]>> = {
+  googlesuper: ['mail_search', 'calendar_read'],
+  gmail: ['mail_search'],
+  googlecalendar: ['calendar_read'],
+};
+export const arrivalTools = (toolkit: string): string[] | undefined => ARRIVAL_TOOLS[toolkit];
+
 const HIDDEN = "SELECT chatId FROM threads WHERE kind IN ('task','helper','group')";
 
 export function reconnectPlace(db: DatabaseSync, owners: Owners) {

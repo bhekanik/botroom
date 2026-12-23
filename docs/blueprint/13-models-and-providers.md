@@ -85,6 +85,8 @@ One account per person per provider (D-356). The owner keeps the Pi store the ap
 | Telling the page | Each flow change, expiry, refresh and sign-out publishes `settings.changed {key: 'subscription'}` to that account only; Settings → Models does not poll (D-614) |
 
 An expired sign-in latches per account and provider, and `subscription_expiry` holds the latch so a restart does not lose it.
+A refused renewal latches it wherever Botroom meets it: in a model call, in the hourly model check, or at start. The latch raises one Needs-you request for the account, and a new sign-in settles it (D-1260).
+A renewal that fails for any other reason latches nothing and keeps the models, so a short network fault does not remove ChatGPT.
 Refresh keeps the expiry until a renewed sign-in succeeds, because a refresh that outlives a newer login must not restore stale entitlement.
 A model the viewer has not signed in for still appears in pickers, disabled, with "Sign in to your own ChatGPT in Settings › Models to use this model".
 Disabled with a reason beats hidden: the person learns that the model exists and that the fix is theirs.

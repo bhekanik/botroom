@@ -427,6 +427,12 @@ export function filterAttention<View extends AttentionView>(
         .get(item.target.slice('reconnect-'.length)) as { account: string } | undefined;
       return row?.account === account;
     }
+    if (item.target.startsWith('chatgpt-')) {
+      const row = db
+        .prepare('SELECT account FROM subscription_reconnect_requests WHERE id=?')
+        .get(item.target.slice('chatgpt-'.length)) as { account: string } | undefined;
+      return row?.account === account;
+    }
     if (item.target.startsWith('schedule-change-')) {
       const row = db
         .prepare('SELECT account FROM schedule_changes WHERE id=?')

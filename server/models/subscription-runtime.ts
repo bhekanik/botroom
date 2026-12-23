@@ -101,7 +101,14 @@ export type SubscriptionChoicesOptions = {
   timeoutMs?: number;
   cached?: () => readonly PiModel[];
   onLive?: (models: readonly PiModel[]) => void;
+  onRejected?: (provider: string) => void;
 };
+
+const signInRejected = (error: unknown) =>
+  classifyModelFailure({
+    stopReason: 'error',
+    errorMessage: error instanceof Error ? error.message : '',
+  }).kind === 'authentication';
 
 const toSubscriptionChoice = (model: PiModel): SubscriptionChoice => ({
   provider: model.provider,
@@ -123,17 +130,22 @@ export async function subscriptionChoices(
   const providers = [...new Set(subscriptions.map((m) => m.provider))];
   const checks = await Promise.allSettled(providers.map((provider) => models.getAuth(provider)));
   const readyAuth = new Map<string, AuthResult>();
+  const offered = new Set<string>();
   for (let i = 0; i < providers.length; i++) {
-    const check = checks[i]!;
-    if (check.status === 'fulfilled' && check.value?.source === 'OAuth')
-      readyAuth.set(providers[i]!, check.value);
+    const check = checks[i]!,
+      provider = providers[i]!;
+    if (check.status === 'fulfilled') {
+      if (check.value?.source !== 'OAuth') continue;
+      readyAuth.set(provider, check.value);
+      offered.add(provider);
+    } else if (signInRejected(check.reason)) options.onRejected?.(provider);
+    else offered.add(provider);
   }
-  const base = subscriptions.filter((m) => readyAuth.has(m.provider));
+  const base = subscriptions.filter((m) => offered.has(m.provider));
   const seen = new Set(base.map((m) => `${m.provider}\u0000${m.id}`));
   const extra: PiModel[] = [];
-  const openaiAuth = readyAuth.get('openai');
-  if (openaiAuth) {
-    const token = openaiAuth.auth?.apiKey;
+  if (offered.has('openai')) {
+    const token = readyAuth.get('openai')?.auth?.apiKey;
     const fetched =
       options.fetch && typeof token === 'string' && token
         ? await fetchLiveOpenAIModels(token, {

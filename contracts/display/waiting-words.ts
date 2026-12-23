@@ -9,6 +9,7 @@ const NEEDS: Readonly<Record<string, string>> = Object.freeze({
   schedule: 'Needs you to confirm a schedule',
   setup: 'Needs you to finish setting up',
   reconnect: 'Needs you to sign in to an app again',
+  chatgpt: 'Needs you to sign in to ChatGPT again',
 });
 export const NEEDS_KINDS: readonly string[] = Object.freeze(Object.keys(NEEDS));
 const APPROVALS = new Set(['approval', 'policy', 'skill', 'schedule']);
@@ -19,7 +20,12 @@ export const needsKind = (target: string): string | null =>
 
 export const askWords = (target: string): string =>
   Object.hasOwn(NEEDS, kindOf(target)) ? NEEDS[kindOf(target)]! : 'Needs you';
-export const opensAppConnections = (target: string): boolean => kindOf(target) === 'reconnect';
+const SETTINGS_PLACES: Readonly<Record<string, 'app-connections' | 'models'>> = Object.freeze({
+  reconnect: 'app-connections',
+  chatgpt: 'models',
+});
+export const settingsPlace = (target: string): 'app-connections' | 'models' | null =>
+  Object.hasOwn(SETTINGS_PLACES, kindOf(target)) ? SETTINGS_PLACES[kindOf(target)]! : null;
 export const asksApproval = (target: string): boolean => APPROVALS.has(kindOf(target));
 export const failureWords = (target: string): string =>
   target.startsWith('job-') ? 'A computer task didn’t finish' : 'Couldn’t finish';
