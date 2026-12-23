@@ -235,6 +235,11 @@ function planOnly(text: string): boolean {
   return INTENT.test(rest) && rest.split(/(?<=[.!?])\s+/).filter(Boolean).length === 1;
 }
 
+const savedSchedule = (message: PiMessage) =>
+  message.role === 'toolResult' &&
+  !message.isError &&
+  /^\{"status":"scheduled"/.test(textOf(message.content));
+
 export function resultOwed(
   entries: readonly PiEntry[],
   runIds: Iterable<string | undefined>,
@@ -243,7 +248,8 @@ export function resultOwed(
   const runs = new Set(runIds),
     quiet = quietMessages(entries, approvals);
   let inRequest = false,
-    seen = false;
+    seen = false,
+    scheduled = false;
   for (const entry of entries) {
     if (entry.kind === 'botroom.input') {
       inRequest = runs.has(entry.data?.runId);
@@ -252,10 +258,12 @@ export function resultOwed(
     }
     if (!inRequest) continue;
     for (const message of entry.model ?? []) {
+      if (message && savedSchedule(message)) scheduled = true;
       if (message?.role !== 'assistant') continue;
       if (message.errorMessage) return false;
       const text = textOf(message.content).trim();
-      if (!text || quiet.has(message) || planOnly(text) || PROGRESS_NOTE.test(text)) continue;
+      if (!text || quiet.has(message) || PROGRESS_NOTE.test(text)) continue;
+      if (planOnly(text) && !scheduled) continue;
       return false;
     }
   }
