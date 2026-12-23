@@ -138,6 +138,8 @@ A release that fails smoke or health is rolled back automatically only when the 
 schema change. After a schema change, the pipeline leaves the new release serving, marks the run
 `unhealthy` and notifies the owner for a forward fix ([release process](#release-by-hand-and-what-the-pipeline-does)).
 
+A changed row in Pi's `durable_schema` counts as a schema change. It means that Pi rewrote its stored data, and an older Pi refuses to open the database even when every table and index is the same.
+
 ## Backups are kept for 14 days
 
 Each activation writes a backup to `/var/lib/botroom/backups/pre-<release>-<time>`. The pipeline keeps the newest 10 of these and the newest of each UTC day in the last 14 days, and removes the others (D-650). It never removes a backup with another name: those were made by a person. To keep a pipeline backup for longer, rename it, for example to `keep-pre-<release>-<time>`. A backup is the only way back from a bad schema change. Old releases under `/opt/botroom/releases` are pruned too (the five newest, plus the live one, the previous one and any a worker still links to).

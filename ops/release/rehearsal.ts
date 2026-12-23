@@ -41,6 +41,7 @@ export const EPHEMERAL: Record<DatabaseName, Set<string>> = {
 
 const COMPUTERS = 'botroom_computers_state';
 const USAGE = 'cost_events';
+const STORED_VERSION = 'durable_schema';
 
 const quote = (name: string) => `"${String(name).replaceAll('"', '""')}"`;
 
@@ -174,7 +175,8 @@ export const schemaChanged = (change: DatabaseChange): boolean =>
     change.newIndexes.length ||
     change.goneIndexes.length ||
     change.newTriggers.length ||
-    change.goneTriggers.length,
+    change.goneTriggers.length ||
+    change.rows[STORED_VERSION],
   );
 
 function expected(
