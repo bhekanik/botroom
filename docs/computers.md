@@ -84,7 +84,7 @@ The stateful fake preserves RAM/files on pause, freezes checkpoints, creates ind
 
 ## Configure the coordinator
 
-The project pins `@e2b/desktop@2.5.0` and `e2b@2.56.0`. Dynamic import occurs only on a provider operation. Installation does not enable compute or authorize spending.
+The project pins `@e2b/desktop@2.5.0` and `e2b@2.68.0`. Dynamic import occurs only on a provider operation. Installation does not enable compute or authorize spending.
 
 Configure the coordinator through its owner-managed environment file, never through chat:
 

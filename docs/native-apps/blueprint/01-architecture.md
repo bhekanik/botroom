@@ -33,7 +33,7 @@ Source baseline: botroom `origin/main` at `58213062` (2026-11-13). Every file an
                                            ▼
 ┌──────────────────────────────────────────────────────────────────────────────────────────┐
 │ coordinator  127.0.0.1:4310  (server.mjs)                                                 │
-│   /api/auth/*        Better Auth 1.7.14 behind the access.mjs allow-list                  │
+│   /api/auth/*        Better Auth 1.7.16 behind the access.mjs allow-list                  │
 │   /api/v1/*          Hono contract (server/http/app.ts), JSON envelopes                          │
 │   /api/v1/events     SSE invalidations, id EPOCH:CURSOR, ping 15 s                         │
 │   push               web push (push.ts) + APNs sender (@parse/node-apn, N5)              │
