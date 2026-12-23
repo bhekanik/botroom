@@ -8943,3 +8943,9 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Rule, not in the bot's ledger:** `user_requests` leaves it out. No bot can act on it. The ledger is also part of the prompt that Botroom compares before each provider call, so a new row during a run stopped the fallback model from answering.
 - **Rejected:** a banner over the app, because the Needs-you list, its push and its count already do this job; and a message from a bot, because a report does not push (D-462).
 - **Verification:** `test/models/subscription-reconnect.test.ts` and the refused-renewal case in `test/models/subscription-accounts.test.ts`.
+
+### D-1261. The room's daylight and daily room follow the device that shows them (BK, 2026-12-23)
+
+- **Amends:** D-088 ("daylight follows the workspace clock").
+- **Why:** the person opens Botroom on devices in different places. The room must show the time of day where they are now, not the time in the saved workspace timezone.
+- **Rule:** the web Home room (`web/src/world/use-daylight.ts`) reads the browser's timezone each minute and when the tab becomes visible. The iPhone and Mac room (`apple/Packages/BotroomKit/Sources/BotroomFeatures/RoomScreens.swift`) uses `TimeZone.autoupdatingCurrent`. The sky, the lamps, the wall clock and the daily room choice all use that zone. Timestamps, schedules and spend limits still use the saved workspace timezone.
