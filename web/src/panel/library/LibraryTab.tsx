@@ -26,6 +26,8 @@ import { Group } from '@/forms';
 import { isShown, usePages } from '@/bot-pages';
 import { PagesGroup } from './PagesGroup';
 import { libraryQuery, projectRow, useLibraryCount } from './library-query';
+import { Button } from '@/components/ui/button';
+import { Empty, EmptyMedia, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 const DAY = 86_400_000;
 
@@ -99,18 +101,15 @@ export function LibraryTab({ bot }: { bot: Bot }) {
         </Section>
       ))}
       {!items.length && noPages && !loading && !query.isError && (
-        <div className="flex min-h-[240px] flex-col items-center justify-center gap-2 px-6 text-center">
-          <span
-            aria-hidden
-            className="flex size-10 items-center justify-center rounded-full bg-muted/65 text-muted-foreground"
-          >
+        <Empty className="min-h-[240px] py-0">
+          <EmptyMedia aria-hidden className="size-10 rounded-full bg-muted/65">
             <FolderOpen className="size-5" strokeWidth={1.6} />
-          </span>
-          <p className="text-sm font-medium text-foreground">No files yet</p>
-          <p className="max-w-[240px] text-xs leading-relaxed text-muted-foreground">
+          </EmptyMedia>
+          <EmptyTitle className="text-sm">No files yet</EmptyTitle>
+          <EmptyDescription className="max-w-[240px] text-xs leading-relaxed">
             Files {bot.name} finds or makes appear here.
-          </p>
-        </div>
+          </EmptyDescription>
+        </Empty>
       )}
       {(loading || (!items.length && !query.isError && pages.isPending)) && (
         <p className="px-1 text-sm text-muted-foreground" aria-busy="true">
@@ -289,13 +288,9 @@ function ArtifactRow({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <button
-              type="button"
-              aria-label={`More for ${item.name}`}
-              className="flex size-7 shrink-0 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent"
-            >
+            <Button aria-label={`More for ${item.name}`} variant="ghost" size="icon-sm">
               <MoreHorizontal className="size-4" strokeWidth={1.75} />
-            </button>
+            </Button>
           }
         />
         <DropdownMenuContent align="end" className="w-64">

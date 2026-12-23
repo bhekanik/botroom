@@ -9,7 +9,8 @@ export type {
   BotroomWordmarkProps,
 } from './BotroomLogo';
 export { IconTip } from './icon-tip';
-export { RailTip, railButton } from './rail-tip';
-export { ModalToastViewport, ToastProvider, useToast } from './toast';
+export { lazySurface } from './lazy-surface';
+export { RailTip } from './rail-tip';
+export { ToastProvider, useToast } from './toast';
 export { KeepPdfLayout, isPdf } from './pdf/pdf-file';
 export { PdfPreview } from './pdf/PdfPreview';

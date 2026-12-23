@@ -2,6 +2,7 @@ import { drafts, composerKey, panelSnapshot } from '@/data';
 import { canStopChat } from '@/transcript';
 import { Face, useWorkspace } from '@/workspace-context';
 import { starters } from './starters';
+import { Button } from '@/components/ui/button';
 
 export function EmptyChat() {
   const { state, bot, chat, chatId } = useWorkspace();
@@ -33,14 +34,15 @@ export function EmptyChat() {
       <h2 className="mt-7 text-2xl font-semibold tracking-tight">What should {bot.name} do?</h2>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         {chips.map((starter) => (
-          <button
+          <Button
             key={starter.label}
-            type="button"
             onClick={() => fill(starter.prompt)}
-            className="h-9 rounded-full border border-input px-4 text-sm text-foreground transition-colors duration-[120ms] hover:bg-accent"
+            variant="outline"
+            size="lg"
+            className="rounded-full"
           >
             {starter.label}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

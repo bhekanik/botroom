@@ -1,7 +1,7 @@
-import { primaryButton, quietButton } from '@/forms';
 import { type VoiceProvider } from '@/voice';
 import { ProviderTestPanel } from './ProviderTestPanel';
 import type { Change } from './provider-change';
+import { Button } from '@/components/ui/button';
 
 export function ProviderUse({
   provider,
@@ -23,19 +23,16 @@ export function ProviderUse({
   return (
     <section aria-label="Use this provider" className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={primaryButton}
+        <Button
           disabled={busy || provider.isDefault}
           onClick={() =>
             void change('default', { kind: 'settings', body: { [role]: provider.id } })
           }
         >
           {provider.isDefault ? 'Default' : 'Make default'}
-        </button>
-        <button
-          type="button"
-          className={quietButton}
+        </Button>
+        <Button
+          variant="outline"
           disabled={busy || provider.isDefault}
           onClick={() =>
             void change('fallback', {
@@ -45,7 +42,7 @@ export function ProviderUse({
           }
         >
           {provider.isFallback ? 'Stop using as fallback' : 'Use as fallback'}
-        </button>
+        </Button>
       </div>
       {provider.kind !== 'call' && <ProviderTestPanel provider={provider} busy={busy} />}
       <p className="text-sm text-muted-foreground">

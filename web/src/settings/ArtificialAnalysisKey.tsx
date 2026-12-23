@@ -1,17 +1,9 @@
 import { useState } from 'react';
 import { removeRankingsKey, type OpenRouterSettings, type Rankings } from '@/data';
-import {
-  Row,
-  StatusDot,
-  destructiveButton,
-  primaryButton,
-  quietButton,
-  StorageNotice,
-  type Tone,
-  type useAction,
-} from '@/forms';
+import { Row, StatusDot, StorageNotice, type Tone, type useAction } from '@/forms';
 import { AaKeyForm } from './ArtificialAnalysisKeyForm';
 import { updated } from './ranking-help';
+import { Button } from '@/components/ui/button';
 
 type Action = ReturnType<typeof useAction>;
 type Apply = (send: () => Promise<OpenRouterSettings>) => Promise<void>;
@@ -83,28 +75,22 @@ function KeyActions({
   const busy = !!action.pending;
   if (!key.connected)
     return (
-      <button
-        type="button"
-        className={primaryButton}
-        disabled={busy || !key.storage}
-        onClick={onEdit}
-      >
+      <Button disabled={busy || !key.storage} onClick={onEdit}>
         Add key
-      </button>
+      </Button>
     );
   return (
     <>
-      <button type="button" className={quietButton} disabled={busy} onClick={onEdit}>
+      <Button variant="outline" disabled={busy} onClick={onEdit}>
         Replace
-      </button>
-      <button
-        type="button"
-        className={destructiveButton}
+      </Button>
+      <Button
+        variant="destructive"
         disabled={busy}
         onClick={() => void action.run('aa-remove', () => apply(removeRankingsKey))}
       >
         Remove
-      </button>
+      </Button>
     </>
   );
 }

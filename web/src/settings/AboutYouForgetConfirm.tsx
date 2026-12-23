@@ -1,6 +1,7 @@
 import type { AboutYouEntry } from '../../../contracts/generated/api-types.generated.ts';
-import { destructiveButton, focusOnMount, quietButton } from '@/forms';
+import { focusOnMount } from '@/forms';
 import { forgetPreview } from './about-you-data';
+import { Button } from '@/components/ui/button';
 
 export function ForgetConfirm({
   entry,
@@ -33,12 +34,12 @@ export function ForgetConfirm({
         may still hold it.
       </p>
       <div className="flex justify-end gap-2">
-        <button type="button" ref={focusOnMount} className={quietButton} onClick={onCancel}>
+        <Button ref={focusOnMount} variant="outline" onClick={onCancel}>
           Keep it
-        </button>
-        <button type="button" className={destructiveButton} disabled={busy} onClick={onForget}>
+        </Button>
+        <Button variant="destructive" disabled={busy} onClick={onForget}>
           {pending ? 'Forgetting…' : 'Forget'}
-        </button>
+        </Button>
       </div>
     </div>
   );

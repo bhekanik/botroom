@@ -4,6 +4,7 @@ import { cn } from '@/lib';
 import type { Bot, Compaction, ConversationContext } from '@/data';
 import { Section } from '../rows';
 import { Disclosure, Group, Mono } from '@/forms';
+import { Button } from '@/components/ui/button';
 
 const entriesWord = (count: number) => `${count} ${count === 1 ? 'message' : 'messages'}`;
 
@@ -165,14 +166,14 @@ export function ReadingNow({
               {summary}
             </span>
             {long && (
-              <button
-                type="button"
+              <Button
                 aria-expanded={showAll}
                 onClick={() => setShowAll(!showAll)}
-                className="mt-1 block h-7 rounded-md text-sm text-muted-foreground hover:text-foreground"
+                variant="quiet"
+                className="mt-1 block h-7"
               >
                 {showAll ? 'Show less' : 'Show all'}
-              </button>
+              </Button>
             )}
           </Line>
         )}

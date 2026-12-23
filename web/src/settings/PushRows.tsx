@@ -5,8 +5,9 @@ import { pushSupported } from '@/notifications';
 import { useInstallState } from '@/pwa';
 import { WorkspaceContext } from '@/workspace-context';
 import { Switch } from '@/components/ui/switch';
-import { InlineError, Row, quietButton } from '@/forms';
+import { InlineError, Row } from '@/forms';
 import { usePushDevice } from './use-push-device';
+import { Button } from '@/components/ui/button';
 
 export function PushRows() {
   const install = useInstallState();
@@ -128,35 +129,24 @@ function DeviceRows({ device }: { device: ReturnType<typeof usePushDevice> }) {
         }
       >
         {on ? (
-          <button
-            type="button"
-            className={quietButton}
-            disabled={busy}
-            onClick={() => void device.disable()}
-          >
+          <Button variant="outline" disabled={busy} onClick={() => void device.disable()}>
             Turn off
-          </button>
+          </Button>
         ) : (
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="outline"
             disabled={busy || phase === 'checking' || blocked}
             onClick={() => void device.enable()}
           >
             Enable
-          </button>
+          </Button>
         )}
       </Row>
       {on && (
         <Row label="Send a test" help={tested ?? undefined}>
-          <button
-            type="button"
-            className={quietButton}
-            disabled={busy}
-            onClick={() => void device.test()}
-          >
+          <Button variant="outline" disabled={busy} onClick={() => void device.test()}>
             Send a test
-          </button>
+          </Button>
         </Row>
       )}
     </>

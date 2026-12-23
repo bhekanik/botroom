@@ -5,6 +5,7 @@ import { IconTip } from '@/components';
 import { Initials } from '@/sharing';
 import type { Group } from '@/data';
 import { GroupFaces } from './GroupFaces';
+import { buttonVariants } from '@/components/ui/button-variants';
 
 export function GroupHeader({
   group,
@@ -26,7 +27,10 @@ export function GroupHeader({
         <Link
           to="/"
           aria-label="All bots and groups"
-          className="pointer-events-auto absolute left-2 flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          className={cn(
+            buttonVariants({ variant: 'ghost', size: 'icon-lg' }),
+            'pointer-events-auto absolute left-2 rounded-full',
+          )}
         >
           <ChevronLeft className="size-5" strokeWidth={1.75} />
         </Link>
@@ -57,7 +61,10 @@ export function GroupHeader({
           params={{ groupId: group.id }}
           search={(prev) => ({ ...prev, panel: prev.panel === 'group' ? undefined : 'group' })}
           aria-label="Group panel"
-          className="pointer-events-auto absolute right-3 flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
+          className={cn(
+            buttonVariants({ variant: 'ghost', size: 'icon-lg' }),
+            'pointer-events-auto absolute right-3 rounded-full',
+          )}
         >
           <Info className="size-4" strokeWidth={1.75} />
         </Link>

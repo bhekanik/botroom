@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { createAppRouter } from '@/app/router';
 import { ToastProvider } from '@/components/toast';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { snapshot, stubFetch } from './harness';
 import { loadConversation } from '@/chat';
 
@@ -40,11 +39,9 @@ test('a link to a reconnect request opens Settings at App connections', async ()
   });
   render(
     <QueryClientProvider client={client}>
-      <TooltipProvider>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
-      </TooltipProvider>
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>,
   );
   await waitFor(() =>

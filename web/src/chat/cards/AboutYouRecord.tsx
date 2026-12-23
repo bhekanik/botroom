@@ -2,6 +2,7 @@ import { BookUser } from 'lucide-react';
 import { removeAboutYou, restoreAboutYou, type AboutYouEntry } from '@/data';
 import { useSettingsNavigation } from '@/routes';
 import { useDecision } from '@/decision-cards';
+import { Button } from '@/components/ui/button';
 
 export function AboutYouRecord({ entry }: { entry: AboutYouEntry }) {
   const decision = useDecision(`about-you-${entry.id}`);
@@ -37,13 +38,13 @@ export function AboutYouRecord({ entry }: { entry: AboutYouEntry }) {
           </>
         )}
         {' · '}
-        <button
-          type="button"
+        <Button
           onClick={() => settings.open('about')}
-          className="underline-offset-2 hover:text-foreground hover:underline"
+          variant="link"
+          className="no-underline hover:underline font-normal"
         >
           About you
-        </button>
+        </Button>
         {decision.problem && (
           <span role="alert" className="block text-destructive">
             {decision.problem}
@@ -51,14 +52,15 @@ export function AboutYouRecord({ entry }: { entry: AboutYouEntry }) {
         )}
       </p>
       {!entry.forgotten && (
-        <button
-          type="button"
+        <Button
           disabled={decision.busy}
           onClick={toggle}
-          className="-mt-0.5 h-7 shrink-0 rounded-md px-2 text-sm text-foreground/80 transition-colors duration-[120ms] hover:bg-accent disabled:opacity-50"
+          variant="ghost"
+          size="sm"
+          className="-mt-0.5 text-foreground/80"
         >
           {entry.removed ? 'Restore' : 'Undo'}
-        </button>
+        </Button>
       )}
     </div>
   );

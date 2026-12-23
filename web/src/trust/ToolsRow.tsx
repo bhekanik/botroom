@@ -15,6 +15,8 @@ import { Switch } from '@/components/ui/switch';
 import { InlineError } from '@/forms';
 import { useAction } from '@/forms';
 import { TOOLS_COPY } from './copy';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 
 type Tools = NonNullable<WorkerDetail['tools']>;
 
@@ -71,13 +73,9 @@ function ToolList({ worker, tools }: { worker: WorkerDetail; tools: Tools }) {
         <span className="text-sm font-medium">{TOOLS_COPY.rowLabel}</span>
         <span className="text-sm text-muted-foreground">
           {TOOLS_COPY.help.replace(' Settings → Tools lists every tool.', '')}{' '}
-          <button
-            type="button"
-            onClick={() => settings.open('tools')}
-            className="underline underline-offset-2 hover:text-foreground"
-          >
+          <Button onClick={() => settings.open('tools')} variant="link" className="font-normal">
             Settings → Tools
-          </button>{' '}
+          </Button>{' '}
           lists every tool.
         </span>
         <ul aria-label={`Tools on ${worker.name}`} className="mt-1 flex flex-col">
@@ -118,10 +116,10 @@ function ToolSwitch({
   const help = TOOLS_COPY.describe(tool, found);
   return (
     <li className="flex min-h-11 items-center gap-3 py-1">
-      <label htmlFor={id} className="flex min-w-0 flex-1 flex-col">
+      <Label htmlFor={id} className="min-w-0 flex-1 flex-col items-stretch gap-0 font-normal">
         <span className="truncate font-mono text-sm">{tool}</span>
         {help && <span className="text-sm text-muted-foreground">{help}</span>}
-      </label>
+      </Label>
       <Switch
         id={id}
         aria-label={`Let bots use ${tool} on ${computer}`}

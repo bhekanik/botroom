@@ -1,5 +1,4 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { cn } from '@/lib';
 import {
   viewerIsOwner,
   saveRule,
@@ -19,13 +18,12 @@ import {
   QuietSelect,
   Row,
   SubPageHeader,
-  fieldClass,
-  primaryButton,
-  quietButton,
   useAction,
 } from '@/forms';
 import type { PatternKind } from './copy';
 import { COMMAND_DECISIONS, DECISIONS, PATTERNS, actionWords, decisionWords } from './rule-words';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 const ALL_BOTS = '*';
 const PATH_MODES: { value: 'path' | 'pathPrefix'; label: string }[] = [
@@ -238,7 +236,7 @@ export function RuleForm({
               options={PATTERNS.map((p) => ({ value: p.value, label: p.label }))}
               onChange={(next) => set({ pattern: next })}
             />
-            <input
+            <Input
               aria-label={pattern.label}
               maxLength={500}
               autoComplete="off"
@@ -246,7 +244,7 @@ export function RuleForm({
               placeholder={pattern.placeholder}
               value={draft.match}
               onChange={(e) => set({ match: e.target.value })}
-              className={cn(fieldClass, 'w-56 font-mono text-sm')}
+              className="w-56 font-mono text-sm"
             />
           </Row>
         )}
@@ -276,22 +274,17 @@ export function RuleForm({
         </div>
       )}
       <div className="flex items-center justify-end gap-2">
-        <button
-          type="button"
-          className={cn(quietButton, 'mr-auto')}
-          onClick={fresh}
-          disabled={!!action.pending}
-        >
+        <Button variant="outline" className="mr-auto" onClick={fresh} disabled={!!action.pending}>
           New
-        </button>
+        </Button>
         {!runsCommands && (
-          <button type="button" className={quietButton} onClick={test} disabled={!!action.pending}>
+          <Button variant="outline" onClick={test} disabled={!!action.pending}>
             Test
-          </button>
+          </Button>
         )}
-        <button type="submit" className={primaryButton} disabled={!!action.pending}>
+        <Button type="submit" disabled={!!action.pending}>
           Save rule
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -310,13 +303,13 @@ function RuleTargetFields({
     <>
       {fields.includes('workspaceId') && (
         <Row label="Folder" labelFor="rule-workspace" help="The exact folder name on the computer">
-          <input
+          <Input
             id="rule-workspace"
             maxLength={160}
             autoComplete="off"
             value={draft.workspaceId}
             onChange={(e) => set({ workspaceId: e.target.value })}
-            className={cn(fieldClass, 'w-56')}
+            className="w-56"
           />
         </Row>
       )}
@@ -327,13 +320,13 @@ function RuleTargetFields({
             labelFor="rule-path"
             help="Relative to the folder, for example docs/report.txt"
           >
-            <input
+            <Input
               id="rule-path"
               maxLength={1000}
               autoComplete="off"
               value={draft.path}
               onChange={(e) => set({ path: e.target.value })}
-              className={cn(fieldClass, 'w-56')}
+              className="w-56"
             />
           </Row>
           <Row label="Match">
@@ -352,13 +345,13 @@ function RuleTargetFields({
           labelFor="rule-resource"
           help="Optional. Narrows the rule to one named thing, for example “timezone” for a preference or “codex” for a coding agent. Leave it empty to cover every one."
         >
-          <input
+          <Input
             id="rule-resource"
             maxLength={160}
             autoComplete="off"
             value={draft.resource}
             onChange={(e) => set({ resource: e.target.value })}
-            className={cn(fieldClass, 'w-56')}
+            className="w-56"
           />
         </Row>
       )}

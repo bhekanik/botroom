@@ -2,15 +2,11 @@ import type { DreamAllPreview } from '../../../contracts/generated/api-types.gen
 import { useState } from 'react';
 import { configureDreamAll, previewDreamAll } from '@/data';
 import { useWorkspace } from '@/workspace-context';
-import {
-  Help,
-  primaryButton,
-  quietButton,
-  destructiveButton,
-  fieldClass,
-  type useAction,
-} from '@/forms';
+import { Help, type useAction } from '@/forms';
 import { NightlyPreview } from './NightlyPreview';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 function NightlyEditorFooter({
   enabled,
@@ -45,23 +41,17 @@ function NightlyEditorFooter({
       )}
       <div className="flex items-center gap-2">
         {enabled && (
-          <button
-            type="button"
-            className={destructiveButton}
-            disabled={!!pending}
-            onClick={onTurnOff}
-          >
+          <Button variant="destructive" disabled={!!pending} onClick={onTurnOff}>
             {pending === 'off' ? 'Turning off…' : 'Turn off'}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className={`${primaryButton} ml-auto`}
+        <Button
+          className="ml-auto"
           disabled={!!pending || !hasPreview || eligible === 0}
           onClick={onConfirm}
         >
           {confirmLabel}
-        </button>
+        </Button>
       </div>
     </>
   );
@@ -114,12 +104,9 @@ export function NightlyEditor({
   return (
     <div className="flex flex-col gap-3 px-4 py-3">
       <div className="flex items-end gap-3">
-        <label
-          className="flex flex-col gap-1 text-sm text-muted-foreground"
-          htmlFor="dream-all-time"
-        >
+        <Label className="flex-col items-stretch gap-1.5" htmlFor="dream-all-time">
           Time
-          <input
+          <Input
             id="dream-all-time"
             type="time"
             value={time}
@@ -127,17 +114,16 @@ export function NightlyEditor({
               setTime(e.target.value);
               setReply(null);
             }}
-            className={`${fieldClass} w-32`}
+            className="w-32"
           />
-        </label>
-        <button
-          type="button"
-          className={quietButton}
+        </Label>
+        <Button
+          variant="outline"
           disabled={!!act.pending || !time}
           onClick={() => void runPreview()}
         >
           {act.pending === 'preview' ? 'Previewing…' : 'Preview'}
-        </button>
+        </Button>
       </div>
       <Help className="px-0">In the workspace timezone. One private pass per bot each night.</Help>
       {preview && <NightlyPreview preview={preview} />}

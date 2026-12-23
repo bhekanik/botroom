@@ -1,5 +1,5 @@
 import { LoaderCircle } from 'lucide-react';
-import { lazySurface } from '@/lib/lazy-surface';
+import { lazySurface } from '@/components';
 
 export const modelList = lazySurface(
   () => import('./ModelList').then((module) => module.ModelList),

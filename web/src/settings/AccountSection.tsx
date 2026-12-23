@@ -10,17 +10,8 @@ import {
   drafts,
   InviteSchema,
 } from '@/data';
-import {
-  CopyButton,
-  Group,
-  Help,
-  InlineError,
-  Row,
-  SectionTitle,
-  fieldClass,
-  primaryButton,
-  quietButton,
-} from '@/forms';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { CopyButton, Group, Help, InlineError, Row, SectionTitle } from '@/forms';
 import { useAction } from '@/forms';
 import { disablePush } from '@/notifications';
 import { HouseholdSharing } from './HouseholdSharing';
@@ -28,6 +19,10 @@ import { useWorkspace } from '@/workspace-context';
 import { ConnectionGroup } from './ConnectionGroup';
 import { Passkeys } from './AccountPasskeys';
 import { Devices } from './AccountDevices';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Item } from '@/components/ui/item';
 
 export function AccountSection() {
   const access = useAccess();
@@ -41,9 +36,9 @@ export function AccountSection() {
       ) : access.error && !accessUnavailable(access.error) ? (
         <Group>
           <Row label="Couldn’t load your account" help={access.error.message}>
-            <button type="button" className={quietButton} onClick={() => void access.refetch()}>
+            <Button variant="outline" onClick={() => void access.refetch()}>
               Try again
-            </button>
+            </Button>
           </Row>
         </Group>
       ) : !user ? (
@@ -75,13 +70,10 @@ function Identity({ name, email }: { name: string; email: string }) {
     });
   return (
     <Group>
-      <div className="flex min-h-16 items-center gap-3 px-4 py-3">
-        <span
-          aria-hidden
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-medium tracking-wide text-muted-foreground"
-        >
-          {initials(name)}
-        </span>
+      <Item className="min-h-16 px-4 py-3">
+        <Avatar aria-hidden size="lg">
+          <AvatarFallback>{initials(name)}</AvatarFallback>
+        </Avatar>
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-base font-medium">{name}</span>
           <span className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
@@ -89,15 +81,10 @@ function Identity({ name, email }: { name: string; email: string }) {
             <CopyButton value={email} label="Copy email" className="size-6" />
           </span>
         </div>
-        <button
-          type="button"
-          className={quietButton}
-          disabled={!!action.pending}
-          onClick={() => void signOut()}
-        >
+        <Button variant="outline" disabled={!!action.pending} onClick={() => void signOut()}>
           Sign out
-        </button>
-      </div>
+        </Button>
+      </Item>
       <InlineError message={action.error} className="px-4 pb-3" />
     </Group>
   );
@@ -135,16 +122,15 @@ function PasswordGroup() {
       <div className="flex flex-col gap-2">
         <Group>
           <Row label="Password" help="Changing it signs out your other devices.">
-            <button
-              type="button"
-              className={quietButton}
+            <Button
+              variant="outline"
               onClick={() => {
                 setOpen(true);
                 setDone(false);
               }}
             >
               Change password…
-            </button>
+            </Button>
           </Row>
         </Group>
         {done && (
@@ -160,7 +146,7 @@ function PasswordGroup() {
       <Group title="Password">
         <div className="grid gap-3 px-4 py-3.5">
           <Field id={`${ids}-current`} label="Current password">
-            <input
+            <Input
               id={`${ids}-current`}
               type="password"
               autoComplete="current-password"
@@ -168,11 +154,10 @@ function PasswordGroup() {
               maxLength={128}
               value={current}
               onChange={(e) => setCurrent(e.target.value)}
-              className={fieldClass}
             />
           </Field>
           <Field id={`${ids}-new`} label="New password">
-            <input
+            <Input
               id={`${ids}-new`}
               type="password"
               autoComplete="new-password"
@@ -181,11 +166,10 @@ function PasswordGroup() {
               maxLength={128}
               value={next}
               onChange={(e) => setNext(e.target.value)}
-              className={fieldClass}
             />
           </Field>
           <Field id={`${ids}-confirm`} label="Confirm new password">
-            <input
+            <Input
               id={`${ids}-confirm`}
               type="password"
               autoComplete="new-password"
@@ -194,7 +178,6 @@ function PasswordGroup() {
               value={confirm}
               aria-invalid={mismatch}
               onChange={(e) => setConfirm(e.target.value)}
-              className={fieldClass}
             />
           </Field>
           <div className="flex items-center gap-2 pt-1">
@@ -205,9 +188,8 @@ function PasswordGroup() {
                 'At least 12 characters.'
               )}
             </span>
-            <button
-              type="button"
-              className={quietButton}
+            <Button
+              variant="outline"
               onClick={() => {
                 setOpen(false);
                 setCurrent('');
@@ -217,14 +199,14 @@ function PasswordGroup() {
               }}
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              className={primaryButton}
+
               disabled={!!action.pending || mismatch || !current || next.length < 12}
             >
               Change password
-            </button>
+            </Button>
           </div>
         </div>
       </Group>
@@ -236,9 +218,7 @@ function PasswordGroup() {
 function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
     <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm text-muted-foreground">
-        {label}
-      </label>
+      <Label htmlFor={id}>{label}</Label>
       {children}
     </div>
   );
@@ -287,7 +267,7 @@ function Household({ canInvite }: { canInvite: boolean }) {
         <form onSubmit={submit} className="grid gap-3 px-4 py-3.5" aria-label="Invite someone">
           <Field id={id} label="Invite someone to your household">
             <div className="flex gap-2 max-sm:flex-col">
-              <input
+              <Input
                 id={id}
                 type="email"
                 autoComplete="off"
@@ -296,15 +276,10 @@ function Household({ canInvite }: { canInvite: boolean }) {
                 placeholder="name@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className={fieldClass}
               />
-              <button
-                type="submit"
-                className={primaryButton + ' h-9 shrink-0'}
-                disabled={!!action.pending || !email}
-              >
+              <Button type="submit" size="lg" disabled={!!action.pending || !email}>
                 Create invitation
-              </button>
+              </Button>
             </div>
           </Field>
           {link && (
@@ -313,13 +288,13 @@ function Household({ canInvite }: { canInvite: boolean }) {
                 Private invitation link · valid for 24 hours · replaces any earlier one
               </span>
               <div className="flex items-center gap-1">
-                <input
+                <Input
                   ref={linkField}
                   readOnly
                   value={link}
                   aria-label="Invitation link"
                   onFocus={(e) => e.currentTarget.select()}
-                  className={fieldClass + ' font-mono text-xs'}
+                  className="font-mono text-xs"
                 />
                 <CopyButton
                   value={link}

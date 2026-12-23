@@ -8,6 +8,7 @@ import { Face } from '@/workspace-context';
 import { BotPinMenu } from './BotPinMenu';
 import { useBotRowSignals } from './use-bot-row-signals';
 import { useWarmRow } from './use-warm-row';
+import { Button } from '@/components/ui/button';
 
 export function BotRow({
   bot,
@@ -45,8 +46,7 @@ export function BotRow({
             className="selection-bar absolute -left-3 top-3 h-[28px] w-[3px] rounded-r-full bg-bot"
           />
         )}
-        <button
-          type="button"
+        <Button
           data-bot-row
           onClick={onOpen}
           {...warm.pointer}
@@ -60,6 +60,7 @@ export function BotRow({
           }}
           aria-current={selected ? 'page' : undefined}
           style={pulseStyle}
+          variant="bare"
           className={cn(
             'flex min-h-[52px] min-w-0 flex-1 items-center gap-3 rounded-[10px] py-1 pl-5 pr-2.5 text-left [@media(hover:none)]:pr-1 transition-colors duration-[120ms] ease-[var(--ease-quiet)]',
             pulse && 'animate-pulse-bot',
@@ -77,7 +78,7 @@ export function BotRow({
             </RowTitle>
             <RowPreview pinned={pinned} botId={bot.id} signals={signals} />
           </span>
-        </button>
+        </Button>
         <BotPinMenu
           key={`${state.attention?.context ?? ''}:${bot.id}`}
           bot={bot}

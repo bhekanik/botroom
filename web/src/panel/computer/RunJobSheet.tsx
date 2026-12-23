@@ -5,10 +5,13 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components';
 import { useWorkspace } from '@/workspace-context';
 import { Confirm } from '../Confirm';
-import { SelectField, Field, inputClass, PanelSheet, Problem, textareaClass } from '@/forms';
+import { SelectField, Field, PanelSheet, Problem } from '@/forms';
 import { useEnsureChat } from '../use-chat';
 import { useBusyAction as useAction } from '@/forms';
 import { useSettingsNavigation } from '@/routes';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Card } from '@/components/ui/card';
 
 const KINDS = [
   { value: 'command', label: 'Configured command' },
@@ -114,9 +117,11 @@ export function RunJobSheet({
     >
       <div className="flex flex-col gap-4">
         {!paired && (
-          <div
+          <Card
+            variant="plain"
+            size="none"
             role="status"
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] bg-card px-3.5 py-3 text-sm text-muted-foreground"
+            className="flex-row flex-wrap items-center gap-x-3 gap-y-2 rounded-[12px] px-3.5 py-3 text-sm text-muted-foreground"
           >
             <span className="min-w-0 flex-1">
               No computer is paired yet, so a job has nowhere to run.
@@ -132,7 +137,7 @@ export function RunJobSheet({
             >
               Add a computer
             </Button>
-          </div>
+          </Card>
         )}
         <Field label="Job" htmlFor="job-kind">
           <SelectField id="job-kind" label="Job" value={kind} options={KINDS} onChange={setKind} />
@@ -142,13 +147,12 @@ export function RunJobSheet({
           htmlFor="job-workspace"
           hint="The folder name configured on the computer."
         >
-          <input
+          <Input
             id="job-workspace"
             required
             maxLength={160}
             value={form.workspaceId}
             onChange={(e) => setForm({ ...form, workspaceId: e.target.value })}
-            className={inputClass}
           />
         </Field>
         <Field label="Computer" htmlFor="job-worker">
@@ -163,34 +167,32 @@ export function RunJobSheet({
         {kind === 'command' ? (
           <>
             <Field label="Command name" htmlFor="job-command">
-              <input
+              <Input
                 id="job-command"
                 required
                 maxLength={160}
                 value={form.command}
                 onChange={(e) => setForm({ ...form, command: e.target.value })}
-                className={inputClass}
               />
             </Field>
             <Field label="Arguments" htmlFor="job-args" hint="A JSON array.">
-              <textarea
+              <Textarea
                 id="job-args"
                 rows={3}
                 value={form.args}
                 onChange={(e) => setForm({ ...form, args: e.target.value })}
-                className={`${textareaClass} font-mono text-sm`}
+                className="font-mono text-sm"
               />
             </Field>
           </>
         ) : (
           <Field label="Task" htmlFor="job-prompt">
-            <textarea
+            <Textarea
               id="job-prompt"
               rows={5}
               maxLength={24000}
               value={form.prompt}
               onChange={(e) => setForm({ ...form, prompt: e.target.value })}
-              className={textareaClass}
             />
           </Field>
         )}
@@ -248,12 +250,11 @@ export function FreshSessionDialog({
           />
         </Field>
         <Field label="Workspace ID" htmlFor="fresh-workspace">
-          <input
+          <Input
             id="fresh-workspace"
             value={workspaceId}
             maxLength={160}
             onChange={(e) => setWorkspaceId(e.target.value)}
-            className={inputClass}
           />
         </Field>
       </div>

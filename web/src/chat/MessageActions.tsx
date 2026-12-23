@@ -21,11 +21,9 @@ import {
   type Target,
   type MessageActionsApi,
 } from './message-action-items';
+import { Button } from '@/components/ui/button';
 
 export type { MessageActionsApi, OwnTarget, ReplyTarget } from './message-action-items';
-
-const BUTTON =
-  'flex size-7 items-center justify-center rounded-md text-foreground/75 transition-colors duration-[120ms] hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50 aria-busy:opacity-60 pointer-coarse:size-11';
 
 function MessageIconAction({ item, copied }: { item: Item; copied?: boolean }) {
   const Icon = item.icon;
@@ -33,16 +31,17 @@ function MessageIconAction({ item, copied }: { item: Item; copied?: boolean }) {
     <Tooltip>
       <TooltipTrigger
         render={
-          <button
-            type="button"
+          <Button
             aria-label={item.aria ?? item.label}
             aria-busy={item.busy || undefined}
             data-message-action={item.id}
             onClick={item.busy ? undefined : item.run}
-            className={BUTTON}
+            variant="ghost"
+            size="icon-sm"
+            className="text-foreground/75 aria-busy:opacity-60 pointer-coarse:size-11"
           >
             <Icon aria-hidden className="size-3.5 pointer-coarse:size-5" strokeWidth={1.85} />
-          </button>
+          </Button>
         }
       />
       <TooltipContent>{item.id === 'copy' && copied ? 'Copied' : item.label}</TooltipContent>
@@ -244,14 +243,15 @@ function MoreActions({
   if (!more.length) return null;
   return narrow ? (
     <>
-      <button
-        type="button"
+      <Button
         aria-label="More actions"
-        className={BUTTON}
+        variant="ghost"
+        size="icon-sm"
+        className="text-foreground/75 aria-busy:opacity-60 pointer-coarse:size-11"
         onClick={() => setSheet(true)}
       >
         <Ellipsis aria-hidden className="size-3.5 pointer-coarse:size-4" strokeWidth={1.75} />
-      </button>
+      </Button>
       <ActionSheet
         open={sheet}
         onOpenChange={setSheet}
@@ -267,17 +267,21 @@ function MoreActions({
           render={
             <DropdownMenuTrigger
               render={
-                <button
-                  type="button"
+                <Button
                   aria-label="More actions"
-                  className={cn(BUTTON, 'aria-expanded:bg-accent aria-expanded:text-foreground')}
+                  variant="ghost"
+                  size="icon-sm"
+                  className={cn(
+                    'text-foreground/75 aria-busy:opacity-60 pointer-coarse:size-11',
+                    'aria-expanded:bg-accent aria-expanded:text-foreground',
+                  )}
                 >
                   <Ellipsis
                     aria-hidden
                     className="size-3.5 pointer-coarse:size-4"
                     strokeWidth={1.75}
                   />
-                </button>
+                </Button>
               }
             />
           }
@@ -315,8 +319,6 @@ function ActionSheet({
   onPickModel?: (() => void) | undefined;
   target: Target;
 }) {
-  const row =
-    'flex h-12 w-full items-center gap-3 rounded-[10px] px-3 text-left text-base text-foreground transition-colors duration-[120ms] hover:bg-accent active:bg-accent disabled:opacity-50';
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -331,10 +333,10 @@ function ActionSheet({
         </div>
         <div className="scroll-quiet flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-[max(12px,env(safe-area-inset-bottom))]">
           {items.map((item) => (
-            <button
+            <Button
               key={item.id}
-              type="button"
-              className={row}
+              variant="row"
+              className="h-12 rounded-lg px-3 text-base hover:bg-accent active:bg-accent"
               disabled={item.busy ?? false}
               onClick={() => {
                 onOpenChange(false);
@@ -343,12 +345,12 @@ function ActionSheet({
             >
               <item.icon aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.75} />
               {item.label}
-            </button>
+            </Button>
           ))}
           {onPickModel && (
-            <button
-              type="button"
-              className={row}
+            <Button
+              variant="row"
+              className="h-12 rounded-lg px-3 text-base hover:bg-accent active:bg-accent"
               onClick={() => {
                 onOpenChange(false);
                 onPickModel();
@@ -356,7 +358,7 @@ function ActionSheet({
             >
               <RotateCcw aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.75} />
               Regenerate with another model…
-            </button>
+            </Button>
           )}
         </div>
       </SheetContent>

@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { cn, keyed } from '@/lib';
 import type { RecentWork } from '@/data';
 import { recentWorkLabel } from './recent-work';
+import { Button } from '@/components/ui/button';
 
 const opened = new Set<string>();
 const localDay = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' });
@@ -40,11 +41,11 @@ export function RecentWorkStep({
     <div className="flex gap-3 pt-3" data-recent-work>
       <div className="w-5 shrink-0" />
       <div className="min-w-0 flex-1">
-        <button
-          type="button"
+        <Button
           onClick={toggle}
           aria-expanded={open}
-          className="flex h-7 max-w-full items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors duration-[120ms] hover:text-foreground"
+          variant="quiet"
+          className="h-7 max-w-full gap-1.5"
         >
           <ChevronRight
             aria-hidden
@@ -55,7 +56,7 @@ export function RecentWorkStep({
             strokeWidth={1.75}
           />
           <span className="truncate">{recentWorkLabel(brief)}</span>
-        </button>
+        </Button>
         {open && (
           <div className="mt-1 ml-[7px] border-l border-border pl-4 text-sm">
             <ol className="space-y-2.5 py-1">

@@ -17,6 +17,8 @@ import {
   savedCardDocument,
 } from './html-card-frame';
 import { useFrameMessages } from './use-frame-messages';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 
 function subscribeTheme(listener: () => void) {
   const observer = new MutationObserver(listener);
@@ -145,14 +147,15 @@ export function HtmlCard({
             <div style={{ height }} />
           )}
           {cut && (
-            <button
-              type="button"
+            <Button
               onClick={() => setView('full')}
-              className="flex h-9 w-full items-center justify-center gap-1.5 border-t border-border text-[13px] text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
+              variant="ghost"
+              size="lg"
+              className="w-full border-t border-border text-[13px]"
             >
               <Maximize2 aria-hidden className="size-3.5" strokeWidth={1.75} />
               See all of it
-            </button>
+            </Button>
           )}
         </figure>
         {page.making ? (
@@ -161,9 +164,7 @@ export function HtmlCard({
           <CardPageRow botId={botId ?? ''} callId={callId} />
         )}
         {page.problem && (
-          <p role="alert" className="mt-2 text-sm text-destructive">
-            Couldn’t make a page. {page.problem}
-          </p>
+          <FieldError className="mt-2">Couldn’t make a page. {page.problem}</FieldError>
         )}
       </div>
 

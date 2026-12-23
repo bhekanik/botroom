@@ -17,7 +17,7 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components';
 import { Disclosure, Mono, PanelSheet, Problem } from '@/forms';
 import { Confirm } from '../Confirm';
-import { Empty, LoadFailed, TextAction } from '../rows';
+import { EmptyNote, LoadFailed, TextAction } from '../rows';
 import { useBusyAction as useAction } from '@/forms';
 import { useSettingsNavigation } from '@/routes';
 import { useWorkspace } from '@/workspace-context';
@@ -29,6 +29,9 @@ import {
   type SkillChoice,
 } from './SkillRow';
 import { useOnEntry } from './use-on-entry';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Item } from '@/components/ui/item';
 
 function useFence(openBot: string | null, updatedAt: number, onOpened: () => void) {
   const [fencedAt, setFencedAt] = useState<number | null>(null);
@@ -169,7 +172,7 @@ export function SkillsSheet({
         {data && (
           <h3 className="mt-2 px-1 text-sm font-medium text-muted-foreground">Built-in skills</h3>
         )}
-        {data && !data.skills.length && <Empty>No skills in the catalog.</Empty>}
+        {data && !data.skills.length && <EmptyNote>No skills in the catalog.</EmptyNote>}
         {data &&
           data.skills.map((skill) => (
             <SkillRow
@@ -266,17 +269,18 @@ function YourSkills({ bot, open, onClose }: { bot: Bot; open: boolean; onClose: 
         </p>
       )}
       {query.isSuccess && !skills.length && (
-        <p className="rounded-[14px] bg-card px-3.5 py-3 text-sm text-muted-foreground">
+        <Card
+          variant="plain"
+          size="none"
+          render={<p />}
+          className="block px-3.5 py-3 text-sm text-muted-foreground"
+        >
           You haven’t added a skill yet.{' '}
-          <button
-            type="button"
-            className="underline underline-offset-2 hover:text-foreground"
-            onClick={openSkillsSettings}
-          >
+          <Button variant="link" className="font-normal" onClick={openSkillsSettings}>
             Write or import one in Settings
-          </button>
+          </Button>
           .
-        </p>
+        </Card>
       )}
       {skills.map((skill) => {
         const selected = choice?.id === skill.id ? choice : null;
@@ -285,8 +289,8 @@ function YourSkills({ bot, open, onClose }: { bot: Bot; open: boolean; onClose: 
           skill.state === 'active' && (pending ? selected.enabled : onForBot(skill.scope, bot.id));
         const busy = action.busy || skill.state !== 'active';
         return (
-          <div key={skill.id} className="rounded-[14px] bg-card">
-            <div className="flex min-h-11 items-center gap-3 px-3.5 py-2.5">
+          <Card variant="plain" size="none" key={skill.id} className="block">
+            <Item>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-base">{skill.name}</span>
                 <span className="truncate text-sm text-muted-foreground">
@@ -295,13 +299,9 @@ function YourSkills({ bot, open, onClose }: { bot: Bot; open: boolean; onClose: 
                   ) : (
                     <>
                       Yours ·{' '}
-                      <button
-                        type="button"
-                        onClick={openSkillsSettings}
-                        className="underline underline-offset-2 hover:text-foreground"
-                      >
+                      <Button onClick={openSkillsSettings} variant="link" className="font-normal">
                         switched off in Settings
-                      </button>
+                      </Button>
                     </>
                   )}
                 </span>
@@ -313,7 +313,7 @@ function YourSkills({ bot, open, onClose }: { bot: Bot; open: boolean; onClose: 
                 onCheckedChange={(next) => toggle(skill, next)}
                 aria-label={`${on ? 'Turn off' : 'Turn on'} ${skill.name} for ${bot.name}`}
               />
-            </div>
+            </Item>
             {selected?.error && (
               <div className="flex items-center gap-2 px-3.5 pb-2.5">
                 <Problem>{selected.error}</Problem>
@@ -331,7 +331,7 @@ function YourSkills({ bot, open, onClose }: { bot: Bot; open: boolean; onClose: 
                 </TextAction>
               </div>
             )}
-          </div>
+          </Card>
         );
       })}
       {skills.length > 0 && (

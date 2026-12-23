@@ -29,14 +29,14 @@ export function ComputerDetails({ bot }: { bot: Bot }) {
   };
   return (
     <>
-      <button
-        type="button"
+      <Button
         onClick={() => setOpen(true)}
-        className="flex min-h-11 w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-accent/60"
+        variant="row"
+        className="min-h-11 justify-between text-sm"
       >
         <span className="font-medium text-foreground">Computer details</span>
         <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
-      </button>
+      </Button>
       <PanelSheet
         open={open}
         onOpenChange={setOpen}

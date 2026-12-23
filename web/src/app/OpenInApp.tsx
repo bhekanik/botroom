@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams } from '@tanstack/react-router';
 import { ArrowUpRight, X } from 'lucide-react';
 import { useInstallState } from '@/pwa';
+import { Button } from '@/components/ui/button';
 
 const HIDDEN = 'botroom.openInApp.hidden';
 
@@ -38,14 +39,15 @@ export function OpenInApp() {
         Open in the Botroom app
         <ArrowUpRight className="size-4" aria-hidden />
       </a>
-      <button
-        type="button"
+      <Button
         onClick={hide}
         aria-label="Hide the Botroom app link"
-        className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+        variant="ghost"
+        size="icon"
+        className="rounded-full"
       >
         <X className="size-4" aria-hidden />
-      </button>
+      </Button>
     </div>
   );
 }

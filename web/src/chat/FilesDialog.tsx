@@ -1,7 +1,7 @@
 import { errorMessage, attachmentDeletePath, resourcePath } from '@/data';
 import { isPdf, PdfPreview } from '@/components';
 import { useState } from 'react';
-import { ChevronRight, Download, FileText, Trash2 } from 'lucide-react';
+import { Download, FileText, Trash2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,6 +16,11 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useWorkspace } from '@/workspace-context';
 import { SHARING } from './ComposerTools';
 import { composerFiles } from './use-composer-files';
+import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { FieldError } from '@/components/ui/field';
+import { Disclosure } from '@/forms';
+import { Item } from '@/components/ui/item';
 
 export function FilesDialog({
   open,
@@ -67,13 +72,9 @@ export function FilesDialog({
                   No private files in this chat.
                 </p>
                 {onAdd && (
-                  <button
-                    type="button"
-                    onClick={onAdd}
-                    className="h-8 shrink-0 rounded-[8px] border border-input px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] hover:bg-accent"
-                  >
+                  <Button onClick={onAdd} variant="outline">
                     Add a file
-                  </button>
+                  </Button>
                 )}
               </div>
             ) : (
@@ -81,7 +82,7 @@ export function FilesDialog({
                 {files.map((file) => {
                   const live = ['ready', 'linked'].includes(file.status);
                   return (
-                    <li key={file.id} className="flex min-h-12 items-center gap-3 px-3 py-2">
+                    <Item render={<li />} key={file.id} className="min-h-12 px-3 py-2">
                       <FileText
                         aria-hidden
                         className="size-4 shrink-0 text-muted-foreground"
@@ -109,40 +110,28 @@ export function FilesDialog({
                           <a
                             href={resourcePath('attachment', file.id)}
                             aria-label={`Download ${file.name}`}
-                            className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+                            className={buttonVariants({ variant: 'ghost', size: 'icon' })}
                           >
                             <Download className="size-4" strokeWidth={1.75} />
                           </a>
-                          <button
-                            type="button"
+                          <Button
                             aria-label={`Delete ${file.name}`}
                             onClick={() => setConfirm({ id: file.id, name: file.name })}
-                            className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                            variant="ghost-destructive"
+                            size="icon"
                           >
                             <Trash2 className="size-4" strokeWidth={1.75} />
-                          </button>
+                          </Button>
                         </>
                       )}
-                    </li>
+                    </Item>
                   );
                 })}
               </ul>
             )}
-            {problem && (
-              <p role="alert" className="mt-2 text-sm text-destructive">
-                {problem}
-              </p>
-            )}
-            <details className="group mt-5">
-              <summary className="flex h-7 w-fit cursor-default list-none items-center gap-1 text-sm text-muted-foreground transition-colors duration-[120ms] hover:text-foreground [&::-webkit-details-marker]:hidden">
-                <ChevronRight
-                  aria-hidden
-                  className="size-3.5 transition-transform duration-[120ms] group-open:rotate-90"
-                  strokeWidth={1.75}
-                />
-                How files are kept
-              </summary>
-              <ul className="mt-2 flex flex-col gap-2.5 text-sm text-muted-foreground">
+            {problem && <FieldError className="mt-2">{problem}</FieldError>}
+            <Disclosure summary="How files are kept" className="mt-5 px-0">
+              <ul className="flex flex-col gap-2.5 text-sm text-muted-foreground">
                 <li>{limits}</li>
                 <li>
                   Unsent uploads expire after 24 hours; sent files 30 days after they’re linked.
@@ -157,7 +146,7 @@ export function FilesDialog({
                   older bytes over newer deletion records.
                 </li>
               </ul>
-            </details>
+            </Disclosure>
           </div>
           <div className="h-6" />
         </DialogContent>

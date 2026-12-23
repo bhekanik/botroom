@@ -2,6 +2,8 @@ import { useId } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib';
 import type { Vault } from './secrets-data';
+import { Label } from '@/components/ui/label';
+import { FieldLegend, FieldSet } from '@/components/ui/field';
 
 export function SecretBotsField({
   bots,
@@ -31,13 +33,15 @@ export function SecretBotsField({
       on ? [...new Set([...previous, botId])] : previous.filter((item) => item !== botId),
     );
   return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className={cn('mb-1 text-sm', legendClassName)}>{legend}</legend>
+    <FieldSet className="gap-1">
+      <FieldLegend variant="label" className={cn('mb-1', legendClassName)}>
+        {legend}
+      </FieldLegend>
       <div className="flex min-h-11 items-center justify-between gap-3 border-b border-border/60 pb-1">
         <div className="flex min-w-0 flex-col">
-          <label htmlFor={`${id}-all`} className="text-base">
+          <Label htmlFor={`${id}-all`} className="text-base font-normal">
             All your bots
-          </label>
+          </Label>
           <span id={`${id}-all-help`} className="text-xs text-muted-foreground">
             Including bots you make later
           </span>
@@ -52,12 +56,12 @@ export function SecretBotsField({
       {bots.length === 0 && <p className="pt-1 text-sm text-muted-foreground">{noBots}</p>}
       {bots.map((bot) => (
         <div key={bot.id} className="flex min-h-9 items-center justify-between gap-3">
-          <label
+          <Label
             htmlFor={`${id}-bot-${bot.id}`}
-            className={cn('text-base', allBots && 'text-muted-foreground')}
+            className={cn('text-base font-normal', allBots && 'text-muted-foreground')}
           >
             {bot.name}
-          </label>
+          </Label>
           <Switch
             id={`${id}-bot-${bot.id}`}
             checked={allBots || allowed.has(bot.id)}
@@ -69,6 +73,6 @@ export function SecretBotsField({
       {unscoped && bots.length > 0 && !allBots && botIds.length === 0 && (
         <p className="text-xs text-muted-foreground">{unscoped}</p>
       )}
-    </fieldset>
+    </FieldSet>
   );
 }

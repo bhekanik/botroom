@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, KeyRound, MessageSquare, Server, ShieldCheck } from 'lucide-react';
-import { cn } from '@/lib';
-import { InlineError, StorageNotice, primaryButton, quietButton, useAction } from '@/forms';
+import { InlineError, StorageNotice, useAction } from '@/forms';
 import { ChatGPTSignInSteps } from './ChatGPTSignInSteps';
 import { KeyForm } from './OpenRouterKeyForm';
 import {
@@ -14,6 +13,9 @@ import {
 import { customProvidersQuery } from './settings-queries';
 import { useChatGPTSignIn } from './use-chatgpt-sign-in';
 import { useOpenRouter } from './use-openrouter';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
 
 type ActiveSection = 'openrouter' | 'custom' | null;
 
@@ -62,10 +64,10 @@ function ProviderOptionRow({
 
 function ConnectedPill() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-foreground">
+    <Badge variant="secondary">
       <Check aria-hidden className="size-3 text-emerald-500" strokeWidth={2.25} />
       Connected
-    </span>
+    </Badge>
   );
 }
 
@@ -90,27 +92,28 @@ function ChatGPTOption({ onStart }: { onStart: () => void }) {
         connected ? (
           <ConnectedPill />
         ) : (
-          <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
+          <Badge variant="secondary" className="text-muted-foreground">
             Fastest start
-          </span>
+          </Badge>
         )
       }
       description="Use the models included with your ChatGPT subscription."
       action={
         pending && chatgpt.flow ? (
-          <button
-            type="button"
-            className={cn(quietButton, 'h-10 w-full px-4 sm:w-auto')}
+          <Button
+            variant="outline"
+            size="xl"
+            className="h-10 w-full sm:w-auto text-sm"
             disabled={!!chatgpt.action.pending}
             onClick={() => void chatgpt.cancel(chatgpt.flow!.id)}
           >
             Cancel sign-in
-          </button>
+          </Button>
         ) : (
-          <button
-            type="button"
+          <Button
             data-primary-cta=""
-            className={cn(primaryButton, 'h-10 w-full px-4 sm:w-auto')}
+            size="xl"
+            className="h-10 w-full sm:w-auto text-sm"
             disabled={
               !!chatgpt.action.pending || chatgpt.flow?.status === 'finishing' || !chatgpt.data
             }
@@ -120,7 +123,7 @@ function ChatGPTOption({ onStart }: { onStart: () => void }) {
             }}
           >
             {label}
-          </button>
+          </Button>
         )
       }
       expanded={
@@ -162,14 +165,15 @@ function OpenRouterOption({
       badge={connected ? <ConnectedPill /> : undefined}
       description="Pay per use for Claude, Gemini, Grok, and more with your own API key."
       action={
-        <button
-          type="button"
-          className={cn(quietButton, 'h-10 w-full px-4 sm:w-auto')}
+        <Button
+          variant="outline"
+          size="xl"
+          className="h-10 w-full sm:w-auto text-sm"
           disabled={!!openrouter.action.pending || !openrouter.data?.storage}
           onClick={onToggle}
         >
           {buttonLabel}
-        </button>
+        </Button>
       }
       expanded={
         <>
@@ -215,14 +219,15 @@ function CustomProviderOption({
       title="Ollama or custom provider"
       description="Run local models on a computer you control or any OpenAI-compatible server."
       action={
-        <button
-          type="button"
-          className={cn(quietButton, 'h-10 w-full px-4 sm:w-auto')}
+        <Button
+          variant="outline"
+          size="xl"
+          className="h-10 w-full sm:w-auto text-sm"
           disabled={!!action.pending}
           onClick={onToggle}
         >
           {open ? 'Close' : 'Connect'}
-        </button>
+        </Button>
       }
       expanded={
         <>
@@ -244,49 +249,32 @@ function CustomProviderOption({
           )}
           {open && (
             <div className="border-t border-border/70 bg-background/50 pt-3 pb-1">
-              <div
-                role="tablist"
-                aria-label="Provider type"
-                className="mx-4 mb-1 inline-flex rounded-[10px] border border-border bg-card p-1"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={preset === 'ollama'}
-                  onClick={() => setPreset('ollama')}
-                  className={cn(
-                    'h-9 rounded-[7px] px-3 text-sm font-medium transition-colors duration-[120ms]',
-                    preset === 'ollama'
-                      ? 'bg-secondary text-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  Ollama on a computer
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={preset === 'compatible'}
-                  onClick={() => setPreset('compatible')}
-                  className={cn(
-                    'h-9 rounded-[7px] px-3 text-sm font-medium transition-colors duration-[120ms]',
-                    preset === 'compatible'
-                      ? 'bg-secondary text-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  OpenAI-compatible
-                </button>
-              </div>
-              <AddProviderForm
-                key={preset}
-                preset={preset}
-                action={action}
-                onDone={async (saved) => {
-                  onClose();
-                  if (saved) await reload();
+              <Tabs
+                value={preset}
+                onValueChange={(next) => {
+                  if (next === 'ollama' || next === 'compatible') setPreset(next);
                 }}
-              />
+              >
+                <TabsList aria-label="Provider type" className="mx-4 mb-1">
+                  <TabsTrigger value="ollama" className="px-3">
+                    Ollama on a computer
+                  </TabsTrigger>
+                  <TabsTrigger value="compatible" className="px-3">
+                    OpenAI-compatible
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value={preset}>
+                  <AddProviderForm
+                    key={preset}
+                    preset={preset}
+                    action={action}
+                    onDone={async (saved) => {
+                      onClose();
+                      if (saved) await reload();
+                    }}
+                  />
+                </TabsContent>
+              </Tabs>
             </div>
           )}
         </>

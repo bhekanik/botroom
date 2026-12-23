@@ -1,9 +1,12 @@
 import { useId, useState, type FormEvent } from 'react';
 import { ExternalLink } from 'lucide-react';
-import { cn } from '@/lib';
-import { Field, inputClass, textareaClass } from '@/forms';
-import { primaryButton, quietButton } from '@/forms';
+import { Field } from '@/forms';
 import { type VoiceProvider } from '@/voice';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { cn } from '@/lib';
 
 export function GetAKey({ provider }: { provider: VoiceProvider }) {
   const { setup } = provider;
@@ -23,7 +26,7 @@ export function GetAKey({ provider }: { provider: VoiceProvider }) {
           href={setup.keysUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-8 w-fit items-center gap-1.5 rounded-[8px] border border-border px-3 text-sm font-medium transition-colors duration-[120ms] hover:bg-accent"
+          className={cn(buttonVariants({ variant: 'outline' }), 'w-fit')}
         >
           {setup.linkLabel ?? (provider.selfHosted ? 'Open the guide' : 'Get a key')}
           <ExternalLink aria-hidden className="size-3.5" strokeWidth={1.75} />
@@ -83,17 +86,12 @@ export function KeyForm({
           {label} ending {last4 ?? '····'}. Only your requests use it.
         </p>
         <div className="flex shrink-0 gap-2">
-          <button
-            type="button"
-            className={quietButton}
-            disabled={busy}
-            onClick={() => setEditing(true)}
-          >
+          <Button variant="outline" disabled={busy} onClick={() => setEditing(true)}>
             Replace
-          </button>
-          <button type="button" className={quietButton} disabled={busy} onClick={onRemove}>
+          </Button>
+          <Button variant="outline" disabled={busy} onClick={onRemove}>
             Remove
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -106,7 +104,7 @@ export function KeyForm({
         hint="Botroom checks it with the provider, then stores it encrypted. You’ll only see its last four characters."
       >
         {multiline ? (
-          <textarea
+          <Textarea
             id={id}
             rows={5}
             autoComplete="off"
@@ -115,10 +113,10 @@ export function KeyForm({
             value={value}
             onChange={(event) => setValue(event.target.value)}
             placeholder='{ "type": "service_account", … }'
-            className={cn(textareaClass, 'font-mono text-xs')}
+            className="font-mono text-xs"
           />
         ) : (
-          <input
+          <Input
             id={id}
             type="password"
             autoComplete="off"
@@ -126,18 +124,17 @@ export function KeyForm({
             maxLength={300}
             value={value}
             onChange={(event) => setValue(event.target.value)}
-            className={inputClass}
           />
         )}
       </Field>
       <div className="flex gap-2">
-        <button type="submit" className={cn(primaryButton, 'h-9')} disabled={busy || !value.trim()}>
+        <Button type="submit" size="lg" disabled={busy || !value.trim()}>
           {busy ? 'Checking…' : 'Check and save'}
-        </button>
+        </Button>
         {connected && (
-          <button
-            type="button"
-            className={cn(quietButton, 'h-9')}
+          <Button
+            variant="outline"
+            size="lg"
             disabled={busy}
             onClick={() => {
               setValue('');
@@ -145,7 +142,7 @@ export function KeyForm({
             }}
           >
             Cancel
-          </button>
+          </Button>
         )}
       </div>
     </form>

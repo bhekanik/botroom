@@ -17,6 +17,7 @@ import { PlayerBarSlot, VoiceModeDriver } from '@/voice';
 import { TranscriptList } from './TranscriptList';
 import { CardMotion } from '@/decision-cards';
 import type { useConversation } from './use-conversation';
+import { Button } from '@/components/ui/button';
 
 const NEAR_BOTTOM = 120;
 
@@ -89,14 +90,15 @@ export function renderConversation({
             <div role="alert" className="absolute inset-x-0 top-16 z-10 flex justify-center px-4">
               <p className="flex max-w-full items-center gap-2 rounded-full bg-accent py-1 pr-1 pl-3 text-sm text-foreground">
                 <span className="min-w-0">Status unavailable. {statusReason(error)}</span>
-                <button
-                  type="button"
+                <Button
                   onClick={() => void retryStatus()}
                   disabled={retryingStatus}
-                  className="h-6 shrink-0 rounded-full px-2 font-medium underline-offset-4 hover:bg-background/60 hover:underline disabled:opacity-60"
+                  variant="ghost"
+                  size="xs"
+                  className="rounded-full text-current underline-offset-4 hover:bg-background/60 hover:text-current hover:underline"
                 >
                   {retryingStatus ? 'Trying…' : 'Try again'}
-                </button>
+                </Button>
               </p>
             </div>
           )}
@@ -137,14 +139,14 @@ export function renderConversation({
                     ) && <EmptyChat />}
                   {earlierUnread && (
                     <div className="flex justify-center pb-2">
-                      <button
-                        type="button"
+                      <Button
                         data-earlier-unread
                         onClick={jumpToEarlier}
-                        className="flex h-8 items-center rounded-full border border-input px-3 text-sm text-info transition-colors duration-[120ms] hover:bg-accent"
+                        variant="outline"
+                        className="rounded-full text-info"
                       >
                         Earlier unread messages
-                      </button>
+                      </Button>
                     </div>
                   )}
                   {hasEarlier && chatId && (

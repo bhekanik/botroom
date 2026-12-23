@@ -1,5 +1,6 @@
 import type { Sky } from '../daylight';
 import { ROOM_PLATES } from './room-assets';
+import { Button } from '@/components/ui/button';
 
 type Props = {
   w: number;
@@ -97,8 +98,8 @@ export function RoomStage({
           ))}
       </div>
 
-      <button
-        type="button"
+      <Button
+        variant="bare"
         className="ws ws-pendant-hotspot"
         data-part="pendant"
         aria-label="Toggle pendant light"

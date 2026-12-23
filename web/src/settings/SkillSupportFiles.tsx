@@ -1,7 +1,9 @@
 import { useRef } from 'react';
 import { FileText, Plus } from 'lucide-react';
 import { LIMITS, byteLength, readPicked, type SkillFileBody } from '@/data';
-import { Group, Row, ghostButton, groupAction } from '@/forms';
+import { Group, Row } from '@/forms';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 export function SupportFiles({
   files,
@@ -35,18 +37,18 @@ export function SupportFiles({
     <Group
       title="Support files"
       action={
-        <button
-          type="button"
-          className={groupAction}
+        <Button
+          variant="ghost"
+          size="sm"
           disabled={disabled || files.length >= LIMITS.files}
           onClick={() => input.current?.click()}
         >
           <Plus aria-hidden className="size-3.5" strokeWidth={2} />
           Add files
-        </button>
+        </Button>
       }
     >
-      <input
+      <Input
         ref={input}
         type="file"
         multiple
@@ -75,15 +77,14 @@ export function SupportFiles({
           }
           help={`${byteLength(file.text).toLocaleString()} bytes${/^scripts\//i.test(file.path) || /\.(sh|py|js|mjs|ts|rb|ps1|bat)$/i.test(file.path) ? ' · stored as text, never run' : ''}`}
         >
-          <button
-            type="button"
-            className={ghostButton}
+          <Button
+            variant="ghost"
             disabled={disabled}
             aria-label={`Remove ${file.path}`}
             onClick={() => onChange(files.filter((f) => f.path !== file.path))}
           >
             Remove
-          </button>
+          </Button>
         </Row>
       ))}
     </Group>

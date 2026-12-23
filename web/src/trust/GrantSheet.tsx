@@ -4,6 +4,10 @@ import { cn, useOnChange } from '@/lib';
 import { PanelSheet } from '@/forms';
 import { TRUST_COPY } from './copy';
 import type { ExpiryChoice, GrantScope } from './data';
+import { Button } from '@/components/ui/button';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Label } from '@/components/ui/label';
+import { FieldError } from '@/components/ui/field';
 
 export function GrantSheet({
   open,
@@ -51,8 +55,6 @@ export function GrantSheet({
   const submit = () => {
     if (!busy && expiry) onGrant(expiry, scope);
   };
-  const radio = 'size-4 accent-[var(--primary)]';
-  const choice = 'flex min-h-9 cursor-pointer items-center gap-2.5 text-sm';
   return (
     <PanelSheet
       open={open}
@@ -63,21 +65,12 @@ export function GrantSheet({
       onSubmit={submit}
       footer={
         <>
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            disabled={busy}
-            className="h-9 rounded-[10px] border border-input px-4 text-sm font-medium transition-colors duration-[120ms] hover:bg-accent disabled:opacity-50"
-          >
+          <Button onClick={() => onOpenChange(false)} disabled={busy} variant="outline" size="lg">
             {TRUST_COPY.cancel}
-          </button>
-          <button
-            type="submit"
-            disabled={busy || !expiry}
-            className="h-9 rounded-[10px] bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-[120ms] hover:bg-primary/90 disabled:opacity-50"
-          >
+          </Button>
+          <Button type="submit" disabled={busy || !expiry} size="lg">
             {busy ? 'Granting…' : TRUST_COPY.grant}
-          </button>
+          </Button>
         </>
       }
     >
@@ -85,28 +78,31 @@ export function GrantSheet({
         data-grant-rows
         className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-3 text-sm"
       >
-        <Label>Bot</Label>
+        <RowLabel>Bot</RowLabel>
         <div data-grant-row="Bot" className="min-w-0 break-words">
           {scope === 'account' ? TRUST_COPY.scopeAccount : bot}
         </div>
-        <Label>Crossing</Label>
+        <RowLabel>Crossing</RowLabel>
         <div data-grant-row="Crossing" className="min-w-0 break-words">
           {crossing}
         </div>
-        <Label>To</Label>
+        <RowLabel>To</RowLabel>
         <div data-grant-row="To" className="min-w-0 break-words font-mono text-[13px]">
           {to}
         </div>
-        <Label>Data</Label>
+        <RowLabel>Data</RowLabel>
         <div data-grant-row="Data" className="min-w-0 break-words">
           {data}
         </div>
-        <Label id={ids.scope}>Scope</Label>
-        <div
+        <RowLabel id={ids.scope}>Scope</RowLabel>
+        <RadioGroup
           data-grant-row="Scope"
-          role="radiogroup"
           aria-labelledby={ids.scope}
-          className="flex min-w-0 flex-col"
+          value={scope}
+          onValueChange={(next) => {
+            if (next === 'bot' || next === 'account') setScope(next);
+          }}
+          className="min-w-0 gap-0"
         >
           {(
             [
@@ -114,49 +110,39 @@ export function GrantSheet({
               ['account', TRUST_COPY.scopeAccount],
             ] as const
           ).map(([value, label]) => (
-            <label key={value} className={choice}>
-              <input
-                type="radio"
-                name={ids.scope}
-                value={value}
-                checked={scope === value}
-                onChange={() => setScope(value)}
-                className={radio}
-              />
+            <Label key={value} className="min-h-9 gap-2.5 font-normal">
+              <RadioGroupItem value={value} />
               {label}
-            </label>
+            </Label>
           ))}
           <p className="text-sm text-muted-foreground">{TRUST_COPY.scopeHelp}</p>
-        </div>
-        <Label id={ids.expiry}>Expires</Label>
-        <div
+        </RadioGroup>
+        <RowLabel id={ids.expiry}>Expires</RowLabel>
+        <RadioGroup
           data-grant-row="Expires"
-          role="radiogroup"
           aria-labelledby={ids.expiry}
-          className="flex min-w-0 flex-col"
+          value={expiry}
+          onValueChange={(next) => {
+            const picked = expiries.find((option) => option === next);
+            if (picked) setPicked(picked);
+          }}
+          className="min-w-0 gap-0"
         >
           {expiries.map((option) => (
-            <label key={option} className={choice}>
-              <input
-                type="radio"
-                name={ids.expiry}
-                value={option}
-                checked={expiry === option}
-                onChange={() => setPicked(option)}
-                className={radio}
-              />
+            <Label key={option} className="min-h-9 gap-2.5 font-normal">
+              <RadioGroupItem value={option} />
               {TRUST_COPY.expiry[option]}
-            </label>
+            </Label>
           ))}
-        </div>
+        </RadioGroup>
       </div>
       {preview ? (
         <div className="mt-5">
-          <button
-            type="button"
+          <Button
             aria-expanded={showPreview}
             onClick={() => setShowPreview(!showPreview)}
-            className="flex h-6 items-center gap-1 text-sm text-muted-foreground transition-colors duration-[120ms] hover:text-foreground"
+            variant="quiet"
+            className="h-6"
           >
             <ChevronRight
               aria-hidden
@@ -167,20 +153,16 @@ export function GrantSheet({
               strokeWidth={1.75}
             />
             Show what would leave
-          </button>
+          </Button>
           {showPreview && <div className="mt-2 text-sm text-muted-foreground">{preview}</div>}
         </div>
       ) : null}
-      {problem ? (
-        <p role="alert" className="mt-4 text-sm text-destructive">
-          {problem}
-        </p>
-      ) : null}
+      {problem ? <FieldError className="mt-4">{problem}</FieldError> : null}
     </PanelSheet>
   );
 }
 
-function Label({ id, children }: { id?: string; children: ReactNode }) {
+function RowLabel({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <span id={id} className="text-muted-foreground">
       {children}

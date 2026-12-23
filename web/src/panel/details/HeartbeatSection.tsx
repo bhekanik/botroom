@@ -17,10 +17,14 @@ import {
   type QuietWindow,
   type UpcomingWakeView,
 } from '@/data';
-import { Disclosure, Group, InlineError, Row, quietButton, useBusyAction } from '@/forms';
+import { Disclosure, Group, InlineError, Row, useBusyAction } from '@/forms';
 import { useWorkspace } from '@/workspace-context';
 import { lastWorkspaceChange } from '@/transcript';
 import { UpcomingWakesList } from './UpcomingWakesList';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { FieldSet } from '@/components/ui/field';
 
 function stateLabel(state: BotHeartbeatView['state']): string {
   if (state === 'active') return 'Daily plan';
@@ -71,8 +75,6 @@ function heartbeatHelp(heartbeat: BotHeartbeatView, timezone: string | null): st
   return [statusLine, nextLine, lastLine].filter(Boolean).join(' · ');
 }
 
-const quietAction = `${quietButton} max-md:h-11 pointer-coarse:h-11`;
-
 function revealWarning(node: HTMLElement | null) {
   if (!node) return;
   node.focus({ preventScroll: true });
@@ -120,15 +122,15 @@ function BotQuietWindows({
         }
         help={windows.length === 0 && 'Scheduled checks wait until workspace quiet hours end.'}
       >
-        <button
-          type="button"
+        <Button
           disabled={busy}
           onClick={() => setAdding((v) => !v)}
-          className={quietAction}
+          variant="outline"
+          className="max-md:h-11 pointer-coarse:h-11"
         >
           <Plus aria-hidden className="mr-1 inline size-3" strokeWidth={1.75} />
           Add
-        </button>
+        </Button>
       </Row>
 
       {windows.length > 0 && (
@@ -143,15 +145,16 @@ function BotQuietWindows({
                 className="inline-flex max-w-full items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground"
               >
                 <span className="min-w-0 wrap-anywhere">{describeQuietWindow(win)}</span>
-                <button
-                  type="button"
+                <Button
                   aria-label={`Remove ${describeQuietWindow(win)}`}
                   disabled={busy}
                   onClick={() => void save(windows.filter((_, i) => i !== index))}
-                  className="inline-flex shrink-0 items-center justify-center rounded-full p-0.5 hover:bg-accent hover:text-foreground max-md:size-11 pointer-coarse:size-11"
+                  variant="ghost"
+                  size="icon-xs"
+                  className="size-5 rounded-full max-md:size-11 pointer-coarse:size-11"
                 >
                   <X className="size-3" strokeWidth={1.75} />
-                </button>
+                </Button>
               </span>
             );
           })}
@@ -170,46 +173,46 @@ function BotQuietWindows({
       )}
 
       {adding && (
-        <fieldset
+        <FieldSet
           disabled={busy}
-          className="min-w-0 flex flex-wrap items-end gap-2 border-t border-border/50 px-4 py-2.5 text-xs max-md:[&_input]:h-11 pointer-coarse:[&_input]:h-11 max-md:[&_input]:text-[16px] pointer-coarse:[&_input]:text-[16px]"
+          className="flex-row flex-wrap items-end gap-2 border-t border-border/50 px-4 py-2.5 text-xs max-md:[&_input]:h-11 pointer-coarse:[&_input]:h-11 max-md:[&_input]:text-[16px] pointer-coarse:[&_input]:text-[16px]"
         >
-          <label className="flex min-w-0 basis-full flex-col gap-1">
+          <Label className="min-w-0 basis-full flex-col items-stretch gap-1">
             <span className="text-[11px] text-muted-foreground">Label</span>
-            <input
+            <Input
               type="text"
               value={quietLabel}
               onChange={(e) => setQuietLabel(e.target.value)}
-              className="h-7 w-full rounded-[8px] border border-border bg-background px-2 text-xs"
+              className="text-xs h-7 rounded-md px-2"
             />
-          </label>
-          <label className="flex grow flex-col gap-1">
+          </Label>
+          <Label className="grow flex-col items-stretch gap-1">
             <span className="text-[11px] text-muted-foreground">Start</span>
-            <input
+            <Input
               type="time"
               value={quietStart}
               onChange={(e) => setQuietStart(e.target.value)}
-              className="h-7 rounded-[8px] border border-border bg-background px-2 text-xs"
+              className="text-xs h-7 rounded-md px-2"
             />
-          </label>
-          <label className="flex grow flex-col gap-1">
+          </Label>
+          <Label className="grow flex-col items-stretch gap-1">
             <span className="text-[11px] text-muted-foreground">End</span>
-            <input
+            <Input
               type="time"
               value={quietEnd}
               onChange={(e) => setQuietEnd(e.target.value)}
-              className="h-7 rounded-[8px] border border-border bg-background px-2 text-xs"
+              className="text-xs h-7 rounded-md px-2"
             />
-          </label>
-          <button
-            type="button"
+          </Label>
+          <Button
             disabled={busy}
             onClick={() => void addDaily()}
-            className={quietAction}
+            variant="outline"
+            className="max-md:h-11 pointer-coarse:h-11"
           >
             Save
-          </button>
-        </fieldset>
+          </Button>
+        </FieldSet>
       )}
     </>
   );
@@ -287,15 +290,15 @@ function statusWarning({
         </span>
       }
     >
-      <button
-        type="button"
+      <Button
         ref={failed === 'save' && !loading ? revealWarning : undefined}
-        className={`${quietAction} scroll-my-12`}
+        variant="outline"
+        className="scroll-my-12 max-md:h-11 pointer-coarse:h-11"
         disabled={loading}
         onClick={() => void load(failed)}
       >
         Try again
-      </button>
+      </Button>
     </Row>
   );
 }
@@ -416,11 +419,11 @@ function OwnerHeartbeat({ bot }: { bot: Bot }) {
         help={heartbeatHelp(heartbeat, state.settings.timezone)}
       >
         <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
+          <Button
             disabled={locked}
             onClick={() => void togglePause()}
-            className={quietAction}
+            variant="outline"
+            className="max-md:h-11 pointer-coarse:h-11"
           >
             {paused ? (
               <>
@@ -433,12 +436,12 @@ function OwnerHeartbeat({ bot }: { bot: Bot }) {
                 Pause
               </>
             )}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             disabled={locked}
             onClick={() => void runNow()}
-            className={quietAction}
+            variant="outline"
+            className="max-md:h-11 pointer-coarse:h-11"
           >
             <RefreshCw
               aria-hidden
@@ -446,7 +449,7 @@ function OwnerHeartbeat({ bot }: { bot: Bot }) {
               strokeWidth={1.75}
             />
             Plan now
-          </button>
+          </Button>
         </div>
       </Row>
 
@@ -461,14 +464,9 @@ function OwnerHeartbeat({ bot }: { bot: Bot }) {
           label="Another bot changed this schedule"
           help={shortTime(rhythm.created ?? 0, state.settings.timezone)}
         >
-          <button
-            type="button"
-            disabled={locked}
-            onClick={() => void undoRhythm(rhythm.id)}
-            className={quietButton}
-          >
+          <Button disabled={locked} onClick={() => void undoRhythm(rhythm.id)} variant="outline">
             Undo
-          </button>
+          </Button>
         </Row>
       )}
 

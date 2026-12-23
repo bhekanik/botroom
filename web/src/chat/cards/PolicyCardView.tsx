@@ -26,6 +26,7 @@ import { actionWords, blockedCrossing, shellReview, toolReview, CARD_COPY } from
 import { useSettingsNavigation } from '@/routes';
 import { Field } from './ApprovalField';
 import { SelectField } from '@/forms';
+import { Button } from '@/components/ui/button';
 
 const POLICY_ALLOW: Record<string, string> = {
   knowledge: 'Share this exact note',
@@ -70,13 +71,13 @@ function BlockedRecord({ card, crossing }: { card: PolicyCard; crossing: string 
       time={shortTime(card.created, state.settings.timezone)}
       tone="declined"
       after={
-        <button
-          type="button"
+        <Button
           onClick={() => settings.open('safety')}
-          className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          variant="link"
+          className="text-sm text-muted-foreground font-normal"
         >
           {CARD_COPY.manageTrust}
-        </button>
+        </Button>
       }
     />
   );
@@ -105,18 +106,18 @@ function RoleChangeUndo({ card, role }: { card: PolicyCard; role: RoleChange }) 
     return null;
   return (
     <>
-      <button
-        type="button"
+      <Button
         disabled={decision.busy}
         onClick={() =>
           void decision.run(() =>
             undoPreference({ botId, chatId, id: latest.id, expectedRevision: latest.id }),
           )
         }
-        className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+        variant="link"
+        className="text-sm text-muted-foreground font-normal"
       >
         Undo
-      </button>
+      </Button>
       {decision.problem && (
         <span role="alert" className="block text-destructive">
           {decision.problem}
@@ -153,13 +154,13 @@ function SettledPolicy({
       tone={settled ? recordTone(settled) : answered ? 'done' : 'declined'}
       after={
         savedRule ? (
-          <button
-            type="button"
+          <Button
             onClick={() => settings.open('safety')}
-            className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            variant="link"
+            className="text-sm text-muted-foreground font-normal"
           >
             {CARD_COPY.manageTrust}
-          </button>
+          </Button>
         ) : role ? (
           <RoleChangeUndo card={card} role={role} />
         ) : undefined

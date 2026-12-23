@@ -1,10 +1,10 @@
 import { cn } from '@/lib';
 import { LIMITS, byteLength, type UserSkill } from '@/data';
-import { Help, fieldClass } from '@/forms';
-import { textareaClass } from './SkillImportStep';
+import { Help } from '@/forms';
 import type { SkillDraft } from './use-skill-draft';
-
-const labelClass = 'px-1 text-sm font-medium text-muted-foreground';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 export function SkillFields({
   existing,
@@ -16,12 +16,9 @@ export function SkillFields({
   return (
     <>
       <div className="flex flex-col gap-2">
-        <label htmlFor="skill-name" className={labelClass}>
-          Name
-        </label>
-        <input
+        <Label htmlFor="skill-name">Name</Label>
+        <Input
           id="skill-name"
-          className={fieldClass}
           value={draft.name}
           maxLength={80}
           readOnly={!!existing}
@@ -36,13 +33,11 @@ export function SkillFields({
         )}
       </div>
       <div className="flex flex-col gap-2">
-        <label htmlFor="skill-description" className={labelClass}>
-          When to use it
-        </label>
-        <textarea
+        <Label htmlFor="skill-description">When to use it</Label>
+        <Textarea
           id="skill-description"
           rows={3}
-          className={textareaClass}
+          className="resize-y"
           value={draft.description}
           onChange={(e) => draft.setDescription(e.target.value)}
           placeholder="Use when someone asks for release notes or a changelog."
@@ -54,13 +49,11 @@ export function SkillFields({
         />
       </div>
       <div className="flex flex-col gap-2">
-        <label htmlFor="skill-body" className={labelClass}>
-          Instructions
-        </label>
-        <textarea
+        <Label htmlFor="skill-body">Instructions</Label>
+        <Textarea
           id="skill-body"
           rows={14}
-          className={cn(textareaClass, 'font-mono text-sm')}
+          className="font-mono text-sm resize-y"
           value={draft.body}
           onChange={(e) => draft.setBody(e.target.value)}
           placeholder="Markdown. What to do, step by step."

@@ -11,16 +11,11 @@ import {
 } from '@/data';
 import { ownsBot } from '@/sharing';
 import { useWorkspace } from '@/workspace-context';
-import {
-  PanelSheet,
-  Problem,
-  destructiveButton,
-  primaryButton,
-  quietButton,
-  useBusyAction,
-} from '@/forms';
+import { PanelSheet, Problem, useBusyAction } from '@/forms';
 import { WebhookEndpointBanner, WebhookFormFields } from './WebhookFormFields';
 import { buildWebhookPayload, initialWebhookForm, type WebhookFormState } from './webhook-form';
+import { Button } from '@/components/ui/button';
+import { FieldSet } from '@/components/ui/field';
 
 export function WebhookSheet({
   bot,
@@ -69,19 +64,19 @@ function WebhookFooter({
     <div className="flex w-full items-center justify-between gap-2">
       <div>
         {mayDelete && (
-          <button type="button" disabled={busy} onClick={onDelete} className={destructiveButton}>
+          <Button disabled={busy} onClick={onDelete} variant="destructive">
             {deleting ? 'Removing…' : 'Delete'}
-          </button>
+          </Button>
         )}
       </div>
       <div className="flex items-center gap-2">
-        <button type="button" disabled={busy} onClick={onCancel} className={quietButton}>
+        <Button disabled={busy} onClick={onCancel} variant="outline">
           {revealedSecret ? 'Done' : 'Cancel'}
-        </button>
+        </Button>
         {mayEdit && !revealedSecret && (
-          <button type="submit" disabled={busy} className={primaryButton}>
+          <Button type="submit" disabled={busy}>
             {saving ? 'Saving…' : active ? 'Save changes' : 'Create webhook'}
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -180,7 +175,7 @@ function WebhookSheetInner({
         />
       }
     >
-      <fieldset disabled={!mayEdit || busy} className="flex flex-col gap-4">
+      <FieldSet disabled={!mayEdit || busy}>
         {active && (
           <WebhookEndpointBanner
             trigger={active}
@@ -193,7 +188,7 @@ function WebhookSheetInner({
         )}
         <WebhookFormFields botName={bot.name} form={form} onChange={updateField} />
         <Problem>{save.problem || remove.problem || rotate.problem}</Problem>
-      </fieldset>
+      </FieldSet>
     </PanelSheet>
   );
 }

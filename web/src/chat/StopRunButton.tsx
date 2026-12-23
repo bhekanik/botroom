@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Square } from 'lucide-react';
 import { ApiError, stopRun } from '@/data';
 import { useOnceAction } from './use-once-action';
+import { Button } from '@/components/ui/button';
 
 export function StopRunButton({
   runId,
@@ -52,17 +53,17 @@ export function StopRunButton({
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2">
-      <button
-        type="button"
+      <Button
         onClick={() => void stop()}
         aria-label={pending || message ? undefined : label}
         aria-busy={pending}
         disabled={pending}
-        className="flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2 text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground disabled:opacity-60"
+        variant="ghost"
+        className="rounded-full px-2"
       >
         <Square aria-hidden className="size-2.5 fill-current" strokeWidth={0} />
         {pending ? 'Stopping…' : message ? 'Try Stop again' : 'Stop'}
-      </button>
+      </Button>
       {message && (
         <span role="alert" className="min-w-0 break-words text-sm text-destructive">
           {message}

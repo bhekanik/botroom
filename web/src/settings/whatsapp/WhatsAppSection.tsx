@@ -12,7 +12,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { cn } from '@/lib';
 import {
   Group,
   Help,
@@ -21,8 +20,6 @@ import {
   SectionTitle,
   StatusDot,
   StorageNotice,
-  destructiveButton,
-  quietButton,
   useAction,
 } from '@/forms';
 import {
@@ -36,6 +33,7 @@ import {
 } from './whatsapp-api';
 import { WhatsAppQrCard } from './WhatsAppQrCard';
 import { WhatsAppDefaultBotRow, WhatsAppRecipientRow, WhatsAppSetupForm } from './WhatsAppForms';
+import { Button } from '@/components/ui/button';
 
 function statusTone(status: WhatsAppSettings['status']): 'online' | 'attention' | 'off' {
   if (status === 'connected') return 'online';
@@ -98,42 +96,32 @@ function StatusActions({
   if (data.connected) {
     return (
       <>
-        <button
-          type="button"
-          className={cn(quietButton, 'inline-flex items-center gap-1.5')}
-          disabled={busy}
-          onClick={onTest}
-        >
+        <Button variant="outline" disabled={busy} onClick={onTest}>
           {testing ? (
             <LoaderCircle aria-hidden className="size-3.5 animate-spin" />
           ) : (
             <Send aria-hidden className="size-3.5" strokeWidth={1.75} />
           )}
           Send test
-        </button>
-        <button
-          type="button"
-          className={destructiveButton}
-          disabled={busy}
-          onClick={onAskDisconnect}
-        >
+        </Button>
+        <Button variant="destructive" disabled={busy} onClick={onAskDisconnect}>
           Disconnect
-        </button>
+        </Button>
       </>
     );
   }
   if (data.status === 'pairing') {
     return (
-      <button type="button" className={quietButton} disabled={busy} onClick={onCancelPairing}>
+      <Button variant="outline" disabled={busy} onClick={onCancelPairing}>
         Cancel
-      </button>
+      </Button>
     );
   }
   if (data.status === 'connecting' || data.status === 'reconnecting') {
     return (
-      <button type="button" className={destructiveButton} disabled={busy} onClick={onAskDisconnect}>
+      <Button variant="destructive" disabled={busy} onClick={onAskDisconnect}>
         Disconnect
-      </button>
+      </Button>
     );
   }
   return null;
@@ -153,9 +141,9 @@ export function WhatsAppSection() {
             <Row label="WhatsApp" help="Checking…" />
           ) : (
             <Row label="Couldn’t load your WhatsApp settings">
-              <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+              <Button variant="outline" onClick={() => void query.refetch()}>
                 Try again
-              </button>
+              </Button>
             </Row>
           )}
         </Group>

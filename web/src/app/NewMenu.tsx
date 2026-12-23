@@ -1,6 +1,6 @@
 import { SquarePen, Plus, Users } from 'lucide-react';
 import { cn } from '@/lib';
-import { IconTip, railButton } from '@/components';
+import { IconTip } from '@/components';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,24 +8,20 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useWorkspace } from '@/workspace-context';
+import { Button } from '@/components/ui/button';
 
 export function NewMenu({ rail = false, bottom = false }: { rail?: boolean; bottom?: boolean }) {
   const side = rail ? 'right' : bottom ? 'top' : 'bottom';
   const { openNewBot, openNewGroup } = useWorkspace();
   const trigger = (
-    <button
-      type="button"
+    <Button
       aria-label="New bot or group"
-      className={cn(
-        rail
-          ? railButton
-          : 'flex size-9 shrink-0 items-center justify-center rounded-[10px] text-muted-foreground transition-colors duration-[120ms] hover:bg-sidebar-accent hover:text-foreground',
-        bottom && 'size-11',
-        'aria-expanded:bg-sidebar-accent aria-expanded:text-foreground',
-      )}
+      variant="sidebar"
+      size={rail ? 'icon-xl' : 'icon-lg'}
+      className={cn('rounded-lg', bottom && 'size-11')}
     >
       <Plus className="size-4" strokeWidth={1.75} />
-    </button>
+    </Button>
   );
   return (
     <DropdownMenu>

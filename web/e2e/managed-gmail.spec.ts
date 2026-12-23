@@ -209,17 +209,21 @@ test('two Google accounts grant Gmail access, a bot searches both and sends from
   ).toBeVisible(REPLY_WAIT);
   await page.goto(`${BASE}/?settings=app-connections`);
   const first = google
-    .getByRole('heading', { name: 'first@example.test' })
+    .getByRole('heading', { name: 'first@example.test', exact: true })
     .locator('..')
     .locator('..');
   await first.getByRole('button', { name: 'Remove first@example.test', exact: true }).click();
   const confirm = page.getByRole('alertdialog');
   await expect(confirm.getByRole('button', { name: 'Keep connected' })).toBeFocused();
   await confirm.getByRole('button', { name: 'Keep connected' }).click();
-  await expect(google.getByRole('heading', { name: 'first@example.test' })).toBeVisible();
+  await expect(
+    google.getByRole('heading', { name: 'first@example.test', exact: true }),
+  ).toBeVisible();
   await first.getByRole('button', { name: 'Remove first@example.test', exact: true }).click();
   await confirm.getByRole('button', { name: 'Remove account', exact: true }).click();
-  await expect(google.getByRole('heading', { name: 'first@example.test' })).toHaveCount(0);
+  await expect(
+    google.getByRole('heading', { name: 'first@example.test', exact: true }),
+  ).toHaveCount(0);
   await expect(google.getByRole('heading', { name: 'second@example.test' })).toBeVisible();
   await expect(dialog.getByRole('status').filter({ hasText: 'Removed.' })).toBeVisible();
   expect(errors).toEqual([]);

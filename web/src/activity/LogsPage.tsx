@@ -12,6 +12,8 @@ import { LogsRequestsSection } from './LogsRequestsSection';
 import { LogsCallsSection } from './LogsCallsSection';
 import { LogsMeetingsSection } from './LogsMeetingsSection';
 import { type LogTab } from './logs-params';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { buttonVariants } from '@/components/ui/button-variants';
 
 const TABS: readonly { id: LogTab; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -47,7 +49,10 @@ function LogsHeader({ activeBot, narrow }: { activeBot: Bot | null; narrow: bool
             to={activeBot ? '/b/$botId' : '/'}
             params={activeBot ? { botId: activeBot.id } : undefined}
             aria-label={activeBot ? `Back to ${activeBot.name}` : 'All bots'}
-            className="absolute left-0 flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+            className={cn(
+              buttonVariants({ variant: 'ghost', size: 'icon-lg' }),
+              'absolute left-0 rounded-full',
+            )}
           >
             <ChevronLeft className="size-5" strokeWidth={1.75} />
           </Link>
@@ -66,7 +71,7 @@ function LogsHeader({ activeBot, narrow }: { activeBot: Bot | null; narrow: bool
           <Link
             to="/b/$botId"
             params={{ botId: activeBot.id }}
-            className="inline-flex h-8 shrink-0 items-center rounded-[10px] border border-border px-3 text-sm text-foreground transition-colors duration-[120ms] hover:bg-accent"
+            className={buttonVariants({ variant: 'outline' })}
           >
             Open chat
           </Link>
@@ -91,24 +96,23 @@ function LogsFilterBar({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <div role="group" aria-label="Filter logs" className="flex flex-wrap gap-1.5">
+      <ToggleGroup
+        aria-label="Filter logs"
+        variant="pill"
+        deselectable={false}
+        value={[activeTab]}
+        onValueChange={([next]) => {
+          const tab = TABS.find((item) => item.id === next);
+          if (tab) onSelectTab(tab.id);
+        }}
+        className="flex-wrap"
+      >
         {TABS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={activeTab === item.id}
-            onClick={() => onSelectTab(item.id)}
-            className={cn(
-              'h-8 rounded-full border px-3 text-sm transition-colors duration-[120ms]',
-              activeTab === item.id
-                ? 'border-transparent bg-accent text-foreground'
-                : 'border-border text-muted-foreground hover:bg-accent/60 hover:text-foreground',
-            )}
-          >
+          <ToggleGroupItem key={item.id} value={item.id}>
             {item.label}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
       <SelectField
         label="Filter by bot"
         value={selectedBot ?? ''}

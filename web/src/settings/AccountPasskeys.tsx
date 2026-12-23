@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { accessRequest, type Passkey } from '@/data';
-import { ConfirmDialog, Group, InlineError, groupAction } from '@/forms';
+import { ConfirmDialog, Group, InlineError } from '@/forms';
 import { useAction } from '@/forms';
 import { loadAuthClient } from '@/auth';
 import { MissingPasskeyRow, PasskeyList } from './AccountPasskeyRows';
 import { hostOf } from './account-passkey-words';
 import { connectionQuery, passkeysKey, passkeysQuery } from './settings-queries';
+import { Button } from '@/components/ui/button';
 
 export function Passkeys() {
   const client = useQueryClient();
@@ -44,14 +45,14 @@ export function Passkeys() {
         title="Passkeys"
         action={
           supported && (
-            <button
-              type="button"
-              className={groupAction}
+            <Button
+              variant="ghost"
+              size="sm"
               disabled={!!action.pending}
               onClick={() => void add()}
             >
               Add passkey
-            </button>
+            </Button>
           )
         }
       >

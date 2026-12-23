@@ -7,6 +7,7 @@ import { player, RATES, type PlayerState } from './player';
 import { formatClock, type SpeechSection } from './player-timeline';
 import { stripCaramelAnnotations } from './speech-text';
 import { voiceMode } from './voice-mode-store';
+import { Button } from '@/components/ui/button';
 
 export function SpeedPicker({
   rate,
@@ -20,14 +21,15 @@ export function SpeedPicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <button
-            type="button"
+          <Button
             aria-label={`Playback speed ${rate}×. Choose speed`}
             aria-expanded={open}
-            className="tabular flex h-7 pointer-coarse:h-11 min-w-10 pointer-coarse:min-w-11 shrink-0 items-center justify-center rounded-full border border-border/80 bg-background/80 px-2 text-xs font-medium text-foreground transition-colors duration-[120ms] hover:bg-accent"
+            variant="outline"
+            size="sm"
+            className="tabular min-w-10 rounded-full border-border/80 bg-background/80 text-xs pointer-coarse:h-11 pointer-coarse:min-w-11"
           >
             {rate}×
-          </button>
+          </Button>
         }
       />
       <PopoverContent
@@ -42,25 +44,23 @@ export function SpeedPicker({
         {RATES.map((option) => {
           const selected = Math.abs(option - rate) < 0.01;
           return (
-            <button
+            <Button
               key={option}
-              type="button"
               onClick={() => {
                 onSelect(option);
                 setOpen(false);
               }}
+              variant="ghost"
               className={cn(
-                'tabular flex h-8 pointer-coarse:h-10 w-full items-center justify-between gap-3 rounded-[10px] px-2.5 text-xs font-medium transition-colors duration-[100ms]',
-                selected
-                  ? 'bg-accent text-foreground'
-                  : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+                'tabular w-full justify-between gap-3 rounded-lg px-2.5 text-xs pointer-coarse:h-10',
+                selected && 'bg-accent text-foreground',
               )}
             >
               <span>{option}×</span>
               {selected && (
                 <Check aria-hidden className="size-3.5 text-foreground" strokeWidth={2} />
               )}
-            </button>
+            </Button>
           );
         })}
       </PopoverContent>
@@ -84,20 +84,21 @@ export function ScriptToggleButton({
       : 'Show spoken script · C';
   return (
     <IconTip label={label}>
-      <button
-        type="button"
+      <Button
         aria-label={open ? 'Hide spoken script' : 'Show spoken script'}
         aria-pressed={open}
         onClick={onToggle}
+        variant="ghost"
+        size="icon"
         className={cn(
-          'flex size-8 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-full transition-colors duration-[120ms]',
+          'pointer-coarse:size-11 rounded-full',
           open
             ? 'bg-accent text-foreground'
             : 'text-muted-foreground hover:bg-accent hover:text-foreground',
         )}
       >
         <Captions aria-hidden className="size-4" strokeWidth={1.75} />
-      </button>
+      </Button>
     </IconTip>
   );
 }
@@ -135,23 +136,23 @@ export function SpokenScriptDrawer({
         {sections.map((section) => {
           const active = section.index === activeChunk;
           return (
-            <button
+            <Button
               key={section.index}
               ref={active ? activeRef : undefined}
-              type="button"
               onClick={() => onJumpTo(section.startSec)}
+              variant="row"
               className={cn(
-                'flex w-full items-baseline gap-2 rounded-[10px] px-2 py-1.5 text-left text-xs leading-relaxed transition-colors duration-[120ms]',
+                'items-baseline gap-2 rounded-lg px-2 py-1.5 text-xs leading-relaxed',
                 active
                   ? 'bg-accent/90 font-medium text-foreground'
-                  : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
+                  : 'text-muted-foreground hover:text-foreground',
               )}
             >
               <span className="tabular shrink-0 text-[10px] text-muted-foreground">
                 {formatClock(section.startSec)}
               </span>
               <span className="min-w-0 flex-1">{stripCaramelAnnotations(section.text)}</span>
-            </button>
+            </Button>
           );
         })}
       </div>

@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import type { ComposerFiles } from '@/data';
+import { Button } from '@/components/ui/button';
 
 type Quote = NonNullable<ReturnType<ComposerFiles['draft']>['replyTo']>;
 
@@ -21,14 +22,15 @@ export function ComposerQuote({
         <p className="font-medium">Replying to {replyTo.role === 'user' ? 'you' : botName}</p>
         <p className="truncate text-muted-foreground">{replyTo.text}</p>
       </div>
-      <button
-        type="button"
+      <Button
         aria-label="Cancel reply"
         onClick={onCancel}
-        className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
+        variant="ghost"
+        size="icon-lg"
+        className="rounded-full hover:bg-background"
       >
         <X aria-hidden className="size-4" />
-      </button>
+      </Button>
     </div>
   );
 }

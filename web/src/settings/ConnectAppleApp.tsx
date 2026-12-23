@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { encode } from 'uqr';
 import { QrCode, ExternalLink } from 'lucide-react';
-import { CopyButton, Row, quietButton } from '@/forms';
+import { CopyButton, Row } from '@/forms';
 import { buildServerConnectUrl } from './connect-apple-url';
+import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 
 function qrPath(value: string): { size: number; d: string } {
   const result = encode(value, { ecc: 'M', border: 2 });
@@ -29,15 +31,10 @@ export function ConnectAppleApp({ origin }: { origin: string }) {
         label="Botroom for iPhone & Mac"
         help="Scan a QR code or open a link to connect the Apple app to this server."
       >
-        <button
-          type="button"
-          className={quietButton + ' inline-flex items-center gap-1.5'}
-          aria-expanded={open}
-          onClick={() => setOpen((prev) => !prev)}
-        >
+        <Button variant="outline" aria-expanded={open} onClick={() => setOpen((prev) => !prev)}>
           <QrCode aria-hidden className="size-3.5" strokeWidth={1.75} />
           {open ? 'Hide QR code' : 'Show QR code'}
-        </button>
+        </Button>
       </Row>
       {open && qr && (
         <div className="flex flex-col items-center gap-3 border-t border-border px-4 py-4 sm:flex-row sm:items-start">
@@ -65,10 +62,7 @@ export function ConnectAppleApp({ origin }: { origin: string }) {
               <CopyButton value={normalized} label="Copy server address" className="size-6" />
             </div>
             <div className="pt-1">
-              <a
-                href={connectUrl}
-                className={quietButton + ' inline-flex items-center gap-1.5 no-underline'}
-              >
+              <a href={connectUrl} className={buttonVariants({ variant: 'outline' })}>
                 <ExternalLink aria-hidden className="size-3.5" strokeWidth={1.75} />
                 Open in Botroom app
               </a>

@@ -9,6 +9,7 @@ import { planClause, type TaskPlan } from './data';
 import { TASK_COPY } from './task-copy';
 import { TaskLines } from './TaskLines';
 import { revokeCapabilities } from '../revoke-capabilities';
+import { Button } from '@/components/ui/button';
 
 export function TaskCard({ card, plan }: { card: PolicyCard; plan: TaskPlan }) {
   const { state, bot } = useWorkspace();
@@ -123,16 +124,16 @@ function TaskRecord({
   const undo = plan.live && plan.capabilityIds.length > 0 && (
     <>
       {' · '}
-      <button
-        type="button"
+      <Button
         disabled={decision.busy}
         onClick={() =>
           void decision.run(() => revokeCapabilities(plan.capabilityIds), TASK_COPY.undo)
         }
-        className="underline underline-offset-2 hover:text-foreground disabled:opacity-50"
+        variant="link"
+        className="font-normal"
       >
         {TASK_COPY.undo}
-      </button>
+      </Button>
     </>
   );
   return (

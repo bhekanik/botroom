@@ -10,6 +10,8 @@ import {
   type BotTemplateCategory,
 } from '../../../contracts/display/bot-library';
 import type { InferredBotProfile } from '../../../contracts/display/bot-inference';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 function LibraryCard({
   template,
@@ -24,10 +26,10 @@ function LibraryCard({
 }) {
   const preview = template.starterPrompts[0]?.label;
   return (
-    <button
-      type="button"
+    <Button
       disabled={disabled}
       onClick={() => onSelect(template)}
+      variant="bare"
       className={cn(
         'flex items-start gap-2.5 rounded-[12px] border p-2.5 text-left transition-colors duration-[120ms] disabled:opacity-50',
         selected
@@ -52,7 +54,7 @@ function LibraryCard({
           <p className="mt-1 truncate text-[11px] text-muted-foreground">Try: {preview}</p>
         )}
       </div>
-    </button>
+    </Button>
   );
 }
 
@@ -88,20 +90,21 @@ export function BotLibraryPicker({
           aria-label="Filter ready-made bots by category"
         >
           {BOT_LIBRARY_CATEGORIES.map((item) => (
-            <button
+            <Button
               key={item.id}
-              type="button"
               disabled={disabled}
               onClick={() => setCategory(item.id)}
+              variant="ghost"
+              size="xs"
               className={cn(
-                'h-6 shrink-0 rounded-full px-2.5 text-xs whitespace-nowrap transition-colors duration-[120ms] disabled:opacity-50',
+                'rounded-full',
                 category === item.id
                   ? 'bg-secondary font-medium text-foreground'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',
               )}
             >
               {item.label}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -137,17 +140,18 @@ export function BotLibraryPicker({
             </p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Already added bots">
               {visibleAdded.map((template) => (
-                <button
+                <Button
                   key={template.id}
-                  type="button"
                   disabled={disabled}
                   onClick={() => onSelect(template)}
-                  className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border/80 bg-muted/35 px-2.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full bg-muted/35 text-xs text-muted-foreground"
                 >
                   <BotFace face={template.face} state="idle" size={16} paused label="" />
                   <span>{template.name}</span>
                   <span className="text-[10px]">Open</span>
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -174,16 +178,17 @@ function LibraryMatchStrip({
     <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-2">
       <span className="text-[11px] font-medium text-muted-foreground">Library match:</span>
       {alternatives.map((template) => (
-        <button
+        <Button
           key={template.id}
-          type="button"
           disabled={disabled}
           onClick={() => onPickTemplate(template)}
-          className="inline-flex h-7 items-center gap-1.5 rounded-full border border-input bg-background px-2.5 text-xs text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+          variant="outline"
+          size="sm"
+          className="rounded-full bg-background text-xs"
         >
           <BotFace face={template.face} state="idle" size={16} paused label="" />
           {template.name}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -221,21 +226,21 @@ export function InferredRolePanel({
     return (
       <div className="flex items-center justify-between gap-2 rounded-[10px] border border-border/80 bg-muted/35 px-3 py-2 text-xs text-muted-foreground">
         <span>Suggestions ignored. Describe its job below or tell {trimmed} in chat.</span>
-        <button
-          type="button"
+        <Button
           disabled={disabled}
           onClick={onRestore}
-          className="shrink-0 font-medium text-foreground underline-offset-2 hover:underline"
+          variant="link"
+          className="no-underline hover:underline shrink-0 text-foreground"
         >
           Show ideas
-        </button>
+        </Button>
       </div>
     );
   }
 
   if (inferred.kind === 'vague') {
     return (
-      <div className="flex flex-col gap-2.5 rounded-[12px] border border-border bg-muted/30 p-3">
+      <Card variant="outline" size="sm" className="rounded-[12px] bg-muted/30">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-xs font-medium text-foreground">
@@ -249,29 +254,30 @@ export function InferredRolePanel({
               {trimmed} in chat.
             </p>
           </div>
-          <button
-            type="button"
+          <Button
             disabled={disabled}
             onClick={onIgnore}
             aria-label="Ignore suggestions"
-            className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+            variant="ghost"
+            size="icon-xs"
           >
             <X className="size-3.5" />
-          </button>
+          </Button>
         </div>
         {inferred.uncoveredTemplates.length > 0 && (
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Suggested roles">
             {inferred.uncoveredTemplates.map((template) => (
-              <button
+              <Button
                 key={template.id}
-                type="button"
                 disabled={disabled}
                 onClick={() => onPickTemplate(template)}
-                className="inline-flex h-7 items-center gap-1.5 rounded-full border border-input bg-background px-2.5 text-xs text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+                variant="outline"
+                size="sm"
+                className="rounded-full bg-background text-xs"
               >
                 <BotFace face={template.face} state="idle" size={16} paused label="" />
                 {template.name}
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -294,13 +300,13 @@ export function InferredRolePanel({
           disabled={disabled}
           onPickTemplate={onPickTemplate}
         />
-      </div>
+      </Card>
     );
   }
 
   const selectedSet = new Set(selectedFocuses);
   return (
-    <div className="flex flex-col gap-2.5 rounded-[12px] border border-border bg-muted/30 p-3">
+    <Card variant="outline" size="sm" className="rounded-[12px] bg-muted/30">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-xs font-medium text-foreground">{inferred.roleSummary}</p>
@@ -309,26 +315,26 @@ export function InferredRolePanel({
             {selectedFocuses.length === 1 ? 'priority' : 'priorities'}. Toggle any option or ignore.
           </p>
         </div>
-        <button
-          type="button"
+        <Button
           disabled={disabled}
           onClick={onIgnore}
-          className="shrink-0 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+          variant="link"
+          className="no-underline hover:underline shrink-0 text-xs text-muted-foreground font-normal"
         >
           Ignore
-        </button>
+        </Button>
       </div>
       {inferred.focusOptions.length > 0 && (
         <div className="grid grid-cols-1 gap-1.5" role="group" aria-label="Suggested focus options">
           {inferred.focusOptions.map((option) => {
             const active = selectedSet.has(option);
             return (
-              <button
+              <Button
                 key={option}
-                type="button"
                 disabled={disabled}
                 aria-pressed={active}
                 onClick={() => onToggleFocus(option)}
+                variant="bare"
                 className={cn(
                   'flex items-center gap-2 rounded-[9px] border px-2.5 py-1.5 text-left text-xs transition-colors duration-[120ms] disabled:opacity-50',
                   active
@@ -348,7 +354,7 @@ export function InferredRolePanel({
                   {active && <Check className="size-2.5" strokeWidth={3} />}
                 </span>
                 <span className="leading-snug">{option}</span>
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -372,6 +378,6 @@ export function InferredRolePanel({
         disabled={disabled}
         onPickTemplate={onPickTemplate}
       />
-    </div>
+    </Card>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 
 import type { ActivityState } from './activity';
 import { ACTIVITY_POSE, DONE_MS, GREET_MS } from './activity-pose';
@@ -8,6 +8,7 @@ import { BODY_SHAPES } from './engine/bodies';
 import { BotFaceEngine, type BotFaceEngineHandle } from './engine/BotFaceEngine';
 import { COLOR_HEX, COLOR_HEX_LIGHT, EYE_COLOR, IVORY_EDGE, type FaceSpec } from './face-spec';
 import { useDocumentTheme } from './use-document-theme';
+import { cn } from '@/lib';
 
 export type BotFaceProps = {
   face: FaceSpec;
@@ -84,7 +85,8 @@ export function BotFace({
       edge={theme === 'light' && face.color === 'ivory' ? IVORY_EDGE : undefined}
       eyeColor={EYE_COLOR}
       title={label ?? null}
-      className={className}
+      className={cn('size-(--bot-face-size)', className)}
+      style={{ '--bot-face-size': `${size}px` } as CSSProperties}
     />
   );
 }

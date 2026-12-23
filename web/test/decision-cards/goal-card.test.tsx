@@ -58,9 +58,9 @@ test('the goal card shows the plan, the done-when and the defaults, and Go ahead
   expect(document.body.textContent).toContain('7 days');
   expect(document.body.textContent).toContain('Spend up to$5');
   fireEvent.click(screen.getAllByRole('button', { name: 'Change' })[0]!);
-  fireEvent.click(screen.getByRole('radio', { name: /14 days/ }));
+  fireEvent.click(screen.getByRole('button', { name: /14 days/ }));
   fireEvent.click(screen.getAllByRole('button', { name: 'Change' })[1]!);
-  fireEvent.click(screen.getByRole('radio', { name: '$10' }));
+  fireEvent.click(screen.getByRole('button', { name: '$10' }));
   fireEvent.click(screen.getByRole('button', { name: /^Go ahead/ }));
   await waitFor(() =>
     expect(posts()).toEqual([

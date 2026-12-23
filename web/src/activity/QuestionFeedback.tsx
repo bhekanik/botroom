@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { postV1 } from '@/data';
 import { parseQuestionFeedbackReceipt } from '../../../contracts/generated/client.generated.mjs';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 
 export function QuestionFeedback({
   chatId,
@@ -27,27 +29,27 @@ export function QuestionFeedback({
   const saved = unneeded || mutation.isSuccess;
   return (
     <div className="px-4 pb-3 pl-11">
-      <button
-        type="button"
+      <Button
         disabled={saved || mutation.isPending}
         onClick={() => mutation.mutate()}
-        className="rounded px-1 py-1 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:no-underline"
+        variant="link"
+        className="rounded px-1 py-1 text-xs text-muted-foreground font-normal"
       >
         {saved
           ? 'Feedback saved'
           : mutation.isPending
             ? 'Saving feedback…'
             : 'You could have found this'}
-      </button>
+      </Button>
       {saved && (
         <p role="status" className="text-xs text-muted-foreground">
           This does not answer or cancel the question.
         </p>
       )}
       {mutation.error && (
-        <p role="alert" className="text-xs text-destructive">
+        <FieldError className="text-xs">
           Feedback could not save. {mutation.error.message}
-        </p>
+        </FieldError>
       )}
     </div>
   );

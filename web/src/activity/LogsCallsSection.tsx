@@ -19,8 +19,11 @@ import {
   type CallRecord,
   type OutboundCallRecord,
 } from '@/data';
-import { Group, InlineError, Row, quietButton } from '@/forms';
+import { Group, InlineError, Row } from '@/forms';
 import { startLiveListen, type LiveListenHandle, type LiveListenState } from '@/voice';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 function formatDuration(seconds: number): string {
   if (seconds <= 0) return '0s';
@@ -88,13 +91,8 @@ function ActiveCallControls({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <button
-          type="button"
-          className={
-            listening
-              ? 'inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90'
-              : quietButton
-          }
+        <Button
+          variant={listening ? 'default' : 'outline'}
           disabled={!call.listenReady && !listening}
           onClick={onToggleListen}
           title={
@@ -113,10 +111,9 @@ function ActiveCallControls({
               ? 'Connecting…'
               : 'Stop listening'
             : 'Listen live'}
-        </button>
-        <button
-          type="button"
-          className={quietButton}
+        </Button>
+        <Button
+          variant="outline"
           disabled={busy || !call.takeoverReady}
           onClick={() => onControl('transfer')}
           title={
@@ -127,10 +124,9 @@ function ActiveCallControls({
         >
           <PhoneForwarded aria-hidden className="size-3.5" />
           Take over
-        </button>
-        <button
-          type="button"
-          className={quietButton}
+        </Button>
+        <Button
+          variant="outline"
           disabled={busy || !call.steerReady}
           onClick={() => setWhisperOpen((prev) => !prev)}
           title={
@@ -141,43 +137,38 @@ function ActiveCallControls({
         >
           <MessageSquarePlus aria-hidden className="size-3.5" />
           Whisper
-        </button>
-        <button
-          type="button"
-          className={quietButton}
+        </Button>
+        <Button
+          variant="outline"
           disabled={busy || !call.takeoverReady}
           onClick={() => onControl('hangup')}
         >
           <PhoneOff aria-hidden className="size-3.5" />
           Hang up
-        </button>
+        </Button>
       </div>
       {whisperOpen && call.steerReady && (
         <div className="flex flex-col gap-1">
-          <label
-            htmlFor={`whisper-${call.id}`}
-            className="text-xs font-medium text-muted-foreground"
-          >
+          <Label htmlFor={`whisper-${call.id}`} className="text-xs text-muted-foreground">
             Silent whisper to your bot
-          </label>
+          </Label>
           <div className="flex items-center gap-1.5">
-            <input
+            <Input
               id={`whisper-${call.id}`}
               type="text"
               value={whisperText}
               onChange={(e) => setWhisperText(e.target.value)}
               placeholder="Tell your bot what to say or ask next…"
               disabled={busy}
-              className="min-w-0 flex-1 rounded-md border border-border bg-background px-2.5 py-1 text-sm text-foreground outline-none focus:border-primary"
+              className="min-w-0 flex-1"
             />
-            <button
-              type="button"
-              className="rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            <Button
+              size="xs"
               disabled={busy || !whisperText.trim()}
               onClick={() => void submitWhisper()}
             >
               Send
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -236,15 +227,14 @@ function OutboundCallRow({
           {call.error && <p className="mt-1 text-xs text-destructive">{call.error}</p>}
         </div>
         {active && (
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="outline"
             disabled={busy}
             onClick={onRefresh}
             aria-label="Refresh call status"
           >
             <RefreshCw aria-hidden className="size-3.5" />
-          </button>
+          </Button>
         )}
       </div>
 
@@ -262,13 +252,13 @@ function OutboundCallRow({
 
       {call.transcript.length > 0 && (
         <div>
-          <button
-            type="button"
-            className="text-xs font-medium text-foreground underline underline-offset-2 hover:text-foreground/80"
+          <Button
+            variant="link"
+            className="text-xs text-foreground hover:text-foreground/80"
             onClick={() => setExpanded((prev) => !prev)}
           >
             {expanded ? 'Hide transcript' : `Show transcript (${call.transcript.length} turns)`}
-          </button>
+          </Button>
           {expanded && (
             <div className="mt-2 flex flex-col gap-1.5 rounded-md border border-border/60 bg-background/60 p-2.5 text-xs">
               {call.transcript.map((turn, idx) => (

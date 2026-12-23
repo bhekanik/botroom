@@ -34,11 +34,10 @@ import {
   Row,
   SectionTitle,
   StatusDot,
-  groupAction,
-  quietButton,
   ConfirmDialog,
 } from '@/forms';
 import { useAction } from '@/forms';
+import { Button } from '@/components/ui/button';
 
 export function ComputersSection() {
   const { state } = useWorkspace();
@@ -90,10 +89,10 @@ function YourComputers({ workers, onAdd }: { workers: WorkerDetail[]; onAdd: () 
       <Group
         title="Your computers"
         action={
-          <button type="button" onClick={onAdd} className={groupAction}>
+          <Button onClick={onAdd} variant="ghost" size="sm">
             <Plus aria-hidden className="size-3.5" strokeWidth={2} />
             Add a computer
-          </button>
+          </Button>
         }
       >
         {sorted.length ? (
@@ -152,13 +151,13 @@ function YourComputers({ workers, onAdd }: { workers: WorkerDetail[]; onAdd: () 
                       <DropdownMenu>
                         <DropdownMenuTrigger
                           render={
-                            <button
-                              type="button"
+                            <Button
                               aria-label={`More for ${worker.name}`}
-                              className="flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground aria-expanded:bg-accent"
+                              variant="ghost"
+                              size="icon"
                             >
                               <MoreHorizontal className="size-4" strokeWidth={1.75} />
-                            </button>
+                            </Button>
                           }
                         />
                         <DropdownMenuContent align="end" className="w-52">
@@ -318,14 +317,13 @@ function BotComputers({ cloud }: { cloud: Cloud | null }) {
             }
           >
             {chatId ? (
-              <button
-                type="button"
-                className={quietButton}
+              <Button
+                variant="outline"
                 disabled={!!action.pending}
                 onClick={() => setStoppingJob(job.id)}
               >
                 {action.pending === `pause:${job.id}` ? 'Stopping…' : 'Stop task'}
-              </button>
+              </Button>
             ) : null}
           </Row>
         ))}
@@ -404,9 +402,9 @@ function CodingAgents({ workers, onAdd }: { workers: WorkerDetail[]; onAdd: () =
           ))
         ) : (
           <Row label="None yet" help="Add a computer that has Codex or Claude Code installed.">
-            <button type="button" className={quietButton} onClick={onAdd}>
+            <Button variant="outline" onClick={onAdd}>
               Add a computer
-            </button>
+            </Button>
           </Row>
         )}
       </Group>

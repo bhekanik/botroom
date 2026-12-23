@@ -10,21 +10,13 @@ import { SearchPage } from '@/search';
 import { player, PlayerBarSlot } from '@/voice';
 import { RAIL_WIDTH, SIDEBAR_WIDTH, useWorkspace, type WorkspaceLayout } from '@/workspace-context';
 import { Home } from '@/world';
-import { BehindModals } from './BehindModals';
 import { FirstRun } from './FirstRun';
 import { OpenInApp } from './OpenInApp';
 import { Sidebar } from './Sidebar';
 import { useDeviceTimezone } from './use-device-timezone';
+import { buttonVariants } from '@/components/ui/button-variants';
 
-export function WorkspaceFrame({
-  routeId,
-  settingsOpen,
-  layout,
-}: {
-  routeId: string;
-  settingsOpen: boolean;
-  layout: WorkspaceLayout;
-}) {
+export function WorkspaceFrame({ routeId, layout }: { routeId: string; layout: WorkspaceLayout }) {
   const { state, bot, faces, narrow, groupId } = useWorkspace();
   useDeviceTimezone();
   useEffect(() => () => player.stop(), []);
@@ -37,12 +29,15 @@ export function WorkspaceFrame({
   const showMain = !home || firstRun;
   const face = bot ? faces.get(bot.id) : undefined;
   return (
-    <BehindModals settingsOpen={settingsOpen} style={face ? botAccentVars(face.color) : undefined}>
+    <div
+      className="bot-scope flex h-dvh overflow-hidden bg-background text-foreground"
+      style={face ? botAccentVars(face.color) : undefined}
+    >
       {showMain && <SkipLink />}
       {!firstRun && <WorkspaceSidebar home={home} layout={layout} />}
       {showMain && <MainArea routeId={routeId} />}
       {!firstRun && <SidePanels groupId={groupId} />}
-    </BehindModals>
+    </div>
   );
 }
 
@@ -54,7 +49,10 @@ function SkipLink() {
         event.preventDefault();
         document.getElementById('main')?.focus();
       }}
-      className="sr-only rounded-[8px] bg-primary px-3 py-2 text-base font-medium text-primary-foreground focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50"
+      className={cn(
+        buttonVariants(),
+        'sr-only text-base focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50',
+      )}
     >
       Skip to content
     </a>

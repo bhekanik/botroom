@@ -6,9 +6,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib';
-
-const CHIP =
-  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm outline-none transition-colors duration-[120ms] focus-visible:ring-2 focus-visible:ring-ring';
+import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 
 export function FilterChip({
   label,
@@ -30,11 +29,11 @@ export function FilterChip({
         <DropdownMenuTrigger
           disabled={disabled}
           className={cn(
-            CHIP,
+            buttonVariants({ variant: 'outline' }),
+            'rounded-full font-normal',
             on
-              ? 'rounded-r-none border-foreground/60 bg-accent text-foreground'
-              : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground',
-            disabled && 'opacity-60',
+              ? 'rounded-r-none border-foreground/60 bg-accent'
+              : 'text-muted-foreground hover:text-foreground',
           )}
         >
           {on ? (
@@ -50,14 +49,15 @@ export function FilterChip({
         <DropdownMenuContent className="min-w-48 max-w-72">{children}</DropdownMenuContent>
       </DropdownMenu>
       {on && (
-        <button
-          type="button"
+        <Button
           aria-label={`Clear ${label.toLowerCase()} filter`}
           onClick={onClear}
-          className="-ml-px inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-r-full border border-foreground/60 bg-accent text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          variant="outline"
+          size="icon"
+          className="-ml-px rounded-l-none rounded-r-full border-foreground/60 bg-accent"
         >
           <X aria-hidden className="size-3.5" strokeWidth={1.75} />
-        </button>
+        </Button>
       )}
     </span>
   );

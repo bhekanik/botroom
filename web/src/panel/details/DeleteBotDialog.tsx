@@ -17,6 +17,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { downloadBotCopy } from './bot-copy';
 import { useOnEntry } from './use-on-entry';
+import { Label } from '@/components/ui/label';
+import { FieldError } from '@/components/ui/field';
 
 const LOST = [
   'Its conversation and memory',
@@ -121,11 +123,7 @@ export function DeleteBotDialog({
                 : 'Download a copy first'}
           </Button>
         </div>
-        {copy.problem && (
-          <p role="alert" className="-mt-2 text-sm text-destructive">
-            {copy.problem}
-          </p>
-        )}
+        {copy.problem && <FieldError className="-mt-2">{copy.problem}</FieldError>}
 
         <form
           id={formId}
@@ -135,9 +133,9 @@ export function DeleteBotDialog({
             void remove();
           }}
         >
-          <label htmlFor={fieldId} className="text-sm">
+          <Label htmlFor={fieldId} className="block font-normal">
             Type <strong className="font-medium">{bot.name}</strong> to delete it.
-          </label>
+          </Label>
           <Input
             id={fieldId}
             value={confirm}

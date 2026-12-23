@@ -1,5 +1,6 @@
 import { Check, Copy } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Button } from '@/components/ui/button';
 
 export function CopySourceButton({
   copied,
@@ -7,28 +8,27 @@ export function CopySourceButton({
   label,
   copiedLabel,
   tooltip,
-  className,
 }: {
   copied: boolean;
   onCopy: () => void;
   label: string;
   copiedLabel: string;
   tooltip: string;
-  className: string;
 }) {
   const Icon = copied ? Check : Copy;
   return (
     <Tooltip>
       <TooltipTrigger
         render={
-          <button
-            type="button"
+          <Button
             aria-label={copied ? copiedLabel : label}
             onClick={onCopy}
-            className={className}
+            variant="ghost"
+            size="icon-sm"
+            className="aria-busy:opacity-60"
           >
             <Icon aria-hidden className="size-3.5" strokeWidth={1.75} />
-          </button>
+          </Button>
         }
       />
       <TooltipContent>{copied ? 'Copied' : tooltip}</TooltipContent>

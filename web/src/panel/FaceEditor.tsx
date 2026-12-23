@@ -1,4 +1,4 @@
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { RotateCcw, Shuffle } from 'lucide-react';
 import { cn } from '@/lib';
 import {
@@ -10,6 +10,8 @@ import {
   type ActivityState,
   type FaceSpec,
 } from '@/faces';
+import { Button } from '@/components/ui/button';
+import { RadioGroup, RadioGroupOption } from '@/components/ui/radio-group';
 
 const PREVIEW_CYCLE: ActivityState[] = ['idle', 'thinking', 'done'];
 const CYCLE_MS = 2000;
@@ -92,84 +94,70 @@ export function FaceEditor({
         </div>
       )}
       <Group label="Body">
-        <div
-          role="radiogroup"
+        <RadioGroup
           aria-label="Body"
-          className="grid grid-cols-6 gap-1"
-          onKeyDown={arrowKeys}
+          value={value.body}
+          onValueChange={(next) => {
+            const body = BODIES.find((option) => option === next);
+            if (body) set({ body });
+          }}
+          className="grid-cols-6 gap-1"
         >
           {BODIES.map((body) => (
-            <Choice
-              key={body}
-              checked={value.body === body}
-              label={BODY_NAMES[body]}
-              onSelect={() => set({ body })}
-            >
+            <Choice key={body} value={body} label={BODY_NAMES[body]}>
               <BotFace face={{ ...value, body }} state="idle" size={32} paused />
             </Choice>
           ))}
-        </div>
+        </RadioGroup>
       </Group>
       <Group label="Colour">
-        <div
-          role="radiogroup"
+        <RadioGroup
           aria-label="Colour"
+          value={value.color}
+          onValueChange={(next) => {
+            const color = COLORS.find((option) => option === next);
+            if (color) set({ color });
+          }}
           className="flex flex-wrap gap-1.5"
-          onKeyDown={arrowKeys}
         >
           {COLORS.map((color) => (
-            <button
+            <RadioGroupOption
               key={color}
-              type="button"
-              role="radio"
-              aria-checked={value.color === color}
+              value={color}
               aria-label={color[0]!.toUpperCase() + color.slice(1)}
-              tabIndex={value.color === color ? 0 : -1}
-              onClick={() => set({ color })}
-              className={cn(
-                'flex size-8 items-center justify-center rounded-full outline-none transition-shadow duration-[120ms] focus-visible:ring-2 focus-visible:ring-ring/60',
-                value.color === color
-                  ? 'ring-2 ring-foreground ring-offset-2 ring-offset-popover'
-                  : 'hover:ring-1 hover:ring-border',
-              )}
+              className="size-8 rounded-full transition-shadow duration-[120ms] data-checked:ring-2 data-checked:ring-foreground data-checked:ring-offset-2 data-checked:ring-offset-popover data-unchecked:hover:ring-1 data-unchecked:hover:ring-border"
             >
               <Swatch hex={COLOR_HEX[color]} />
-            </button>
+            </RadioGroupOption>
           ))}
-        </div>
+        </RadioGroup>
       </Group>
       <Group label="Eyes">
-        <div role="radiogroup" aria-label="Eyes" className="flex gap-1" onKeyDown={arrowKeys}>
+        <RadioGroup
+          aria-label="Eyes"
+          value={value.eyes}
+          onValueChange={(next) => {
+            const eyes = EYE_STYLES.find((option) => option === next);
+            if (eyes) set({ eyes });
+          }}
+          className="flex gap-1"
+        >
           {EYE_STYLES.map((eyes) => (
-            <Choice
-              key={eyes}
-              checked={value.eyes === eyes}
-              label={EYE_NAMES[eyes]}
-              onSelect={() => set({ eyes })}
-            >
+            <Choice key={eyes} value={eyes} label={EYE_NAMES[eyes]}>
               <BotFace face={{ ...value, eyes }} state="idle" size={32} paused />
             </Choice>
           ))}
-        </div>
+        </RadioGroup>
       </Group>
       <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => onChange(shuffleFace(value))}
-          className="flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
-        >
+        <Button onClick={() => onChange(shuffleFace(value))} variant="ghost">
           <Shuffle aria-hidden className="size-4" strokeWidth={1.75} />
           Shuffle
-        </button>
-        <button
-          type="button"
-          disabled={isDefault}
-          onClick={() => onChange(defaultFace)}
-          className="flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent"
-        >
+        </Button>
+        <Button disabled={isDefault} onClick={() => onChange(defaultFace)} variant="ghost">
           <RotateCcw aria-hidden className="size-4" strokeWidth={1.75} />
           Reset
-        </button>
+        </Button>
         {footer && <div className="ml-auto flex items-center gap-2">{footer}</div>}
       </div>
     </div>
@@ -189,49 +177,15 @@ function Swatch({ hex }: { hex: string }) {
   return <span aria-hidden className="size-6 rounded-full" style={{ background: hex }} />;
 }
 
-function Choice({
-  checked,
-  label,
-  onSelect,
-  children,
-}: {
-  checked: boolean;
-  label: string;
-  onSelect: () => void;
-  children: ReactNode;
-}) {
+function Choice({ value, label, children }: { value: string; label: string; children: ReactNode }) {
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={checked}
+    <RadioGroupOption
+      value={value}
       aria-label={label}
       title={label}
-      tabIndex={checked ? 0 : -1}
-      onClick={onSelect}
-      className={cn(
-        'flex size-10 items-center justify-center rounded-[10px] outline-none transition-colors duration-[120ms] focus-visible:ring-2 focus-visible:ring-ring/60',
-        checked ? 'bg-accent ring-1 ring-ring/60' : 'hover:bg-accent/60',
-      )}
+      className="size-10 rounded-md data-checked:bg-accent data-checked:ring-1 data-checked:ring-ring/60 data-unchecked:hover:bg-accent/60"
     >
       {children}
-    </button>
+    </RadioGroupOption>
   );
-}
-
-function arrowKeys(event: KeyboardEvent<HTMLDivElement>) {
-  const delta =
-    event.key === 'ArrowRight' || event.key === 'ArrowDown'
-      ? 1
-      : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
-        ? -1
-        : 0;
-  if (!delta) return;
-  const radios = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
-  const index = radios.indexOf(document.activeElement as HTMLButtonElement);
-  const next = radios[(index + delta + radios.length) % radios.length];
-  if (!next) return;
-  event.preventDefault();
-  next.focus();
-  next.click();
 }

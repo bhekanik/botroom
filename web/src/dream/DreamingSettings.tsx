@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useWorkspace } from '@/workspace-context';
-import { Group, InlineError, Row, quietButton, useAction } from '@/forms';
+import { Group, InlineError, Row, useAction } from '@/forms';
 import { DreamAllResults } from './DreamAllResults';
 import { NightlyEditor } from './NightlyEditor';
 import { runHeadline, useDreamAll, useOpenReport } from './dream-all';
+import { Button } from '@/components/ui/button';
 
 export function DreamingSettings() {
   const { run, active, nightly, busy, problem, start, stop } = useDreamAll();
@@ -23,9 +24,8 @@ export function DreamingSettings() {
           stop={stop}
         />
         <Row label="Nightly for all bots" help={nightlyStatus(nightly, state.bots.length)}>
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="outline"
             aria-expanded={editing}
             onClick={() => {
               if (!editing) act.setError(null);
@@ -33,7 +33,7 @@ export function DreamingSettings() {
             }}
           >
             {editing ? 'Close' : nightly && nightly.enabled > 0 ? 'Change' : 'Set up'}
-          </button>
+          </Button>
         </Row>
         {editing && (
           <NightlyEditor
@@ -45,14 +45,13 @@ export function DreamingSettings() {
         )}
         {run && (
           <Row label="Last run" help={runHeadline(run)}>
-            <button
-              type="button"
-              className={quietButton}
+            <Button
+              variant="outline"
               aria-expanded={showResults}
               onClick={() => setShowResults((open) => !open)}
             >
               {showResults ? 'Hide' : 'Results'}
-            </button>
+            </Button>
           </Row>
         )}
         {run && showResults && (
@@ -100,18 +99,13 @@ function DreamAllControl({
       }
     >
       {active ? (
-        <button type="button" className={quietButton} disabled={busy} onClick={() => void stop()}>
+        <Button variant="outline" disabled={busy} onClick={() => void stop()}>
           {busy ? 'Stopping…' : 'Stop'}
-        </button>
+        </Button>
       ) : (
-        <button
-          type="button"
-          className={quietButton}
-          disabled={busy || empty}
-          onClick={() => void start()}
-        >
+        <Button variant="outline" disabled={busy || empty} onClick={() => void start()}>
           {busy ? 'Starting…' : 'Dream all'}
-        </button>
+        </Button>
       )}
     </Row>
   );

@@ -13,6 +13,7 @@ import { InstructionsSheet } from './InstructionsSheet';
 import { PanelOverviewStrip } from './PanelOverviewStrip';
 import { RoutineScriptsSheet } from './RoutineScriptsSheet';
 import { SkillsSheet } from './SkillsSheet';
+import { Button } from '@/components/ui/button';
 
 type Sheet = 'instructions' | 'skills' | 'routine-scripts' | 'voice' | null;
 
@@ -41,23 +42,23 @@ export function DetailsTab({ bot, onTab }: { bot: Bot; onTab?: (tab: PanelTab) =
       <HeartbeatSection bot={bot} mine={mine} />
 
       <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-3">
-        <button
-          type="button"
+        <Button
           onClick={() => void navigate({ to: '/logs', search: { bot: bot.id } })}
-          className="-ml-2 inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2 text-xs font-medium text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          variant="ghost"
+          className="-ml-2 px-2 text-xs"
         >
           <ScrollText aria-hidden className="size-3.5" strokeWidth={1.75} />
           Activity & logs
-        </button>
+        </Button>
         {mine && (
-          <button
-            type="button"
+          <Button
             onClick={() => setDeleting(true)}
-            className="-mr-2 inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2 text-xs font-medium text-muted-foreground transition-colors duration-[120ms] hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            variant="ghost-destructive"
+            className="-mr-2 text-xs"
           >
             <Trash2 aria-hidden className="size-3.5" strokeWidth={1.75} />
             Delete this bot
-          </button>
+          </Button>
         )}
       </div>
 

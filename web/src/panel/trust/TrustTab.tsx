@@ -13,6 +13,9 @@ import { Confirm } from '../Confirm';
 import { PermissionsSheet } from '../details/PermissionsSheet';
 import { Group, Row } from '@/forms';
 import { TrustProperties } from './TrustPosture';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
+import { Badge } from '@/components/ui/badge';
 
 type Capability = TrustRead['capabilities'][number];
 
@@ -97,9 +100,9 @@ function CanReachSection({
                     Revoke
                   </TextAction>
                 ) : row.botId === '*' ? (
-                  <span className="shrink-0 rounded-full bg-background/80 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                  <Badge variant="secondary" className="bg-background/80 text-muted-foreground">
                     All bots
-                  </span>
+                  </Badge>
                 ) : undefined}
               </Row>
             );
@@ -115,11 +118,7 @@ function CanReachSection({
           {revoked}
         </p>
       )}
-      {problem && (
-        <p role="alert" className="px-1 text-xs text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <FieldError className="px-1 text-xs">{problem}</FieldError>}
     </Section>
   );
 }
@@ -241,13 +240,13 @@ function TrustTabBody({ bot }: { bot: Bot }) {
       <ReadSources counts={counts} loading={loadingChat} empty={emptySources} />
       <RecentCrossings rows={crossings} loading={loading} unavailable={failed && !data} />
       <div className="border-t border-border/50 pt-3">
-        <button
-          type="button"
+        <Button
           onClick={() => settings.open('safety')}
-          className="w-fit px-1 text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          variant="link"
+          className="w-fit px-1 text-xs text-muted-foreground font-normal"
         >
           Manage in Settings → Safety
-        </button>
+        </Button>
       </div>
       <Confirm
         open={!!confirmRevoke}

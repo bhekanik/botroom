@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { ArrowUpRight, ChevronDown, MessagesSquare } from 'lucide-react';
 import type { BotExchange, Row } from '@/transcript';
 import { Face, useWorkspace } from '@/workspace-context';
+import { Button } from '@/components/ui/button';
 
 const STATUS: Record<BotExchange['status'], string> = {
   pending: 'Queued',
@@ -22,12 +23,12 @@ export function BotTalkRow({ row }: { row: Extract<Row, { kind: 'bot-talk' }> })
     <div className="mx-auto w-full max-w-lg px-2 py-1.5" data-bot-talk data-row-key={row.key}>
       <div className="flex justify-center">
         {details ? (
-          <button
-            type="button"
+          <Button
             aria-expanded={open}
             aria-controls={contentId}
             onClick={() => setOpen((previous) => !previous)}
-            className="flex min-h-8 min-w-0 items-center gap-2 rounded-lg px-2.5 py-1 text-left text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            variant="ghost"
+            className="h-auto min-h-8 min-w-0 gap-2 rounded-lg px-2.5 py-1 justify-start text-left font-normal"
           >
             <span aria-hidden="true" className="flex shrink-0 -space-x-1">
               {bots.slice(0, 3).map(({ id: botId }) => (
@@ -39,7 +40,7 @@ export function BotTalkRow({ row }: { row: Extract<Row, { kind: 'bot-talk' }> })
               aria-hidden="true"
               className={`size-3.5 shrink-0 ${open ? 'rotate-180' : ''}`}
             />
-          </button>
+          </Button>
         ) : (
           <p className="flex min-h-8 items-center gap-2 px-2.5 py-1 text-sm text-muted-foreground">
             <MessagesSquare aria-hidden="true" className="size-3.5 shrink-0" />
@@ -67,13 +68,13 @@ export function BotTalkRow({ row }: { row: Extract<Row, { kind: 'bot-talk' }> })
                   )}
                   {reply && <ExchangeText label="Reply" text={reply} />}
                   {bot && chatId && (
-                    <button
-                      type="button"
-                      className="inline-flex min-h-7 items-center gap-1 rounded text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    <Button
+                      variant="quiet"
+                      className="min-h-7 text-xs font-medium"
                       onClick={() => openChat(bot.id, chatId)}
                     >
                       Open teammate chat <ArrowUpRight aria-hidden="true" className="size-3" />
-                    </button>
+                    </Button>
                   )}
                 </li>
               ))}

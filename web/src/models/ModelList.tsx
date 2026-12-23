@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { cn } from '@/lib';
 import {
   Command,
   CommandEmpty,
@@ -18,6 +17,7 @@ import {
 } from './model-entries';
 import { MeasuredAttribution } from './MeasuredAttribution';
 import type { ModelSpecial } from './ModelCombobox';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 export type ModelListProps = {
   label: string;
@@ -74,41 +74,44 @@ export function ModelList({
   };
 
   return (
-    <Command shouldFilter={false} loop label={label} className="max-h-[min(70vh,520px)]">
+    <Command
+      filter={false}
+      query={query}
+      onQueryChange={setQuery}
+      className="max-h-[min(70vh,520px)]"
+    >
       {note && <p className="px-3 pt-2 text-xs text-muted-foreground">{note}</p>}
       <CommandInput
         ref={input}
         autoFocus
-        value={query}
-        onValueChange={setQuery}
         placeholder="Search models"
         aria-label={`Search ${label.toLowerCase()}`}
       />
-      <div
-        role="group"
+      <ToggleGroup
         aria-label="Sort models"
-        className="scroll-quiet flex items-center gap-1 overflow-x-auto px-2 pb-1 pt-2"
+        variant="pill"
+        size="sm"
+        spacing={1}
+        deselectable={false}
+        value={[activeSort]}
+        onValueChange={([next]) => {
+          const picked = sorts.find((s) => s.id === next);
+          if (!picked) return;
+          setSort(picked.id);
+          input.current?.focus();
+        }}
+        className="scroll-quiet w-full overflow-x-auto px-2 pt-2 pb-1"
       >
         {sorts.map((s) => (
-          <button
+          <ToggleGroupItem
             key={s.id}
-            type="button"
-            aria-pressed={activeSort === s.id}
-            onClick={() => {
-              setSort(s.id);
-              input.current?.focus();
-            }}
-            className={cn(
-              'shrink-0 rounded-full px-2 py-0.5 text-xs transition-colors duration-[120ms]',
-              activeSort === s.id
-                ? 'bg-accent text-foreground'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
+            value={s.id}
+            className="h-6 min-w-0 border-transparent px-2 text-xs"
           >
             {s.label}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
       <CommandList className="max-h-[min(55vh,400px)]">
         <CommandEmpty>
           {query.trim() ? 'No model matches that search.' : 'No models available.'}
@@ -122,7 +125,7 @@ export function ModelList({
                   key={key}
                   value={key}
                   data-checked={value === s.value}
-                  onSelect={choose}
+                  onSelect={() => choose(key)}
                 >
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate">{s.label}</span>
@@ -145,7 +148,7 @@ export function ModelList({
                   value={key}
                   disabled={!!entry.disabled && value !== entry.value}
                   data-checked={value === entry.value}
-                  onSelect={choose}
+                  onSelect={() => choose(key)}
                   className="items-start gap-3"
                 >
                   <span className="flex min-w-0 flex-1 flex-col">

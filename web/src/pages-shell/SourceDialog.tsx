@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { FieldError } from '@/components/ui/field';
 
 export type Source = { text: string } | { problem: string } | 'loading' | null;
 
@@ -33,9 +34,7 @@ export function SourceDialog({
           </p>
         )}
         {source && source !== 'loading' && 'problem' in source && (
-          <p role="alert" className="p-5 text-sm text-destructive">
-            {source.problem}
-          </p>
+          <FieldError className="p-5">{source.problem}</FieldError>
         )}
         {source && source !== 'loading' && 'text' in source && (
           <pre className="m-0 min-h-0 flex-1 overflow-auto p-5 font-mono text-[12.5px] leading-5 whitespace-pre-wrap text-foreground/90 [overflow-wrap:anywhere]">

@@ -1,33 +1,27 @@
-'use client';
-
 import * as React from 'react';
-import { AlertDialog as AlertDialogPrimitive } from '@base-ui/react/alert-dialog';
+import * as AlertDialogPrimitive from '@ui-sdk/react/alert-dialog';
 import { cn } from 'cn';
 
-import { useKeyboardViewport } from '@/lib';
-import { ModalToastViewport } from '@/components/toast';
 import { Button } from '@/components/ui/button';
-import { useModalFlag } from '@/components/ui/modal-open';
 
-function AlertDialog({ open, ...props }: AlertDialogPrimitive.Root.Props) {
-  useModalFlag(open);
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" open={open} {...props} />;
+function AlertDialog({ ...props }: React.ComponentProps<typeof AlertDialogPrimitive.AlertDialog>) {
+  return <AlertDialogPrimitive.AlertDialog {...props} />;
 }
 
-function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
-  return <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />;
+function AlertDialogTrigger({
+  ...props
+}: React.ComponentProps<typeof AlertDialogPrimitive.AlertDialogTrigger>) {
+  return <AlertDialogPrimitive.AlertDialogTrigger {...props} />;
 }
 
-function AlertDialogPortal({ ...props }: AlertDialogPrimitive.Portal.Props) {
-  return <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />;
-}
-
-function AlertDialogOverlay({ className, ...props }: AlertDialogPrimitive.Backdrop.Props) {
+function AlertDialogOverlay({
+  className,
+  ...props
+}: React.ComponentProps<typeof AlertDialogPrimitive.AlertDialogBackdrop>) {
   return (
-    <AlertDialogPrimitive.Backdrop
-      data-slot="alert-dialog-overlay"
+    <AlertDialogPrimitive.AlertDialogBackdrop
       className={cn(
-        'fixed inset-0 isolate z-50 bg-[var(--scrim)] duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
+        'fixed inset-0 isolate z-50 bg-[var(--scrim)] duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards',
         className,
       )}
       {...props}
@@ -35,45 +29,25 @@ function AlertDialogOverlay({ className, ...props }: AlertDialogPrimitive.Backdr
   );
 }
 
-function AlertDialogViewport({ children }: { children: React.ReactNode }) {
-  const viewport = useKeyboardViewport(true);
-  return (
-    <AlertDialogPrimitive.Viewport
-      data-slot="alert-dialog-viewport"
-      className="fixed inset-x-0 top-0 z-50 flex h-dvh items-center justify-center pt-[max(12px,env(safe-area-inset-top))] pr-[max(12px,env(safe-area-inset-right))] pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(12px,env(safe-area-inset-left))]"
-      style={viewport ? { top: viewport.top, height: viewport.height } : undefined}
-    >
-      {children}
-    </AlertDialogPrimitive.Viewport>
-  );
-}
-
 function AlertDialogContent({
   className,
-  children,
   size = 'default',
   ...props
-}: AlertDialogPrimitive.Popup.Props & {
+}: React.ComponentProps<typeof AlertDialogPrimitive.AlertDialogContent> & {
   size?: 'default' | 'sm';
 }) {
   return (
-    <AlertDialogPortal>
-      <AlertDialogOverlay forceRender />
-      <AlertDialogViewport>
-        <AlertDialogPrimitive.Popup
-          data-slot="alert-dialog-content"
-          data-size={size}
-          className={cn(
-            'group/alert-dialog-content relative grid max-h-full w-full min-w-0 grid-cols-1 gap-4 overflow-y-auto overscroll-contain [overflow-wrap:anywhere] rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
-            className,
-          )}
-          {...props}
-        >
-          {children}
-          <ModalToastViewport />
-        </AlertDialogPrimitive.Popup>
-      </AlertDialogViewport>
-    </AlertDialogPortal>
+    <>
+      <AlertDialogOverlay />
+      <AlertDialogPrimitive.AlertDialogContent
+        data-size={size}
+        className={cn(
+          'group/alert-dialog-content fixed top-[calc(var(--visual-viewport-top,0px)+var(--visual-viewport-height,100dvh)/2)] left-1/2 z-50 grid max-h-[calc(var(--visual-viewport-height,100dvh)-max(12px,env(safe-area-inset-top))-max(12px,env(safe-area-inset-bottom)))] w-[calc(100%-max(12px,env(safe-area-inset-left))-max(12px,env(safe-area-inset-right)))] min-w-0 -translate-x-1/2 -translate-y-1/2 grid-cols-1 gap-4 overflow-y-auto overscroll-contain [overflow-wrap:anywhere] rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95',
+          className,
+        )}
+        {...props}
+      />
+    </>
   );
 }
 
@@ -119,10 +93,9 @@ function AlertDialogMedia({ className, ...props }: React.ComponentProps<'div'>) 
 function AlertDialogTitle({
   className,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
+}: React.ComponentProps<typeof AlertDialogPrimitive.AlertDialogTitle>) {
   return (
-    <AlertDialogPrimitive.Title
-      data-slot="alert-dialog-title"
+    <AlertDialogPrimitive.AlertDialogTitle
       className={cn(
         'font-heading text-base font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2',
         className,
@@ -135,10 +108,9 @@ function AlertDialogTitle({
 function AlertDialogDescription({
   className,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
+}: React.ComponentProps<typeof AlertDialogPrimitive.AlertDialogDescription>) {
   return (
-    <AlertDialogPrimitive.Description
-      data-slot="alert-dialog-description"
+    <AlertDialogPrimitive.AlertDialogDescription
       className={cn(
         'text-sm text-balance text-muted-foreground md:text-pretty *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground',
         className,
@@ -161,11 +133,10 @@ function AlertDialogCancel({
   variant = 'outline',
   size = 'default',
   ...props
-}: AlertDialogPrimitive.Close.Props &
+}: React.ComponentProps<typeof AlertDialogPrimitive.AlertDialogClose> &
   Pick<React.ComponentProps<typeof Button>, 'variant' | 'size'>) {
   return (
-    <AlertDialogPrimitive.Close
-      data-slot="alert-dialog-cancel"
+    <AlertDialogPrimitive.AlertDialogClose
       className={cn(alertButton, className)}
       render={<Button variant={variant} size={size} />}
       {...props}
@@ -183,7 +154,6 @@ export {
   AlertDialogHeader,
   AlertDialogMedia,
   AlertDialogOverlay,
-  AlertDialogPortal,
   AlertDialogTitle,
   AlertDialogTrigger,
 };

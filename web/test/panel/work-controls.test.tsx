@@ -200,7 +200,9 @@ test('nonowners and old snapshots have no controls, while server Paused override
     ),
   );
   expect(
-    within(screen.getByRole('region', { name: /^Open work/ })).queryAllByRole('button'),
+    within(screen.getByRole('region', { name: /^Open work/ }))
+      .queryAllByRole('button')
+      .filter((button) => button.textContent !== 'Details'),
   ).toHaveLength(0);
   expect(screen.getByText('Paused', { exact: true })).toBeTruthy();
 });
@@ -237,7 +239,9 @@ test('a confirmed receipt cannot restore controls after the current snapshot rem
     ),
   );
   expect(
-    within(screen.getByRole('region', { name: /^Open work/ })).queryAllByRole('button'),
+    within(screen.getByRole('region', { name: /^Open work/ }))
+      .queryAllByRole('button')
+      .filter((button) => button.textContent !== 'Details'),
   ).toHaveLength(0);
 });
 

@@ -204,14 +204,13 @@ function Palette({
     <div className="fixed inset-0 z-50 bg-[var(--scrim)]">
       <div className="absolute left-1/2 top-[18dvh] w-[calc(100%-2rem)] max-w-[560px] -translate-x-1/2 overflow-hidden rounded-[14px] bg-popover p-0 text-popover-foreground shadow-float ring-1 ring-foreground/8">
         <Command
-          shouldFilter={false}
-          loop
+          filter={false}
           value={`search:${selected}`}
-          label="Search Botroom"
+          query={query}
           className="rounded-[14px]!"
         >
           <CommandInput
-            value={query}
+            aria-label="Search Botroom"
             placeholder="Search bots, conversations and actions… or @bot to ask"
             readOnly
           />

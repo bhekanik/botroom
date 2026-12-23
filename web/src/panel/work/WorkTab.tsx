@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ChevronRight } from 'lucide-react';
 import { age, panelSnapshot, type Bot, type WorkItem } from '@/data';
 import { WorkControls } from './WorkControls';
 import { observeWorkItems, useConfirmedWork } from './confirmed-work';
 import { useWorkspace } from '@/workspace-context';
-import { Empty, Section } from '../rows';
+import { EmptyNote, Section } from '../rows';
 import { EndingNote } from '../EndingNote';
 import { WatchRow } from './WatchRow';
 import { Schedules } from '../details/BotSchedules';
@@ -12,8 +11,9 @@ import { ScheduleSheet } from '../details/ScheduleSheet';
 import { BotWebhooks } from '../details/BotWebhooks';
 import { WaitingSections } from '../requests/WaitingSections';
 import { botWaitingSections } from '../requests/waiting-rows';
-import { Group, Row } from '@/forms';
+import { Disclosure, Group, Row } from '@/forms';
 import { dollars, goalDay } from '@/decision-cards';
+import { Button } from '@/components/ui/button';
 
 type Goal = NonNullable<WorkItem['goal']>;
 
@@ -118,7 +118,7 @@ export function WorkTab({ bot }: { bot: Bot }) {
         Loading work…
       </p>
     );
-  if (!chatId) return <Empty>Talk to {bot.name} first to see its open work.</Empty>;
+  if (!chatId) return <EmptyNote>Talk to {bot.name} first to see its open work.</EmptyNote>;
   const watches = snapshot.schedules.filter(
     (schedule) => schedule.chatId === chatId && schedule.spec.type === 'arrival_watch',
   );
@@ -185,31 +185,23 @@ export function WorkTab({ bot }: { bot: Bot }) {
                             const card = goalCardFor(item.id);
                             return card ? (
                               <span>
-                                <button
-                                  type="button"
+                                <Button
                                   onClick={() => openChat(bot.id, chatId, `policy-${card.id}`)}
-                                  className="text-sm font-medium text-foreground underline underline-offset-2 hover:text-foreground/80"
+                                  variant="link"
+                                  className="text-sm text-foreground hover:text-foreground/80"
                                 >
                                   {item.goal.state === 'limit'
                                     ? 'Open in chat to allow more or stop'
                                     : 'Open goal in chat'}
-                                </button>
+                                </Button>
                               </span>
                             ) : null;
                           })()}
                         </div>
                       )}
                       {hasDetails && (
-                        <details className="group pt-1">
-                          <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-                            <ChevronRight
-                              aria-hidden
-                              className="size-3.5 shrink-0 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
-                              strokeWidth={1.75}
-                            />
-                            Details
-                          </summary>
-                          <div className="flex flex-col gap-1 pt-1.5 text-sm text-muted-foreground">
+                        <Disclosure summary="Details" className="px-0 pt-1">
+                          <div className="flex flex-col gap-1 text-sm text-muted-foreground">
                             {item.doneWhen && <span>Done when: {item.doneWhen}</span>}
                             {item.nextAction && <span>Next: {item.nextAction}</span>}
                             {item.waitingOn && <span>Waiting on: {item.waitingOn}</span>}
@@ -235,7 +227,7 @@ export function WorkTab({ bot }: { bot: Bot }) {
                             </span>
                             {item.evidence && <span>Evidence: {item.evidence}</span>}
                           </div>
-                        </details>
+                        </Disclosure>
                       )}
                       {item.canControl === true &&
                         item.closed == null &&

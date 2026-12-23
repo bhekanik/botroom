@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { settingsState, errorMessage } from '@/data';
 import type { SectionId } from '@/routes';
 import { useWorkspace } from '@/workspace-context';
-import { Group, Help, LinkRow, Row, SectionTitle, quietButton } from '@/forms';
+import { Group, Help, LinkRow, Row, SectionTitle } from '@/forms';
 import { RuleForm, type Editing } from '@/trust';
 import { SafetyAllowed } from './SafetyAllowed';
 import { SafetyAudit } from './SafetyAudit';
@@ -11,6 +11,7 @@ import { SafetyBotReach } from './SafetyBotReach';
 import { SafetyComputers } from './SafetyComputers';
 import { SafetyRules } from './SafetyRules';
 import { trustComputersQuery, trustQuery } from './settings-queries';
+import { Button } from '@/components/ui/button';
 
 function useSafetyTrust() {
   const trust = useQuery(trustQuery);
@@ -36,14 +37,9 @@ function SafetyTrustBlock({ trust }: { trust: ReturnType<typeof useSafetyTrust> 
   const data = trust.data;
   const help = trust.error ? errorMessage(trust.error) : 'Try loading it again.';
   const retryButton = (
-    <button
-      type="button"
-      className={quietButton}
-      aria-disabled={trust.retrying || undefined}
-      onClick={trust.retry}
-    >
+    <Button variant="outline" aria-disabled={trust.retrying || undefined} onClick={trust.retry}>
       {trust.retrying ? 'Trying…' : 'Try again'}
-    </button>
+    </Button>
   );
   if (!data && (!trust.isPending || trust.failed))
     return (

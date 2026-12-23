@@ -4,8 +4,11 @@ import { forgetNote, restoreKnowledge, saveNote, type Bot, type Note } from '@/d
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components';
 import { useWorkspace } from '@/workspace-context';
-import { SelectField, Field, inputClass, PanelSheet, Problem, textareaClass } from '@/forms';
+import { SelectField, Field, PanelSheet, Problem } from '@/forms';
 import { useBusyAction as useAction } from '@/forms';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 const TYPES = [
   { value: 'fact', label: 'Fact' },
@@ -128,13 +131,12 @@ export function NoteSheet({
     >
       <div className="flex flex-col gap-4">
         <Field label="Title" htmlFor="note-title">
-          <input
+          <Input
             id="note-title"
             required
             maxLength={120}
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className={inputClass}
           />
         </Field>
         <Field label="Type" htmlFor="note-type">
@@ -147,23 +149,21 @@ export function NoteSheet({
           />
         </Field>
         <Field label="Note" htmlFor="note-body">
-          <textarea
+          <Textarea
             id="note-body"
             required
             maxLength={8000}
             rows={7}
             value={form.body}
             onChange={(e) => setForm({ ...form, body: e.target.value })}
-            className={textareaClass}
           />
         </Field>
         <Field label="Tags" htmlFor="note-tags" hint="Comma separated; use / for hierarchy.">
-          <input
+          <Input
             id="note-tags"
             maxLength={1600}
             value={form.tags}
             onChange={(e) => setForm({ ...form, tags: e.target.value })}
-            className={inputClass}
           />
         </Field>
         <Problem>{save.problem}</Problem>
@@ -259,13 +259,13 @@ export function SupersedeSheet({
           htmlFor="supersede-id"
           hint="Or paste the ID of a note not listed."
         >
-          <input
+          <Input
             id="supersede-id"
             required
             maxLength={36}
             value={replacement}
             onChange={(e) => setReplacement(e.target.value)}
-            className={`${inputClass} font-mono text-sm`}
+            className="font-mono text-sm"
           />
         </Field>
         <Problem>{save.problem}</Problem>
@@ -354,23 +354,23 @@ export function RestoreSheet({
     >
       <div className="flex flex-col gap-4">
         <Field label="Export JSON" htmlFor="restore-json">
-          <textarea
+          <Textarea
             id="restore-json"
             rows={10}
             value={raw}
             onChange={(e) => setRaw(e.target.value)}
-            className={`${textareaClass} font-mono text-xs`}
+            className="font-mono text-xs"
           />
         </Field>
-        <label className="text-sm text-muted-foreground">
-          Or choose a file{' '}
-          <input
+        <Label className="flex-col items-stretch gap-1.5">
+          Or choose a file
+          <Input
             type="file"
             accept="application/json,.json"
-            className="text-sm file:mr-2 file:rounded-[8px] file:border-0 file:bg-accent file:px-2.5 file:py-1 file:text-foreground"
+            className="h-auto border-0 bg-transparent px-0"
             onChange={(event) => void readFile(event)}
           />
-        </label>
+        </Label>
         <Problem>{save.problem}</Problem>
       </div>
     </PanelSheet>

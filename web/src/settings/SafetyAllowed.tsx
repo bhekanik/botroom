@@ -22,8 +22,9 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { TRUST_COPY, actionWords, removeRevokedTrustGrant } from '@/trust';
-import { Disclosure, Group, InlineError, Row, destructiveButton, groupAction } from '@/forms';
+import { Disclosure, Group, InlineError, Row } from '@/forms';
 import { AddCapability } from './AddCapability';
+import { Button } from '@/components/ui/button';
 
 type Capability = TrustRead['capabilities'][number];
 
@@ -114,9 +115,9 @@ export function SafetyAllowed({
         title="Allowed"
         action={
           loaded && grantable.length ? (
-            <button type="button" className={groupAction} onClick={() => setAdding(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setAdding(true)}>
               Allow a destination
-            </button>
+            </Button>
           ) : undefined
         }
       >
@@ -161,15 +162,14 @@ export function SafetyAllowed({
               }
             >
               {canManage(capability.botId) && (
-                <button
-                  type="button"
-                  className={destructiveButton}
+                <Button
+                  variant="destructive"
                   disabled={revoking !== null}
                   aria-label={`Revoke ${botName(capability.botId)} ${TRUST_COPY.grantName(capability)}`}
                   onClick={() => setConfirmCapability(capability)}
                 >
                   Revoke
-                </button>
+                </Button>
               )}
             </Row>
           );
@@ -191,14 +191,13 @@ export function SafetyAllowed({
                   {bot?.name ?? grant.botId} · {worker?.name ?? grant.workerId}
                 </span>
               </div>
-              <button
-                type="button"
-                className={destructiveButton}
+              <Button
+                variant="destructive"
                 disabled={revoking !== null}
                 onClick={() => setRevokingFile(grant)}
               >
                 Revoke
-              </button>
+              </Button>
             </div>
           );
         })}

@@ -4,13 +4,14 @@ import { openRouterKey, settingsState, shareWithHousehold } from '@/data';
 import { useWorkspace } from '@/workspace-context';
 import { useVoiceSettings, voiceKey } from '@/voice';
 import { useWebSearchSettings, webSearchKey } from '@/web-search';
-import { Group, InlineError, Row, quietButton } from '@/forms';
+import { Group, InlineError, Row } from '@/forms';
 import { Switch } from '@/components/ui/switch';
 import { customProvidersKey } from './custom-providers-data';
 import { modelKeys, toolKeys, type Shared } from './household-shared-keys';
 import { subscriptionKey } from './subscription-data';
 import { customProvidersQuery, openRouterQuery, subscriptionQuery } from './settings-queries';
 import { jobSearchTool } from './tool-status';
+import { Button } from '@/components/ui/button';
 
 function useSharedKeys() {
   const { state } = useWorkspace();
@@ -43,16 +44,15 @@ export function HouseholdSharing() {
         {loading && <Row label={<span role="status">Loading shared keys…</span>} />}
         {failed.length > 0 && (
           <Row label={<span role="alert">Couldn’t load all shared keys</span>}>
-            <button
-              type="button"
-              className={quietButton}
+            <Button
+              variant="outline"
               disabled={failed.every((query) => query.isFetching)}
               onClick={() => {
                 for (const query of failed) void query.refetch({ cancelRefetch: false });
               }}
             >
               Try again
-            </button>
+            </Button>
           </Row>
         )}
         {!loading && failed.length === 0 && rows.length === 0 && (

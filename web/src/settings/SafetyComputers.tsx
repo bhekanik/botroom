@@ -4,7 +4,8 @@ import { settingsState } from '@/data';
 import type { SectionId } from '@/routes';
 import { useWorkspace } from '@/workspace-context';
 import { BOUNDARY_COPY, accessLabel, verifiedLine, workerAccess } from '@/trust';
-import { Group, LinkRow, Row, quietButton } from '@/forms';
+import { Group, LinkRow, Row } from '@/forms';
+import { Button } from '@/components/ui/button';
 
 export function SafetyComputers({
   boundaries,
@@ -23,9 +24,9 @@ export function SafetyComputers({
     <Group title="Computers">
       {retry && (
         <Row label="Couldn’t check computer access details.">
-          <button type="button" className={quietButton} onClick={retry}>
+          <Button variant="outline" onClick={retry}>
             Try again
-          </button>
+          </Button>
         </Row>
       )}
       {!live.length && <LinkRow label="Open Computers" onClick={() => go('computers')} />}

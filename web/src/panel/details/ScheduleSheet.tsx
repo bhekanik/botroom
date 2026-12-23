@@ -1,12 +1,14 @@
 import { specZone, type Bot, type Schedule } from '@/data';
 import { ownsBot } from '@/sharing';
 import { useWorkspace } from '@/workspace-context';
-import { Field, PanelSheet, Problem, textareaClass, useBusyAction as useAction } from '@/forms';
+import { Field, PanelSheet, Problem, useBusyAction as useAction } from '@/forms';
 import { useScheduleActions } from './schedule-actions';
 import { isUnchanged, useScheduleDraft, type ScheduleDraft } from './schedule-draft';
 import { ScheduleFooter } from './ScheduleFooter';
 import { ScheduleNextRuns } from './ScheduleNextRuns';
 import { ScheduleTimingFields } from './ScheduleTimingFields';
+import { Textarea } from '@/components/ui/textarea';
+import { FieldSet } from '@/components/ui/field';
 export { DayPicker } from './ScheduleDayPicker';
 
 function sheetDescription(botName: string, target: Schedule | null, mayEdit: boolean): string {
@@ -82,7 +84,7 @@ export function ScheduleSheet({
         />
       }
     >
-      <fieldset disabled={!mayEdit || busy} className="flex flex-col gap-4">
+      <FieldSet disabled={!mayEdit || busy}>
         {removed && (
           <Problem>
             This schedule was removed. Your fields are still here: create it as a new schedule, or
@@ -90,7 +92,7 @@ export function ScheduleSheet({
           </Problem>
         )}
         <Field label="Task" htmlFor="schedule-prompt">
-          <textarea
+          <Textarea
             id="schedule-prompt"
             value={draft.prompt}
             onChange={(e) => draft.setPrompt(e.target.value)}
@@ -98,7 +100,6 @@ export function ScheduleSheet({
             required
             maxLength={16000}
             placeholder={`What should ${bot.name} do?`}
-            className={textareaClass}
           />
         </Field>
         <ScheduleTimingFields
@@ -114,7 +115,7 @@ export function ScheduleSheet({
           zone={zone}
         />
         <Problem>{save.problem || remove.problem}</Problem>
-      </fieldset>
+      </FieldSet>
     </PanelSheet>
   );
 }

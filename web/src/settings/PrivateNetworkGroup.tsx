@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { panelSnapshot, setBotComputerPrivateRange, type Bot, type BotComputer } from '@/data';
-import { Group, Row, quietButton, useBusyAction } from '@/forms';
+import { Group, Row, useBusyAction } from '@/forms';
 import { useWorkspace } from '@/workspace-context';
 import { PrivateRangeSheet } from './PrivateRangeSheet';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 
 function privateRangeLine(range: BotComputer['privateRange']): string {
   if (!range) return 'None open';
@@ -31,18 +33,13 @@ function BotPrivateRangeRow({
       below={
         <>
           {range && <p className="pt-1 text-sm text-muted-foreground">{range.reason}</p>}
-          {closing.problem && (
-            <p role="alert" className="pt-1 text-sm text-destructive">
-              {closing.problem}
-            </p>
-          )}
+          {closing.problem && <FieldError className="pt-1">{closing.problem}</FieldError>}
         </>
       }
     >
       {range ? (
-        <button
-          type="button"
-          className={quietButton}
+        <Button
+          variant="outline"
           disabled={closing.busy}
           aria-label={`Close ${range.cidr}`}
           onClick={() => {
@@ -54,11 +51,11 @@ function BotPrivateRangeRow({
           }}
         >
           {closing.busy ? 'Closing…' : 'Close'}
-        </button>
+        </Button>
       ) : (
-        <button type="button" className={quietButton} onClick={onOpen}>
+        <Button variant="outline" onClick={onOpen}>
           Open one range
-        </button>
+        </Button>
       )}
     </Row>
   );

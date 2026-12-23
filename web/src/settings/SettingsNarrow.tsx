@@ -3,6 +3,7 @@ import { ChevronLeft, X } from 'lucide-react';
 import { parentOf, sectionLabel, type SectionId } from '@/routes';
 import { SettingsPage } from './SettingsPage';
 import { SettingsMenu, type MenuProps } from './SettingsMenu';
+import { Button } from '@/components/ui/button';
 
 export function SettingsNarrow({
   section,
@@ -22,28 +23,30 @@ export function SettingsNarrow({
     <>
       <header className="flex min-h-[calc(56px+env(safe-area-inset-top))] shrink-0 items-center gap-1 border-b border-border px-1.5 pt-[env(safe-area-inset-top)]">
         {section ? (
-          <button
-            type="button"
+          <Button
             onClick={() => (parent ? onChoose(parent) : onMenu())}
             aria-label={parent ? `Back to ${sectionLabel(parent)}` : 'All settings'}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+            variant="ghost"
+            size="icon-lg"
+            className="size-11 rounded-full"
           >
             <ChevronLeft className="size-5" strokeWidth={1.75} />
-          </button>
+          </Button>
         ) : (
           <span className="w-11" />
         )}
         <span className="flex-1 text-center text-base font-medium">
           {section ? sectionLabel(section) : 'Settings'}
         </span>
-        <button
-          type="button"
+        <Button
           onClick={onClose}
           aria-label="Close settings"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          variant="ghost"
+          size="icon-lg"
+          className="size-11 rounded-full"
         >
           <X className="size-5" strokeWidth={1.75} />
-        </button>
+        </Button>
       </header>
       {section ? (
         <div

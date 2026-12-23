@@ -1,7 +1,6 @@
 import { ExternalLink, Lock } from 'lucide-react';
 import type { CredentialRequest } from '@/data';
 import { useSettingsNavigation } from '@/routes';
-import { fieldClass } from '@/forms';
 import {
   autocompleteFor,
   credentialHome,
@@ -9,6 +8,9 @@ import {
   keyedSteps,
   storageLine,
 } from './credential-words';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 export function HowTo({ howTo }: { howTo: NonNullable<CredentialRequest['howTo']> }) {
   const link = howToLink(howTo.url);
@@ -61,10 +63,8 @@ export function CredentialFields({
     <div className="mt-1 flex flex-col gap-2.5">
       {fields.map((field, index) => (
         <div key={field.name} className="flex flex-col gap-1">
-          <label htmlFor={`${formId}-${field.name}`} className="text-sm text-foreground/90">
-            {field.label}
-          </label>
-          <input
+          <Label htmlFor={`${formId}-${field.name}`}>{field.label}</Label>
+          <Input
             id={`${formId}-${field.name}`}
             name={field.secret ? 'password' : field.name}
             type={field.secret ? 'password' : 'text'}
@@ -78,7 +78,6 @@ export function CredentialFields({
             aria-describedby={field.hint ? `${formId}-${field.name}-hint` : undefined}
             data-credential-field={field.name}
             onChange={(event) => onChange(field.name, event.target.value)}
-            className={fieldClass}
           />
           {field.hint && (
             <p
@@ -106,13 +105,9 @@ export function StorageNote({ request, botName }: { request: CredentialRequest; 
         {storage.stays && (
           <>
             {' Stays until you remove it in '}
-            <button
-              type="button"
-              onClick={() => settings.open(home)}
-              className="underline underline-offset-4 hover:text-foreground"
-            >
+            <Button onClick={() => settings.open(home)} variant="link" className="font-normal">
               {home === 'job-search' ? 'Job search' : 'Secrets'}
-            </button>
+            </Button>
             .
           </>
         )}

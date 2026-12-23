@@ -2,14 +2,13 @@ import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib';
 import { Group, StatusDot } from '@/forms';
 import { rowStatus, STATE_TONE, providerState, type VoiceProvider } from '@/voice';
+import { Button } from '@/components/ui/button';
 
 const KIND_LABEL: Record<string, string> = {
   call: 'Live calls',
   tts: 'Read aloud',
   stt: 'Dictation',
 };
-const rowClass =
-  'flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-[120ms] hover:bg-accent/70 focus-visible:-outline-offset-2';
 
 export function ChosenProviders({
   providers,
@@ -24,13 +23,13 @@ export function ChosenProviders({
         const chosen = providers.find((provider) => provider.kind === kind && provider.isDefault);
         if (!chosen) return null;
         return (
-          <button
+          <Button
             key={kind}
-            type="button"
             data-chosen={kind}
             onClick={() => onOpen(chosen.id)}
             aria-label={`${KIND_LABEL[kind]}: ${chosen.label}. Open settings`}
-            className={rowClass}
+            variant="row"
+            className="px-4"
           >
             <StatusDot tone={STATE_TONE[providerState(chosen.state)]} />
             <span className="min-w-0 flex-1 truncate text-base max-md:whitespace-normal">
@@ -44,7 +43,7 @@ export function ChosenProviders({
               className="size-4 shrink-0 text-muted-foreground"
               strokeWidth={1.75}
             />
-          </button>
+          </Button>
         );
       })}
     </Group>
@@ -71,13 +70,13 @@ export function ProviderList({
         return (
           <Group key={kind} title={title}>
             {items.map((provider) => (
-              <button
+              <Button
                 key={provider.id}
-                type="button"
                 data-provider={provider.id}
                 onClick={() => onOpen(provider.id)}
                 aria-label={`${provider.label}, ${KIND_LABEL[provider.kind] ?? provider.kind}: ${rowStatus(provider)}. Open settings`}
-                className={cn(rowClass, 'min-h-12')}
+                variant="row"
+                className="px-4 min-h-12"
               >
                 <StatusDot tone={STATE_TONE[providerState(provider.state)]} />
                 <span className="min-w-0 flex-1 truncate text-base">{provider.label}</span>
@@ -94,7 +93,7 @@ export function ProviderList({
                   className="size-4 shrink-0 text-muted-foreground"
                   strokeWidth={1.75}
                 />
-              </button>
+              </Button>
             ))}
           </Group>
         );

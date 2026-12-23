@@ -11,19 +11,12 @@ import {
 } from '@/data';
 import { useToast } from '@/components';
 import { useWorkspace } from '@/workspace-context';
-import {
-  Group,
-  Help,
-  InlineError,
-  LinkRow,
-  Row,
-  SubPageHeader,
-  groupAction,
-  quietButton,
-} from '@/forms';
+import { Group, Help, InlineError, LinkRow, Row, SubPageHeader } from '@/forms';
 import { useAction } from '@/forms';
 import { type SkillTarget } from './skill-target';
 import { SkillForm } from './SkillForm';
+import { Empty, EmptyDescription, EmptyTitle } from '@/components/ui/empty';
+import { Button } from '@/components/ui/button';
 export { type SkillTarget } from './skill-target';
 
 function summaryLine(skill: UserSkillSummary, botCount: number) {
@@ -67,18 +60,14 @@ export function YourSkillsGroup({ onOpen }: { onOpen: (target: SkillTarget) => v
         title="Your skills"
         action={
           <span className="flex items-center gap-1">
-            <button
-              type="button"
-              className={groupAction}
-              onClick={() => onOpen({ kind: 'import' })}
-            >
+            <Button variant="ghost" size="sm" onClick={() => onOpen({ kind: 'import' })}>
               <Upload aria-hidden className="size-3.5" strokeWidth={1.75} />
               Import
-            </button>
-            <button type="button" className={groupAction} onClick={() => onOpen({ kind: 'new' })}>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => onOpen({ kind: 'new' })}>
               <Plus aria-hidden className="size-3.5" strokeWidth={2} />
               New skill
-            </button>
+            </Button>
           </span>
         }
       >
@@ -87,19 +76,19 @@ export function YourSkillsGroup({ onOpen }: { onOpen: (target: SkillTarget) => v
         )}
         {query.isError && (
           <Row label="Couldn’t load your skills" help={query.error.message}>
-            <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+            <Button variant="outline" onClick={() => void query.refetch()}>
               Try again
-            </button>
+            </Button>
           </Row>
         )}
         {query.isSuccess && !live.length && (
-          <div className="flex flex-col gap-1 px-4 py-4">
-            <p className="text-base">No skills of your own yet</p>
-            <p className="text-sm text-muted-foreground">
+          <Empty>
+            <EmptyTitle>No skills of your own yet</EmptyTitle>
+            <EmptyDescription>
               Write one, or import a SKILL.md you already use. Your bots load it when it fits the
               task.
-            </p>
-          </div>
+            </EmptyDescription>
+          </Empty>
         )}
         {live.map((skill) => (
           <LinkRow
@@ -119,14 +108,13 @@ export function YourSkillsGroup({ onOpen }: { onOpen: (target: SkillTarget) => v
               label={<span className="text-muted-foreground">{skill.name}</span>}
               help="Kept for restoring. Bots no longer load it."
             >
-              <button
-                type="button"
-                className={quietButton}
+              <Button
+                variant="outline"
                 disabled={!!action.pending}
                 onClick={() => void restore(skill)}
               >
                 Restore
-              </button>
+              </Button>
             </Row>
           ))}
         </Group>
@@ -161,9 +149,9 @@ export function SkillPage({
           <SubPageHeader title="Skill" backLabel="Skills" onBack={onBack} />
           <InlineError message={query.error?.message ?? 'Couldn’t load this skill.'} />
           <div>
-            <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+            <Button variant="outline" onClick={() => void query.refetch()}>
               Try again
-            </button>
+            </Button>
           </div>
         </div>
       );

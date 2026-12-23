@@ -1,4 +1,11 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
+import { useRef, useState, type ComponentProps, type PointerEvent, type RefObject } from 'react';
+import {
+  Slider,
+  SliderControl,
+  SliderIndicator,
+  SliderThumb,
+  SliderTrack,
+} from '@/components/ui/slider';
 import { cn } from '@/lib';
 import { formatClock } from './player-timeline';
 
@@ -132,118 +139,6 @@ export function PlayingEqualizer({ playing }: { playing: boolean }) {
   );
 }
 
-function ScrubberTrack({
-  ratio,
-  hoverRatio,
-  marks,
-  dragging,
-  interactive,
-  preparing,
-  buffering,
-}: {
-  ratio: number;
-  hoverRatio: number | null;
-  marks: readonly number[];
-  dragging: boolean;
-  interactive: boolean;
-  preparing: boolean;
-  buffering: boolean;
-}) {
-  return (
-    <>
-      <div
-        className={cn(
-          'relative w-full overflow-hidden rounded-full bg-border/80 transition-[height] duration-[120ms]',
-          dragging ? 'h-1.5' : 'h-[3px] group-hover/scrub:h-[5px]',
-        )}
-      >
-        {preparing || buffering ? (
-          <div className="status-band h-full w-full opacity-70" />
-        ) : (
-          <>
-            {hoverRatio !== null && !dragging && (
-              <div
-                style={{ width: `${hoverRatio * 100}%` }}
-                className="absolute inset-y-0 left-0 rounded-full bg-foreground/20"
-              />
-            )}
-            <div
-              style={{ width: `${ratio * 100}%` }}
-              className="relative h-full rounded-full bg-foreground transition-[width] duration-[80ms] ease-out motion-reduce:transition-none"
-            />
-            {marks.map((mark, index) => (
-              <span
-                key={index}
-                aria-hidden
-                style={{ left: `${mark * 100}%` }}
-                className="pointer-events-none absolute inset-y-0 w-[1.5px] -translate-x-1/2 bg-card/90"
-              />
-            ))}
-          </>
-        )}
-      </div>
-      {interactive && !buffering && (
-        <span
-          aria-hidden
-          style={{ left: `${ratio * 100}%` }}
-          className={cn(
-            'pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground shadow-sm transition-[width,height,opacity] duration-[120ms]',
-            dragging
-              ? 'size-3.5 opacity-100'
-              : 'size-2.5 opacity-95 group-hover/scrub:size-3 group-focus-visible/scrub:size-3.5',
-          )}
-        />
-      )}
-    </>
-  );
-}
-
-function useScrubberInteraction(
-  trackRef: RefObject<HTMLDivElement | null>,
-  safeDuration: number,
-  interactive: boolean,
-  onCommit: (seconds: number) => void,
-) {
-  const [dragging, setDragging] = useState(false);
-  const [draft, setDraft] = useState(0);
-  const [hoverSec, setHoverSec] = useState<number | null>(null);
-
-  const timeFromClientX = (clientX: number) => {
-    const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect || rect.width <= 0 || safeDuration <= 0) return 0;
-    const clamped = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-    return Math.round(clamped * safeDuration);
-  };
-
-  return {
-    dragging,
-    draft,
-    hoverSec,
-    onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
-      if (!interactive) return;
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setDragging(true);
-      setDraft(timeFromClientX(event.clientX));
-    },
-    onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
-      if (!interactive) return;
-      const next = timeFromClientX(event.clientX);
-      if (dragging) setDraft(next);
-      else if (event.pointerType === 'mouse') setHoverSec(next);
-    },
-    onPointerEnd: (event: PointerEvent<HTMLDivElement>) => {
-      if (!dragging) return;
-      const next = timeFromClientX(event.clientX);
-      setDragging(false);
-      setHoverSec(null);
-      onCommit(next);
-    },
-    onPointerLeave: () => {
-      if (!dragging) setHoverSec(null);
-    },
-  };
-}
-
 function ScrubberBusy({ preparing }: { preparing: boolean }) {
   return (
     <div className="flex h-6 pointer-coarse:h-7 min-w-0 flex-1 items-center gap-2.5">
@@ -257,29 +152,24 @@ function ScrubberBusy({ preparing }: { preparing: boolean }) {
   );
 }
 
-function scrubberMetrics(
-  position: number,
-  safeDuration: number,
-  dragging: boolean,
-  draft: number,
-  hoverSec: number | null,
-) {
-  const shown = dragging ? draft : Math.min(safeDuration, Math.max(0, position));
-  const ratio = safeDuration > 0 ? Math.min(1, Math.max(0, shown / safeDuration)) : 0;
-  const hoverRatio =
-    hoverSec !== null && safeDuration > 0
-      ? Math.min(1, Math.max(0, hoverSec / safeDuration))
-      : null;
-  const remaining = Math.max(0, safeDuration - shown);
-  return {
-    shown,
-    ratio,
-    hoverRatio,
-    remaining,
-    pillRatio: dragging ? ratio : hoverRatio,
-    pillSec: dragging ? shown : hoverSec,
-  };
+type SeekDetails = Parameters<NonNullable<ComponentProps<typeof Slider>['onValueChange']>>[1];
+
+function stepTarget(
+  details: SeekDetails,
+  next: number,
+  shown: number,
+  duration: number,
+): number | null {
+  if (details.reason === 'step-key' && details.event instanceof KeyboardEvent)
+    return keyTargetSeconds(details.event.key, details.event.shiftKey, shown, duration);
+  if (details.reason !== 'accessibility-adjust') return null;
+  const change = next - shown;
+  const far = Math.abs(change) < 5 ? shown + Math.sign(change) * 5 : next;
+  return Math.min(duration, Math.max(0, far));
 }
+
+const within = (seconds: number, duration: number) =>
+  duration > 0 ? Math.min(1, Math.max(0, seconds / duration)) : 0;
 
 export function PlayerScrubber({
   position,
@@ -296,71 +186,106 @@ export function PlayerScrubber({
   marks?: readonly number[];
   onCommit: (seconds: number) => void;
 }) {
-  const trackRef = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [draft, setDraft] = useState<number | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
   const safeDuration = Math.max(0, duration);
   const interactive = !preparing && safeDuration > 0;
-  const scrub = useScrubberInteraction(trackRef, safeDuration, interactive, onCommit);
-  const m = scrubberMetrics(position, safeDuration, scrub.dragging, scrub.draft, scrub.hoverSec);
-
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!interactive) return;
-    const target = keyTargetSeconds(event.key, event.shiftKey, m.shown, safeDuration);
-    if (target === null) return;
-    event.preventDefault();
-    onCommit(target);
-  };
+  const shown = draft ?? Math.min(safeDuration, Math.max(0, position));
+  const hint = draft ?? hovered;
 
   if (preparing || (buffering && safeDuration <= 0)) {
     return <ScrubberBusy preparing={preparing} />;
   }
 
+  const hover = (event: PointerEvent<HTMLDivElement>) => {
+    const rect = track.current?.getBoundingClientRect();
+    if (!interactive || event.pointerType !== 'mouse' || !rect?.width) return;
+    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    setHovered(Math.round(ratio * safeDuration));
+  };
+
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">
       <span className="tabular shrink-0 text-[11px] leading-none text-muted-foreground">
-        {formatClock(m.shown)}
+        {formatClock(shown)}
       </span>
-      <div
-        ref={trackRef}
-        role="slider"
-        tabIndex={interactive ? 0 : -1}
-        aria-label="Playback position"
-        aria-disabled={!interactive || undefined}
-        aria-valuemin={0}
-        aria-valuemax={Math.max(1, Math.round(safeDuration))}
-        aria-valuenow={Math.round(m.shown)}
-        aria-valuetext={`${formatClock(m.shown)} of ${formatClock(safeDuration)}`}
-        onPointerDown={scrub.onPointerDown}
-        onPointerMove={scrub.onPointerMove}
-        onPointerUp={scrub.onPointerEnd}
-        onPointerCancel={scrub.onPointerEnd}
-        onPointerLeave={scrub.onPointerLeave}
-        onKeyDown={onKeyDown}
-        className={cn(
-          'group/scrub relative flex h-6 pointer-coarse:h-7 min-w-0 flex-1 touch-none select-none items-center rounded-md',
-          interactive ? 'cursor-pointer' : 'cursor-default',
-        )}
+      <Slider
+        className="group/scrub min-w-0 flex-1"
+        value={shown}
+        max={safeDuration || 1}
+        step={0.1}
+        disabled={!interactive}
+        format={(seconds) => `${formatClock(seconds)} of ${formatClock(safeDuration)}`}
+        onValueChange={(next, details) => {
+          if (typeof next !== 'number') return;
+          if (details.reason === 'drag' || details.reason === 'track-press') {
+            setDraft(Math.round(next));
+            return;
+          }
+          details.cancel();
+          const target = stepTarget(details, next, shown, safeDuration);
+          if (target !== null) onCommit(target);
+        }}
+        onValueCommit={() => {
+          if (draft !== null) onCommit(draft);
+          setDraft(null);
+        }}
+        onKeyUp={(event) => {
+          if (event.key === 'Escape') setDraft(null);
+        }}
       >
-        {m.pillRatio !== null && m.pillSec !== null && interactive && (
-          <span
-            aria-hidden
-            style={{ left: `${m.pillRatio * 100}%` }}
-            className="tabular pointer-events-none absolute -top-7 -translate-x-1/2 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-foreground shadow-sm"
+        <SliderControl
+          className="h-6 rounded-md pointer-coarse:h-7"
+          onPointerMove={hover}
+          onPointerLeave={() => setHovered(null)}
+        >
+          {hint !== null && interactive && (
+            <span
+              aria-hidden
+              style={{ left: `${within(hint, safeDuration) * 100}%` }}
+              className="tabular pointer-events-none absolute -top-7 -translate-x-1/2 rounded-full border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-foreground shadow-sm"
+            >
+              {formatClock(hint)}
+            </span>
+          )}
+          <SliderTrack
+            ref={track}
+            className="transition-[height] duration-[120ms] data-horizontal:h-[3px] data-horizontal:group-hover/scrub:h-[5px] data-horizontal:data-dragging:h-1.5"
           >
-            {formatClock(m.pillSec)}
-          </span>
-        )}
-        <ScrubberTrack
-          ratio={m.ratio}
-          hoverRatio={m.hoverRatio}
-          marks={marks}
-          dragging={scrub.dragging}
-          interactive={interactive}
-          preparing={preparing}
-          buffering={buffering}
-        />
-      </div>
+            {buffering ? (
+              <div className="status-band h-full w-full opacity-70" />
+            ) : (
+              <>
+                {hovered !== null && draft === null && (
+                  <div
+                    style={{ width: `${within(hovered, safeDuration) * 100}%` }}
+                    className="absolute inset-y-0 left-0 rounded-full bg-foreground/20"
+                  />
+                )}
+                <SliderIndicator className="transition-[width] duration-[80ms] ease-out motion-reduce:transition-none" />
+                {marks.map((mark, index) => (
+                  <span
+                    key={index}
+                    aria-hidden
+                    style={{ left: `${mark * 100}%` }}
+                    className="pointer-events-none absolute inset-y-0 w-[1.5px] -translate-x-1/2 bg-card/90"
+                  />
+                ))}
+              </>
+            )}
+          </SliderTrack>
+          <SliderThumb
+            aria-label="Playback position"
+            className={cn(
+              'size-2.5 group-hover/scrub:size-3 has-focus-visible:size-3.5 data-dragging:size-3.5',
+              buffering && 'opacity-0',
+            )}
+          />
+        </SliderControl>
+      </Slider>
       <span className="tabular shrink-0 text-[11px] leading-none text-muted-foreground">
-        {safeDuration > 0 ? `−${formatClock(m.remaining)}` : '0:00'}
+        {safeDuration > 0 ? `−${formatClock(Math.max(0, safeDuration - shown))}` : '0:00'}
       </span>
     </div>
   );

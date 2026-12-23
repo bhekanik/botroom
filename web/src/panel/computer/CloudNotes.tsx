@@ -1,6 +1,6 @@
-import { ChevronRight, ShieldOff } from 'lucide-react';
+import { ShieldOff } from 'lucide-react';
 import { browserSandboxRefused, type Cloud } from '@/data';
-import { Problem } from '@/forms';
+import { Disclosure, Problem } from '@/forms';
 
 export function CloudNotes({
   botId,
@@ -28,19 +28,11 @@ export function CloudNotes({
       )}
       <Problem>{problem}</Problem>
       {cloud.notice && (
-        <details className="group text-xs text-muted-foreground">
-          <summary className="flex h-6 w-fit cursor-default list-none items-center gap-1 hover:text-foreground [&::-webkit-details-marker]:hidden">
-            <ChevronRight
-              aria-hidden
-              className="size-3 transition-transform group-open:rotate-90"
-              strokeWidth={1.75}
-            />
-            How cloud computers work
-          </summary>
-          <p className="pt-1 leading-relaxed">
+        <Disclosure summary="How cloud computers work" className="px-0">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             A cloud computer pauses with its files kept when you’re done. {cloud.notice}
           </p>
-        </details>
+        </Disclosure>
       )}
     </>
   );

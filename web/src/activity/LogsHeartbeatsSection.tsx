@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Activity } from 'lucide-react';
 import { age, dateInfo, listHeartbeatRuns, type Bot, type HeartbeatRunView } from '@/data';
-import { Group, Row, quietButton } from '@/forms';
+import { Group, Row } from '@/forms';
 import { useWorkspace } from '@/workspace-context';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 function badgeLabel(run: HeartbeatRunView): string {
   if (run.status === 'failed' || run.status === 'interrupted') return run.status;
@@ -40,9 +42,9 @@ export function LogsHeartbeatsSection({
     return (
       <Group title="Daily plans" headingLevel="h2">
         <Row label={<span role="alert">Couldn’t load daily plan checks.</span>}>
-          <button type="button" className={quietButton} onClick={() => void refetch()}>
+          <Button variant="outline" onClick={() => void refetch()}>
             Try again
-          </button>
+          </Button>
         </Row>
       </Group>
     );
@@ -74,16 +76,16 @@ export function LogsHeartbeatsSection({
             <Row
               key={run.id}
               label={
-                <span className="inline-flex items-center gap-1.5">
+                <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                   <Activity
                     aria-hidden
                     className="size-3.5 text-muted-foreground"
                     strokeWidth={1.75}
                   />
                   <span>{who}</span>
-                  <span className="rounded-full border border-border px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
+                  <Badge variant="outline" className="text-muted-foreground">
                     {run.trigger} · {badgeLabel(run)}
-                  </span>
+                  </Badge>
                 </span>
               }
               help={detail}

@@ -1,9 +1,11 @@
 import { useId, useState, type FormEvent } from 'react';
-import { cn } from '@/lib';
 import { setOpenRouterKey } from '@/data';
-import { fieldClass, focusOnMount, primaryButton, quietButton } from '@/forms';
+import { focusOnMount } from '@/forms';
 import { KeyHelp } from './KeyHelp';
 import { type OpenRouterAction as Action, type OpenRouterApply as Apply } from './use-openrouter';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 const KEYS_URL = 'https://openrouter.ai/keys';
 
@@ -32,11 +34,9 @@ export function KeyForm({
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 px-4 py-3">
-      <label htmlFor={fieldId} className="text-sm text-muted-foreground">
-        {replacing ? 'New OpenRouter API key' : 'OpenRouter API key'}
-      </label>
+      <Label htmlFor={fieldId}>{replacing ? 'New OpenRouter API key' : 'OpenRouter API key'}</Label>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input
+        <Input
           id={fieldId}
           type="password"
           autoComplete="off"
@@ -45,20 +45,15 @@ export function KeyForm({
           placeholder="sk-or-…"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className={fieldClass}
           ref={focusOnMount}
         />
         <div className="flex shrink-0 gap-2">
-          <button
-            type="submit"
-            className={cn(primaryButton, 'h-9')}
-            disabled={!!action.pending || !value.trim()}
-          >
+          <Button type="submit" size="lg" disabled={!!action.pending || !value.trim()}>
             {action.pending === 'key' ? 'Checking…' : 'Check and save'}
-          </button>
-          <button
-            type="button"
-            className={cn(quietButton, 'h-9')}
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
             disabled={action.pending === 'key'}
             onClick={() => {
               setValue('');
@@ -66,7 +61,7 @@ export function KeyForm({
             }}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </div>
       <p className="text-sm text-muted-foreground">

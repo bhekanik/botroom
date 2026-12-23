@@ -3,6 +3,7 @@ import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import { cn, keyed } from '@/lib';
 import type { HelperAsked, Row } from '@/transcript';
 import { helperHeading } from './helper-asked';
+import { Button } from '@/components/ui/button';
 
 const opened = new Set<string>();
 
@@ -104,11 +105,11 @@ export function HelperAskedRow({ row }: { row: Extract<Row, { kind: 'helper-aske
     <div className="flex gap-3 pt-3" data-helper-asked data-row-key={row.key}>
       <div className="w-5 shrink-0" />
       <div className="min-w-0 flex-1">
-        <button
-          type="button"
+        <Button
           onClick={toggle}
           aria-expanded={open}
-          className="flex h-7 max-w-full items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors duration-[120ms] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
+          variant="quiet"
+          className="h-7 max-w-full gap-1.5"
         >
           <ChevronRight
             aria-hidden
@@ -119,7 +120,7 @@ export function HelperAskedRow({ row }: { row: Extract<Row, { kind: 'helper-aske
             strokeWidth={1.75}
           />
           <span className="tabular truncate">{helperHeading(helper, now)}</span>
-        </button>
+        </Button>
         {open && (
           <div className="mt-1 ml-[7px] border-l border-border pl-4 text-sm">
             <HelperReport helper={helper} />

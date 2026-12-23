@@ -18,10 +18,12 @@ import {
   Row,
   SectionTitle,
   SelectField,
-  quietButton,
   useAction,
 } from '@/forms';
 import { AgentPhoneQuickStart, VapiNumbersCard } from './PhoneProviderCards';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 const PROVIDER_LABELS: Record<OutboundPhoneProviderId, { name: string; detail: string }> = {
   agentphone: {
@@ -52,9 +54,9 @@ function ProviderCard({
     <Group title="Provider">
       <div className="flex flex-col gap-3 p-4">
         <div className="flex flex-col gap-1">
-          <label htmlFor="phone-provider" className="text-xs font-medium text-muted-foreground">
+          <Label htmlFor="phone-provider" className="text-xs text-muted-foreground">
             Active calling provider
-          </label>
+          </Label>
           <SelectField
             id="phone-provider"
             value={current}
@@ -120,45 +122,34 @@ function ConnectionCard({
     <Group title="Connection & API key">
       <Row {...connectionStatus(settings)}>
         {settings.connected ? (
-          <button
-            type="button"
-            className={quietButton}
-            disabled={busy}
-            onClick={() => void onRemoveKey()}
-          >
+          <Button variant="outline" disabled={busy} onClick={() => void onRemoveKey()}>
             <Trash2 aria-hidden className="size-3.5" />
             Disconnect
-          </button>
+          </Button>
         ) : (
           <PhoneCall aria-hidden className="size-4 text-muted-foreground" />
         )}
       </Row>
       {settings.provider !== 'twilio' && (
         <div className="flex flex-wrap items-end gap-2 border-t border-border/70 p-4">
-          <div className="flex min-w-52 flex-1 flex-col gap-1">
-            <label htmlFor="phone-api-key" className="text-xs font-medium text-muted-foreground">
+          <div className="flex min-w-44 flex-1 flex-col gap-1">
+            <Label htmlFor="phone-api-key" className="text-xs text-muted-foreground">
               {settings.provider === 'agentphone'
                 ? 'AgentPhone API key (sk_live_...)'
                 : 'Vapi Private API key (from dashboard.vapi.ai)'}
-            </label>
-            <input
+            </Label>
+            <Input
               id="phone-api-key"
               type="password"
               value={apiKeyInput}
               onChange={(e) => setApiKeyInput(e.target.value)}
               placeholder={settings.provider === 'vapi' ? 'vapi private key…' : 'sk_live_...'}
               disabled={busy}
-              className="rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground outline-none focus:border-primary"
             />
           </div>
-          <button
-            type="button"
-            className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-            disabled={busy || apiKeyInput.trim().length < 8}
-            onClick={() => void submit()}
-          >
+          <Button disabled={busy || apiKeyInput.trim().length < 8} onClick={() => void submit()}>
             Save key
-          </button>
+          </Button>
         </div>
       )}
     </Group>
@@ -186,50 +177,37 @@ function PreferencesCard({
     <Group title="Handoff & disclosure">
       <div className="flex flex-col gap-3 p-4">
         <div className="flex flex-col gap-1">
-          <label
-            htmlFor="phone-transfer-number"
-            className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
-          >
+          <Label htmlFor="phone-transfer-number" className="gap-1.5 text-xs text-muted-foreground">
             <PhoneForwarded aria-hidden className="size-3.5" />
             Your mobile number for transfers, including the country code
-          </label>
-          <input
+          </Label>
+          <Input
             id="phone-transfer-number"
             type="tel"
             value={transferInput}
             onChange={(e) => onTransferChange(e.target.value)}
             placeholder="+14155551234"
             disabled={busy}
-            className="rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground outline-none focus:border-primary"
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label
-            htmlFor="phone-disclosure"
-            className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
-          >
+          <Label htmlFor="phone-disclosure" className="gap-1.5 text-xs text-muted-foreground">
             <ShieldCheck aria-hidden className="size-3.5" />
             AI disclosure line
-          </label>
-          <input
+          </Label>
+          <Input
             id="phone-disclosure"
             type="text"
             value={disclosureInput}
             onChange={(e) => onDisclosureChange(e.target.value)}
             disabled={busy}
-            className="rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground outline-none focus:border-primary"
           />
         </div>
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">{savedNotice ?? ''}</span>
-          <button
-            type="button"
-            className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
-            disabled={busy}
-            onClick={onSave}
-          >
+          <Button disabled={busy} onClick={onSave}>
             Save preferences
-          </button>
+          </Button>
         </div>
       </div>
     </Group>
@@ -252,9 +230,9 @@ export function PhoneSection() {
       {query.isError && (
         <Group>
           <Row label="Couldn’t load phone settings" help={errorMessage(query.error)}>
-            <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+            <Button variant="outline" onClick={() => void query.refetch()}>
               Try again
-            </button>
+            </Button>
           </Row>
         </Group>
       )}

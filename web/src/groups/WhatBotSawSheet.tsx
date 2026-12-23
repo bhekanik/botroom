@@ -4,6 +4,7 @@ import { ApiError, dateInfo, useGroupWindow } from '@/data';
 import { PanelSheet } from '@/forms';
 import { useWorkspace } from '@/workspace-context';
 import type { GroupWindowView } from '../../../contracts/generated/api-types.generated.ts';
+import { Button } from '@/components/ui/button';
 
 type WindowMessage = GroupWindowView['shown'][number];
 
@@ -86,14 +87,14 @@ function WhatBotSawError({
   return (
     <div role="alert" className="flex flex-col items-start gap-2 text-sm text-muted-foreground">
       <p>Couldn’t load what it saw.</p>
-      <button
-        type="button"
+      <Button
         disabled={fetching}
         onClick={onRetry}
-        className="font-medium text-foreground underline underline-offset-2 hover:text-foreground/80 disabled:opacity-50"
+        variant="link"
+        className="text-foreground hover:text-foreground/80"
       >
         {fetching ? 'Trying again…' : 'Try again'}
-      </button>
+      </Button>
     </div>
   );
 }

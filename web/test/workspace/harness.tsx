@@ -7,7 +7,6 @@ import { seededFaces } from '@/faces/face-spec';
 import { botActivity } from '@/live/bot-activity';
 import { WorkspaceContext, type WorkspaceValue } from '@/workspace-context';
 import { ToastProvider } from '@/components/toast';
-import { TooltipProvider } from '@/components/ui/tooltip';
 
 export type Call = { path: string; body: unknown; headers: Record<string, string> };
 
@@ -150,11 +149,9 @@ export function renderWorkspace(ui: ReactNode, value: WorkspaceValue) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrap = (node: ReactNode) => (
     <QueryClientProvider client={client}>
-      <TooltipProvider>
-        <ToastProvider>
-          <WorkspaceContext.Provider value={value}>{node}</WorkspaceContext.Provider>
-        </ToastProvider>
-      </TooltipProvider>
+      <ToastProvider>
+        <WorkspaceContext.Provider value={value}>{node}</WorkspaceContext.Provider>
+      </ToastProvider>
     </QueryClientProvider>
   );
   const result = render(wrap(ui));
@@ -164,11 +161,9 @@ export function renderWorkspace(ui: ReactNode, value: WorkspaceValue) {
     rerenderWith: (next: WorkspaceValue, node: ReactNode = ui) =>
       result.rerender(
         <QueryClientProvider client={client}>
-          <TooltipProvider>
-            <ToastProvider>
-              <WorkspaceContext.Provider value={next}>{node}</WorkspaceContext.Provider>
-            </ToastProvider>
-          </TooltipProvider>
+          <ToastProvider>
+            <WorkspaceContext.Provider value={next}>{node}</WorkspaceContext.Provider>
+          </ToastProvider>
         </QueryClientProvider>,
       ),
   };
@@ -200,11 +195,9 @@ export async function renderInRouter(
     );
     return (
       <QueryClientProvider client={client}>
-        <TooltipProvider>
-          <ToastProvider>
-            <WorkspaceContext.Provider value={holder.value}>{holder.ui}</WorkspaceContext.Provider>
-          </ToastProvider>
-        </TooltipProvider>
+        <ToastProvider>
+          <WorkspaceContext.Provider value={holder.value}>{holder.ui}</WorkspaceContext.Provider>
+        </ToastProvider>
       </QueryClientProvider>
     );
   };

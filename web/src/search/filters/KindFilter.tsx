@@ -29,7 +29,6 @@ export function KindFilter({ params, onChange }: FilterProps) {
         <DropdownMenuCheckboxItem
           key={filter.id}
           checked={kinds.has(filter.id)}
-          closeOnClick={false}
           onCheckedChange={(on) => toggle(filter.id, on)}
         >
           {filter.label}

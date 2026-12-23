@@ -1,7 +1,7 @@
 import { RefreshCw } from 'lucide-react';
 import { cn } from '@/lib';
-import { destructiveButton, primaryButton, quietButton } from '@/forms';
 import type { ChatGPTSignIn } from './use-chatgpt-sign-in';
+import { Button } from '@/components/ui/button';
 
 export function ChatGPTControls({
   signIn: { query, data, flow, pending, action, start, cancel, refreshModels },
@@ -12,73 +12,54 @@ export function ChatGPTControls({
 }) {
   if (pending && flow)
     return (
-      <button
-        type="button"
-        className={quietButton}
-        disabled={!!action.pending}
-        onClick={() => void cancel(flow.id)}
-      >
+      <Button variant="outline" disabled={!!action.pending} onClick={() => void cancel(flow.id)}>
         Cancel sign-in
-      </button>
+      </Button>
     );
   if (!data) {
     if (!query.isError) return null;
     return (
-      <button
-        type="button"
-        className={quietButton}
-        disabled={query.isFetching}
-        onClick={() => void query.refetch()}
-      >
+      <Button variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()}>
         Try again
-      </button>
+      </Button>
     );
   }
   return (
     <>
       {data.connected && (
-        <button
-          type="button"
-          className={quietButton}
-          disabled={!!action.pending}
-          onClick={() => void refreshModels()}
-        >
+        <Button variant="outline" disabled={!!action.pending} onClick={() => void refreshModels()}>
           <RefreshCw
             aria-hidden
             className={cn('size-3.5', action.pending === 'refresh' && 'animate-spin')}
             strokeWidth={1.75}
           />
           {action.pending === 'refresh' ? 'Refreshing…' : 'Refresh'}
-        </button>
+        </Button>
       )}
       {data.connected || data.expired ? (
         <>
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="outline"
             disabled={!!action.pending || flow?.status === 'finishing'}
             onClick={() => void start()}
           >
             Sign in again
-          </button>
-          <button
-            type="button"
-            className={destructiveButton}
+          </Button>
+          <Button
+            variant="destructive"
             disabled={!!action.pending || flow?.status === 'finishing'}
             onClick={onSignOut}
           >
             Sign out
-          </button>
+          </Button>
         </>
       ) : (
-        <button
-          type="button"
-          className={primaryButton}
+        <Button
           disabled={!!action.pending || flow?.status === 'finishing'}
           onClick={() => void start()}
         >
           Sign in with ChatGPT
-        </button>
+        </Button>
       )}
     </>
   );

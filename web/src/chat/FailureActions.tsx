@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { Check, ChevronDown, RotateCcw } from 'lucide-react';
+import { ChevronDown, RotateCcw } from 'lucide-react';
 import { ReasonStepNote } from '@/forms';
 import { useWorkspace } from '@/workspace-context';
 import { useSettingsNavigation } from '@/routes';
@@ -7,6 +7,10 @@ import { fallbackState, splitModelValue, ONLY_LATEST, type Chat, type RetryTarge
 import { ModelCombobox, retryEntries, type ModelEntry } from '@/models';
 import { reasonStep } from '../../../contracts/display/failure-reasons.ts';
 import { useRetry } from './use-retry';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { FieldError } from '@/components/ui/field';
 
 type Props = {
   target: RetryTarget;
@@ -60,17 +64,16 @@ export function FailureActions({
   return (
     <div className="mt-2 flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
+        <Button
           data-failure-action="retry"
           disabled={!enabled || pending}
           aria-describedby={reason ? noteId : undefined}
           onClick={() => void run()}
-          className="flex h-8 items-center gap-1.5 rounded-[8px] border border-input px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] hover:bg-accent disabled:pointer-events-none disabled:opacity-50"
+          variant="outline"
         >
           <RotateCcw aria-hidden className="size-3.5" strokeWidth={1.75} />
           {pending ? 'Retrying…' : 'Retry'}
-        </button>
+        </Button>
         {latest && (
           <RetryModelSelect
             entries={entries}
@@ -87,11 +90,7 @@ export function FailureActions({
           {reason}
         </p>
       )}
-      {problem && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <FieldError>{problem}</FieldError>}
       {help && <ReasonStepNote step={help} />}
     </div>
   );
@@ -139,13 +138,9 @@ function RetryModelSelect({
         entries.length === 0 ? (
           <>
             No other model can run right now.{' '}
-            <button
-              type="button"
-              onClick={() => settings.open('models')}
-              className="underline underline-offset-2 hover:text-foreground"
-            >
+            <Button onClick={() => settings.open('models')} variant="link" className="font-normal">
               Add one in Settings → Models
-            </button>
+            </Button>
             .
           </>
         ) : (
@@ -154,21 +149,15 @@ function RetryModelSelect({
       }
       footer={
         keepable ? (
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={keep}
-            onClick={toggleKeep}
-            className="flex items-center gap-2 border-t border-border px-3 py-2 text-left text-sm hover:bg-accent"
-          >
+          <Label className="border-t border-border px-3 py-2 font-normal hover:bg-accent">
             <span className="flex min-w-0 flex-1 flex-col">
               <span>Use it for the rest of this chat</span>
               <span className="text-xs text-muted-foreground">
                 {keep ? 'Changes this chat’s model. You can undo it.' : 'Just this reply'}
               </span>
             </span>
-            {keep && <Check aria-hidden className="size-4" strokeWidth={1.75} />}
-          </button>
+            <Checkbox checked={keep} onCheckedChange={toggleKeep} />
+          </Label>
         ) : undefined
       }
     />
@@ -188,13 +177,9 @@ export function NoRetryNote({ chat }: { chat: Chat }) {
             : 'This reply is a hand-off from another bot’s chat, so you can’t retry it from here.'}
         </p>
         {parent && parentBot && (
-          <button
-            type="button"
-            onClick={() => openChat(parentBot.id, parent.id)}
-            className="flex h-8 items-center rounded-[8px] border border-input px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] hover:bg-accent"
-          >
+          <Button onClick={() => openChat(parentBot.id, parent.id)} variant="outline">
             Open {parentBot.name}’s chat
-          </button>
+          </Button>
         )}
       </div>
     );

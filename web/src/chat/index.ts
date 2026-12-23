@@ -1,7 +1,6 @@
 export { BandLight } from './BandLight';
 export { ComposerCard } from './ComposerCard';
 export { StopRunButton } from './StopRunButton';
-export { MentionMenu, useMentionMenu } from './MentionMenu';
 export { DaySeparator } from './MessageRows';
 export { MessageBody } from './MessageBody';
 export { renderReply } from './markdown';

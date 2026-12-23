@@ -7,6 +7,8 @@ import { useToast } from '@/components';
 import { useWorkspace } from '@/workspace-context';
 import { renameBot, undoChange, type Mention } from './name-api';
 import { useBusyAction as useAction } from '@/forms';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 export type RenamedMentions = { formerName: string; mentions: Mention[] };
 
@@ -78,11 +80,11 @@ export function BotName({
   }
   return (
     <Title className="flex max-w-full min-w-0 justify-start">
-      <button
-        type="button"
+      <Button
         onClick={() => setEditing(true)}
         title={`Rename ${name}`}
-        className="group -ml-1.5 flex max-w-full min-w-0 items-center gap-1.5 rounded-[8px] px-1.5 py-0.5 text-[17px] leading-tight font-semibold tracking-tight outline-none transition-colors duration-[120ms] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60"
+        variant="ghost"
+        className="group -ml-1.5 max-w-full min-w-0 px-1.5 text-[17px] text-foreground leading-tight font-semibold tracking-tight"
       >
         <span className="truncate">{name}</span>
         <Pencil
@@ -90,7 +92,7 @@ export function BotName({
           className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100 group-focus-visible:opacity-100"
           strokeWidth={1.75}
         />
-      </button>
+      </Button>
     </Title>
   );
 }
@@ -161,7 +163,7 @@ function NameField({
   };
   return (
     <div className="mt-2 flex w-full max-w-72 flex-col items-center gap-1">
-      <input
+      <Input
         ref={input}
         value={value}
         maxLength={80}
@@ -182,7 +184,7 @@ function NameField({
           }
         }}
         onBlur={() => void save()}
-        className="h-8 w-full rounded-[10px] bg-accent px-3 text-center text-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring/60 aria-invalid:ring-2 aria-invalid:ring-destructive/50"
+        className="h-8 border-transparent bg-accent text-center text-lg font-semibold"
       />
       {action.problem ? (
         <p

@@ -1,4 +1,4 @@
-import { destructiveButton, primaryButton, quietButton } from '@/forms';
+import { Button } from '@/components/ui/button';
 
 export function KeyRowActions({
   saved,
@@ -17,18 +17,18 @@ export function KeyRowActions({
 }) {
   if (!saved)
     return (
-      <button type="button" className={primaryButton} disabled={busy || !canAdd} onClick={onEdit}>
+      <Button disabled={busy || !canAdd} onClick={onEdit}>
         {addLabel}
-      </button>
+      </Button>
     );
   return (
     <>
-      <button type="button" className={quietButton} disabled={busy} onClick={onEdit}>
+      <Button variant="outline" disabled={busy} onClick={onEdit}>
         Replace
-      </button>
-      <button type="button" className={destructiveButton} disabled={busy} onClick={onRemove}>
+      </Button>
+      <Button variant="destructive" disabled={busy} onClick={onRemove}>
         Remove
-      </button>
+      </Button>
     </>
   );
 }

@@ -14,7 +14,8 @@ import { useSettingsNavigation } from '@/routes';
 import { Confirm } from '../Confirm';
 import { Group, PanelSheet, Row } from '@/forms';
 import { actionWords, RuleForm, type Editing } from '@/trust';
-import { Empty, Section, TextAction } from '../rows';
+import { EmptyNote, Section, TextAction } from '../rows';
+import { Button } from '@/components/ui/button';
 
 const DECISION_WORD: Record<string, string> = { allow: 'Allow', ask: 'Ask', deny: 'Deny' };
 
@@ -83,11 +84,11 @@ function OwnRulesSection({
           ))}
         </Group>
       ) : (
-        <Empty>
+        <EmptyNote>
           {canAdd
             ? `No rules just for ${botName}. The global rules and defaults apply.`
             : 'Rule options aren’t available from this server.'}
-        </Empty>
+        </EmptyNote>
       )}
     </Section>
   );
@@ -155,20 +156,20 @@ export function PermissionsSheet({
                 ))}
               </Group>
             ) : (
-              <Empty>No global rules. Catalog defaults apply.</Empty>
+              <EmptyNote>No global rules. Catalog defaults apply.</EmptyNote>
             )}
             <p className="px-1 text-xs text-muted-foreground">
               Edit global rules in{' '}
-              <button
-                type="button"
+              <Button
                 onClick={() => {
                   onOpenChange(false);
                   settings.open('safety');
                 }}
-                className="underline underline-offset-2 hover:text-foreground"
+                variant="link"
+                className="font-normal"
               >
                 Settings → Safety
-              </button>
+              </Button>
               .
             </p>
           </Section>

@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import type { ManagedConnections } from '../../../contracts/generated/api-types.generated.ts';
-import { primaryButton, quietButton } from '@/forms';
 import { googleServiceOptions, type Services } from './google-services';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { FieldLegend, FieldSet } from '@/components/ui/field';
 
 type Access = ManagedConnections['apps'][number]['connections'][number]['access'];
 
@@ -34,46 +37,44 @@ export function GoogleServicePicker({
         if (!busy && selected.length) void onContinue(selected);
       }}
     >
-      <fieldset disabled={busy} className="flex flex-col gap-2">
-        <legend className="mb-1 font-medium">Choose Google services</legend>
+      <FieldSet disabled={busy} className="gap-2">
+        <FieldLegend className="mb-1">Choose Google services</FieldLegend>
         <div className="flex justify-end">
-          <button
-            type="button"
-            className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          <Button
+            variant="link"
+            className="no-underline hover:underline text-xs text-muted-foreground"
             onClick={() => setSelected(allSelected ? [] : allServiceIds)}
           >
             {allSelected ? 'Clear all' : 'Select all'}
-          </button>
+          </Button>
         </div>
         {googleServiceOptions.map(({ id, label, description }) => (
-          <label key={id} className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="mt-0.5 size-4 accent-current"
+          <Label key={id} className="items-start font-normal">
+            <Checkbox
+              className="mt-0.5"
               checked={checkedServices.has(id)}
-              onChange={(event) => {
-                const checked = event.currentTarget.checked;
+              onCheckedChange={(checked) =>
                 setSelected((previous) =>
                   checked ? [...previous, id] : previous.filter((service) => service !== id),
-                );
-              }}
+                )
+              }
             />
             <span>
               {label} <span className="block text-muted-foreground">{description}</span>
             </span>
-          </label>
+          </Label>
         ))}
-      </fieldset>
+      </FieldSet>
       <p className="text-sm text-muted-foreground">
         Google will ask you to approve access to the services you choose.
       </p>
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={primaryButton} disabled={busy || !selected.length}>
+        <Button type="submit" disabled={busy || !selected.length}>
           Continue to Google<span className="sr-only"> (opens a new tab)</span>
-        </button>
-        <button type="button" className={quietButton} disabled={busy} onClick={onCancel}>
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );

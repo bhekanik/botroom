@@ -4,7 +4,9 @@ import { cn, unbrokenCount } from '@/lib';
 import { useWorkspace } from '@/workspace-context';
 import { age, openGroups, tidiedGroups, groupTitle } from '@/data';
 import { GroupFaces } from './GroupFaces';
-import { BOT_ATTENTION_LABELS, BotAttentionDot, RailTip, railButton } from '@/components';
+import { BOT_ATTENTION_LABELS, BotAttentionDot, RailTip } from '@/components';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
 
 export function GroupsSection({ rail = false }: { rail?: boolean }) {
   const { state, groupId, openGroup } = useWorkspace();
@@ -18,7 +20,7 @@ export function GroupsSection({ rail = false }: { rail?: boolean }) {
     return (
       open.length > 0 && (
         <li className="list-none" aria-label="Groups">
-          <hr aria-hidden className="mx-auto my-1.5 w-6 border-sidebar-border" />
+          <Separator aria-hidden className="mx-auto my-1.5 bg-sidebar-border data-horizontal:w-6" />
           <ul aria-label="Groups" className="flex flex-col items-center">
             {open.map((group) => {
               const selected = group.id === groupId;
@@ -35,8 +37,7 @@ export function GroupsSection({ rail = false }: { rail?: boolean }) {
                     />
                   )}
                   <RailTip label={words ? `${title} · ${words}` : title}>
-                    <button
-                      type="button"
+                    <Button
                       data-chat-row
                       onClick={() => openGroup(group.id)}
                       aria-current={selected ? 'page' : undefined}
@@ -47,9 +48,10 @@ export function GroupsSection({ rail = false }: { rail?: boolean }) {
                       ]
                         .filter(Boolean)
                         .join(', ')}
+                      variant="sidebar"
+                      size="icon-xl"
                       className={cn(
-                        railButton,
-                        'size-11',
+                        'relative size-11',
                         selected ? 'bg-sidebar-accent' : 'hover:bg-sidebar-accent/60',
                       )}
                     >
@@ -61,7 +63,7 @@ export function GroupsSection({ rail = false }: { rail?: boolean }) {
                           className="bot-attention-dot absolute top-1 right-1 size-2.5 rounded-full ring-2 ring-sidebar"
                         />
                       )}
-                    </button>
+                    </Button>
                   </RailTip>
                 </li>
               );
@@ -90,11 +92,11 @@ export function GroupsSection({ rail = false }: { rail?: boolean }) {
                   className="absolute top-3 -left-3 h-[28px] w-[3px] rounded-r-full bg-foreground/70"
                 />
               )}
-              <button
-                type="button"
+              <Button
                 data-chat-row
                 onClick={() => openGroup(group.id)}
                 aria-current={selected ? 'page' : undefined}
+                variant="bare"
                 className={cn(
                   'flex min-h-[52px] w-full items-center gap-3 rounded-[10px] py-1 pl-5 pr-2.5 text-left transition-colors duration-[120ms] ease-[var(--ease-quiet)]',
                   selected ? 'bg-sidebar-accent' : 'hover:bg-sidebar-accent/60',
@@ -139,18 +141,18 @@ export function GroupsSection({ rail = false }: { rail?: boolean }) {
                   </span>
                 </span>
                 {group.unread > 0 && <span className="sr-only">, {group.unread} unread</span>}
-              </button>
+              </Button>
             </li>
           );
         })}
       </ul>
       {tidied.length > 0 && (
         <>
-          <button
-            type="button"
+          <Button
             aria-expanded={tidiedOpen}
             onClick={() => setTidiedOpen(!tidiedOpen)}
-            className="flex h-8 w-full items-center gap-3 rounded-[8px] pr-2 pl-2.5 text-left text-xs text-muted-foreground transition-colors duration-[120ms] hover:bg-sidebar-accent/60 hover:text-foreground"
+            variant="sidebar"
+            className="w-full gap-3 pr-2 pl-2.5 justify-start text-left text-xs font-normal"
           >
             <span aria-hidden className="flex w-8 shrink-0 justify-center">
               <Archive className="size-3.5" strokeWidth={1.75} />
@@ -164,21 +166,21 @@ export function GroupsSection({ rail = false }: { rail?: boolean }) {
               )}
               strokeWidth={1.75}
             />
-          </button>
+          </Button>
           {tidiedOpen && (
             <ul aria-label="Tidied groups" className="flex flex-col gap-px pb-2">
               {tidied.map((group) => (
                 <li key={group.id}>
-                  <button
-                    type="button"
+                  <Button
                     onClick={() => openGroup(group.id)}
                     aria-current={group.id === groupId ? 'page' : undefined}
-                    className="flex h-8 w-full items-center gap-3 rounded-[8px] pr-2 pl-2.5 text-left text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-sidebar-accent/60 hover:text-foreground"
+                    variant="sidebar"
+                    className="w-full gap-3 pr-2 pl-2.5 justify-start text-left font-normal"
                   >
                     <span aria-hidden className="w-8 shrink-0" />
                     <span className="min-w-0 flex-1 truncate">{groupTitle(group, botName)}</span>
                     <span className="tabular text-xs">{age(group.archivedAt)}</span>
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

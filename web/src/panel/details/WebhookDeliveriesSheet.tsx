@@ -10,7 +10,8 @@ import {
   type WebhookDeliveryView,
   type WebhookTriggerView,
 } from '@/data';
-import { CopyButton, Mono, PanelSheet, Problem, quietButton } from '@/forms';
+import { CopyButton, Mono, PanelSheet, Problem } from '@/forms';
+import { Button } from '@/components/ui/button';
 
 function formatTime(ms: number): string {
   return new Date(ms).toLocaleString(undefined, {
@@ -94,18 +95,13 @@ export function WebhookDeliveriesSheet({
       description="Inspect incoming deliveries, filter outcomes, and test payloads. Sensitive auth headers are redacted."
       footer={
         <div className="flex w-full items-center justify-between gap-2">
-          <button
-            type="button"
-            className={quietButton}
-            onClick={() => void refetch()}
-            disabled={isFetching}
-          >
+          <Button variant="outline" onClick={() => void refetch()} disabled={isFetching}>
             <RefreshCw aria-hidden className={`size-3.5 ${isFetching ? 'animate-spin' : ''}`} />
             Refresh
-          </button>
-          <button type="button" className={quietButton} onClick={() => onOpenChange(false)}>
+          </Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
-          </button>
+          </Button>
         </div>
       }
     >
@@ -119,15 +115,10 @@ export function WebhookDeliveriesSheet({
             <Mono className="break-all text-xs">{trigger.url}</Mono>
             {trigger.runsAsYou && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  disabled={capturing}
-                  onClick={() => void toggleCapture()}
-                  className={quietButton}
-                >
+                <Button disabled={capturing} onClick={() => void toggleCapture()} variant="outline">
                   <Radio aria-hidden className="size-3.5" />
                   {isListening ? 'Stop listening for test event' : 'Listen for test event (5 min)'}
-                </button>
+                </Button>
                 {isListening && (
                   <span className="text-xs text-sky-600 dark:text-sky-400">
                     Waiting for next signed request (will capture without waking bot)
@@ -164,23 +155,21 @@ export function WebhookDeliveriesSheet({
                     </div>
                     <div className="flex items-center gap-1.5">
                       {trigger?.runsAsYou && (
-                        <button
-                          type="button"
+                        <Button
                           disabled={busyId === delivery.id}
                           onClick={() => void handleReplay(delivery)}
-                          className={quietButton}
+                          variant="outline"
                         >
                           <RotateCcw aria-hidden className="size-3" />
                           Replay
-                        </button>
+                        </Button>
                       )}
-                      <button
-                        type="button"
-                        className={quietButton}
+                      <Button
+                        variant="outline"
                         onClick={() => setExpanded(isOpen ? null : delivery.id)}
                       >
                         {isOpen ? 'Hide' : 'Inspect'}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                   {delivery.matchReason && (

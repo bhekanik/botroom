@@ -3,10 +3,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Blocks, House, ScrollText, Stethoscope } from 'lucide-react';
 import { cn } from '@/lib';
 import { useDoctorSeen, doctorBadge, useDoctorPrefetch } from '@/doctor';
-import { RailTip, railButton } from '@/components';
+import { RailTip } from '@/components';
 import { useSettingsNavigation } from '@/routes';
 import { preloadSettings } from '@/settings';
 import { useWorkspace } from '@/workspace-context';
+import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 
 export function HomeEntry({ rail }: { rail: boolean }) {
   const { narrow, home, openHome } = useWorkspace();
@@ -14,35 +16,37 @@ export function HomeEntry({ rail }: { rail: boolean }) {
     return (
       <div className="flex justify-center pb-1">
         <RailTip label="Home">
-          <button
-            type="button"
+          <Button
             data-chat-row
             onClick={openHome}
             aria-current={home ? 'page' : undefined}
             aria-label="Home"
-            className={cn(railButton, home && 'bg-sidebar-accent text-foreground')}
+            variant="sidebar"
+            size="icon-xl"
+            className={cn(home && 'bg-sidebar-accent text-foreground')}
           >
             <House aria-hidden className="size-4" strokeWidth={1.75} />
-          </button>
+          </Button>
         </RailTip>
       </div>
     );
   if (narrow) return null;
   return (
     <div className="px-3 pb-1">
-      <button
-        type="button"
+      <Button
         data-chat-row
         onClick={openHome}
         aria-current={home ? 'page' : undefined}
+        variant="ghost"
+        size="lg"
         className={cn(
-          'flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-base text-foreground transition-colors duration-[120ms] hover:bg-sidebar-accent',
+          'w-full gap-2.5 px-2.5 text-base font-normal text-foreground hover:bg-sidebar-accent',
           home && 'bg-sidebar-accent',
         )}
       >
         <House aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
         <span className="flex-1 text-left">Home</span>
-      </button>
+      </Button>
     </div>
   );
 }
@@ -56,33 +60,34 @@ export function ConnectAppsEntry({ rail }: { rail: boolean }) {
     return (
       <div className="flex justify-center pb-1">
         <RailTip label="Connect apps">
-          <button
-            type="button"
+          <Button
             data-chat-row
             onPointerEnter={warm}
             onFocus={warm}
             onClick={open}
             aria-label="Connect apps"
-            className={railButton}
+            variant="sidebar"
+            size="icon-xl"
           >
             <Blocks aria-hidden className="size-4" strokeWidth={1.75} />
-          </button>
+          </Button>
         </RailTip>
       </div>
     );
   return (
     <div className="px-3 pb-1">
-      <button
-        type="button"
+      <Button
         data-chat-row
         onPointerEnter={warm}
         onFocus={warm}
         onClick={open}
-        className="flex h-9 max-md:h-11 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-base text-foreground transition-colors duration-[120ms] hover:bg-sidebar-accent"
+        variant="ghost"
+        size="lg"
+        className="max-md:h-11 w-full gap-2.5 px-2.5 text-base font-normal text-foreground hover:bg-sidebar-accent"
       >
         <Blocks aria-hidden className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
         <span className="flex-1 text-left">Connect apps</span>
-      </button>
+      </Button>
     </div>
   );
 }
@@ -116,7 +121,7 @@ function RailDoctor({ count, intent }: DoctorLinkProps) {
           {...intent}
           aria-label={count > 0 ? `Doctor, ${count} ${needALook(count)}` : 'Doctor'}
           activeProps={{ className: 'bg-sidebar-accent text-foreground' }}
-          className={railButton}
+          className={cn(buttonVariants({ variant: 'sidebar', size: 'icon-xl' }), 'relative')}
         >
           <Stethoscope aria-hidden className="size-4" strokeWidth={1.75} />
           {count > 0 && (
@@ -140,7 +145,10 @@ function WideDoctor({ count, intent }: DoctorLinkProps) {
         to="/doctor"
         {...intent}
         activeProps={{ className: 'bg-sidebar-accent' }}
-        className="flex h-9 max-md:h-11 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-base text-foreground transition-colors duration-[120ms] hover:bg-sidebar-accent"
+        className={cn(
+          buttonVariants({ variant: 'ghost', size: 'lg' }),
+          'max-md:h-11 w-full gap-2.5 px-2.5 text-base font-normal text-foreground hover:bg-sidebar-accent',
+        )}
       >
         <Stethoscope
           aria-hidden
@@ -168,7 +176,7 @@ export function LogsEntry({ rail }: { rail: boolean }) {
             to="/logs"
             aria-label="Activity & logs"
             activeProps={{ className: 'bg-sidebar-accent text-foreground' }}
-            className={railButton}
+            className={cn(buttonVariants({ variant: 'sidebar', size: 'icon-xl' }), 'relative')}
           >
             <ScrollText aria-hidden className="size-4" strokeWidth={1.75} />
           </Link>
@@ -180,7 +188,10 @@ export function LogsEntry({ rail }: { rail: boolean }) {
       <Link
         to="/logs"
         activeProps={{ className: 'bg-sidebar-accent' }}
-        className="flex h-9 max-md:h-11 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-base text-foreground transition-colors duration-[120ms] hover:bg-sidebar-accent"
+        className={cn(
+          buttonVariants({ variant: 'ghost', size: 'lg' }),
+          'max-md:h-11 w-full gap-2.5 px-2.5 text-base font-normal text-foreground hover:bg-sidebar-accent',
+        )}
       >
         <ScrollText
           aria-hidden

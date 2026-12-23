@@ -8,6 +8,7 @@ import { SkillDraftDiff } from './SkillDraftDiff';
 import { SkillDraftFields } from './SkillDraftFields';
 import { changedFields, completeEdit, initialEdit, typedEdit, type Edit } from './skill-edit';
 import { SkillScopePicker } from './SkillScopePicker';
+import { Button } from '@/components/ui/button';
 
 function skillOutcome(proposal: SkillProposal) {
   if (proposal.status === 'approved')
@@ -84,13 +85,13 @@ export function SkillProposalCard({ proposal }: { proposal: SkillProposal }) {
         {...skillOutcome(proposal)}
         after={
           proposal.status === 'approved' ? (
-            <button
-              type="button"
+            <Button
               onClick={() => settings.open('skills')}
-              className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+              variant="link"
+              className="text-sm text-muted-foreground font-normal"
             >
               Open Skills
-            </button>
+            </Button>
           ) : undefined
         }
       />

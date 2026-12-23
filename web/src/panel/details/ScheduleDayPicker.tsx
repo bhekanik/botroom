@@ -1,5 +1,6 @@
 import { EVERY_DAY, WEEK, WEEKDAYS } from '@/data';
-import { cn } from '@/lib';
+import { Button } from '@/components/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 export function DayPicker({
   days,
@@ -10,44 +11,40 @@ export function DayPicker({
   onChange: (days: number[]) => void;
   label?: string;
 }) {
-  const toggle = (day: number) =>
-    onChange(
-      days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort((a, b) => a - b),
-    );
   return (
     <div className="flex flex-col gap-2">
-      <div role="group" aria-label={label} className="flex gap-1.5">
+      <ToggleGroup
+        multiple
+        aria-label={label}
+        size="lg"
+        spacing={1.5}
+        value={days.map(String)}
+        onValueChange={(next) => onChange(next.map(Number).sort((a, b) => a - b))}
+      >
         {WEEK.map(({ day, short, letter }) => (
-          <button
+          <ToggleGroupItem
             key={day}
-            type="button"
-            aria-pressed={days.includes(day)}
+            value={String(day)}
             aria-label={short}
-            onClick={() => toggle(day)}
-            className={cn(
-              'size-9 shrink-0 rounded-full text-sm font-medium transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-              days.includes(day)
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-accent/70 text-muted-foreground hover:bg-accent hover:text-foreground',
-            )}
+            className="w-9 rounded-full bg-accent/70 px-0 text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
           >
             {letter}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
       <div className="flex gap-1">
         {[
           { label: 'Weekdays', value: WEEKDAYS },
           { label: 'Every day', value: EVERY_DAY },
         ].map((preset) => (
-          <button
+          <Button
             key={preset.label}
-            type="button"
             onClick={() => onChange([...preset.value])}
-            className="h-7 rounded-[6px] px-2 text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
+            variant="ghost"
+            size="sm"
           >
             {preset.label}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

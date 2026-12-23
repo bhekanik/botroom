@@ -1,10 +1,12 @@
 import { useId, useState, type FormEvent } from 'react';
 import { FIRECRAWL_SECRET, addSecret, replaceSecret } from '@/data';
-import { cn } from '@/lib';
-import { fieldClass, focusOnMount, primaryButton, quietButton, type useAction } from '@/forms';
+import { focusOnMount, type useAction } from '@/forms';
 import { KeyHelp } from './KeyHelp';
 import { FIRECRAWL_HOST, FIRECRAWL_KEYS_URL } from './job-search-data';
 import type { Vault } from './secrets-data';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 export function JobSearchKeyForm({
   replacing,
@@ -47,11 +49,9 @@ export function JobSearchKeyForm({
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 px-4 py-3">
-      <label htmlFor={fieldId} className="text-sm text-muted-foreground">
-        {replacing ? 'New Firecrawl API key' : 'Firecrawl API key'}
-      </label>
+      <Label htmlFor={fieldId}>{replacing ? 'New Firecrawl API key' : 'Firecrawl API key'}</Label>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input
+        <Input
           id={fieldId}
           type="password"
           autoComplete="off"
@@ -60,20 +60,15 @@ export function JobSearchKeyForm({
           placeholder="fc-…"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className={fieldClass}
           ref={focusOnMount}
         />
         <div className="flex shrink-0 gap-2">
-          <button
-            type="submit"
-            className={cn(primaryButton, 'h-9')}
-            disabled={!!action.pending || !value.trim()}
-          >
+          <Button type="submit" size="lg" disabled={!!action.pending || !value.trim()}>
             {action.pending === 'key' ? 'Saving…' : 'Save'}
-          </button>
-          <button
-            type="button"
-            className={cn(quietButton, 'h-9')}
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
             disabled={action.pending === 'key'}
             onClick={() => {
               setValue('');
@@ -81,7 +76,7 @@ export function JobSearchKeyForm({
             }}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </div>
       <KeyHelp

@@ -4,6 +4,7 @@ import { groupKey, useGroupTranscript } from '@/data';
 import type { Bot, Chat, WorkspaceState } from '@/data';
 import { canSend, canStartChats, chatGroup, startBlockedLine } from '@/sharing';
 import { StopRunButton } from './StopRunButton';
+import { Button } from '@/components/ui/button';
 
 type ComposerBlockedProps = {
   state: Pick<WorkspaceState, 'groups' | 'bots'>;
@@ -68,13 +69,7 @@ export function composerBlocked({ state, chat, bot, openGroup, refresh }: Compos
                 refresh={refresh}
               />
             )}
-          <button
-            type="button"
-            onClick={() => openGroup(group.id)}
-            className="h-8 shrink-0 rounded-[8px] bg-primary px-3 text-sm font-medium text-primary-foreground transition-opacity duration-[120ms] hover:opacity-90"
-          >
-            Back to {group.title}
-          </button>
+          <Button onClick={() => openGroup(group.id)}>Back to {group.title}</Button>
         </div>
       </Shelf>
     );

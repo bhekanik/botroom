@@ -4,8 +4,9 @@ import { errorMessage, updateBotVoice, type Bot } from '@/data';
 import { cn } from '@/lib';
 import { useWorkspace } from '@/workspace-context';
 import { fetchSpeech, player, savedBrowserVoice, usePlayerState } from '@/voice';
-import { Group, InlineError, PanelSheet, quietButton } from '@/forms';
+import { Group, InlineError, PanelSheet } from '@/forms';
 import { VOICE_OPTIONS, voiceLabel } from './bot-voices';
+import { Button } from '@/components/ui/button';
 
 export function BotVoiceSheet({
   bot,
@@ -101,9 +102,8 @@ export function BotVoiceSheet({
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2 px-1">
           <span className="text-sm text-muted-foreground">Current: {voiceLabel(bot.voice)}</span>
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="outline"
             disabled={previewing && !playingPreview}
             onClick={() => void preview()}
           >
@@ -111,22 +111,19 @@ export function BotVoiceSheet({
               <Volume2 aria-hidden className="size-3.5" strokeWidth={1.75} />
               {playingPreview ? 'Stop preview' : previewing ? 'Loading…' : 'Preview voice'}
             </span>
-          </button>
+          </Button>
         </div>
         <Group>
           {VOICE_OPTIONS.map((option) => {
             const active = option.id === selected;
             return (
-              <button
+              <Button
                 key={option.id || 'default'}
-                type="button"
                 disabled={saving}
                 aria-pressed={active}
                 onClick={() => void choose(option.id)}
-                className={cn(
-                  'flex min-h-12 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors duration-[120ms] hover:bg-accent/60 disabled:opacity-50',
-                  active && 'bg-accent/40',
-                )}
+                variant="row"
+                className={cn('min-h-12', active && 'bg-accent/40')}
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-base">{option.label}</span>
@@ -135,7 +132,7 @@ export function BotVoiceSheet({
                 {active && (
                   <Check aria-hidden className="size-4 shrink-0 text-foreground" strokeWidth={2} />
                 )}
-              </button>
+              </Button>
             );
           })}
         </Group>

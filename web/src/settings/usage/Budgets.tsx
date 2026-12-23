@@ -13,19 +13,14 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { RemoveLimitDialog } from './RemoveLimitDialog';
-import {
-  Group,
-  Help,
-  InlineError,
-  Row,
-  destructiveButton,
-  fieldClass,
-  focusOnMount,
-  primaryButton,
-  quietButton,
-} from '@/forms';
+import { Group, Help, InlineError, Row, focusOnMount } from '@/forms';
 import type { useAction } from '@/forms';
 import { useSettingsNavigation } from '@/routes';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { FieldError } from '@/components/ui/field';
+import { Meter as MeterRoot, MeterIndicator, MeterTrack } from '@/components/ui/meter';
 
 type Action = ReturnType<typeof useAction>;
 type LimitSource = 'openrouter' | 'cloud_computer' | 'speech' | 'web_search' | 'overall';
@@ -80,39 +75,29 @@ export function Meter({
   state: Budget['state'];
   label: string;
 }) {
-  const share = cap > 0 ? Math.min(1, spent / cap) : 0;
+  const reading = Math.max(0, Math.min(spent, cap));
   return (
-    <div
-      className={cn(
-        'relative h-1 w-full overflow-hidden rounded-full',
-        state === 'reached'
-          ? 'bg-destructive/20'
-          : state === 'warning'
-            ? 'bg-[#fab219]/25'
-            : 'bg-foreground/10',
-      )}
+    <MeterRoot
+      aria-label={label}
+      min={0}
+      max={cap > 0 ? cap : 1}
+      value={cap > 0 ? reading : 0}
+      getValueLabel={() => `${formatMicros(spent)} of ${formatMicros(cap)}`}
     >
-      <meter
-        className="sr-only"
-        aria-label={label}
-        min={0}
-        max={cap}
-        value={Math.min(spent, cap)}
-        aria-valuetext={`${formatMicros(spent)} of ${formatMicros(cap)}`}
-      />
-      <div
-        aria-hidden
+      <MeterTrack
         className={cn(
-          'h-full rounded-full',
-          state === 'reached'
-            ? 'bg-destructive'
-            : state === 'warning'
-              ? 'bg-[#fab219]'
-              : 'bg-foreground/45',
+          state === 'reached' && 'bg-destructive/20',
+          state === 'warning' && 'bg-[#fab219]/25',
         )}
-        style={{ width: `${share * 100}%` }}
-      />
-    </div>
+      >
+        <MeterIndicator
+          className={cn(
+            state === 'reached' && 'bg-destructive',
+            state === 'warning' && 'bg-[#fab219]',
+          )}
+        />
+      </MeterTrack>
+    </MeterRoot>
   );
 }
 
@@ -180,18 +165,16 @@ function BudgetRow({ budget, action, apply }: { budget: Limit; action: Action; a
         {!editing && (
           <>
             {cap !== null && (
-              <button
-                type="button"
-                className={quietButton}
+              <Button
+                variant="outline"
                 disabled={!!action.pending}
                 onClick={() => setRemoving(true)}
               >
                 Remove
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              className={quietButton}
+            <Button
+              variant="outline"
               disabled={!!action.pending}
               onClick={() => {
                 setValue(cap === null ? '' : (cap / 1_000_000).toFixed(2));
@@ -200,7 +183,7 @@ function BudgetRow({ budget, action, apply }: { budget: Limit; action: Action; a
               }}
             >
               {cap === null ? 'Set limit' : 'Change'}
-            </button>
+            </Button>
           </>
         )}
       </Row>
@@ -230,11 +213,11 @@ function BudgetRow({ budget, action, apply }: { budget: Limit; action: Action; a
       )}
       {editing && (
         <form onSubmit={save} className="flex flex-col gap-2 px-4 pb-3">
-          <label htmlFor={fieldId} className="text-sm text-muted-foreground">
+          <Label htmlFor={fieldId}>
             {sourceText(FIELD_LABEL, budget.source, 'Service')} monthly limit in US dollars
-          </label>
+          </Label>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <input
+            <Input
               id={fieldId}
               inputMode="decimal"
               autoComplete="off"
@@ -242,34 +225,25 @@ function BudgetRow({ budget, action, apply }: { budget: Limit; action: Action; a
               value={value}
               onChange={(event) => setValue(event.target.value)}
               aria-invalid={problem ? true : undefined}
-              className={fieldClass}
               autoFocus
             />
             <div className="flex shrink-0 gap-2">
-              <button
-                type="submit"
-                className={cn(primaryButton, 'h-9')}
-                disabled={!!action.pending || !value.trim()}
-              >
+              <Button type="submit" size="lg" disabled={!!action.pending || !value.trim()}>
                 Save
-              </button>
-              <button
-                type="button"
-                className={cn(quietButton, 'h-9')}
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
                 onClick={() => {
                   setEditing(false);
                   setProblem(null);
                 }}
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </div>
-          {problem && (
-            <p role="alert" className="text-sm text-destructive">
-              {problem}
-            </p>
-          )}
+          {problem && <FieldError>{problem}</FieldError>}
         </form>
       )}
     </div>
@@ -314,25 +288,20 @@ function FixedForm({
     <form onSubmit={submit} className="flex flex-col gap-2 px-4 py-3">
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="flex flex-1 flex-col gap-1">
-          <label htmlFor={nameId} className="text-sm text-muted-foreground">
-            Name
-          </label>
-          <input
+          <Label htmlFor={nameId}>Name</Label>
+          <Input
             id={nameId}
             maxLength={60}
             autoComplete="off"
             placeholder="Server"
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className={fieldClass}
             ref={focusOnMount}
           />
         </div>
         <div className="flex flex-col gap-1 sm:w-36">
-          <label htmlFor={amountId} className="text-sm text-muted-foreground">
-            Each month (USD)
-          </label>
-          <input
+          <Label htmlFor={amountId}>Each month (USD)</Label>
+          <Input
             id={amountId}
             inputMode="decimal"
             autoComplete="off"
@@ -340,22 +309,17 @@ function FixedForm({
             value={amount}
             onChange={(event) => setAmount(event.target.value)}
             aria-invalid={problem ? true : undefined}
-            className={fieldClass}
           />
         </div>
       </div>
-      {problem && (
-        <p role="alert" className="text-sm text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <FieldError>{problem}</FieldError>}
       <div className="flex gap-2">
-        <button type="submit" className={primaryButton} disabled={!!action.pending}>
+        <Button type="submit" disabled={!!action.pending}>
           {action.pending === 'fixed' ? 'Adding…' : 'Add cost'}
-        </button>
-        <button type="button" className={quietButton} onClick={onDone}>
+        </Button>
+        <Button variant="outline" onClick={onDone}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -364,9 +328,9 @@ function FixedForm({
 function OpenModels() {
   const settings = useSettingsNavigation();
   return (
-    <button type="button" className={quietButton} onClick={() => settings.show('models')}>
+    <Button variant="outline" onClick={() => settings.show('models')}>
       Open Models
-    </button>
+    </Button>
   );
 }
 
@@ -416,13 +380,9 @@ export function Budgets({ usage, action, apply }: { usage: Usage; action: Action
             title="Fixed costs"
             action={
               !adding ? (
-                <button
-                  type="button"
-                  className="h-7 rounded-[8px] px-2 text-sm font-medium text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
-                  onClick={() => setAdding(true)}
-                >
+                <Button variant="ghost" size="sm" onClick={() => setAdding(true)}>
                   Add
-                </button>
+                </Button>
               ) : undefined
             }
           >
@@ -432,14 +392,13 @@ export function Budgets({ usage, action, apply }: { usage: Usage; action: Action
                 label={item.name}
                 help={`${formatMicros(item.monthlyMicros)} a month`}
               >
-                <button
-                  type="button"
-                  className={destructiveButton}
+                <Button
+                  variant="destructive"
                   disabled={!!action.pending}
                   onClick={() => setRemoving({ id: item.id, name: item.name })}
                 >
                   Remove
-                </button>
+                </Button>
               </Row>
             ))}
             {!usage.fixed.length && !adding && (

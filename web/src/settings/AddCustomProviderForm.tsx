@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { cn } from '@/lib';
 import { createCustomProvider, testCustomProvider } from '@/data';
-import { Help, primaryButton, quietButton } from '@/forms';
+import { Help } from '@/forms';
 import { ProviderAdvanced } from './CustomProviderAdvanced';
 import { ProviderFields } from './CustomProviderFields';
 import { OllamaSetupHelp } from './OllamaSetupHelp';
 import { useProviderDraft } from './custom-provider-draft';
 import { type Preset, type Action } from './custom-provider-reload';
+import { Button } from '@/components/ui/button';
 
 export function AddProviderForm({
   preset,
@@ -53,29 +53,20 @@ export function AddProviderForm({
         </p>
       )}
       <div className="flex gap-2">
-        <button
-          type="button"
-          className={cn(quietButton, 'h-9')}
-          disabled={!!action.pending || !ready}
-          onClick={test}
-        >
+        <Button variant="outline" size="lg" disabled={!!action.pending || !ready} onClick={test}>
           {action.pending === 'test' ? 'Testing…' : 'Test connection'}
-        </button>
-        <button
-          type="submit"
-          className={cn(primaryButton, 'h-9')}
-          disabled={!!action.pending || !ready}
-        >
+        </Button>
+        <Button type="submit" size="lg" disabled={!!action.pending || !ready}>
           {action.pending === 'create' ? 'Saving…' : 'Save provider'}
-        </button>
-        <button
-          type="button"
-          className={cn(quietButton, 'h-9')}
+        </Button>
+        <Button
+          variant="outline"
+          size="lg"
           disabled={!!action.pending}
           onClick={() => void onDone(false)}
         >
           Cancel
-        </button>
+        </Button>
       </div>
       <p className="text-sm text-muted-foreground">
         Botroom reads the model list{ollama ? '' : ' with your key'}, then saves the provider.

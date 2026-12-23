@@ -7,6 +7,7 @@ import { BotRow } from './BotRow';
 import { RailBotRow } from './SidebarRail';
 import { useRosterHold } from './use-roster-hold';
 import './pinned-bots.css';
+import { Separator } from '@/components/ui/separator';
 
 export function BotList({ rail }: { rail: boolean }) {
   const { state, botId, openBot, narrow } = useWorkspace();
@@ -16,7 +17,9 @@ export function BotList({ rail }: { rail: boolean }) {
   const paired = count - (count % 2);
   return (
     <div className={rail ? 'px-2.5' : paired ? 'pin-roster px-3' : 'px-3'} {...listProps}>
-      {rail && <hr aria-hidden className="mx-auto mb-1.5 w-6 border-sidebar-border" />}
+      {rail && (
+        <Separator aria-hidden className="mx-auto mb-1.5 data-horizontal:w-6 bg-sidebar-border" />
+      )}
       {!rail && count > 0 && (
         <h2 className="flex items-center gap-1.5 px-2.5 pt-3 pb-1 text-sm font-medium">
           <Pin
@@ -41,7 +44,12 @@ export function BotList({ rail }: { rail: boolean }) {
               key={bot.id}
               {...row}
               lead={
-                recent && <hr aria-hidden className="mx-auto my-1.5 w-6 border-sidebar-border" />
+                recent && (
+                  <Separator
+                    aria-hidden
+                    className="mx-auto my-1.5 data-horizontal:w-6 bg-sidebar-border"
+                  />
+                )
               }
             />
           ) : (

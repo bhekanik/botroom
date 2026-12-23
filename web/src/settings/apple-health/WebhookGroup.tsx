@@ -1,15 +1,7 @@
 import { useState } from 'react';
-import {
-  ConfirmDialog,
-  Group,
-  InlineError,
-  Row,
-  destructiveButton,
-  primaryButton,
-  quietButton,
-} from '@/forms';
-import { cn } from '@/lib';
+import { ConfirmDialog, Group, InlineError, Row } from '@/forms';
 import type { AppleHealthSettings } from './apple-health-api';
+import { Button } from '@/components/ui/button';
 
 function CopyUrl({ url }: { url: string }) {
   const [status, setStatus] = useState<'ready' | 'copied' | 'failed'>('ready');
@@ -25,9 +17,9 @@ function CopyUrl({ url }: { url: string }) {
 
   return (
     <>
-      <button type="button" className={cn(quietButton, 'w-fit')} onClick={() => void copy()}>
+      <Button variant="outline" className="w-fit" onClick={() => void copy()}>
         {status === 'copied' ? 'Copied' : 'Copy webhook URL'}
-      </button>
+      </Button>
       {status === 'failed' && (
         <InlineError message="Couldn’t copy the URL. Select it above and copy it manually." />
       )}
@@ -61,23 +53,17 @@ export function WebhookGroup({
         }
       >
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={data.webhook.configured ? quietButton : primaryButton}
+          <Button
+            variant={data.webhook.configured ? 'outline' : 'default'}
             disabled={busy}
             onClick={data.webhook.configured ? () => setChange('rotate') : onRotate}
           >
             {data.webhook.configured ? 'Rotate URL' : 'Generate URL'}
-          </button>
+          </Button>
           {data.webhook.configured && (
-            <button
-              type="button"
-              className={destructiveButton}
-              disabled={busy}
-              onClick={() => setChange('revoke')}
-            >
+            <Button variant="destructive" disabled={busy} onClick={() => setChange('revoke')}>
               Revoke
-            </button>
+            </Button>
           )}
         </div>
       </Row>

@@ -1,13 +1,12 @@
 import '../src/lib/zod-config';
 import { StrictMode, useState, type CSSProperties, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Popover } from '@base-ui/react/popover';
+import { createPortal } from 'react-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import { DecisionCard, type CardAction } from '../src/decision-cards';
 import { Face } from '../src/workspace-context';
 import { WorkspaceContext, type WorkspaceValue } from '../src/workspace-context';
-import { TooltipProvider } from '../src/components/ui/tooltip';
 import { GrantSheet } from '../src/trust/GrantSheet';
 import { AskedByRule, EditedLine, SendMessage } from '../src/decision-cards/approvals/SendMessage';
 import { SendMessageEditor } from '../src/decision-cards/approvals/SendMessageEditor';
@@ -712,13 +711,7 @@ function PhonePreview({ children }: { children: ReactNode }) {
           setBody(frame.body);
         }}
       />
-      {body && (
-        <Popover.Root>
-          <Popover.Portal container={body} keepMounted>
-            {children}
-          </Popover.Portal>
-        </Popover.Root>
-      )}
+      {body && createPortal(children, body)}
     </>
   );
 }
@@ -749,11 +742,9 @@ const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={client}>
-      <TooltipProvider>
-        <WorkspaceContext.Provider value={workspace}>
-          <App />
-        </WorkspaceContext.Provider>
-      </TooltipProvider>
+      <WorkspaceContext.Provider value={workspace}>
+        <App />
+      </WorkspaceContext.Provider>
     </QueryClientProvider>
   </StrictMode>,
 );

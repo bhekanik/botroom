@@ -10,6 +10,7 @@ import {
   type LiveStreamEvent,
   type LiveStreamState,
 } from './live-stream';
+import { Button } from '@/components/ui/button';
 
 export { BACKOFF_MS };
 
@@ -136,13 +137,9 @@ function ConnectionBar({ value }: { value: LiveValue }) {
             <span className="tabular text-muted-foreground">{notice.seconds}s</span>
           )}
           {notice.retry && (
-            <button
-              type="button"
-              onClick={retryNow}
-              className="h-6 rounded-full px-2.5 text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
-            >
+            <Button onClick={retryNow} variant="ghost" size="xs" className="rounded-full text-sm">
               Retry now
-            </button>
+            </Button>
           )}
         </p>
       )}

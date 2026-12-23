@@ -11,6 +11,8 @@ import {
   summaryUntil,
   useDreamAll,
 } from './dream-all';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 
 export function DreamAllLine() {
   const { run, busy, stop, problem } = useDreamAll();
@@ -40,20 +42,17 @@ export function DreamAllLine() {
           <span className="tabular min-w-0 flex-1 truncate">
             Dreaming {current} of {total}
           </span>
-          <button
-            type="button"
+          <Button
             disabled={busy}
             onClick={() => void stop()}
-            className="h-7 shrink-0 rounded-[6px] px-2 text-sm text-foreground transition-colors duration-[120ms] hover:bg-sidebar-accent disabled:opacity-50"
+            variant="ghost"
+            size="sm"
+            className="text-foreground hover:bg-sidebar-accent"
           >
             {busy ? 'Stopping…' : 'Stop'}
-          </button>
+          </Button>
         </div>
-        {problem && (
-          <p role="alert" className="mx-3 mb-1 px-2.5 text-xs text-destructive">
-            {problem}
-          </p>
-        )}
+        {problem && <FieldError className="mx-3 mb-1 px-2.5 text-xs">{problem}</FieldError>}
       </>
     );
   }
@@ -65,22 +64,23 @@ export function DreamAllLine() {
   return (
     <div className={row}>
       <Moon aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
-      <button
-        type="button"
+      <Button
         onClick={() => setSummaryOpen(true)}
+        variant="bare"
         className="min-w-0 flex-1 truncate text-left transition-colors duration-[120ms] hover:text-foreground"
         title={runHeadline(run)}
       >
         {runBrief(run)}
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
         onClick={dismiss}
         aria-label="Dismiss dream summary"
-        className="flex size-7 shrink-0 items-center justify-center rounded-[6px] transition-colors duration-[120ms] hover:bg-sidebar-accent hover:text-foreground"
+        variant="ghost"
+        size="icon-sm"
+        className="hover:bg-sidebar-accent"
       >
         <X aria-hidden className="size-3.5" strokeWidth={1.75} />
-      </button>
+      </Button>
     </div>
   );
 }

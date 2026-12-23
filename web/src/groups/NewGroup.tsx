@@ -6,6 +6,10 @@ import { useWorkspace } from '@/workspace-context';
 import { NewGroupFirstMessage } from './NewGroupFirstMessage';
 import { ChosenMembers, MemberPicker, SharingNote } from './NewGroupMembers';
 import { useNewGroup, type NewGroupState } from './use-new-group';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button-variants';
 
 function NewGroupHeader({
   narrow,
@@ -27,23 +31,23 @@ function NewGroupHeader({
         <Link
           to="/"
           aria-label="All bots and groups"
-          className="absolute left-2 flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          className={cn(
+            buttonVariants({ variant: 'ghost', size: 'icon-lg' }),
+            'absolute left-2 rounded-full',
+          )}
         >
           <ChevronLeft className="size-5" strokeWidth={1.75} />
         </Link>
       )}
       <h1 className="text-base font-medium text-foreground">New group</h1>
-      <button
-        type="button"
+      <Button
         onClick={onCancel}
         disabled={busy}
-        className={cn(
-          'h-8 rounded-[8px] px-3 text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground disabled:opacity-50',
-          narrow ? 'absolute right-2' : 'ml-auto',
-        )}
+        variant="ghost"
+        className={cn(narrow ? 'absolute right-2' : 'ml-auto')}
       >
         Cancel
-      </button>
+      </Button>
     </div>
   );
 }
@@ -51,16 +55,15 @@ function NewGroupHeader({
 function NewGroupSettings({ name, setName, keep, setKeep }: NewGroupState) {
   return (
     <div className="flex flex-col gap-3 pb-4">
-      <label className="sr-only" htmlFor="group-name">
+      <Label className="sr-only" htmlFor="group-name">
         Group name
-      </label>
-      <input
+      </Label>
+      <Input
         id="group-name"
         value={name}
         maxLength={80}
         onChange={(event) => setName(event.target.value)}
         placeholder="Name this group (optional)"
-        className="h-10 rounded-[10px] border border-border bg-card px-3 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-ring"
       />
       <div className="flex items-center gap-3 px-1">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">

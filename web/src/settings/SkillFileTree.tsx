@@ -2,6 +2,9 @@ import { ChevronRight, File, FileCode, FileImage, FileText, Folder } from 'lucid
 import type { LucideIcon } from 'lucide-react';
 import { Disclosure, Group } from '@/forms';
 import { sizeLabel, type BundleFileInfo } from '@/data';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 type Kind = 'reference' | 'script' | 'asset' | 'other';
 const KIND = {
@@ -84,11 +87,13 @@ export function SkillFileTree({
           })}
         </div>
         {[...folders].map(([folder, inside]) => (
-          <details key={folder} className="group/folder">
-            <summary className="flex min-h-11 cursor-default list-none items-center gap-3 px-4 py-2 transition-colors duration-[120ms] hover:bg-accent/70 [&::-webkit-details-marker]:hidden">
+          <Collapsible key={folder}>
+            <CollapsibleTrigger
+              render={<Button variant="row" className="group/folder min-h-11 px-4 py-2" />}
+            >
               <ChevronRight
                 aria-hidden
-                className="size-4 shrink-0 text-muted-foreground transition-transform duration-[120ms] group-open/folder:rotate-90"
+                className="size-4 shrink-0 text-muted-foreground transition-transform duration-[120ms] group-data-open/folder:rotate-90"
                 strokeWidth={1.75}
               />
               <Folder
@@ -100,13 +105,13 @@ export function SkillFileTree({
               <span className="tabular shrink-0 text-sm text-muted-foreground">
                 {countLabel(inside.length)} · {sizeLabel(sum(inside))}
               </span>
-            </summary>
-            <div className="flex flex-col divide-y divide-border/50 border-t border-border/70">
+            </CollapsibleTrigger>
+            <CollapsibleContent className="flex flex-col divide-y divide-border/50 border-t border-border/70">
               {inside.map((f) => (
                 <FileRow key={f.path} file={f} name={f.path.slice(folder.length + 1)} nested />
               ))}
-            </div>
-          </details>
+            </CollapsibleContent>
+          </Collapsible>
         ))}
         {root.map((f) => (
           <FileRow key={f.path} file={f} name={f.path} />
@@ -119,7 +124,7 @@ export function SkillFileTree({
       </Group>
       {skipped.length > 0 && (
         <Disclosure summary={`Not imported (${skipped.length.toLocaleString()})`}>
-          <ul className="flex flex-col gap-1 rounded-[14px] bg-muted/55 px-4 py-3 text-sm dark:bg-muted/60">
+          <Card variant="muted" size="none" render={<ul />} className="gap-1 px-4 py-3 text-sm">
             {skipped.map((s, n) => (
               <li key={`${s.path}:${n}`} className="flex gap-3">
                 <span className="min-w-0 flex-1 truncate font-mono" title={s.path}>
@@ -128,7 +133,7 @@ export function SkillFileTree({
                 <span className="shrink-0 text-muted-foreground">{s.reason}</span>
               </li>
             ))}
-          </ul>
+          </Card>
         </Disclosure>
       )}
     </div>

@@ -1,5 +1,5 @@
 import type { UserSkill } from '@/data';
-import { InlineError, ghostButton, primaryButton } from '@/forms';
+import { InlineError } from '@/forms';
 import { ExistingControls } from './SkillExistingControls';
 import { SkillFields } from './SkillFields';
 import { SkillFileTree, SkillMetadata } from './SkillFileTree';
@@ -10,6 +10,7 @@ import { skillChanges } from './skill-changes';
 import type { SkillDraft } from './use-skill-draft';
 import { skillSave } from './skill-save';
 import type { SkillWriter } from './use-skill-writer';
+import { Button } from '@/components/ui/button';
 
 export function SkillEditor({
   existing,
@@ -50,17 +51,15 @@ export function SkillEditor({
       {draft.target && <ExistingNameNotice target={draft.target} />}
       {stale && <StaleNotice onReload={onReload} />}
       <div className="flex items-center justify-end gap-2">
-        <button type="button" className={ghostButton} onClick={onBack}>
+        <Button variant="ghost" onClick={onBack}>
           Cancel
-        </button>
-        <button
-          type="button"
-          className={primaryButton}
+        </Button>
+        <Button
           disabled={busy || !draft.valid || !draft.changed || stale || draft.checkingTarget}
           onClick={() => void save()}
         >
           {saveLabel(existing, draft.target)}
-        </button>
+        </Button>
       </div>
       {existing && (
         <ManageSkill existing={existing} writer={writer} onBack={onBack} onReload={onReload} />

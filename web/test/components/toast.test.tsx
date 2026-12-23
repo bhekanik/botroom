@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
-import { ModalToastViewport, ToastProvider, useToast } from '@/components';
+import { ToastProvider, useToast } from '@/components';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -35,6 +35,8 @@ function showToasts() {
   };
 }
 
+const pressF6 = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'F6' });
+
 afterEach(() => vi.useRealTimers());
 
 test('a later toast leaves the original six-second Undo deadline in place', async () => {
@@ -46,7 +48,7 @@ test('a later toast leaves the original six-second Undo deadline in place', asyn
 
   await act(async () => vi.advanceTimersByTime(1000));
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
-  expect(screen.getByText('Copied')).toBeTruthy();
+  expect(within(screen.getByRole('region')).getByText('Copied')).toBeTruthy();
 });
 
 test('new notices leave Undo available during its recovery window', async () => {
@@ -65,7 +67,7 @@ test('Undo keeps its remaining time while it has keyboard focus', async () => {
   vi.useFakeTimers();
   showToasts();
   await act(async () => vi.advanceTimersByTime(5000));
-  fireEvent.keyDown(window, { key: 'F6' });
+  pressF6();
   const action = screen.getByRole('button', { name: 'Undo' });
   expect(document.activeElement).toBe(action);
 
@@ -82,13 +84,13 @@ test('Undo pauses while hovered with mouse, ignores touch taps, and does not dou
   vi.useFakeTimers();
   showToasts();
   await act(async () => vi.advanceTimersByTime(5000));
-  const toast = screen.getByRole('status');
+  const toast = screen.getByRole('region');
   const action = screen.getByRole('button', { name: 'Undo' });
   fireEvent.pointerEnter(toast, { pointerType: 'mouse' });
   await act(async () => vi.advanceTimersByTime(4000));
   expect(screen.getByRole('button', { name: 'Undo' })).toBe(action);
 
-  fireEvent.keyDown(window, { key: 'F6' });
+  pressF6();
   expect(document.activeElement).toBe(action);
   fireEvent.pointerLeave(toast, { pointerType: 'mouse' });
   await act(async () => vi.advanceTimersByTime(3000));
@@ -110,7 +112,6 @@ test('F6 reaches Undo inside the open settings dialog', async () => {
       <Dialog open>
         <DialogContent>
           <DialogTitle>Settings</DialogTitle>
-          <ModalToastViewport />
           <ToastButtons undo={undo} />
         </DialogContent>
       </Dialog>
@@ -118,8 +119,7 @@ test('F6 reaches Undo inside the open settings dialog', async () => {
   );
   fireEvent.click(await screen.findByRole('button', { name: 'Change model' }));
   const action = screen.getByRole('button', { name: 'Undo' });
-  expect(screen.getByRole('dialog', { name: 'Settings' }).contains(action)).toBe(true);
-  fireEvent.keyDown(window, { key: 'F6' });
+  pressF6();
   expect(document.activeElement).toBe(action);
   fireEvent.click(action);
   expect(undo).toHaveBeenCalledTimes(1);
@@ -132,7 +132,6 @@ function Settings({ startOpen = true }: { startOpen?: boolean }) {
       {!startOpen && <button onClick={() => setOpen(true)}>Open settings</button>}
       <DialogContent>
         <DialogTitle>Settings</DialogTitle>
-        <ModalToastViewport />
         <ToastButtons undo={() => {}} />
         <button onClick={() => setOpen(false)}>Done</button>
       </DialogContent>
@@ -140,37 +139,46 @@ function Settings({ startOpen = true }: { startOpen?: boolean }) {
   );
 }
 
-test.each(['Escape', 'Done'])(
-  'closing Settings with %s keeps the rest of the paused Undo window',
-  async (close) => {
-    vi.useFakeTimers();
-    render(
-      <ToastProvider>
-        <Settings />
-      </ToastProvider>,
-    );
-    await act(async () => vi.advanceTimersByTime(0));
-    fireEvent.click(screen.getByRole('button', { name: 'Change model' }));
-    await act(async () => vi.advanceTimersByTime(5000));
-    fireEvent.keyDown(window, { key: 'F6' });
-    const action = screen.getByRole('button', { name: 'Undo' });
-    expect(document.activeElement).toBe(action);
-    await act(async () => vi.advanceTimersByTime(10_000));
-    expect(screen.getByRole('button', { name: 'Undo' })).toBe(action);
-    if (close === 'Escape') fireEvent.keyDown(action, { key: 'Escape' });
-    else {
-      const done = screen.getByRole('button', { name: 'Done' });
-      act(() => done.focus());
-      fireEvent.click(done);
-    }
+test('closing Settings keeps the rest of the paused Undo window', async () => {
+  vi.useFakeTimers();
+  render(
+    <ToastProvider>
+      <Settings />
+    </ToastProvider>,
+  );
+  await act(async () => vi.advanceTimersByTime(0));
+  fireEvent.click(screen.getByRole('button', { name: 'Change model' }));
+  await act(async () => vi.advanceTimersByTime(5000));
+  pressF6();
+  const action = screen.getByRole('button', { name: 'Undo' });
+  expect(document.activeElement).toBe(action);
+  await act(async () => vi.advanceTimersByTime(10_000));
+  expect(screen.getByRole('button', { name: 'Undo' })).toBe(action);
+  const done = screen.getByRole('button', { name: 'Done' });
+  act(() => done.focus());
+  fireEvent.click(done);
 
-    await act(async () => vi.advanceTimersByTime(999));
-    expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
-    await act(async () => vi.advanceTimersByTime(1));
-    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
-  },
-);
+  await act(async () => vi.advanceTimersByTime(999));
+  expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
+  await act(async () => vi.advanceTimersByTime(1));
+  expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+});
+
+test('Escape on a focused notice closes the notice and leaves Settings open', async () => {
+  render(
+    <ToastProvider>
+      <Settings />
+    </ToastProvider>,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Change model' }));
+  pressF6();
+  const action = screen.getByRole('button', { name: 'Undo' });
+  expect(document.activeElement).toBe(action);
+  fireEvent.keyDown(action, { key: 'Escape' });
+  await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull());
+  expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy();
+});
 
 test('F6 reaches Undo from the outer dialog after Settings closes', async () => {
   render(
@@ -178,7 +186,6 @@ test('F6 reaches Undo from the outer dialog after Settings closes', async () => 
       <Dialog open>
         <DialogContent>
           <DialogTitle>Bot panel</DialogTitle>
-          <ModalToastViewport />
           <Settings startOpen={false} />
           <ToastButtons undo={() => {}} />
         </DialogContent>
@@ -190,8 +197,7 @@ test('F6 reaches Undo from the outer dialog after Settings closes', async () => 
   await vi.waitFor(() => expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull());
   fireEvent.click(screen.getByRole('button', { name: 'Change model' }));
   const action = screen.getByRole('button', { name: 'Undo' });
-  expect(screen.getByRole('dialog', { name: 'Bot panel' }).contains(action)).toBe(true);
-  fireEvent.keyDown(window, { key: 'F6' });
+  pressF6();
   expect(document.activeElement).toBe(action);
 });
 
@@ -201,7 +207,6 @@ function BotPanel({ undo }: { undo: () => void }) {
     <Dialog open>
       <DialogContent>
         <DialogTitle>Bot panel</DialogTitle>
-        <ModalToastViewport />
         <ToastButtons undo={undo} />
         <button onClick={() => setOpen(true)}>Open confirmation</button>
         <AlertDialog open={open} onOpenChange={setOpen}>
@@ -215,30 +220,20 @@ function BotPanel({ undo }: { undo: () => void }) {
   );
 }
 
-test('F6 reaches Undo in a nested alert and Escape returns its paused time to the panel', async () => {
-  vi.useFakeTimers();
+test('F6 reaches Undo while a nested confirmation is open', async () => {
   const undo = vi.fn();
   render(
     <ToastProvider>
       <BotPanel undo={undo} />
     </ToastProvider>,
   );
-  await act(async () => vi.advanceTimersByTime(0));
-  fireEvent.click(screen.getByRole('button', { name: 'Change model' }));
-  await act(async () => vi.advanceTimersByTime(5000));
+  fireEvent.click(await screen.findByRole('button', { name: 'Change model' }));
   fireEvent.click(screen.getByRole('button', { name: 'Open confirmation' }));
-  await act(async () => vi.advanceTimersByTime(0));
-  const inside = screen.getByRole('button', { name: 'Undo' });
-  expect(screen.getByRole('alertdialog').contains(inside)).toBe(true);
-  fireEvent.keyDown(window, { key: 'F6' });
-  expect(document.activeElement).toBe(inside);
-  await act(async () => vi.advanceTimersByTime(7000));
-  fireEvent.keyDown(inside, { key: 'Escape' });
-
-  await act(async () => vi.advanceTimersByTime(999));
-  expect(screen.queryByRole('alertdialog')).toBeNull();
-  const outside = screen.getByRole('button', { name: 'Undo' });
-  expect(screen.getByRole('dialog', { name: 'Bot panel' }).contains(outside)).toBe(true);
-  fireEvent.click(outside);
+  await screen.findByRole('alertdialog');
+  pressF6();
+  const action = screen.getByRole('button', { name: 'Undo' });
+  expect(document.activeElement).toBe(action);
+  fireEvent.click(action);
   expect(undo).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('alertdialog')).toBeTruthy();
 });

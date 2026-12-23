@@ -11,20 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { cn } from '@/lib';
-import {
-  Group,
-  Help,
-  InlineError,
-  Row,
-  SectionTitle,
-  StatusDot,
-  destructiveButton,
-  fieldClass,
-  focusOnMount,
-  primaryButton,
-  quietButton,
-} from '@/forms';
+import { Group, Help, InlineError, Row, SectionTitle, StatusDot, focusOnMount } from '@/forms';
 import { StorageNotice, useAction } from '@/forms';
 import {
   connectHomeAssistant,
@@ -35,6 +22,9 @@ import {
   useHomeAssistantSettings,
   type HomeAssistantSettings,
 } from './home-assistant-api';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 export function HomeAssistantSection() {
   const query = useHomeAssistantSettings();
@@ -50,9 +40,9 @@ export function HomeAssistantSection() {
             <Row label="Home Assistant" help="Checking…" />
           ) : (
             <Row label="Couldn’t load your Home Assistant settings">
-              <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+              <Button variant="outline" onClick={() => void query.refetch()}>
                 Try again
-              </button>
+              </Button>
             </Row>
           )}
         </Group>
@@ -90,32 +80,17 @@ function Loaded({ data }: { data: HomeAssistantSettings }) {
             {!editing &&
               (data.connected ? (
                 <>
-                  <button
-                    type="button"
-                    className={quietButton}
-                    disabled={busy}
-                    onClick={() => setEditing(true)}
-                  >
+                  <Button variant="outline" disabled={busy} onClick={() => setEditing(true)}>
                     Replace
-                  </button>
-                  <button
-                    type="button"
-                    className={destructiveButton}
-                    disabled={busy}
-                    onClick={() => setRemoving(true)}
-                  >
+                  </Button>
+                  <Button variant="destructive" disabled={busy} onClick={() => setRemoving(true)}>
                     Remove
-                  </button>
+                  </Button>
                 </>
               ) : (
-                <button
-                  type="button"
-                  className={primaryButton}
-                  disabled={busy || !data.storage}
-                  onClick={() => setEditing(true)}
-                >
+                <Button disabled={busy || !data.storage} onClick={() => setEditing(true)}>
                   Add
-                </button>
+                </Button>
               ))}
           </Row>
           {editing && (
@@ -221,10 +196,8 @@ export function ConnectForm({
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={ids.address} className="text-sm text-muted-foreground">
-          Home Assistant address
-        </label>
-        <input
+        <Label htmlFor={ids.address}>Home Assistant address</Label>
+        <Input
           id={ids.address}
           type="url"
           inputMode="url"
@@ -234,15 +207,14 @@ export function ConnectForm({
           placeholder="https://home.example.com"
           value={address}
           onChange={(event) => setAddress(event.target.value)}
-          className={fieldClass}
           ref={focusOnMount}
         />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={ids.token} className="text-sm text-muted-foreground">
+        <Label htmlFor={ids.token}>
           {settings.connected ? 'New long-lived access token' : 'Long-lived access token'}
-        </label>
-        <input
+        </Label>
+        <Input
           id={ids.token}
           type="password"
           autoComplete="off"
@@ -250,21 +222,20 @@ export function ConnectForm({
           maxLength={4096}
           value={token}
           onChange={(event) => setToken(event.target.value)}
-          className={fieldClass}
         />
       </div>
       <div className="flex gap-2">
-        <button
+        <Button
           type="submit"
-          className={cn(primaryButton, 'h-9')}
+          size="lg"
           disabled={!!action.pending || !address.trim() || !token.trim()}
         >
           {action.pending === 'connect' ? 'Checking…' : 'Check and save'}
-        </button>
+        </Button>
         {onCancel && (
-          <button
-            type="button"
-            className={cn(quietButton, 'h-9')}
+          <Button
+            variant="outline"
+            size="lg"
             disabled={action.pending === 'connect'}
             onClick={() => {
               setToken('');
@@ -272,7 +243,7 @@ export function ConnectForm({
             }}
           >
             Cancel
-          </button>
+          </Button>
         )}
       </div>
       <InlineError message={action.error} className="px-0" />

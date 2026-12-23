@@ -2,7 +2,6 @@ import { FromMark } from '../FromMark';
 import { useId, type ReactNode } from 'react';
 import { Paperclip } from 'lucide-react';
 import { cn } from '@/lib';
-import { inputClass, textareaClass } from '@/forms';
 import type { ProvenanceSource } from '@/data';
 import { Addresses, AttachmentFacts, HTML_TEXT, Marked, MessageNotes } from './SendMessage';
 import {
@@ -16,6 +15,10 @@ import {
   type MessageAttachment,
   type OutgoingMessage,
 } from './message-view';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 const hasMarks = (text: string) => segments(text).some((part) => part.kind !== 'text');
 
@@ -32,9 +35,9 @@ function Field({
 }) {
   return (
     <div className="contents" data-draft-field={label}>
-      <label htmlFor={id} className="pt-2 text-sm text-muted-foreground">
+      <Label htmlFor={id} className="pt-2">
         {label}
-      </label>
+      </Label>
       <div className="flex min-w-0 flex-col gap-1">
         {children}
         {error && (
@@ -83,7 +86,7 @@ function RecipientField({
     (hasMarks(draft[field]) || check.message[field]?.some((item) => hasMarks(item.address)));
   return (
     <Field label={label} id={id} error={error}>
-      <input
+      <Input
         id={id}
         value={draft[field]}
         onChange={(event) => set({ [field]: event.target.value })}
@@ -92,7 +95,7 @@ function RecipientField({
         autoComplete="off"
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={cn(inputClass, 'font-mono text-[13px] text-foreground')}
+        className="font-mono text-[13px]"
       />
       {marked && (
         <ReadBack>
@@ -115,20 +118,17 @@ function PlainTextEditor({
   const count = words(value);
   return (
     <div className="flex flex-col gap-2 border-t border-border px-3 py-3">
-      <label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+      <Label htmlFor={id} className="text-xs text-muted-foreground">
         Plain text
-      </label>
-      <textarea
+      </Label>
+      <Textarea
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={9}
         spellCheck
         dir="ltr"
-        className={cn(
-          textareaClass,
-          'scroll-quiet text-foreground max-h-[min(18rem,45dvh)] min-h-32 resize-y overflow-y-auto overscroll-contain',
-        )}
+        className="scroll-quiet max-h-[min(18rem,45dvh)] min-h-32 resize-y overflow-y-auto overscroll-contain"
       />
       {hasMarks(value) && (
         <div data-read-back>
@@ -224,23 +224,25 @@ function DraftAttachments({
                 <AttachmentFacts file={file} />
               </div>
               {isRemoved ? (
-                <button
-                  type="button"
+                <Button
                   onClick={() => onKeep(index)}
                   aria-label={`Keep ${file.name}`}
-                  className="h-7 shrink-0 rounded-[6px] px-2 text-sm text-foreground underline underline-offset-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-foreground/70 focus-visible:outline-none"
+                  variant="ghost"
+                  size="sm"
+                  className="text-foreground underline underline-offset-2"
                 >
                   Keep
-                </button>
+                </Button>
               ) : (
-                <button
-                  type="button"
+                <Button
                   onClick={() => onRemove(index)}
                   aria-label={`Remove ${file.name}`}
-                  className="h-7 shrink-0 rounded-[6px] px-2 text-sm text-muted-foreground underline underline-offset-2 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/70 focus-visible:outline-none"
+                  variant="ghost"
+                  size="sm"
+                  className="underline underline-offset-2"
                 >
                   Remove
-                </button>
+                </Button>
               )}
             </li>
           );
@@ -301,12 +303,12 @@ export function SendMessageEditor({
           </div>
         )}
         <Field label="Subject" id={`${id}-subject`}>
-          <input
+          <Input
             id={`${id}-subject`}
             value={draft.subject}
             onChange={(event) => set({ subject: event.target.value })}
             autoComplete="off"
-            className={cn(inputClass, 'font-medium text-foreground')}
+            className="font-medium"
           />
           {hasMarks(draft.subject) && (
             <ReadBack>

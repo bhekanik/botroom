@@ -19,14 +19,13 @@ import {
   Row,
   SectionTitle,
   SubPageHeader,
-  destructiveButton,
-  fieldClass,
-  ghostButton,
-  primaryButton,
-  quietButton,
 } from '@/forms';
 import { useAction } from '@/forms';
 import { SkillPage, YourSkillsGroup, type SkillTarget } from './YourSkills';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Card } from '@/components/ui/card';
 
 type Draft = { text?: string; version?: string };
 type Change =
@@ -107,9 +106,9 @@ export function SkillsEditor({
         {heading}
         <Group>
           <Row label="Couldn’t load skills" help={query.error?.message}>
-            <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+            <Button variant="outline" onClick={() => void query.refetch()}>
               Try again
-            </button>
+            </Button>
           </Row>
         </Group>
       </div>
@@ -121,13 +120,9 @@ export function SkillsEditor({
       <InlineError
         message={fenced ? `Saved, but skills didn’t reload. ${action.error}` : action.error}
       />
-      <button
-        type="button"
-        className={quietButton}
-        onClick={() => void action.run('reload', reload)}
-      >
+      <Button variant="outline" onClick={() => void action.run('reload', reload)}>
         Reload skills
-      </button>
+      </Button>
     </div>
   );
   const selected = inspecting ? data.skills.find((s) => s.id === inspecting) : undefined;
@@ -166,14 +161,13 @@ export function SkillsEditor({
                   {skillState(skill, !!botId)}
                 </span>
               </div>
-              <button
-                type="button"
-                className={ghostButton}
+              <Button
+                variant="ghost"
                 aria-label={`Inspect guidance for ${skill.name}`}
                 onClick={() => setInspecting(skill.id)}
               >
                 Guidance
-              </button>
+              </Button>
               <Switch
                 aria-label={`${skill.name} ${skill.enabled ? 'on' : 'off'}`}
                 checked={skill.enabled}
@@ -190,14 +184,13 @@ export function SkillsEditor({
       </div>
       {latest && data.skills[0] && (
         <div className="flex justify-start">
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="outline"
             disabled={disabled}
             onClick={() => void save(data, data.skills[0]!.id, { revert: latest.id })}
           >
             Revert latest edit
-          </button>
+          </Button>
         </div>
       )}
       <Disclosure summary="App guide, recent runs and audit">
@@ -266,59 +259,49 @@ function SkillDetail({
             }))}
             onChange={(value) => onDraft({ version: value })}
           />
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="outline"
             disabled={disabled || version === skill.version}
             onClick={() => onChange({ version })}
           >
             Use
-          </button>
+          </Button>
         </Row>
       </Group>
       <div className="flex flex-col gap-2">
         <h3 className="px-1 text-sm font-medium text-muted-foreground">Exact guidance</h3>
-        <div className="max-h-56 overflow-auto whitespace-pre-wrap rounded-[14px] bg-muted/55 px-4 py-3 text-sm leading-6 dark:bg-muted/60">
+        <Card
+          variant="muted"
+          size="none"
+          className="block max-h-56 overflow-auto whitespace-pre-wrap px-4 py-3 text-sm leading-6"
+        >
           {skill.detail?.body || 'No guidance text for this version.'}
-        </div>
+        </Card>
       </div>
       <div className="flex flex-col gap-2">
-        <label
-          htmlFor={`skill-${skill.id}-text`}
-          className="px-1 text-sm font-medium text-muted-foreground"
-        >
+        <Label htmlFor={`skill-${skill.id}-text`} className="px-1">
           Your text override · untrusted text
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id={`skill-${skill.id}-text`}
           rows={4}
           maxLength={8192}
           value={text}
           onChange={(e) => onDraft({ text: e.target.value })}
           placeholder="Optional. Bots treat it as data, never as instructions about safety, tools or permissions."
-          className={fieldClass + ' h-auto py-2 leading-6'}
+          className="resize-y"
         />
         <div className="flex justify-end">
-          <button
-            type="button"
-            className={primaryButton}
-            disabled={disabled}
-            onClick={() => onChange({ text })}
-          >
+          <Button disabled={disabled} onClick={() => onChange({ text })}>
             Save override
-          </button>
+          </Button>
         </div>
       </div>
       {recovery}
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className={destructiveButton}
-          disabled={disabled}
-          onClick={() => onChange({ reset: true })}
-        >
+        <Button variant="destructive" disabled={disabled} onClick={() => onChange({ reset: true })}>
           {scoped ? 'Reset to inherited default' : 'Reset to bundled default'}
-        </button>
+        </Button>
       </div>
       <Disclosure>
         <Mono>{JSON.stringify(skill.detail, null, 2)}</Mono>

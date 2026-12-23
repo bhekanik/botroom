@@ -8,19 +8,11 @@ import {
 } from '@/data';
 import { useSettingsNavigation } from '@/routes';
 import { useWorkspace } from '@/workspace-context';
-import {
-  CopyButton,
-  Field,
-  Mono,
-  PanelSheet,
-  Problem,
-  QuietSelect,
-  inputClass,
-  primaryButton,
-  quietButton,
-  textareaClass,
-  useBusyAction,
-} from '@/forms';
+import { CopyButton, Field, Mono, PanelSheet, Problem, QuietSelect, useBusyAction } from '@/forms';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { FieldSet } from '@/components/ui/field';
 
 function optionKey(item: AvailableComposioTriggerView): string {
   return `${item.connectionId}::${item.slug}`;
@@ -138,21 +130,16 @@ function AppTriggerForm({
       onSubmit={() => void handleSubmit()}
       footer={
         <div className="flex w-full items-center justify-end gap-2">
-          <button
-            type="button"
-            disabled={save.busy}
-            onClick={() => onOpenChange(false)}
-            className={quietButton}
-          >
+          <Button disabled={save.busy} onClick={() => onOpenChange(false)} variant="outline">
             Cancel
-          </button>
-          <button type="submit" disabled={save.busy || !selected} className={primaryButton}>
+          </Button>
+          <Button type="submit" disabled={save.busy || !selected}>
             {save.busy ? 'Enabling…' : 'Enable app trigger'}
-          </button>
+          </Button>
         </div>
       }
     >
-      <fieldset disabled={save.busy} className="flex flex-col gap-4">
+      <FieldSet disabled={save.busy}>
         {!composioWebhookConfigured && composioWebhookUrl && (
           <div className="flex flex-col gap-1.5 rounded-[10px] border border-amber-500/40 bg-amber-500/10 p-3">
             <div className="flex items-center justify-between gap-2">
@@ -169,16 +156,15 @@ function AppTriggerForm({
         {!catalog.length ? (
           <p className="rounded-[10px] border border-border/70 bg-muted/40 p-3 text-sm text-muted-foreground">
             Connect an app to choose which events start a task.{' '}
-            <button
-              type="button"
-              className={quietButton}
+            <Button
+              variant="outline"
               onClick={() => {
                 onOpenChange(false);
                 settings.open('app-connections');
               }}
             >
               Open app connections
-            </button>
+            </Button>
           </p>
         ) : (
           <>
@@ -202,19 +188,18 @@ function AppTriggerForm({
               <p className="-mt-2 text-xs text-muted-foreground">{selected.description}</p>
             )}
             <Field label="Trigger name" htmlFor="app-trigger-label">
-              <input
+              <Input
                 id="app-trigger-label"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 required
                 maxLength={160}
                 placeholder="Urgent Gmail alerts"
-                className={inputClass}
               />
             </Field>
             {selected?.configFields.map((field) => (
               <Field key={field.key} label={field.label} htmlFor={`app-trigger-cfg-${field.key}`}>
-                <input
+                <Input
                   id={`app-trigger-cfg-${field.key}`}
                   value={configValues[field.key] ?? ''}
                   onChange={(e) =>
@@ -222,12 +207,11 @@ function AppTriggerForm({
                   }
                   required={field.required}
                   placeholder={field.placeholder}
-                  className={inputClass}
                 />
               </Field>
             ))}
             <Field label="Instruction when triggered" htmlFor="app-trigger-prompt">
-              <textarea
+              <Textarea
                 id="app-trigger-prompt"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
@@ -235,7 +219,6 @@ function AppTriggerForm({
                 required
                 maxLength={4000}
                 placeholder={`What should ${bot.name} do when this event arrives?`}
-                className={textareaClass}
               />
             </Field>
             <Field
@@ -243,20 +226,19 @@ function AppTriggerForm({
               htmlFor="app-trigger-debounce"
               hint="Combines rapid events for the same email thread or issue into one wake."
             >
-              <input
+              <Input
                 id="app-trigger-debounce"
                 type="number"
                 min={0}
                 max={300}
                 value={debounceSeconds}
                 onChange={(e) => setDebounceSeconds(e.target.value)}
-                className={inputClass}
               />
             </Field>
           </>
         )}
         <Problem>{save.problem}</Problem>
-      </fieldset>
+      </FieldSet>
     </PanelSheet>
   );
 }

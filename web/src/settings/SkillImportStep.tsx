@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import { cn } from '@/lib';
 import {
   parseSkillFiles,
   byteLength,
@@ -10,10 +9,12 @@ import {
   type ImportPreview,
   type ParsedSkill,
 } from '@/data';
-import { Group, Help, InlineError, Row, fieldClass, primaryButton, quietButton } from '@/forms';
+import { Group, Help, InlineError, Row } from '@/forms';
 import { useAction } from '@/forms';
-
-export const textareaClass = fieldClass + ' h-auto py-2 leading-6';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 
 type Skipped = { path: string; reason: string }[];
 
@@ -77,7 +78,7 @@ export function ImportStep({
         they need them; scripts are stored and never run.
       </Help>
       <div className="flex flex-wrap gap-2">
-        <input
+        <Input
           ref={zip}
           type="file"
           accept=".zip,application/zip"
@@ -86,7 +87,7 @@ export function ImportStep({
           aria-label="Choose a skill zip"
           onChange={(e) => takeZip(e.target.files)}
         />
-        <input
+        <Input
           ref={folder}
           type="file"
           className="sr-only"
@@ -95,7 +96,7 @@ export function ImportStep({
           onChange={(e) => takeFolder(e.target.files)}
           {...{ webkitdirectory: '' }}
         />
-        <input
+        <Input
           ref={pick}
           type="file"
           multiple
@@ -104,30 +105,19 @@ export function ImportStep({
           aria-label="Choose skill files"
           onChange={(e) => void take(e.target.files)}
         />
-        <button
-          type="button"
-          className={quietButton}
-          disabled={!!action.pending}
-          onClick={() => zip.current?.click()}
-        >
+        <Button variant="outline" disabled={!!action.pending} onClick={() => zip.current?.click()}>
           Choose a zip…
-        </button>
-        <button
-          type="button"
-          className={quietButton}
+        </Button>
+        <Button
+          variant="outline"
           disabled={!!action.pending}
           onClick={() => folder.current?.click()}
         >
           Choose a folder…
-        </button>
-        <button
-          type="button"
-          className={quietButton}
-          disabled={!!action.pending}
-          onClick={() => pick.current?.click()}
-        >
+        </Button>
+        <Button variant="outline" disabled={!!action.pending} onClick={() => pick.current?.click()}>
           Choose SKILL.md…
-        </button>
+        </Button>
       </div>
       {action.pending === 'read' && !send.length && <Help>Reading the skill…</Help>}
       {files.length > 0 && !pasted.trim() && (
@@ -142,13 +132,13 @@ export function ImportStep({
         </Group>
       )}
       <div className="flex flex-col gap-2">
-        <label htmlFor="skill-paste" className="px-1 text-sm font-medium text-muted-foreground">
+        <Label htmlFor="skill-paste" className="px-1">
           Or paste a SKILL.md
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="skill-paste"
           rows={8}
-          className={cn(textareaClass, 'font-mono text-sm')}
+          className="font-mono text-sm resize-y"
           value={pasted}
           onChange={(e) => setPasted(e.target.value)}
           placeholder={'---\nname: release-notes\ndescription: Use when…\n---\n\nInstructions…'}
@@ -157,14 +147,9 @@ export function ImportStep({
       </div>
       <InlineError message={action.error} />
       <div className="flex justify-end">
-        <button
-          type="button"
-          className={primaryButton}
-          disabled={!!action.pending || !send.length}
-          onClick={() => void read()}
-        >
+        <Button disabled={!!action.pending || !send.length} onClick={() => void read()}>
           Read skill
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -1,13 +1,9 @@
 import { useId, useState, type FormEvent } from 'react';
-import {
-  QuietSelect,
-  fieldClass,
-  focusOnMount,
-  primaryButton,
-  quietButton,
-  type Option,
-} from '@/forms';
+import { QuietSelect, focusOnMount, type Option } from '@/forms';
 import type { useAction } from '@/forms';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 type Action = ReturnType<typeof useAction>;
 
@@ -43,17 +39,16 @@ export function EntryForm({
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 px-4 py-3">
-      <label htmlFor={`${id}-text`} className="sr-only">
+      <Label htmlFor={`${id}-text`} className="sr-only">
         What should your bots know?
-      </label>
-      <input
+      </Label>
+      <Input
         id={`${id}-text`}
         value={text}
         onChange={(event) => setText(event.target.value)}
         maxLength={300}
         ref={focusOnMount}
         placeholder="For example: I’m vegetarian"
-        className={fieldClass}
       />
       <div className="flex items-center justify-between gap-2">
         <QuietSelect
@@ -64,16 +59,16 @@ export function EntryForm({
           className="-ml-2"
         />
         <div className="flex gap-2">
-          <button type="button" className={quietButton} onClick={onCancel}>
+          <Button variant="outline" onClick={onCancel}>
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
-            className={primaryButton}
+
             disabled={!!action.pending || !text.trim()}
           >
             {action.pending === actionKey ? 'Saving…' : submitLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </form>

@@ -1,16 +1,11 @@
 import { KeyRound } from 'lucide-react';
 import type { WebhookTriggerView } from '@/data';
 import { Switch } from '@/components/ui/switch';
-import {
-  CopyButton,
-  Field,
-  Mono,
-  QuietSelect,
-  inputClass,
-  quietButton,
-  textareaClass,
-} from '@/forms';
+import { CopyButton, Field, Mono, QuietSelect } from '@/forms';
 import { WEBHOOK_AUTH_OPTIONS, type WebhookAuthMode, type WebhookFormState } from './webhook-form';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 export function WebhookEndpointBanner({
   trigger,
@@ -51,10 +46,10 @@ export function WebhookEndpointBanner({
       ) : (
         mayEdit && (
           <div className="pt-1">
-            <button type="button" disabled={busy} onClick={onRotate} className={quietButton}>
+            <Button disabled={busy} onClick={onRotate} variant="outline">
               <KeyRound aria-hidden className="size-3.5" />
               {rotating ? 'Rotating…' : 'Rotate signing secret'}
-            </button>
+            </Button>
           </div>
         )
       )}
@@ -75,19 +70,18 @@ export function WebhookFormFields({
   return (
     <>
       <Field label="Name" htmlFor="webhook-label">
-        <input
+        <Input
           id="webhook-label"
           value={form.label}
           onChange={(e) => onChange('label', e.target.value)}
           required
           maxLength={160}
           placeholder="GitHub PR alerts, Home Assistant motion, Stripe invoice…"
-          className={inputClass}
         />
       </Field>
 
       <Field label="Instruction when triggered" htmlFor="webhook-prompt">
-        <textarea
+        <Textarea
           id="webhook-prompt"
           value={form.prompt}
           onChange={(e) => onChange('prompt', e.target.value)}
@@ -95,7 +89,6 @@ export function WebhookFormFields({
           required
           maxLength={4000}
           placeholder={`What should ${botName} do with this event?`}
-          className={textareaClass}
         />
       </Field>
 
@@ -118,7 +111,7 @@ export function WebhookFormFields({
               : 'Defaults to X-Webhook-Secret or Authorization: Bearer.'
           }
         >
-          <input
+          <Input
             id="webhook-header"
             value={form.headerName}
             onChange={(e) => onChange('headerName', e.target.value)}
@@ -126,49 +119,44 @@ export function WebhookFormFields({
             placeholder={
               form.authMode === 'hmac_sha256' ? 'X-Webhook-Signature' : 'X-Webhook-Secret'
             }
-            className={inputClass}
           />
         </Field>
       )}
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Filter header (optional)" htmlFor="webhook-event-header">
-          <input
+          <Input
             id="webhook-event-header"
             value={form.eventHeader}
             onChange={(e) => onChange('eventHeader', e.target.value)}
             placeholder="x-github-event"
-            className={inputClass}
           />
         </Field>
         <Field label="Allowed header values" htmlFor="webhook-event-values">
-          <input
+          <Input
             id="webhook-event-values"
             value={form.eventValues}
             onChange={(e) => onChange('eventValues', e.target.value)}
             placeholder="pull_request, workflow_run"
-            className={inputClass}
           />
         </Field>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <Field label="Filter JSON field (optional)" htmlFor="webhook-json-field">
-          <input
+          <Input
             id="webhook-json-field"
             value={form.jsonField}
             onChange={(e) => onChange('jsonField', e.target.value)}
             placeholder="action or data.state"
-            className={inputClass}
           />
         </Field>
         <Field label="Allowed field values" htmlFor="webhook-json-values">
-          <input
+          <Input
             id="webhook-json-values"
             value={form.jsonValues}
             onChange={(e) => onChange('jsonValues', e.target.value)}
             placeholder="opened, completed"
-            className={inputClass}
           />
         </Field>
       </div>
@@ -178,14 +166,13 @@ export function WebhookFormFields({
         htmlFor="webhook-debounce"
         hint="Combines bursty events for the same item into one bot wake (0 to 300 seconds)."
       >
-        <input
+        <Input
           id="webhook-debounce"
           type="number"
           min={0}
           max={300}
           value={form.debounceSeconds}
           onChange={(e) => onChange('debounceSeconds', e.target.value)}
-          className={inputClass}
         />
       </Field>
 

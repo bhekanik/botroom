@@ -10,7 +10,7 @@ import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { FaceSpec } from '@/faces';
 import { panelSnapshot, type Bot } from '@/data';
-import { KeepPdfLayout, ModalToastViewport } from '@/components';
+import { KeepPdfLayout } from '@/components';
 import { useWorkspace, useWorkspaceLayout } from '@/workspace-context';
 import { lastInputWasKeyboard } from '@/shortcuts';
 import {
@@ -32,6 +32,7 @@ import { useLibraryPrefetch } from './library/library-query';
 import { ComputerTab } from './computer/ComputerTab';
 import { TrustTab } from './trust/TrustTab';
 import { botWaitingSections, sectionCount } from './requests/waiting-rows';
+import { Badge } from '@/components/ui/badge';
 
 export function BotPanelView() {
   const { narrow } = useWorkspace();
@@ -65,11 +66,10 @@ function PanelLayout({ narrow }: { narrow: boolean }) {
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          initialFocus={false}
+          initialFocus="content"
           data-bot-panel={bot.id}
           className="gap-0 rounded-t-[18px] bg-background p-0 outline-none data-[side=bottom]:h-[90dvh]"
         >
-          <ModalToastViewport />
           {tab && (
             <PanelBody
               key={bot.id}
@@ -177,12 +177,13 @@ function PanelTabBadge({
 }) {
   if (value === 'work' && waitingCount > 0) {
     return (
-      <span
+      <Badge
+        variant="secondary"
         aria-label={`${waitingCount} waiting`}
-        className="ml-0.5 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-amber-500/20 px-1 text-[10px] font-semibold tabular text-amber-800 dark:text-amber-300"
+        className="ml-0.5 h-3.5 min-w-3.5 bg-amber-500/20 text-[10px] font-semibold tabular text-amber-800 dark:text-amber-300"
       >
         {waitingCount}
-      </span>
+      </Badge>
     );
   }
   if (value === 'computer' && computerLive) {
@@ -277,7 +278,7 @@ function PanelBody({
                 onPointerDown: prefetchLibrary,
                 onFocus: prefetchLibrary,
               })}
-              className="h-7 flex-none rounded-full border-0 px-[6px] text-[12px] font-medium text-muted-foreground hover:text-foreground data-active:bg-accent data-active:text-foreground data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-accent"
+              className="h-7 flex-none rounded-full border-0 px-[6px] text-[12px] font-medium text-muted-foreground hover:text-foreground data-selected:bg-accent data-selected:text-foreground data-selected:shadow-none dark:data-selected:border-transparent dark:data-selected:bg-accent"
             >
               {TAB_LABELS[value]}
               <PanelTabBadge

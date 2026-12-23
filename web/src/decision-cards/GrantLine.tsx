@@ -4,6 +4,7 @@ import { useWorkspace } from '@/workspace-context';
 import { CardRecord } from './DecisionCard';
 import { grantSentence } from './grant-words';
 import { revokeCapabilities } from './revoke-capabilities';
+import { Button } from '@/components/ui/button';
 
 export function GrantLine({
   id,
@@ -74,14 +75,14 @@ export function GrantLine({
           {canUndo && (
             <>
               {' · '}
-              <button
-                type="button"
+              <Button
                 onClick={() => void undo()}
                 disabled={phase === 'undoing'}
-                className="font-medium text-foreground underline underline-offset-3 hover:text-foreground/80 disabled:opacity-50"
+                variant="link"
+                className="text-foreground hover:text-foreground/80"
               >
                 {phase === 'undoing' ? 'Undoing…' : 'Undo'}
-              </button>
+              </Button>
             </>
           )}
           {problem && (

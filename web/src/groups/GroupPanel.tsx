@@ -13,11 +13,13 @@ import { Face } from '@/workspace-context';
 import { useWorkspace } from '@/workspace-context';
 import { useWorkspaceLayout } from '@/workspace-context';
 import { PANEL_DEFAULT } from '@/routes';
-import { IconTip, ModalToastViewport, useToast } from '@/components';
+import { IconTip, useToast } from '@/components';
 import { errorMessage, groupActions, type Group } from '@/data';
 import { Initials, otherPeople, rosterBots } from '@/sharing';
 import { GroupFaces, useGroupTitle } from './GroupFaces';
 import { ConfirmGroupAction, type GroupConfirm } from './ConfirmGroupAction';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 
 export function GroupPanelSlot({ groupId }: { groupId: string }) {
   const { state, narrow } = useWorkspace();
@@ -43,7 +45,6 @@ export function GroupPanelSlot({ groupId }: { groupId: string }) {
           className="gap-0 rounded-t-[18px] bg-background p-0 data-[side=bottom]:h-[90dvh]"
         >
           {open && <GroupPanelBody group={group} onClose={close} sheet />}
-          <ModalToastViewport />
         </SheetContent>
       </Sheet>
     );
@@ -136,14 +137,15 @@ function GroupPanelBody({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-14 shrink-0 items-center justify-end px-3">
         <IconTip label="Close panel" side="bottom">
-          <button
-            type="button"
+          <Button
             onClick={onClose}
             aria-label="Close group panel"
-            className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
+            variant="ghost"
+            size="icon-lg"
+            className="rounded-full"
           >
             <X className="size-4" strokeWidth={1.75} />
-          </button>
+          </Button>
         </IconTip>
       </div>
       <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto">
@@ -168,17 +170,17 @@ function GroupPanelBody({
                 </span>
               ) : (
                 group.mine && (
-                  <button
-                    type="button"
+                  <Button
                     disabled={busy}
                     onClick={() => {
                       setConfirmProblem('');
                       setAsk({ kind: 'person', key: person.key, name: person.name ?? 'Someone' });
                     }}
-                    className="h-7 rounded-[6px] px-2 text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
+                    variant="ghost"
+                    size="sm"
                   >
                     Remove
-                  </button>
+                  </Button>
                 )
               )}
             </div>
@@ -187,16 +189,12 @@ function GroupPanelBody({
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <button
-                    type="button"
-                    disabled={busy}
-                    className="flex h-9 w-full items-center gap-3 rounded-[8px] text-left text-sm text-muted-foreground transition-colors duration-[120ms] hover:text-foreground"
-                  >
+                  <Button disabled={busy} variant="quiet" className="h-9 w-full gap-3 text-left">
                     <span aria-hidden className="flex size-7 items-center justify-center">
                       <Plus className="size-4" strokeWidth={1.75} />
                     </span>
                     Add a person
-                  </button>
+                  </Button>
                 }
               />
               <DropdownMenuContent align="start" className="w-64 p-1.5">
@@ -226,17 +224,17 @@ function GroupPanelBody({
                 {botName(id)}
               </span>
               {group.bots.length > 1 && (
-                <button
-                  type="button"
+                <Button
                   disabled={busy}
                   onClick={() => {
                     setConfirmProblem('');
                     setAsk({ kind: 'bot', id, name: botName(id) });
                   }}
-                  className="h-7 rounded-[6px] px-2 text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
+                  variant="ghost"
+                  size="sm"
                 >
                   Remove
-                </button>
+                </Button>
               )}
             </div>
           ))}
@@ -244,16 +242,12 @@ function GroupPanelBody({
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <button
-                    type="button"
-                    disabled={busy}
-                    className="flex h-9 w-full items-center gap-3 rounded-[8px] text-left text-sm text-muted-foreground transition-colors duration-[120ms] hover:text-foreground"
-                  >
+                  <Button disabled={busy} variant="quiet" className="h-9 w-full gap-3 text-left">
                     <span aria-hidden className="flex size-7 items-center justify-center">
                       <Plus className="size-4" strokeWidth={1.75} />
                     </span>
                     Add a bot
-                  </button>
+                  </Button>
                 }
               />
               <DropdownMenuContent align="start" className="w-64 p-1.5">
@@ -303,24 +297,21 @@ function GroupPanelBody({
             Whoever asks a bot pays for that run, and any work runs on their own computers.
           </p>
         </Section>
-        {problem && (
-          <p role="alert" className="px-5 pb-3 text-sm text-destructive">
-            {problem}
-          </p>
-        )}
+        {problem && <FieldError className="px-5 pb-3">{problem}</FieldError>}
       </div>
       <div className="flex shrink-0 gap-2 border-t border-border px-5 py-4 pb-[max(16px,env(safe-area-inset-bottom))]">
-        <button
-          type="button"
+        <Button
           disabled={busy}
           onClick={() => {
             setConfirmProblem('');
             setAsk({ kind: 'leave' });
           }}
-          className="h-9 flex-1 rounded-[8px] border border-input text-sm text-foreground transition-colors duration-[120ms] hover:bg-accent"
+          variant="outline"
+          size="lg"
+          className="flex-1"
         >
           Leave group
-        </button>
+        </Button>
       </div>
       <ConfirmGroupAction
         ask={ask}

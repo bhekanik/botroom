@@ -2,6 +2,7 @@ import { depthZ, isCompact, type SceneSize } from '../scene';
 import { type FurnitureRow, type Spot } from '../sim';
 import { PROP_ASSETS } from './room-assets';
 import { pxAt, COUNTER, project, drawnAt, TV, deskTop, NOOK } from './room-layout';
+import { Button } from '@/components/ui/button';
 
 export function Sofa({ row, size }: { row: FurnitureRow; size: SceneSize }) {
   const drawn = drawnAt(row.d, size);
@@ -290,8 +291,8 @@ export function FloorLamp({
           borderRadius: '50%',
         }}
       />
-      <button
-        type="button"
+      <Button
+        variant="bare"
         className="ws wr-prop ws-floor-lamp-btn"
         data-part="lamp-shade"
         aria-label="Toggle floor lamp"
@@ -311,7 +312,7 @@ export function FloorLamp({
           draggable={false}
           className="wr-prop-img wr-lamp-img"
         />
-      </button>
+      </Button>
     </>
   );
 }

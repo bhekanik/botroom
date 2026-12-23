@@ -2,17 +2,11 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, RefreshCw } from 'lucide-react';
 import type { McpServerChange } from '../../../contracts/generated/api-types.generated.ts';
-import {
-  ConfirmDialog,
-  Group,
-  InlineError,
-  destructiveButton,
-  primaryButton,
-  quietButton,
-  useAction,
-} from '@/forms';
+import { ConfirmDialog, Group, InlineError, useAction } from '@/forms';
 import { CustomMcpForm } from './CustomMcpForm';
 import { changeMcpServer, mcpServersKey, useMcpServers } from './mcp-api';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 function ServerStatus({
   query,
@@ -33,14 +27,13 @@ function ServerStatus({
       {query.isError && (
         <div className="flex items-center justify-between gap-2 p-4">
           <InlineError message="Couldn’t load custom MCP servers." />
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="outline"
             disabled={query.isFetching}
             onClick={() => void query.refetch()}
           >
             Try again
-          </button>
+          </Button>
         </div>
       )}
       {empty && query.isSuccess && filtered && (
@@ -91,9 +84,8 @@ export function CustomMcpSection({ search }: { search: string }) {
     <Group
       title="Custom MCP servers"
       action={
-        <button
-          type="button"
-          className={adding ? quietButton : primaryButton}
+        <Button
+          variant={adding ? 'outline' : 'default'}
           disabled={busy}
           onClick={() => setAdding((current) => !current)}
         >
@@ -101,7 +93,7 @@ export function CustomMcpSection({ search }: { search: string }) {
             <Plus aria-hidden className="size-3.5" strokeWidth={2} />
             <span>{adding ? 'Close' : 'Add custom MCP'}</span>
           </span>
-        </button>
+        </Button>
       }
     >
       {action.error && (
@@ -138,9 +130,9 @@ export function CustomMcpSection({ search }: { search: string }) {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h4 className="font-medium">{server.name}</h4>
-                <span className="rounded-full bg-background px-2 py-0.5 text-xs text-muted-foreground">
+                <Badge variant="secondary" className="bg-background text-muted-foreground">
                   {server.transport === 'remote_https' ? 'Remote HTTPS' : 'Command'}
-                </span>
+                </Badge>
                 <span className="text-xs text-muted-foreground">
                   {server.enabled ? 'Enabled' : 'Paused'}
                 </span>
@@ -163,20 +155,18 @@ export function CustomMcpSection({ search }: { search: string }) {
               )}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                className={quietButton}
+              <Button
+                variant="outline"
                 disabled={busy}
                 onClick={() =>
                   void run({ action: 'toggle', serverId: server.id, enabled: !server.enabled })
                 }
               >
                 {server.enabled ? 'Pause' : 'Enable'}
-              </button>
+              </Button>
               {server.transport === 'remote_https' && (
-                <button
-                  type="button"
-                  className={quietButton}
+                <Button
+                  variant="outline"
                   disabled={busy}
                   onClick={() => void run({ action: 'refresh', serverId: server.id })}
                 >
@@ -184,16 +174,11 @@ export function CustomMcpSection({ search }: { search: string }) {
                     <RefreshCw aria-hidden className="size-3.5" strokeWidth={1.75} />
                     <span>Refresh</span>
                   </span>
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
-                className={destructiveButton}
-                disabled={busy}
-                onClick={() => setRemoving(server)}
-              >
+              <Button variant="destructive" disabled={busy} onClick={() => setRemoving(server)}>
                 Remove
-              </button>
+              </Button>
             </div>
           </div>
         </div>

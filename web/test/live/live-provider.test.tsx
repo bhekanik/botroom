@@ -7,7 +7,6 @@ import { useWorkspaceState } from '@/live/state';
 import { Face } from '@/workspace-context';
 import { WorkspaceContext } from '@/workspace-context';
 import { ToastProvider } from '@/components/toast';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { ApprovalCard } from '@/chat/cards/ApprovalCards';
 import type { BotFaceEngineHandle, BotFaceEngineProps } from '@/faces/engine/BotFaceEngine';
 import { snapshot, workspaceValue } from '../workspace/harness';
@@ -194,14 +193,12 @@ test('a card waits while the stream is down, sends nothing, and comes back after
   render(
     <QueryClientProvider client={client}>
       <LiveProvider enabled onSignedOut={vi.fn()}>
-        <TooltipProvider>
-          <ToastProvider>
-            <WorkspaceContext.Provider value={workspaceValue(state)}>
-              <Probe />
-              <ApprovalCard approval={state.approvals[0]!} />
-            </WorkspaceContext.Provider>
-          </ToastProvider>
-        </TooltipProvider>
+        <ToastProvider>
+          <WorkspaceContext.Provider value={workspaceValue(state)}>
+            <Probe />
+            <ApprovalCard approval={state.approvals[0]!} />
+          </WorkspaceContext.Provider>
+        </ToastProvider>
       </LiveProvider>
     </QueryClientProvider>,
   );

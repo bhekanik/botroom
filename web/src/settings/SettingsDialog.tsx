@@ -5,7 +5,6 @@ import { useSearch } from '@tanstack/react-router';
 import { cn, useKeyboardViewport } from '@/lib';
 import { useWorkspace } from '@/workspace-context';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { ModalToastViewport } from '@/components';
 import { useSettingsNavigation, type SectionId, type SettingsParam } from '@/routes';
 import { SettingsNarrow } from './SettingsNarrow';
 import { SettingsWide } from './SettingsWide';
@@ -54,7 +53,7 @@ export function SettingsDialog({ opener }: { opener?: RefObject<HTMLElement | nu
         style={viewport ? { top: viewport.top, height: viewport.height } : undefined}
         aria-describedby={undefined}
         initialFocus={initialFocus}
-        finalFocus={() => (opener?.current?.isConnected ? opener.current : true)}
+        finalFocus={() => (opener?.current?.isConnected ? opener.current : null)}
         className={cn(
           'gap-0 overflow-hidden p-0 text-base',
           narrow
@@ -63,7 +62,6 @@ export function SettingsDialog({ opener }: { opener?: RefObject<HTMLElement | nu
         )}
       >
         <DialogTitle className="sr-only">Settings</DialogTitle>
-        <ModalToastViewport />
         {narrow ? (
           <SettingsNarrow
             section={section}

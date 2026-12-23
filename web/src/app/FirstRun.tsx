@@ -29,6 +29,12 @@ import { BotLibraryPicker, InferredRolePanel } from './BotLibraryPicker';
 import { createBotWithChat, createDefaultPa, newBotModel } from './create-bot';
 import { NewBotModelNotice } from './NewBotModelNotice';
 import { useBotDraft } from './use-bot-draft';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { FieldError } from '@/components/ui/field';
+import { Card } from '@/components/ui/card';
 
 function randomFace(current: FaceSpec): FaceSpec {
   const nextBody = BODIES.filter((item) => item !== current.body);
@@ -106,14 +112,14 @@ function AutoSeedPaStep({
         </p>
         {!error && (
           <div className="mt-6 grid w-full max-w-lg grid-cols-1 gap-2.5 text-left sm:grid-cols-3">
-            <div className="rounded-[12px] border border-border bg-card p-3">
+            <Card size="none" className="block rounded-[12px] p-3">
               <Mail aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.75} />
               <p className="mt-2 text-xs font-medium text-foreground">Email</p>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 “Let me know if my train time changes.”
               </p>
-            </div>
-            <div className="rounded-[12px] border border-border bg-card p-3">
+            </Card>
+            <Card size="none" className="block rounded-[12px] p-3">
               <CalendarCheck2
                 aria-hidden
                 className="size-4 text-muted-foreground"
@@ -123,8 +129,8 @@ function AutoSeedPaStep({
               <p className="mt-0.5 text-xs text-muted-foreground">
                 “Do I have time to get to my next meeting?”
               </p>
-            </div>
-            <div className="rounded-[12px] border border-border bg-card p-3">
+            </Card>
+            <Card size="none" className="block rounded-[12px] p-3">
               <CheckSquare
                 aria-hidden
                 className="size-4 text-muted-foreground"
@@ -134,25 +140,22 @@ function AutoSeedPaStep({
               <p className="mt-0.5 text-xs text-muted-foreground">
                 “Keep track of who still owes me a reply.”
               </p>
-            </div>
+            </Card>
           </div>
         )}
         {error && (
           <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-            <button
-              type="button"
-              onClick={onRetry}
-              className="inline-flex h-10 items-center rounded-[10px] bg-primary px-5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90"
-            >
+            <Button onClick={onRetry} size="xl" className="h-10 text-sm">
               Try again
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               onClick={onPickManually}
-              className="inline-flex h-10 items-center rounded-[10px] border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+              variant="outline"
+              size="xl"
+              className="h-10 bg-card px-4 text-sm"
             >
               Pick a bot manually
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -180,14 +183,15 @@ function PurposeSection({
   if (!show) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
+        <Button
           onClick={onAdd}
           disabled={busy}
-          className="inline-flex h-10 items-center rounded-[8px] px-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+          variant="ghost"
+          size="xl"
+          className="h-10 px-2 text-sm"
         >
           Add what it’s for (optional)
-        </button>
+        </Button>
         {preferredName && (
           <span className="text-xs text-muted-foreground">Ready with {preferredName}</span>
         )}
@@ -197,15 +201,15 @@ function PurposeSection({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor="first-bot-purpose" className="text-sm font-medium text-foreground">
+        <Label htmlFor="first-bot-purpose">
           What should it help with?{' '}
           <span className="font-normal text-muted-foreground">Optional</span>
-        </label>
+        </Label>
         {preferredName && (
           <span className="text-xs text-muted-foreground">Ready with {preferredName}</span>
         )}
       </div>
-      <textarea
+      <Textarea
         id="first-bot-purpose"
         ref={purposeField}
         value={instructions}
@@ -214,7 +218,7 @@ function PurposeSection({
         rows={3}
         disabled={busy}
         placeholder="Describe its role, tone, or the errands you want it to handle…"
-        className="min-h-20 resize-y rounded-[10px] border border-border bg-background px-3.5 py-2.5 text-sm leading-relaxed text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground/55"
+        className="min-h-20 resize-y leading-relaxed"
       />
     </div>
   );
@@ -246,12 +250,13 @@ function FirstBotHero({
         label={`${trimmedName || 'Your first bot'}, waiting to be named`}
       />
       <div className="mt-3 flex items-center gap-2" data-face-customize="">
-        <button
-          type="button"
+        <Button
           disabled={busy}
           onClick={onToggleEdit}
+          variant="outline"
+          size="xl"
           className={cn(
-            'inline-flex h-10 items-center gap-1.5 rounded-full border border-border px-3.5 text-sm font-medium transition-colors duration-[120ms] disabled:opacity-50',
+            'h-10 rounded-full px-3.5 text-sm',
             editingFace
               ? 'bg-secondary text-foreground'
               : 'bg-card text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -259,17 +264,18 @@ function FirstBotHero({
         >
           <SlidersHorizontal aria-hidden className="size-3.5" strokeWidth={1.75} />
           {editingFace ? 'Done customizing' : 'Customize look'}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           disabled={busy}
           onClick={onShuffle}
           aria-label="Shuffle bot face"
-          className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-medium text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground disabled:opacity-50"
+          variant="outline"
+          size="xl"
+          className="h-10 rounded-full bg-card px-3.5 text-sm text-muted-foreground"
         >
           <Shuffle aria-hidden className="size-3.5" strokeWidth={1.75} />
           Shuffle
-        </button>
+        </Button>
       </div>
     </>
   );
@@ -364,7 +370,7 @@ function ManualFirstBotStep() {
 
           <form className="flex flex-col gap-4 p-5" onSubmit={(event) => void create(event)}>
             <div className="flex flex-col gap-2.5 sm:flex-row">
-              <input
+              <Input
                 value={draft.name}
                 onChange={(e) => draft.changeName(e.target.value)}
                 maxLength={80}
@@ -372,17 +378,18 @@ function ManualFirstBotStep() {
                 aria-label="Bot name"
                 autoComplete="off"
                 disabled={busy}
-                className="h-11 w-full min-w-0 rounded-[10px] border border-border bg-background px-3.5 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground/55 sm:flex-1"
+                className="h-11 min-w-0 sm:flex-1"
               />
-              <button
+              <Button
                 type="submit"
                 data-primary-cta=""
                 disabled={busy || !draft.trimmedName}
-                className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-[10px] bg-primary px-5 text-base font-medium text-primary-foreground transition-opacity duration-[120ms] hover:opacity-90 disabled:opacity-45 sm:w-auto"
+                size="xl"
+                className="w-full sm:w-auto"
               >
                 {submitLabel}
                 {!busy && <ArrowRight aria-hidden className="size-4" strokeWidth={2} />}
-              </button>
+              </Button>
             </div>
 
             {draft.trimmedName ? (
@@ -425,11 +432,7 @@ function ManualFirstBotStep() {
             />
 
             <NewBotModelNotice state={state} align="center" />
-            {problem && (
-              <p role="alert" className="text-center text-sm text-destructive">
-                {problem}
-              </p>
-            )}
+            {problem && <FieldError className="text-center">{problem}</FieldError>}
           </form>
         </div>
       </div>

@@ -15,6 +15,7 @@ import { Bubble } from './Bubble';
 import type { Sky } from './daylight';
 import { type RoomClockTime, type Scene } from './scene';
 import { type Look } from './sim';
+import { Button } from '@/components/ui/button';
 
 export type WorldBot = {
   id: string;
@@ -118,9 +119,9 @@ export function WorldBotView({
 
   return (
     <>
-      <button
-        type="button"
+      <Button
         ref={refs.bot}
+        variant="bare"
         className={`wb${behaviour.dim ? ' is-dim' : ''}`}
         data-world-bot={bot.id}
         data-state={bot.activity.state}
@@ -269,7 +270,7 @@ export function WorldBotView({
             {bot.activity.label || 'Free'}
           </span>
         </span>
-      </button>
+      </Button>
       {behaviour.laptop && (
         <div className="wl" hidden aria-hidden="true" ref={refs.laptop}>
           <span className="wl-lid">

@@ -1,7 +1,8 @@
 import { ExternalLink } from 'lucide-react';
-import { primaryButton, quietButton, destructiveButton } from '@/forms';
 import { isConnectableApp } from './app-catalog-meta';
 import type { App, Connection, Send } from './account-types';
+import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 
 function safeExternalUrl(value: string | undefined): string | null {
   if (!value) return null;
@@ -40,15 +41,15 @@ function ReconnectAction({
   if (c.state !== 'needs_reconnect' && !readyAction) return null;
   const label = c.state === 'ready' ? (google ? 'Manage access' : 'Reauthorize') : 'Reconnect';
   return (
-    <button
-      className={c.state === 'ready' && !google ? quietButton : primaryButton}
+    <Button
+      variant={c.state === 'ready' && !google ? 'outline' : 'default'}
       disabled={busy || !available}
       aria-expanded={google ? choosingGoogle : undefined}
       onClick={onReconnect}
     >
       {label}
       <span className="sr-only"> {c.label}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -65,7 +66,12 @@ function ManageProviderLink({
   const manageUrl = safeExternalUrl(app.permissions?.manageUrl);
   if (!manageUrl) return null;
   return (
-    <a href={manageUrl} target="_blank" rel="noopener noreferrer" className={quietButton}>
+    <a
+      href={manageUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={buttonVariants({ variant: 'outline' })}
+    >
       Manage on {app.name}
       <ExternalLink className="size-3.5 shrink-0" aria-hidden />
       <span className="sr-only"> (opens a new tab)</span>
@@ -116,9 +122,9 @@ export function AccountActions({
       />
       <ManageProviderLink app={app} connection={c} signingIn={signingIn} />
       {c.state !== 'pending' && (
-        <button className={destructiveButton} disabled={busy} onClick={onRemove}>
+        <Button variant="destructive" disabled={busy} onClick={onRemove}>
           Remove<span className="sr-only"> {c.label}</span>
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -143,31 +149,31 @@ function SignInActions({
   return (
     <>
       {signingIn && (
-        <button
-          className={link ? quietButton : primaryButton}
+        <Button
+          variant={link ? 'outline' : 'default'}
           disabled={busy || !available}
           onClick={() => void send({ action: 'check' })}
         >
           I’ve signed in
-        </button>
+        </Button>
       )}
       {c.reconnecting && (
-        <button
-          className={quietButton}
+        <Button
+          variant="outline"
           disabled={busy}
           onClick={() => void send({ action: 'cancel', ...target })}
         >
           Cancel sign-in
-        </button>
+        </Button>
       )}
       {c.state === 'pending' && (
-        <button
-          className={quietButton}
+        <Button
+          variant="outline"
           disabled={busy}
           onClick={() => void send({ action: 'cancel', ...target })}
         >
           Cancel
-        </button>
+        </Button>
       )}
     </>
   );

@@ -12,6 +12,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useWorkspace } from '@/workspace-context';
+import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { cn } from '@/lib';
+import { FieldError } from '@/components/ui/field';
 
 export function BotPinMenu({
   bot,
@@ -73,7 +77,10 @@ export function BotPinMenu({
           }}
           data-bot-menu
           aria-label={`More for ${bot.name}`}
-          className="absolute top-1 right-1.5 flex size-7 items-center justify-center rounded-[6px] text-muted-foreground opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 data-open:opacity-100 aria-expanded:opacity-100 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          className={cn(
+            buttonVariants({ variant: 'ghost', size: 'icon-sm' }),
+            'absolute top-1 right-1.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 data-open:opacity-100 aria-expanded:opacity-100',
+          )}
         >
           <Ellipsis aria-hidden className="size-4" />
         </DropdownMenuTrigger>
@@ -109,15 +116,12 @@ export function BotPinMenu({
       </DropdownMenu>
       {mine && <ClearConversationDialog bot={bot} open={clearing} onOpenChange={setClearing} />}
       {failure && (
-        <p
-          role="alert"
-          className="pin-failure min-w-0 basis-full px-5 pb-2 wrap-anywhere text-xs text-destructive"
-        >
+        <FieldError className="pin-failure min-w-0 basis-full px-5 pb-2 wrap-anywhere text-xs">
           Couldn’t {failure.pinned ? 'pin' : 'unpin'} {bot.name}. {errorMessage(failure.error)}{' '}
-          <button
-            type="button"
+          <Button
             tabIndex={0}
-            className="underline disabled:opacity-40"
+            variant="link"
+            className="font-normal"
             disabled={offline}
             onClick={(event) => {
               const keyboard = event.detail === 0;
@@ -127,8 +131,8 @@ export function BotPinMenu({
             }}
           >
             Try again
-          </button>
-        </p>
+          </Button>
+        </FieldError>
       )}
     </>
   );

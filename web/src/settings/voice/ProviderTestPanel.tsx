@@ -1,8 +1,8 @@
 import { Check, LoaderCircle, Mic, Square, Volume2 } from 'lucide-react';
 import { cn } from '@/lib';
-import { quietButton } from '@/forms';
 import { type VoiceProvider } from '@/voice';
 import { useProviderTest } from './use-provider-test';
+import { Button } from '@/components/ui/button';
 
 type Test = ReturnType<typeof useProviderTest>;
 
@@ -13,14 +13,10 @@ export function ProviderTestPanel({ provider, busy }: { provider: VoiceProvider;
     <div className="flex flex-col gap-2" role="group" aria-label="Test">
       <div className="flex flex-wrap items-center gap-2">
         {recording ? (
-          <button
-            type="button"
-            className={cn(quietButton, 'flex items-center gap-1.5')}
-            onClick={test.stopRecording}
-          >
+          <Button variant="outline" onClick={test.stopRecording}>
             <Square aria-hidden className="size-3 fill-current" strokeWidth={0} />
             Stop and transcribe
-          </button>
+          </Button>
         ) : (
           <StartTest test={test} tts={provider.kind === 'tts'} busy={busy} />
         )}
@@ -41,15 +37,14 @@ function StartTest({ test, tts, busy }: { test: Test; tts: boolean; busy: boolea
   const Icon = working ? LoaderCircle : Idle;
   const idle = tts ? 'Test: read a phrase' : 'Test: record a clip';
   return (
-    <button
-      type="button"
-      className={cn(quietButton, 'flex items-center gap-1.5')}
+    <Button
+      variant="outline"
       disabled={busy || working}
       onClick={() => void (tts ? test.speak() : test.record())}
     >
       <Icon aria-hidden className={cn('size-3.5', working && 'animate-spin')} strokeWidth={1.75} />
       {working ? 'Testing…' : idle}
-    </button>
+    </Button>
   );
 }
 

@@ -6,6 +6,8 @@ import { ResultGroups } from './ResultGroups';
 import type { SearchResult } from './search-api';
 import type { SearchPageParams } from './search-params';
 import type { useSearchResults } from './use-search';
+import { Button } from '@/components/ui/button';
+import { Empty, EmptyDescription } from '@/components/ui/empty';
 
 type Search = ReturnType<typeof useSearchResults>;
 
@@ -31,16 +33,12 @@ export function SearchOutcome(props: Shown) {
 
 function Failed({ onRetry }: { onRetry: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-3 py-16 text-center">
-      <p className="text-sm text-muted-foreground">Search didn’t load.</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="h-9 rounded-[10px] border border-border px-4 text-base hover:bg-accent"
-      >
+    <Empty role="alert" className="gap-3 py-16 px-0">
+      <EmptyDescription>Search didn’t load.</EmptyDescription>
+      <Button onClick={onRetry} variant="outline" size="lg" className="text-base">
         Try again
-      </button>
-    </div>
+      </Button>
+    </Empty>
   );
 }
 

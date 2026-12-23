@@ -4,6 +4,8 @@ import { useWorkspace } from '@/workspace-context';
 import { useToast } from '@/components';
 import { errorMessage, groupActions, type Group } from '@/data';
 import { closingWords } from './closing-words';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 const dismissKey = (groupId: string) => `botroom.group.notice.${groupId}`;
 const today = () => new Date().toDateString();
@@ -56,9 +58,10 @@ export function ClosingNotice({ group }: { group: Group }) {
   const dismissible = !group.archived;
   return (
     <div className="absolute inset-x-0 top-16 z-10 flex justify-center px-4">
-      <div
+      <Card
+        size="none"
         role="status"
-        className="flex min-h-10 max-w-[720px] flex-1 items-center gap-3 rounded-[12px] border border-border bg-card py-1.5 pr-1.5 pl-3.5 shadow-float"
+        className="flex-row min-h-10 max-w-[720px] flex-1 items-center gap-3 rounded-[12px] py-1.5 pr-1.5 pl-3.5 shadow-float"
       >
         <Archive aria-hidden className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
         <span className="min-w-0 flex-1 text-sm text-foreground">
@@ -69,17 +72,16 @@ export function ClosingNotice({ group }: { group: Group }) {
             </span>
           )}
         </span>
-        <button
-          type="button"
+        <Button
           disabled={busy}
           onClick={() => void act(remedy.work, remedy.done)}
-          className="h-7 shrink-0 rounded-[8px] bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-60"
+          size="sm"
+          className="px-3"
         >
           {busy ? remedy.busyLabel : remedy.label}
-        </button>
+        </Button>
         {dismissible && (
-          <button
-            type="button"
+          <Button
             aria-label="Dismiss until tomorrow"
             onClick={() => {
               setHidden(true);
@@ -87,12 +89,13 @@ export function ClosingNotice({ group }: { group: Group }) {
                 localStorage.setItem(dismissKey(group.id), today());
               } catch {}
             }}
-            className="flex size-7 shrink-0 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
+            variant="ghost"
+            size="icon-sm"
           >
             <X className="size-3.5" strokeWidth={1.75} />
-          </button>
+          </Button>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

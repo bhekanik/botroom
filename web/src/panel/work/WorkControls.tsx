@@ -11,6 +11,7 @@ import {
 } from '@/data';
 import { useWorkspace } from '@/workspace-context';
 import { setConfirmedWork } from './confirmed-work';
+import { FieldError } from '@/components/ui/field';
 
 type Command = {
   action: 'pause' | 'resume';
@@ -157,11 +158,7 @@ export function WorkControls({ item }: { item: WorkItem }) {
           {item.pauseProblem}
         </p>
       )}
-      {entry?.phase === 'failed' && (
-        <p role="alert" className="text-sm text-destructive">
-          {entry.reason}
-        </p>
-      )}
+      {entry?.phase === 'failed' && <FieldError>{entry.reason}</FieldError>}
       {showReload && (
         <Button
           variant="ghost"

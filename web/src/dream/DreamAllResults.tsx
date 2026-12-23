@@ -4,6 +4,9 @@ import { useWorkspace } from '@/workspace-context';
 import type { DreamAllRun } from '@/data';
 import { useSettingsNavigation } from '@/routes';
 import { outcome, runHeadline } from './dream-all';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Item } from '@/components/ui/item';
 
 export function DreamAllResults({
   run,
@@ -23,15 +26,12 @@ export function DreamAllResults({
           {runHeadline(run)}
         </p>
       )}
-      <ul
-        aria-label="Dream results"
-        className="flex flex-col divide-y divide-border/70 overflow-hidden rounded-[14px] bg-card"
-      >
+      <Card variant="plain" size="list" render={<ul />} aria-label="Dream results">
         {run.items.map((item) => {
           const bot = state.bots.find((b) => b.id === item.botId);
           const result = outcome(item);
           return (
-            <li key={item.botId} className="flex min-h-12 items-center gap-3 px-3.5 py-2">
+            <Item render={<li />} key={item.botId} className="min-h-12 py-2">
               {bot ? (
                 <Face botId={bot.id} size={28} decorative className="shrink-0" />
               ) : (
@@ -54,28 +54,29 @@ export function DreamAllResults({
                 </span>
               </span>
               {result.models && (
-                <button
-                  type="button"
+                <Button
                   onClick={() => settings.open('models')}
-                  className="h-7 shrink-0 rounded-[6px] px-2 text-sm text-foreground transition-colors duration-[120ms] hover:bg-accent"
+                  variant="ghost"
+                  size="sm"
+                  className="text-foreground"
                 >
                   Open Models
-                </button>
+                </Button>
               )}
               {bot && item.jobId && (
-                <button
-                  type="button"
+                <Button
                   onClick={() => onOpenReport(item.botId, item.chatId)}
                   aria-label={`Open ${bot.name}’s report`}
-                  className="h-7 shrink-0 rounded-[6px] px-2 text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
+                  variant="ghost"
+                  size="sm"
                 >
                   Report
-                </button>
+                </Button>
               )}
-            </li>
+            </Item>
           );
         })}
-      </ul>
+      </Card>
     </div>
   );
 }

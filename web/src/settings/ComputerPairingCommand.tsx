@@ -1,10 +1,11 @@
 import { type AccessLevel } from '@/trust';
-import { Disclosure, Mono, primaryButton, quietButton } from '@/forms';
+import { Disclosure, Mono } from '@/forms';
 import { CommandAbout } from './ComputerCommandAbout';
 import { CommandBox } from './ComputerCommandBox';
 import { ComputerReady } from './ComputerReady';
 import { ComputerSetupSteps } from './ComputerSetupSteps';
 import { useEnrollmentCommand } from './use-enrollment-command';
+import { Button } from '@/components/ui/button';
 
 function hostOf(origin: string | null | undefined): string | undefined {
   try {
@@ -70,17 +71,16 @@ export function Command({
         <Mono>{`Bots: ${botIds.includes('*') ? 'all bots' : botIds.length}\nAccess: ${access}\nCapabilities: ${capabilities.join(', ')}${enrollment?.notice ? `\n\n${enrollment.notice}` : ''}`}</Mono>
       </Disclosure>
       <div className="flex items-center justify-end gap-2">
-        <button type="button" className={quietButton} onClick={onBack} disabled={!!action.pending}>
+        <Button variant="outline" onClick={onBack} disabled={!!action.pending}>
           Back
-        </button>
-        <button
-          type="button"
-          className={expired ? primaryButton : quietButton}
+        </Button>
+        <Button
+          variant={expired ? 'default' : 'outline'}
           disabled={!!action.pending}
           onClick={() => void create()}
         >
           Get a new code
-        </button>
+        </Button>
       </div>
     </div>
   );

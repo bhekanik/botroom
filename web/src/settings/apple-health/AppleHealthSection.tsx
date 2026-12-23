@@ -19,13 +19,8 @@ import {
   SectionTitle,
   SelectField,
   StatusDot,
-  destructiveButton,
-  fieldClass,
-  primaryButton,
-  quietButton,
   useAction,
 } from '@/forms';
-import { cn } from '@/lib';
 import { healthSampleCount } from '../tool-status';
 import {
   appleHealthKey,
@@ -36,6 +31,10 @@ import {
   useAppleHealthSettings,
   type AppleHealthSettings,
 } from './apple-health-api';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const FOCUS_OPTIONS: readonly { value: AppleHealthSettings['fitnessFocus']; label: string }[] = [
   { value: 'general', label: 'Balanced fitness' },
@@ -79,9 +78,9 @@ export function AppleHealthSection() {
             <Row label="Apple Health" help="Checking…" />
           ) : (
             <Row label="Couldn’t load your Apple Health settings">
-              <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+              <Button variant="outline" onClick={() => void query.refetch()}>
                 Try again
-              </button>
+              </Button>
             </Row>
           )}
         </Group>
@@ -201,14 +200,13 @@ function SyncStatusGroup({
         help={statusHelp}
       >
         {data.connected && (
-          <button
-            type="button"
-            className={destructiveButton}
+          <Button
+            variant="destructive"
             disabled={busy}
             onClick={() => onDisconnect(deleteOnly ? 'delete' : 'disconnect')}
           >
             {deleteOnly ? 'Delete synced data' : 'Disconnect'}
-          </button>
+          </Button>
         )}
       </Row>
       <Row label="Latest sleep" help={formatStamp(data.sync.latestSleepAt)} />
@@ -283,9 +281,7 @@ function PreferencesGroup({
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 px-4 py-3">
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="flex flex-col gap-1">
-            <label htmlFor={ids.focus} className="text-sm text-muted-foreground">
-              Fitness focus
-            </label>
+            <Label htmlFor={ids.focus}>Fitness focus</Label>
             <SelectField
               id={ids.focus}
               value={fitnessFocus}
@@ -297,10 +293,8 @@ function PreferencesGroup({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label htmlFor={ids.birthYear} className="text-sm text-muted-foreground">
-              Birth year (for HR zones)
-            </label>
-            <input
+            <Label htmlFor={ids.birthYear}>Birth year (for HR zones)</Label>
+            <Input
               id={ids.birthYear}
               type="number"
               min={1920}
@@ -308,62 +302,50 @@ function PreferencesGroup({
               placeholder="Optional"
               value={birthYear}
               onChange={(e) => setBirthYear(e.target.value)}
-              className={fieldClass}
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label htmlFor={ids.sex} className="text-sm text-muted-foreground">
-              HRmax formula profile
-            </label>
+            <Label htmlFor={ids.sex}>HRmax formula profile</Label>
             <SelectField id={ids.sex} value={sex} onChange={setSex} options={SEX_OPTIONS} />
           </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="flex flex-col gap-1">
-            <label htmlFor={ids.sleep} className="text-sm text-muted-foreground">
-              Sleep and vitals priority
-            </label>
-            <input
+            <Label htmlFor={ids.sleep}>Sleep and vitals priority</Label>
+            <Input
               id={ids.sleep}
               type="text"
               value={sleepPriority}
               onChange={(e) => setSleepPriority(e.target.value)}
               placeholder="fitbit, apple"
-              className={fieldClass}
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label htmlFor={ids.steps} className="text-sm text-muted-foreground">
-              Steps and energy priority
-            </label>
-            <input
+            <Label htmlFor={ids.steps}>Steps and energy priority</Label>
+            <Input
               id={ids.steps}
               type="text"
               value={stepsPriority}
               onChange={(e) => setStepsPriority(e.target.value)}
               placeholder="apple, garmin, fitbit, strava"
-              className={fieldClass}
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label htmlFor={ids.workouts} className="text-sm text-muted-foreground">
-              Workouts priority
-            </label>
-            <input
+            <Label htmlFor={ids.workouts}>Workouts priority</Label>
+            <Input
               id={ids.workouts}
               type="text"
               value={workoutsPriority}
               onChange={(e) => setWorkoutsPriority(e.target.value)}
               placeholder="garmin, apple, fitbit, strava"
-              className={fieldClass}
             />
           </div>
         </div>
 
-        <button type="submit" className={cn(primaryButton, 'h-9 w-fit')} disabled={busy}>
+        <Button type="submit" size="lg" className="w-fit" disabled={busy}>
           {saving ? 'Saving…' : 'Save preferences'}
-        </button>
+        </Button>
       </form>
     </Group>
   );
@@ -398,14 +380,13 @@ function DisconnectDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         {!deleteOnly && (
-          <label className="flex items-center gap-2 text-sm text-foreground">
-            <input
-              type="checkbox"
+          <Label className="font-normal">
+            <Checkbox
               checked={deleteData}
-              onChange={(e) => setDeleteData(e.target.checked)}
+              onCheckedChange={(checked) => setDeleteData(checked === true)}
             />
             Also delete Apple Health samples, history and preferences from this server
-          </label>
+          </Label>
         )}
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>

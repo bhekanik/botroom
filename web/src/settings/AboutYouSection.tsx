@@ -17,18 +17,10 @@ import { EntryForm } from './AboutYouEntryForm';
 import { EntryRow } from './AboutYouEntryRow';
 import { aboutYouKey, categoryLabel, groupByCategory } from './about-you-data';
 import { aboutYouQuery } from './settings-queries';
-import {
-  Group,
-  Help,
-  InlineError,
-  LinkRow,
-  Row,
-  SectionTitle,
-  groupAction,
-  quietButton,
-  type Option,
-} from '@/forms';
+import { Group, Help, InlineError, LinkRow, Row, SectionTitle, type Option } from '@/forms';
 import { useAction } from '@/forms';
+import { Button } from '@/components/ui/button';
+import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 export function AboutYouSection() {
   const { refresh } = useWorkspace();
@@ -70,9 +62,9 @@ export function AboutYouSection() {
         <Group title="About you">
           <Row label="About you" help={query.isPending ? 'Loading…' : 'Couldn’t load About you.'}>
             {!query.isPending && (
-              <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+              <Button variant="outline" onClick={() => void query.refetch()}>
                 Try again
-              </button>
+              </Button>
             )}
           </Row>
         </Group>
@@ -89,25 +81,20 @@ export function AboutYouSection() {
             </h3>
             <div className="flex items-center gap-1">
               {data.entries.length > 0 && (
-                <button
-                  type="button"
-                  className={groupAction}
+                <Button
+                  variant="ghost"
+                  size="sm"
                   disabled={!!action.pending}
                   onClick={exportMarkdown}
                 >
                   <Download aria-hidden className="size-3.5" strokeWidth={1.75} />
                   Export
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
-                className={groupAction}
-                disabled={adding}
-                onClick={() => setAdding(true)}
-              >
+              <Button variant="ghost" size="sm" disabled={adding} onClick={() => setAdding(true)}>
                 <Plus aria-hidden className="size-3.5" strokeWidth={1.75} />
                 Add something
-              </button>
+              </Button>
             </div>
           </div>
           {adding && (
@@ -133,14 +120,14 @@ export function AboutYouSection() {
           )}
           {data.entries.length === 0 && !adding && (
             <Group>
-              <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+              <Empty>
                 <BookUser aria-hidden className="size-6 text-muted-foreground" strokeWidth={1.5} />
-                <p className="text-base">Nothing yet</p>
-                <p className="max-w-sm text-sm text-muted-foreground">
+                <EmptyTitle>Nothing yet</EmptyTitle>
+                <EmptyDescription>
                   When you tell a bot something about yourself, like that you’re vegetarian, it’s
                   saved here and all your bots know it in your own chats.
-                </p>
-              </div>
+                </EmptyDescription>
+              </Empty>
             </Group>
           )}
           <InlineError message={action.error ?? (query.error ? query.error.message : null)} />
@@ -217,14 +204,13 @@ function AboutYouSwitch({
             {choice?.error && (
               <div className="flex items-center gap-2">
                 <InlineError message={choice.error} />
-                <button
-                  type="button"
-                  className={quietButton}
+                <Button
+                  variant="outline"
                   disabled={!!action.pending}
                   onClick={() => setEnabled(choice.enabled)}
                 >
                   Try again
-                </button>
+                </Button>
               </div>
             )}
           </>

@@ -122,7 +122,7 @@ test('the owner clears a conversation from the bot’s menu: a copy first, an em
   await expect(page.getByText('A fresh start')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('The levy receipt is due on Friday')).toBeHidden();
 
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('[role="alert"]:not([data-ui-sdk-announcer])')).toHaveCount(0);
   expect(
     problems.filter((problem) => !/status of (404|409)/.test(problem)),
     'no console error, page error or CSP violation but those two',

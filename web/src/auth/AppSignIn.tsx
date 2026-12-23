@@ -5,6 +5,10 @@ import { accessRequest, errorMessage } from '@/data';
 import type { AccessInfo } from './access-flow';
 import { appCallback, appHandoff, forgetAppSignIn, signedInHere } from './app-handoff';
 import { signInHref } from './next-path';
+import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { cn } from '@/lib';
+import { FieldError } from '@/components/ui/field';
 
 const FACE: FaceSpec = { v: 1, body: 'blob', color: 'sky', eyes: 'pill', eyeScale: 1 };
 
@@ -124,16 +128,16 @@ export function AppSignIn() {
               <h1 className="text-2xl font-semibold tracking-tight">Can’t reach Botroom</h1>
               <p className="mt-2 text-base text-muted-foreground">{phase.message}</p>
             </div>
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 setPhase({ kind: 'loading' });
                 setAttempt((n) => n + 1);
               }}
-              className="mt-6 h-10 w-full rounded-[10px] bg-primary text-base font-medium text-primary-foreground transition-opacity duration-[120ms] hover:opacity-90"
+              size="xl"
+              className="mt-6 h-10 w-full"
             >
               Try again
-            </button>
+            </Button>
           </div>
         )}
         {phase.kind === 'elsewhere' && (
@@ -143,10 +147,7 @@ export function AppSignIn() {
               This browser is already signed in, so it can’t sign in the app. Open the Botroom app
               and choose Sign in with a passkey.
             </p>
-            <a
-              href="/"
-              className="mt-7 flex h-10 w-full items-center justify-center rounded-[10px] bg-primary text-base font-medium text-primary-foreground transition-opacity duration-[120ms] hover:opacity-90"
-            >
+            <a href="/" className={cn(buttonVariants({ size: 'xl' }), 'mt-7 h-10 w-full')}>
               Go to Botroom
             </a>
           </div>
@@ -159,14 +160,14 @@ export function AppSignIn() {
             <p className="mt-2 text-base text-muted-foreground">
               Go back to the app and sign in with the account you use there.
             </p>
-            <button
-              type="button"
+            <Button
               onClick={() => void cancel()}
               disabled={busy}
-              className="mt-6 h-10 w-full rounded-[10px] bg-primary text-base font-medium text-primary-foreground disabled:opacity-50"
+              size="xl"
+              className="mt-6 h-10 w-full"
             >
               Go back to the app
-            </button>
+            </Button>
           </div>
         )}
         {phase.kind === 'ask' && (
@@ -179,27 +180,24 @@ export function AppSignIn() {
                 ? `The Botroom app is asking to sign in as ${phase.name}.`
                 : `Add a passkey for ${phase.name} on ${window.location.host}.`}
             </p>
-            <button
-              type="button"
+            <Button
               onClick={() => void allow()}
               disabled={busy}
-              className="mt-7 h-10 w-full rounded-[10px] bg-primary text-base font-medium text-primary-foreground transition-opacity duration-[120ms] hover:opacity-90 disabled:opacity-50"
+              size="xl"
+              className="mt-7 h-10 w-full"
             >
               {busy ? 'One moment…' : registration === null ? 'Sign in' : 'Add passkey'}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
               onClick={() => void cancel()}
               disabled={busy}
-              className="mt-2 h-10 w-full rounded-[10px] text-base text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50"
+              variant="ghost"
+              size="xl"
+              className="mt-2 h-10 w-full"
             >
               Cancel
-            </button>
-            {problem && (
-              <p role="alert" className="mt-3 text-sm text-destructive">
-                {problem}
-              </p>
-            )}
+            </Button>
+            {problem && <FieldError className="mt-3">{problem}</FieldError>}
           </div>
         )}
         {phase.kind === 'leaving' && (

@@ -15,9 +15,8 @@ import {
 } from './PlayerExtras';
 import { useWorkspace } from '@/workspace-context';
 import { useSettingsNavigation } from '@/routes';
-
-const CONTROL_BUTTON =
-  'flex size-8 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 function readAloudButtonMeta(
   mine: boolean,
@@ -92,8 +91,7 @@ export function ReadAloudButton({
   );
   return (
     <IconTip label={tip}>
-      <button
-        type="button"
+      <Button
         aria-label={label}
         aria-pressed={mine}
         aria-disabled={blocked || undefined}
@@ -103,12 +101,11 @@ export function ReadAloudButton({
           else if (mine) player.pause();
           else read(messageId, botName, markdown);
         }}
+        variant="ghost"
+        size={saved !== null ? 'sm' : 'icon-xs'}
         className={cn(
-          'flex items-center justify-center rounded-md transition-colors duration-[120ms] hover:bg-accent hover:text-foreground aria-disabled:cursor-default aria-disabled:opacity-40',
-          saved !== null
-            ? 'h-7 w-auto gap-1 px-2 text-xs font-medium text-foreground pointer-coarse:h-11 pointer-coarse:px-3'
-            : 'size-6',
-          mine ? 'bg-accent text-foreground' : saved === null ? 'text-muted-foreground' : '',
+          'aria-disabled:cursor-default aria-disabled:opacity-40',
+          saved !== null && 'gap-1 text-xs text-foreground pointer-coarse:h-11',
           className,
           saved !== null && 'w-auto px-2 pointer-coarse:w-auto pointer-coarse:px-3',
         )}
@@ -124,7 +121,7 @@ export function ReadAloudButton({
             Resume {formatClock(saved.globalSec)}
           </span>
         )}
-      </button>
+      </Button>
     </IconTip>
   );
 }
@@ -152,29 +149,34 @@ function PlayerContextStrip({
       )}
       {adapted && (
         <IconTip label="Code and tables adapted for listening">
-          <span className="rounded-full border border-border/80 bg-accent/70 px-1.5 py-0.5 text-[10px] font-medium leading-none text-foreground/80">
+          <Badge
+            variant="outline"
+            className="border-border/80 bg-accent/70 text-[10px] text-foreground/80"
+          >
             Summary
-          </span>
+          </Badge>
         </IconTip>
       )}
       {undoFrom !== null && (
-        <button
-          type="button"
+        <Button
           onClick={onUndo}
-          className="flex h-6 pointer-coarse:h-8 shrink-0 items-center gap-1 rounded-full bg-accent px-2 text-[11px] font-medium text-foreground transition-colors duration-[120ms] hover:bg-accent/80"
+          variant="secondary"
+          size="xs"
+          className="pointer-coarse:h-8 rounded-full text-[11px]"
         >
           <RotateCcw aria-hidden className="size-3" strokeWidth={1.75} />
           Go back
-        </button>
+        </Button>
       )}
       {resumedFrom !== null && (
-        <button
-          type="button"
+        <Button
           onClick={onRestart}
-          className="flex h-6 pointer-coarse:h-8 shrink-0 items-center rounded-full px-2 text-[11px] font-medium text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
+          variant="ghost"
+          size="xs"
+          className="pointer-coarse:h-8 rounded-full text-[11px]"
         >
           Start over
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -188,18 +190,25 @@ function PlayerErrorRow({ error, onStop }: { error: string; onStop: () => void }
         {error}
       </span>
       {error.includes('Settings') && (
-        <button
-          type="button"
+        <Button
           onClick={() => settings.open('voice')}
-          className="flex h-7 pointer-coarse:h-11 shrink-0 items-center rounded-full bg-accent px-2.5 text-xs font-medium text-foreground transition-colors duration-[120ms] hover:bg-accent/80"
+          variant="secondary"
+          size="sm"
+          className="pointer-coarse:h-11 rounded-full text-xs"
         >
           Voice settings
-        </button>
+        </Button>
       )}
       <IconTip label="Dismiss">
-        <button type="button" className={CONTROL_BUTTON} aria-label="Dismiss" onClick={onStop}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="pointer-coarse:size-11 rounded-full"
+          aria-label="Dismiss"
+          onClick={onStop}
+        >
           <X aria-hidden className="size-4" strokeWidth={1.75} />
-        </button>
+        </Button>
       </IconTip>
     </div>
   );
@@ -234,55 +243,59 @@ function PlayerControls({
       </div>
       <div className="flex items-center justify-self-center gap-1 sm:order-1">
         <IconTip label="Rewind 30 seconds · J">
-          <button
-            type="button"
-            className={cn(CONTROL_BUTTON, 'sm:order-2')}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="pointer-coarse:size-11 rounded-full sm:order-2"
             disabled={!canSeek}
             aria-label="Rewind 30 seconds"
             onClick={() => onJumpBy(-30)}
           >
             <SkipBack30Icon />
-          </button>
+          </Button>
         </IconTip>
         <IconTip label={paused ? 'Resume · Space' : 'Pause · Space'}>
-          <button
-            type="button"
+          <Button
             aria-label={paused ? 'Resume reading' : 'Pause reading'}
             onClick={() => (paused ? player.resume() : player.pause())}
-            className="flex size-8 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-transform duration-[120ms] hover:opacity-90 active:scale-95 sm:order-1"
+            variant="inverse"
+            size="icon"
+            className="pointer-coarse:size-11 rounded-full active:scale-95 sm:order-1"
           >
             {paused ? (
               <Play aria-hidden className="ml-0.5 size-3.5 fill-current" strokeWidth={0} />
             ) : (
               <Pause aria-hidden className="size-3.5 fill-current" strokeWidth={0} />
             )}
-          </button>
+          </Button>
         </IconTip>
         <IconTip label="Forward 15 seconds · L">
-          <button
-            type="button"
-            className={cn(CONTROL_BUTTON, 'sm:order-3')}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="pointer-coarse:size-11 rounded-full sm:order-3"
             disabled={!canSeek}
             aria-label="Forward 15 seconds"
             onClick={() => onJumpBy(15)}
           >
             <SkipForward15Icon />
-          </button>
+          </Button>
         </IconTip>
       </div>
       <div className="flex items-center justify-self-end sm:order-5">
         <IconTip label="Stop reading · Esc">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon"
             className={cn(
-              CONTROL_BUTTON,
+              'pointer-coarse:size-11 rounded-full',
               'text-muted-foreground hover:bg-destructive/12 hover:text-destructive',
             )}
             aria-label="Stop reading"
             onClick={onStop}
           >
             <Square aria-hidden className="size-3 fill-current" strokeWidth={0} />
-          </button>
+          </Button>
         </IconTip>
       </div>
     </>

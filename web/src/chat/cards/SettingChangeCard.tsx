@@ -22,6 +22,8 @@ import {
 import { useSettingsNavigation, type SectionId } from '@/routes';
 import { useWorkspace } from '@/workspace-context';
 import { CardRecord, DecisionCard, useDecision } from '@/decision-cards';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 
 type SettingsTarget = SectionId | 'doctor';
 
@@ -157,13 +159,13 @@ function SettledSettingCard({
       detail={applied ? '' : 'Nothing changed.'}
       after={
         applied && home ? (
-          <button
-            type="button"
+          <Button
             onClick={() => openTarget(home.section)}
-            className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            variant="link"
+            className="text-sm text-muted-foreground font-normal"
           >
             {home.label}
-          </button>
+          </Button>
         ) : undefined
       }
     />
@@ -265,10 +267,10 @@ export function SettingChangeCard({ card }: { card: SettingCard }) {
         </p>
       )}
       {!canApply && (
-        <p role="alert" className="text-sm text-destructive">
+        <FieldError>
           This version of Botroom can’t apply this setting change. Cancel this card or change it in
           Settings.
-        </p>
+        </FieldError>
       )}
     </DecisionCard>
   );

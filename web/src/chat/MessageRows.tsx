@@ -30,6 +30,7 @@ import { MessageBody } from './MessageBody';
 import { SaveMemorySheet } from './SaveMemorySheet';
 import { useMessageActions } from './use-message-actions';
 import { Time } from './MessageTime';
+import { Button } from '@/components/ui/button';
 export { FailureRow, StoppedRow, StopNoticeRow, NotificationRow } from './MessageFailureRows';
 
 export function DaySeparator({ label, zone }: { label: string; zone: string }) {
@@ -418,13 +419,9 @@ function Replaced({
       {onShowNewer && (
         <>
           {' · '}
-          <button
-            type="button"
-            onClick={onShowNewer}
-            className="underline underline-offset-2 hover:text-foreground"
-          >
+          <Button onClick={onShowNewer} variant="link" className="font-normal">
             Show newer
-          </button>
+          </Button>
         </>
       )}
     </p>

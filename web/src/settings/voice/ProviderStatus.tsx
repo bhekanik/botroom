@@ -7,6 +7,7 @@ import {
   privacyStatus,
   type VoiceProvider,
 } from '@/voice';
+import { Badge } from '@/components/ui/badge';
 
 export function ProviderStatus({ provider }: { provider: VoiceProvider }) {
   return (
@@ -15,10 +16,14 @@ export function ProviderStatus({ provider }: { provider: VoiceProvider }) {
         <StatusDot tone={STATE_TONE[providerState(provider.state)]} />
         {STATE_LABEL[providerState(provider.state)]}
         {provider.isDefault && (
-          <span className="rounded-full bg-accent px-2 py-0.5 text-xs">Default</span>
+          <Badge variant="secondary" className="bg-accent">
+            Default
+          </Badge>
         )}
         {provider.isFallback && (
-          <span className="rounded-full bg-accent px-2 py-0.5 text-xs">Fallback</span>
+          <Badge variant="secondary" className="bg-accent">
+            Fallback
+          </Badge>
         )}
       </p>
       {provider.reason && <p className="text-sm text-muted-foreground">{provider.reason}</p>}

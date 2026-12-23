@@ -3,6 +3,8 @@ import { onForBot } from '@/data';
 import { Face, useWorkspace } from '@/workspace-context';
 import { Switch } from '@/components/ui/switch';
 import { audienceWords, forEveryBot, type Edit } from './skill-edit';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 
 export function SkillScopePicker({
   scope,
@@ -20,30 +22,27 @@ export function SkillScopePicker({
           <span className="text-muted-foreground">For </span>
           <span className="text-foreground">{audienceWords(scope, state.bots)}</span>
         </span>
-        <button
-          type="button"
+        <Button
           aria-expanded={choosing}
-          className="h-7 rounded-[6px] px-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+          variant="ghost"
+          size="sm"
           onClick={() => setChoosing(!choosing)}
         >
           {choosing ? 'Done' : 'Choose bots'}
-        </button>
+        </Button>
       </div>
       {choosing && (
         <div className="flex flex-col divide-y divide-border/70 overflow-hidden rounded-[10px] border border-border">
-          <label className="flex min-h-10 items-center gap-3 px-3 text-sm text-foreground">
+          <Label className="min-h-10 gap-3 px-3 font-normal">
             <span className="flex-1">Every bot</span>
             <Switch
               checked={forEveryBot(scope)}
               onCheckedChange={(all) => onChange({ all, bots: {} })}
               aria-label="Every bot"
             />
-          </label>
+          </Label>
           {state.bots.map((b) => (
-            <label
-              key={b.id}
-              className="flex min-h-10 items-center gap-3 px-3 text-sm text-foreground"
-            >
+            <Label key={b.id} className="min-h-10 gap-3 px-3 font-normal">
               <Face botId={b.id} size={20} paused decorative />
               <span className="min-w-0 flex-1 truncate">{b.name}</span>
               <Switch
@@ -53,7 +52,7 @@ export function SkillScopePicker({
                   onChange({ all: scope.all, bots: { ...scope.bots, [b.id]: on } })
                 }
               />
-            </label>
+            </Label>
           ))}
         </div>
       )}

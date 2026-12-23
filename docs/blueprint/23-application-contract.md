@@ -408,7 +408,7 @@ frame-src 'self';
 frame-ancestors 'none'; base-uri 'none'; form-action 'self'
 ```
 
-Voice playback adds `media-src blob:` (D-257). No `unsafe-inline`, no `unsafe-eval`, no style hash. Every response also carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Permissions-Policy: microphone=(self), camera=(), geolocation=()`. This is why the web app uses Base UI's `disableStyleElements` flavour and why the build sets `assetsInlineLimit: 0` (D-063).
+Voice playback adds `media-src blob:` (D-257). No `unsafe-inline`, no `unsafe-eval`, no style hash. Every response also carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Permissions-Policy: microphone=(self), camera=(), geolocation=()`. This is why UI SDK adds its CSS as constructed style sheets (D-1256) and why the build sets `assetsInlineLimit: 0` (D-063).
 
 ## How it feels when the contract is doing its job
 

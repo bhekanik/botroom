@@ -11,6 +11,7 @@ import { Face, useWorkspace } from '@/workspace-context';
 import { usePanelRoute } from '@/routes';
 import { chatGroup } from '@/sharing';
 import { prefetchPanel } from '@/panel';
+import { Button } from '@/components/ui/button';
 
 function HeaderCallButton({ bot, chatId }: { bot: Bot; chatId: string | null }) {
   const toast = useToast();
@@ -47,21 +48,22 @@ function HeaderCallButton({ bot, chatId }: { bot: Bot; chatId: string | null }) 
   const label = voiceOn ? `End call with ${bot.name}` : `Call ${bot.name}`;
   return (
     <IconTip label={label} side="bottom">
-      <button
-        type="button"
+      <Button
         disabled={calling}
         onClick={() => void callNow()}
         aria-label={label}
         aria-pressed={voiceOn}
+        variant="ghost"
+        size="icon-lg"
         className={cn(
-          'flex size-9 max-md:size-11 pointer-coarse:size-11 items-center justify-center rounded-full transition-colors duration-[120ms] disabled:opacity-50',
+          'max-md:size-11 pointer-coarse:size-11 rounded-full',
           voiceOn
             ? 'bg-destructive/15 text-destructive hover:bg-destructive/25'
             : 'text-muted-foreground hover:bg-accent hover:text-foreground',
         )}
       >
         <Phone className="size-4" strokeWidth={1.75} />
-      </button>
+      </Button>
     </IconTip>
   );
 }
@@ -95,36 +97,37 @@ function ThreadReturnPill({ bot }: { bot: Bot }) {
   const group = chatGroup(state, chat);
   if (parent && parentBot) {
     return (
-      <button
-        type="button"
+      <Button
         onClick={() => openChat(parentBot.id, parent.id)}
-        className="pointer-events-auto absolute top-full mt-[-6px] text-xs text-muted-foreground hover:text-foreground"
+        variant="quiet"
+        className="pointer-events-auto absolute top-full mt-[-6px] text-xs"
       >
         ↳ from {parentBot.name} · back
-      </button>
+      </Button>
     );
   }
   if (!parent && group) {
     return (
-      <button
-        type="button"
+      <Button
         onClick={() => openGroup(group.id)}
-        className="pointer-events-auto absolute top-full mt-[-6px] text-xs text-muted-foreground hover:text-foreground"
+        variant="quiet"
+        className="pointer-events-auto absolute top-full mt-[-6px] text-xs"
       >
         ↳ in {group.title} · back
-      </button>
+      </Button>
     );
   }
   const desk = state.chats.find((c) => c.botId === bot.id && c.kind === 'desk') ?? null;
   if (!chat || !desk || chat.id === desk.id) return null;
   return (
-    <button
-      type="button"
+    <Button
       onClick={() => openChat(bot.id, desk.id)}
-      className="pointer-events-auto absolute top-full mt-[-6px] rounded-full border border-border bg-card/95 px-2.5 py-0.5 text-xs text-foreground shadow-sm transition-colors hover:bg-accent"
+      variant="outline"
+      size="xs"
+      className="pointer-events-auto absolute top-full mt-[-6px] rounded-full bg-card/95 px-2.5 font-normal shadow-sm hover:bg-accent"
     >
       ← Back to {bot.name}
-    </button>
+    </Button>
   );
 }
 
@@ -152,17 +155,17 @@ export function ChatHeader() {
           narrow ? 'max-w-full' : 'max-w-[min(560px,calc(100%-200px))]',
         )}
       >
-        <button
-          type="button"
+        <Button
           {...toggleIntent}
           onClick={() => panel.toggle('details')}
           aria-expanded={!!panel.tab}
           aria-label={`${bot.name} details`}
+          variant="bare"
           className="flex min-w-0 max-md:min-h-11 pointer-coarse:min-h-11 items-center gap-2 rounded-full pr-2 transition-colors duration-[120ms] hover:bg-accent"
         >
           <Face botId={bot.id} size={28} className="shrink-0" />
           <span className="max-w-40 truncate text-base font-medium">{bot.name}</span>
-        </button>
+        </Button>
       </div>
       <div
         className={cn(
@@ -172,17 +175,18 @@ export function ChatHeader() {
       >
         <HeaderCallButton bot={bot} chatId={chatId} />
         <IconTip label="Bot panel" keys={keyText(SHORTCUTS.panel.keys[0])} side="bottom">
-          <button
-            type="button"
+          <Button
             {...toggleIntent}
             onClick={() => panel.toggle('details')}
             aria-label={panel.tab ? 'Hide bot panel' : 'Show bot panel'}
             aria-pressed={!!panel.tab}
             aria-keyshortcuts={ariaKeys(SHORTCUTS.panel.keys[0])}
-            className="flex size-9 max-md:size-11 pointer-coarse:size-11 items-center justify-center rounded-full text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground aria-pressed:bg-accent aria-pressed:text-foreground"
+            variant="ghost"
+            size="icon-lg"
+            className="max-md:size-11 pointer-coarse:size-11 rounded-full"
           >
             <Info className="size-4" strokeWidth={1.75} />
-          </button>
+          </Button>
         </IconTip>
       </div>
       <ThreadReturnPill bot={bot} />

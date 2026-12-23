@@ -3,23 +3,34 @@ import { Check, Eye, EyeOff, KeyRound, Lock } from 'lucide-react';
 import { cn } from '@/lib';
 import { accessCopy, type AccessPhase } from './access-flow';
 import { AuthField } from './AuthField';
+import { Button } from '@/components/ui/button';
+import { FieldError, FieldSeparator } from '@/components/ui/field';
+import { Meter, MeterIndicator, MeterTrack } from '@/components/ui/meter';
+import { Badge } from '@/components/ui/badge';
 
 const MIN_PASSWORD_LENGTH = 12;
 
 function PasswordLengthMeter({ length }: { length: number }) {
   const ready = length >= MIN_PASSWORD_LENGTH;
-  const widthPct = Math.round(Math.min(1, length / MIN_PASSWORD_LENGTH) * 100);
   return (
     <div className="flex items-center gap-3 px-0.5">
-      <div className="h-1 flex-1 overflow-hidden rounded-full bg-secondary">
-        <div
-          className={cn(
-            'h-full rounded-full transition-[width,background-color] duration-[180ms]',
-            ready ? 'bg-emerald-500' : 'bg-foreground/45',
-          )}
-          style={{ width: `${widthPct}%` }}
-        />
-      </div>
+      <Meter
+        aria-label="Password length"
+        min={0}
+        max={MIN_PASSWORD_LENGTH}
+        value={Math.min(length, MIN_PASSWORD_LENGTH)}
+        getValueLabel={() => `${length} characters`}
+        className="flex-1"
+      >
+        <MeterTrack className="bg-secondary">
+          <MeterIndicator
+            className={cn(
+              'transition-[width,background-color] duration-[180ms]',
+              ready && 'bg-emerald-500',
+            )}
+          />
+        </MeterTrack>
+      </Meter>
       <span
         className={cn(
           'flex items-center gap-1 text-xs tabular',
@@ -36,21 +47,13 @@ function PasswordLengthMeter({ length }: { length: number }) {
 function PasskeyBanner({ busy, onPasskey }: { busy: boolean; onPasskey: () => void }) {
   return (
     <>
-      <button
-        type="button"
-        data-primary-cta=""
-        onClick={onPasskey}
-        disabled={busy}
-        className="mt-6 flex h-11 items-center justify-center gap-2 rounded-[10px] bg-primary text-base font-medium text-primary-foreground transition-opacity duration-[120ms] hover:opacity-90 disabled:opacity-50"
-      >
+      <Button data-primary-cta="" onClick={onPasskey} disabled={busy} size="xl" className="mt-6">
         <KeyRound aria-hidden className="size-4" strokeWidth={1.75} />
         Sign in with a passkey
-      </button>
-      <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-        <span className="h-px flex-1 bg-border" />
+      </Button>
+      <FieldSeparator className="my-5 text-xs *:data-[slot=field-separator-content]:bg-card">
         or use your password
-        <span className="h-px flex-1 bg-border" />
-      </div>
+      </FieldSeparator>
     </>
   );
 }
@@ -77,18 +80,19 @@ function PasswordInput({
         minLength={creating ? MIN_PASSWORD_LENGTH : 1}
         required
         endSlot={
-          <button
-            type="button"
+          <Button
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
-            className="flex size-10 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            variant="ghost"
+            size="icon-lg"
+            className="size-10"
           >
             {showPassword ? (
               <EyeOff aria-hidden className="size-4" strokeWidth={1.75} />
             ) : (
               <Eye aria-hidden className="size-4" strokeWidth={1.75} />
             )}
-          </button>
+          </Button>
         }
       />
       {creating && <PasswordLengthMeter length={password.length} />}
@@ -161,32 +165,30 @@ export function PasswordForm({
           required
           endSlot={
             emailLocked ? (
-              <span className="mr-2 flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
+              <Badge variant="secondary" className="mr-2 text-muted-foreground">
                 <Lock aria-hidden className="size-3" strokeWidth={2} />
                 Verified
-              </span>
+              </Badge>
             ) : undefined
           }
         />
         <PasswordInput creating={creating} password={password} onPassword={onPassword} />
-        {problem && (
-          <p role="alert" className="text-sm text-destructive">
-            {problem}
-          </p>
-        )}
-        <button
+        {problem && <FieldError>{problem}</FieldError>}
+        <Button
           type="submit"
           data-primary-cta={!offerPasskey ? '' : undefined}
           disabled={busy}
+          variant="ghost"
+          size="xl"
           className={cn(
-            'mt-1 h-11 rounded-[10px] text-base font-medium transition-[opacity,background-color] duration-[120ms] disabled:opacity-50',
+            'mt-1',
             !offerPasskey
               ? 'bg-primary text-primary-foreground hover:opacity-90'
               : 'border border-border bg-secondary/50 text-foreground hover:bg-accent',
           )}
         >
           {busy ? 'One moment…' : copy.submit}
-        </button>
+        </Button>
       </form>
     </div>
   );

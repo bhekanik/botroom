@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { promptInstall, useInstallState } from '@/pwa';
-import { Group, Row, quietButton } from '@/forms';
+import { Group, Row } from '@/forms';
+import { Button } from '@/components/ui/button';
 
 function CopyAddressRow() {
   const [copied, setCopied] = useState(false);
@@ -22,9 +23,9 @@ function CopyAddressRow() {
       label="Server address"
       help={<span className="font-mono text-xs text-foreground/85">{origin}</span>}
     >
-      <button type="button" className={quietButton} onClick={() => void copy()}>
+      <Button variant="outline" onClick={() => void copy()}>
         {copied ? 'Copied' : 'Copy'}
-      </button>
+      </Button>
     </Row>
   );
 }
@@ -56,9 +57,9 @@ export function InstallGroup() {
       <CopyAddressRow />
       {state.canPrompt && (
         <Row label="Install app" help="Opens in its own window with a home screen or dock icon.">
-          <button type="button" className={quietButton} onClick={() => void promptInstall()}>
+          <Button variant="outline" onClick={() => void promptInstall()}>
             Install
-          </button>
+          </Button>
         </Row>
       )}
       {state.ios && (

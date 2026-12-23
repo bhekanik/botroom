@@ -1,6 +1,7 @@
 import type { ComposerFiles } from '@/data';
 import type { Sending } from '@/workspace-context';
 import type { retryableSend } from './composer-send';
+import { Button } from '@/components/ui/button';
 
 type ComposerNoticesProps = {
   problem: string;
@@ -31,14 +32,14 @@ export function composerNotices({
         <div role="alert" className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-2 text-sm">
           <span className="text-destructive">{problem}</span>
           {retryable && (
-            <button
-              type="button"
+            <Button
               disabled={isSending}
               onClick={() => void send(retryable.words ? retryable.content : undefined)}
-              className="font-medium text-foreground underline-offset-4 hover:underline disabled:opacity-50"
+              variant="link"
+              className="no-underline hover:underline text-foreground"
             >
               Send again
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -56,13 +57,13 @@ export function composerNotices({
           ) : (
             <>
               Your last message may have gone through.{' '}
-              <button
-                type="button"
+              <Button
                 onClick={() => void recoverSend()}
-                className="font-medium text-foreground underline-offset-4 hover:underline"
+                variant="link"
+                className="no-underline hover:underline text-foreground"
               >
                 Check
-              </button>
+              </Button>
             </>
           )}
         </p>

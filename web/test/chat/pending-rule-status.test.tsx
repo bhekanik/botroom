@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { createAppRouter } from '@/app/router';
 import { ToastProvider } from '@/components/toast';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { resetDecisions } from '@/decision-cards';
 import { workFeedback } from '@/transcript';
 import { botWaitingSections } from '@/panel/requests/waiting-rows';
@@ -85,11 +84,9 @@ async function open(path: string) {
   });
   render(
     <QueryClientProvider client={client}>
-      <TooltipProvider>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
-      </TooltipProvider>
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>,
   );
   return router;

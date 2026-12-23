@@ -7,9 +7,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-
-const BUTTON =
-  'flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground aria-busy:opacity-60';
+import { Button } from '@/components/ui/button';
 
 export function HtmlCardHeader({
   title,
@@ -45,14 +43,15 @@ export function HtmlCardHeader({
       <Tooltip>
         <TooltipTrigger
           render={
-            <button
-              type="button"
+            <Button
               aria-label="Open full screen"
               onClick={() => onView('full')}
-              className={BUTTON}
+              variant="ghost"
+              size="icon-sm"
+              className="aria-busy:opacity-60"
             >
               <Maximize2 aria-hidden className="size-3.5" strokeWidth={1.75} />
-            </button>
+            </Button>
           }
         />
         <TooltipContent>Open full screen</TooltipContent>
@@ -63,13 +62,17 @@ export function HtmlCardHeader({
             render={
               <DropdownMenuTrigger
                 render={
-                  <button
-                    type="button"
+                  <Button
                     aria-label="Card actions"
-                    className={cn(BUTTON, 'aria-expanded:bg-accent aria-expanded:text-foreground')}
+                    variant="ghost"
+                    size="icon-sm"
+                    className={cn(
+                      'aria-busy:opacity-60',
+                      'aria-expanded:bg-accent aria-expanded:text-foreground',
+                    )}
                   >
                     <Ellipsis aria-hidden className="size-4" strokeWidth={1.75} />
-                  </button>
+                  </Button>
                 }
               />
             }

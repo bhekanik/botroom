@@ -3,6 +3,7 @@ import { ChevronLeft, X } from 'lucide-react';
 import { parentOf, sectionLabel, type SectionId } from '@/routes';
 import { SettingsPage } from './SettingsPage';
 import { SettingsMenu, type MenuProps } from './SettingsMenu';
+import { Button } from '@/components/ui/button';
 
 export function SettingsWide({
   section,
@@ -22,25 +23,26 @@ export function SettingsWide({
         <SettingsMenu {...menu} section={section} onChoose={onChoose} narrow={false} />
       </div>
       <div className="settings-controls relative min-h-0 min-w-0">
-        <button
-          type="button"
+        <Button
           onClick={onClose}
           aria-label="Close settings"
-          className="settings-close absolute top-3 right-3 z-20 flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
+          variant="ghost"
+          size="icon"
+          className="settings-close absolute top-3 right-3 z-20"
         >
           <X className="size-4" strokeWidth={1.75} />
-        </button>
+        </Button>
         <div ref={content} className="h-full overflow-y-auto scroll-quiet px-8 pt-0 pb-10">
           {parent && (
-            <button
-              type="button"
+            <Button
               onClick={() => onChoose(parent)}
               aria-label={`Back to ${sectionLabel(parent)}`}
-              className="-ml-1 mt-4 flex h-7 w-fit items-center gap-0.5 rounded-[6px] pr-1.5 text-sm text-muted-foreground transition-colors duration-[120ms] hover:text-foreground"
+              variant="quiet"
+              className="-ml-1 mt-4 h-7 w-fit gap-0.5 pr-1.5"
             >
               <ChevronLeft aria-hidden className="size-4" strokeWidth={1.75} />
               {sectionLabel(parent)}
-            </button>
+            </Button>
           )}
           {section && <SettingsPage key={section} id={section} go={onChoose} />}
         </div>

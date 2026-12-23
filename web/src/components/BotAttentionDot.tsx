@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 import { BOT_ATTENTION_LABELS, type BotAttentionKind } from './bot-attention';
@@ -15,16 +15,14 @@ export function BotAttentionDot({
   named?: boolean;
 }) {
   const [open, setOpen] = useState(focused);
-  const triggerId = useId();
   useEffect(() => {
     setOpen(focused);
   }, [focused, kind]);
   if (!kind) return null;
   const label = BOT_ATTENTION_LABELS[kind];
   return (
-    <Tooltip open={open} onOpenChange={setOpen} triggerId={triggerId}>
+    <Tooltip open={open} onOpenChange={setOpen}>
       <TooltipTrigger
-        id={triggerId}
         tabIndex={-1}
         render={
           <span
@@ -34,7 +32,7 @@ export function BotAttentionDot({
           />
         }
       />
-      <TooltipContent role="tooltip" side="right">
+      <TooltipContent side="right" container={document.body}>
         {label}
       </TooltipContent>
     </Tooltip>

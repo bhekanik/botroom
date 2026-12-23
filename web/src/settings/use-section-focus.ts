@@ -41,10 +41,10 @@ export function useSectionFocus(
 
   const initialFocus = () =>
     !section
-      ? true
+      ? null
       : (content.current?.querySelector<HTMLElement>('[data-section-title]') ??
         sectionNav.current?.querySelector<HTMLElement>('[aria-current="page"]') ??
-        true);
+        null);
 
   const choose = (id: SectionId) => {
     if (id === section) {

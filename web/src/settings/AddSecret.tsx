@@ -11,9 +11,15 @@ import {
   type Vault,
 } from './secrets-data';
 import { SecretBotsField } from './SecretBots';
-import { InlineError, fieldClass, focusOnMount, primaryButton, quietButton } from '@/forms';
+import { InlineError, focusOnMount } from '@/forms';
 import type { useAction } from '@/forms';
 import type { SecretAdd } from '../../../contracts/generated/api-types.generated.ts';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { FieldLegend, FieldSet } from '@/components/ui/field';
+import { RadioGroup, RadioGroupOption } from '@/components/ui/radio-group';
+import { Card } from '@/components/ui/card';
 
 type Action = ReturnType<typeof useAction>;
 const KINDS: { value: SecretKind; label: string }[] = [
@@ -87,18 +93,18 @@ export function AddSecretForm({
   };
 
   return (
-    <form
+    <Card
+      size="none"
+      render={<form />}
       onSubmit={submit}
       aria-label="Add a secret"
-      className="flex flex-col gap-4 rounded-[14px] border border-border bg-card p-4 text-card-foreground animate-rise"
+      className="gap-4 p-4 animate-rise"
     >
       <h3 className="text-lg font-[550]">Add a secret</h3>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${id}-label`} className="text-sm text-foreground/90">
-            Label
-          </label>
-          <input
+          <Label htmlFor={`${id}-label`}>Label</Label>
+          <Input
             id={`${id}-label`}
             value={label}
             onChange={(event) => setLabel(event.target.value)}
@@ -106,14 +112,11 @@ export function AddSecretForm({
             ref={focusOnMount}
             autoComplete="off"
             placeholder="GitHub token"
-            className={fieldClass}
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${id}-name`} className="text-sm text-foreground/90">
-            Name bots use
-          </label>
-          <input
+          <Label htmlFor={`${id}-name`}>Name bots use</Label>
+          <Input
             id={`${id}-name`}
             value={name}
             onChange={(event) => setTypedName(event.target.value)}
@@ -125,7 +128,7 @@ export function AddSecretForm({
             placeholder="github_token"
             aria-invalid={!!nameProblem}
             aria-describedby={`${id}-name-help`}
-            className={cn(fieldClass, 'font-mono text-sm')}
+            className="font-mono text-sm"
           />
           <p
             id={`${id}-name-help`}
@@ -140,46 +143,44 @@ export function AddSecretForm({
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-purpose`} className="text-sm text-foreground/90">
-          What it’s for <span className="text-muted-foreground">(optional)</span>
-        </label>
-        <input
+        <Label htmlFor={`${id}-purpose`}>
+          What it’s for <span className="font-normal text-muted-foreground">(optional)</span>
+        </Label>
+        <Input
           id={`${id}-purpose`}
           value={purpose}
           onChange={(event) => setPurpose(event.target.value)}
           maxLength={300}
           autoComplete="off"
           placeholder="Open pull requests on my repositories"
-          className={fieldClass}
         />
       </div>
 
-      <fieldset className="flex flex-col gap-2.5">
-        <legend className="mb-1.5 text-sm text-foreground/90">What to save</legend>
-        <div className="flex w-full rounded-[10px] bg-muted/70 p-0.5 sm:w-fit">
+      <FieldSet className="gap-2.5">
+        <FieldLegend variant="label">What to save</FieldLegend>
+        <RadioGroup
+          aria-label="What to save"
+          value={kind}
+          onValueChange={(next) => {
+            const picked = KINDS.find((option) => option.value === next);
+            if (picked) chooseKind(picked.value);
+          }}
+          className="flex gap-0 rounded-lg bg-muted/70 p-0.5 sm:w-fit"
+        >
           {KINDS.map((option) => (
-            <label
+            <RadioGroupOption
               key={option.value}
-              className="flex h-8 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-[8px] px-3 text-sm text-muted-foreground transition-colors duration-[120ms] has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:ring-2 has-focus-visible:ring-ring/60 sm:flex-none"
+              value={option.value}
+              className="h-8 flex-1 rounded-md px-3 text-sm whitespace-nowrap text-muted-foreground transition-colors duration-[120ms] data-checked:bg-background data-checked:text-foreground data-checked:shadow-sm sm:flex-none"
             >
-              <input
-                type="radio"
-                name={`${id}-kind`}
-                value={option.value}
-                checked={kind === option.value}
-                onChange={() => chooseKind(option.value)}
-                className="sr-only"
-              />
               {option.label}
-            </label>
+            </RadioGroupOption>
           ))}
-        </div>
+        </RadioGroup>
         {fields.map((field) => (
           <div key={field.name} className="flex flex-col gap-1">
-            <label htmlFor={`${id}-${field.name}`} className="text-sm text-foreground/90">
-              {kind === 'key' ? 'Value' : field.label}
-            </label>
-            <input
+            <Label htmlFor={`${id}-${field.name}`}>{kind === 'key' ? 'Value' : field.label}</Label>
+            <Input
               id={`${id}-${field.name}`}
               name={field.secret ? 'password' : field.name}
               type={field.secret ? 'password' : 'text'}
@@ -193,18 +194,15 @@ export function AddSecretForm({
               onChange={(event) =>
                 setValues((previous) => ({ ...previous, [field.name]: event.target.value }))
               }
-              className={fieldClass}
             />
           </div>
         ))}
-      </fieldset>
+      </FieldSet>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${id}-hosts`} className="text-sm text-foreground/90">
-            Websites and servers it may be sent to
-          </label>
-          <input
+          <Label htmlFor={`${id}-hosts`}>Websites and servers it may be sent to</Label>
+          <Input
             id={`${id}-hosts`}
             value={hosts}
             onChange={(event) => setHosts(event.target.value)}
@@ -212,14 +210,11 @@ export function AddSecretForm({
             spellCheck={false}
             autoCapitalize="off"
             autoComplete="off"
-            className={fieldClass}
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={`${id}-programs`} className="text-sm text-foreground/90">
-            Programs that may use it
-          </label>
-          <input
+          <Label htmlFor={`${id}-programs`}>Programs that may use it</Label>
+          <Input
             id={`${id}-programs`}
             value={programs}
             onChange={(event) => setPrograms(event.target.value)}
@@ -227,7 +222,6 @@ export function AddSecretForm({
             spellCheck={false}
             autoCapitalize="off"
             autoComplete="off"
-            className={fieldClass}
           />
         </div>
       </div>
@@ -252,20 +246,19 @@ export function AddSecretForm({
       </p>
       <InlineError message={action.error} className="px-0" />
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <button
-          type="button"
-          className={quietButton}
+        <Button
+          variant="outline"
           onClick={() => {
             setValues({});
             onCancel();
           }}
         >
           Cancel
-        </button>
-        <button type="submit" className={primaryButton} disabled={!!action.pending || !complete}>
+        </Button>
+        <Button type="submit" disabled={!!action.pending || !complete}>
           {saving ? 'Saving…' : 'Save to vault'}
-        </button>
+        </Button>
       </div>
-    </form>
+    </Card>
   );
 }

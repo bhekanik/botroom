@@ -43,6 +43,9 @@ for (const { size, scheme } of LOOKS) {
       page.screenshot({ path: join(EVIDENCE, `${size.width}-${scheme}-${name}.png`) });
 
     await page.getByRole('tab', { name: 'Work' }).click();
+    const clear = 'rgba(0, 0, 0, 0)';
+    await expect(page.getByRole('tab', { name: 'Work' })).not.toHaveCSS('background-color', clear);
+    await expect(page.getByRole('tab', { name: 'Trust' })).toHaveCSS('background-color', clear);
     const work = page.getByRole('tabpanel', { name: 'Work' });
     const council = work
       .getByText('Chase the council receipt')

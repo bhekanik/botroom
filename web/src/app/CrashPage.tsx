@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import type { ErrorComponentProps } from '@tanstack/react-router';
 import { BotroomIcon } from '@/components';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { cn } from '@/lib';
 
 function errorDetails(
   error: unknown,
@@ -17,7 +21,13 @@ function errorDetails(
   ].join('\n');
 }
 
-export function CopyErrorDetails({ error, className }: { error: unknown; className: string }) {
+export function CopyErrorDetails({
+  error,
+  size = 'default',
+}: {
+  error: unknown;
+  size?: 'default' | 'lg';
+}) {
   const [copy, setCopy] = useState<'idle' | 'copied' | 'manual'>('idle');
   const details = errorDetails(error);
   const copyDetails = async () => {
@@ -30,20 +40,25 @@ export function CopyErrorDetails({ error, className }: { error: unknown; classNa
   };
   return (
     <>
-      <button type="button" onClick={() => void copyDetails()} className={className}>
+      <Button
+        onClick={() => void copyDetails()}
+        variant="outline"
+        size={size}
+        className={cn(size === 'lg' && 'text-base')}
+      >
         {copy === 'copied' ? 'Copied' : 'Copy error details'}
-      </button>
+      </Button>
       <p aria-live="polite" className="sr-only">
         {copy === 'copied' ? 'Error details copied' : ''}
       </p>
       {copy === 'manual' && (
-        <textarea
+        <Textarea
           readOnly
           value={details}
           aria-label="Error details"
           rows={6}
           onFocus={(e) => e.currentTarget.select()}
-          className="mt-2 w-full max-w-md basis-full resize-none rounded-[10px] border border-border bg-card px-3 py-2 font-mono text-xs text-muted-foreground"
+          className="mt-2 max-w-md basis-full font-mono text-xs text-muted-foreground"
         />
       )}
     </>
@@ -63,23 +78,13 @@ export function CrashPage({ error }: ErrorComponentProps) {
         bots keep working.
       </p>
       <div className="mt-2 flex max-w-md flex-wrap justify-center gap-2">
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="h-9 rounded-[8px] bg-primary px-4 text-base font-medium text-primary-foreground"
-        >
+        <Button onClick={() => window.location.reload()} size="lg" className="text-base">
           Reload
-        </button>
-        <a
-          href="/"
-          className="inline-flex h-9 items-center rounded-[8px] border border-border px-4 text-base"
-        >
+        </Button>
+        <a href="/" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'text-base')}>
           Go to Botroom
         </a>
-        <CopyErrorDetails
-          error={error}
-          className="h-9 rounded-[8px] border border-border px-4 text-base"
-        />
+        <CopyErrorDetails error={error} size="lg" />
       </div>
     </main>
   );

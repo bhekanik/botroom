@@ -9,6 +9,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { FieldError } from '@/components/ui/field';
 
 export type GroupConfirm =
   | { kind: 'person'; key: string; name: string }
@@ -78,11 +79,7 @@ export function ConfirmGroupAction({
           <AlertDialogTitle>{copy?.title}</AlertDialogTitle>
           <AlertDialogDescription>{copy?.body}</AlertDialogDescription>
         </AlertDialogHeader>
-        {problem && (
-          <p role="alert" className="text-sm text-destructive">
-            {problem}
-          </p>
-        )}
+        {problem && <FieldError>{problem}</FieldError>}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={busy}>{copy?.keep}</AlertDialogCancel>
           <AlertDialogAction

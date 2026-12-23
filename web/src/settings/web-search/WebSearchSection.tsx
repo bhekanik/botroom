@@ -9,7 +9,6 @@ import {
   Row,
   SectionTitle,
   StorageNotice,
-  quietButton,
   useAction,
 } from '@/forms';
 import {
@@ -22,6 +21,7 @@ import {
 } from '@/web-search';
 import { SearchProviderRow } from './SearchProviderRow';
 import { searchSpend } from './search-provider-words';
+import { Button } from '@/components/ui/button';
 
 export function WebSearchSection() {
   const query = useWebSearchSettings();
@@ -37,9 +37,9 @@ export function WebSearchSection() {
             <Row label="Web search" help="Checking…" />
           ) : (
             <Row label="Couldn’t load your web search settings">
-              <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+              <Button variant="outline" onClick={() => void query.refetch()}>
                 Try again
-              </button>
+              </Button>
             </Row>
           )}
         </Group>
@@ -87,9 +87,9 @@ function Loaded({ data }: { data: WebSearchSettings }) {
       </div>
       <Group title="Usage">
         <Row label="Spent on search" help={searchSpend(data.budget)}>
-          <button type="button" className={quietButton} onClick={() => nav.show('usage')}>
+          <Button variant="outline" onClick={() => nav.show('usage')}>
             Usage
-          </button>
+          </Button>
         </Row>
       </Group>
       <ConfirmDialog

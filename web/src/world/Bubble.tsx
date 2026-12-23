@@ -1,4 +1,5 @@
 import type { BubbleKind } from './behaviour';
+import { Button } from '@/components/ui/button';
 
 type Props = {
   kind: BubbleKind | null;
@@ -16,10 +17,10 @@ export function Bubble({ kind, text, name, onOpen, bubbleRef, tailRef }: Props) 
 
   if (kind === 'speech' || kind === 'muted') {
     return (
-      <button
-        type="button"
+      <Button
         ref={bubbleRef}
         hidden
+        variant="bare"
         className={`wbb wbb--${kind}`}
         aria-label={`${name}: ${text}. Open`}
         onClick={onOpen}
@@ -33,7 +34,7 @@ export function Bubble({ kind, text, name, onOpen, bubbleRef, tailRef }: Props) 
             <path d={TAIL_PATH} />
           </svg>
         </span>
-      </button>
+      </Button>
     );
   }
 

@@ -3,10 +3,11 @@ import { useNavigate } from '@tanstack/react-router';
 import { ArrowUpRight, LockKeyhole, MessageCircle, ShieldCheck } from 'lucide-react';
 import { getV1, panelSnapshot, type Bot } from '@/data';
 import { useWorkspace } from '@/workspace-context';
-import { Group, Row, quietButton } from '@/forms';
+import { Group, Row } from '@/forms';
 import { UserRequestPageSchema } from '../../../contracts/generated/client.generated.mjs';
 import type { PanelClientRequest } from '../../../contracts/generated/api-types.generated.ts';
 import { QuestionFeedback } from './QuestionFeedback';
+import { Button } from '@/components/ui/button';
 
 const statusWords: Record<string, string> = {
   pending: 'Waiting for you',
@@ -57,8 +58,7 @@ function PastRequestItem({
     item.unneeded !== undefined;
   return (
     <div>
-      <button
-        type="button"
+      <Button
         onClick={() => {
           if (!chatId) return;
           void navigate({
@@ -69,7 +69,8 @@ function PastRequestItem({
             },
           });
         }}
-        className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/60 focus-visible:bg-accent focus-visible:outline-none"
+        variant="row"
+        className="items-start px-4 py-3"
       >
         <Icon
           aria-hidden
@@ -87,7 +88,7 @@ function PastRequestItem({
           className="mt-0.5 size-4 shrink-0 text-muted-foreground"
           strokeWidth={1.75}
         />
-      </button>
+      </Button>
       {offersFeedback && (
         <QuestionFeedback chatId={chatId} requestId={item.id} unneeded={item.unneeded === true} />
       )}
@@ -148,9 +149,9 @@ function PastRequestsBody({
   if (error) {
     return (
       <Row label="Could not load past requests" help={error.message}>
-        <button type="button" className={quietButton} onClick={onRetry}>
+        <Button variant="outline" onClick={onRetry}>
           Try again
-        </button>
+        </Button>
       </Row>
     );
   }
@@ -211,14 +212,14 @@ export function LogsRequestsSection({
         />
       </Group>
       {query.hasNextPage && (
-        <button
-          type="button"
+        <Button
           disabled={query.isFetching}
           onClick={() => void query.fetchNextPage()}
-          className="self-start rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-accent disabled:opacity-50"
+          variant="outline"
+          className="self-start"
         >
           {query.isFetching ? 'Loading…' : 'Load older requests'}
-        </button>
+        </Button>
       )}
     </div>
   );

@@ -1,17 +1,11 @@
 import { useState } from 'react';
 import { createSchedule, newRequestId, type Bot } from '@/data';
 import { useWorkspace } from '@/workspace-context';
-import {
-  Field,
-  PanelSheet,
-  Problem,
-  QuietSelect,
-  inputClass,
-  primaryButton,
-  quietButton,
-  textareaClass,
-  useBusyAction,
-} from '@/forms';
+import { Field, PanelSheet, Problem, QuietSelect, useBusyAction } from '@/forms';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { FieldSet } from '@/components/ui/field';
 
 type WatchSourceKind = 'calendar_read' | 'ms_todo';
 
@@ -100,21 +94,16 @@ function ArrivalWatchForm({
       onSubmit={() => void handleSubmit()}
       footer={
         <div className="flex w-full items-center justify-end gap-2">
-          <button
-            type="button"
-            disabled={save.busy}
-            onClick={() => onOpenChange(false)}
-            className={quietButton}
-          >
+          <Button disabled={save.busy} onClick={() => onOpenChange(false)} variant="outline">
             Cancel
-          </button>
-          <button type="submit" disabled={save.busy} className={primaryButton}>
+          </Button>
+          <Button type="submit" disabled={save.busy}>
             {save.busy ? 'Saving…' : 'Start watching'}
-          </button>
+          </Button>
         </div>
       }
     >
-      <fieldset disabled={save.busy} className="flex flex-col gap-4">
+      <FieldSet disabled={save.busy}>
         <Field label="Source" htmlFor="watch-source">
           <QuietSelect
             label="Source"
@@ -128,14 +117,13 @@ function ArrivalWatchForm({
           />
         </Field>
         <Field label="Watch label" htmlFor="watch-label">
-          <input
+          <Input
             id="watch-label"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             required
             maxLength={254}
             placeholder={source === 'calendar_read' ? 'Primary calendar' : 'My Day tasks'}
-            className={inputClass}
           />
         </Field>
         <Field
@@ -144,13 +132,12 @@ function ArrivalWatchForm({
           }
           htmlFor="watch-filter"
         >
-          <input
+          <Input
             id="watch-filter"
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
             maxLength={200}
             placeholder={source === 'calendar_read' ? 'dentist, flight, school' : 'Inbox'}
-            className={inputClass}
           />
         </Field>
         <Field
@@ -158,18 +145,17 @@ function ArrivalWatchForm({
           htmlFor="watch-interval"
           hint={source === 'ms_todo' ? 'Minimum 1 minute.' : 'Minimum 5 minutes.'}
         >
-          <input
+          <Input
             id="watch-interval"
             type="number"
             min={source === 'ms_todo' ? 1 : 5}
             max={1440}
             value={everyMinutes}
             onChange={(e) => setEveryMinutes(e.target.value)}
-            className={inputClass}
           />
         </Field>
         <Field label="Instruction when new items arrive" htmlFor="watch-prompt">
-          <textarea
+          <Textarea
             id="watch-prompt"
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
@@ -177,11 +163,10 @@ function ArrivalWatchForm({
             required
             maxLength={4000}
             placeholder={`What should ${bot.name} do when something new arrives?`}
-            className={textareaClass}
           />
         </Field>
         <Problem>{save.problem}</Problem>
-      </fieldset>
+      </FieldSet>
     </PanelSheet>
   );
 }

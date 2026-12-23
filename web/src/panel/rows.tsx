@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib';
+import { Button } from '@/components/ui/button';
+import { Empty, EmptyDescription } from '@/components/ui/empty';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export function Section({
   title,
@@ -40,26 +43,28 @@ export function TextAction({
   'aria-disabled'?: boolean;
 }) {
   return (
-    <button
+    <Button
       type={type}
       onClick={onClick}
       disabled={disabled}
       {...rest}
+      variant="ghost"
+      size="sm"
       className={cn(
-        'h-7 shrink-0 rounded-[6px] px-2 text-xs font-medium transition-colors duration-[120ms] hover:bg-accent disabled:opacity-40 disabled:hover:bg-transparent aria-disabled:opacity-40 aria-disabled:hover:bg-transparent',
+        'text-xs aria-disabled:opacity-40 aria-disabled:hover:bg-transparent',
         destructive ? 'text-destructive' : 'text-muted-foreground hover:text-foreground',
       )}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
+export function EmptyNote({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-[12px] border border-dashed border-border/70 px-3.5 py-2.5 text-sm text-muted-foreground">
-      {children}
-    </p>
+    <Empty variant="note">
+      <EmptyDescription className="max-w-none">{children}</EmptyDescription>
+    </Empty>
   );
 }
 
@@ -73,11 +78,11 @@ export function LoadFailed({
   retrying?: boolean;
 }) {
   return (
-    <div
-      role="alert"
-      className="flex min-h-11 items-center gap-3 rounded-[12px] border border-destructive/30 bg-destructive/5 px-3.5 py-2"
+    <Alert
+      variant="destructive"
+      className="flex min-h-11 items-center gap-3 border-destructive/30 bg-destructive/5 px-3.5"
     >
-      <span className="min-w-0 flex-1 text-sm text-destructive">{children}</span>
+      <AlertDescription className="min-w-0 flex-1">{children}</AlertDescription>
       <TextAction
         onClick={() => {
           if (!retrying) onRetry();
@@ -86,6 +91,6 @@ export function LoadFailed({
       >
         {retrying ? 'Trying…' : 'Try again'}
       </TextAction>
-    </div>
+    </Alert>
   );
 }

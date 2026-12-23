@@ -1,4 +1,4 @@
-import { lazySurface } from '@/lib/lazy-surface';
+import { lazySurface } from '@/components';
 
 export const cardView = lazySurface(() => import('./CardView').then((module) => module.CardView), {
   loading: (

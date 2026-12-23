@@ -6,6 +6,13 @@ import { cn } from '@/lib';
 import { topSection, type SectionId } from '@/routes';
 import { prefetchSettingsSection } from './settings-prefetch';
 import { menuGroups, settingsResults, type MenuSection } from './settings-menu';
+import { Button } from '@/components/ui/button';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ui/input-group';
 
 export type MenuProps = {
   sectionNav: RefObject<HTMLElement | null>;
@@ -46,18 +53,16 @@ function MenuRow({
       />
     );
   return (
-    <button
-      type="button"
+    <Button
       onPointerEnter={warm}
       onPointerDown={warm}
       onFocus={warm}
       onClick={pick}
       aria-current={section.id === current ? 'page' : undefined}
+      variant="ghost"
       className={cn(
-        'flex w-full min-h-8 shrink-0 items-center gap-2.5 rounded-[8px] px-2.5 py-1 text-left text-base transition-colors duration-[120ms]',
-        section.id === current
-          ? 'bg-accent text-foreground'
-          : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+        'h-auto min-h-8 w-full gap-2.5 px-2.5 py-1 justify-start text-left text-base font-normal',
+        section.id === current && 'bg-accent text-foreground',
       )}
     >
       {icon}
@@ -65,7 +70,7 @@ function MenuRow({
         {section.label}
         {help && <span className="block text-xs text-muted-foreground">{help}</span>}
       </span>
-    </button>
+    </Button>
   );
 }
 
@@ -159,18 +164,13 @@ function SearchField({
           : 'shrink-0 px-2.5 pt-[13px] pb-5'
       }
     >
-      <div
-        className={cn(
-          'relative flex items-center rounded-[10px] bg-muted focus-within:ring-2 focus-within:ring-ring',
-          narrow ? 'h-11' : 'settings-search h-[34px]',
-        )}
+      <InputGroup
+        className={cn('border-transparent bg-muted', narrow ? 'h-11' : 'settings-search h-[34px]')}
       >
-        <Search
-          className="pointer-events-none absolute left-3 size-4 shrink-0 text-muted-foreground"
-          strokeWidth={1.75}
-          aria-hidden
-        />
-        <input
+        <InputGroupAddon className="pl-3">
+          <Search strokeWidth={1.75} aria-hidden />
+        </InputGroupAddon>
+        <InputGroupInput
           type="text"
           inputMode="search"
           enterKeyHint="search"
@@ -181,30 +181,23 @@ function SearchField({
           value={query}
           onChange={(e) => update(e.target.value)}
           onKeyDown={handleKey}
-          className={cn(
-            'h-full w-full min-w-0 rounded-[10px] bg-transparent pl-9 outline-none placeholder:text-muted-foreground',
-            narrow ? 'text-[16px]' : 'text-base',
-            query ? (narrow ? 'pr-11' : 'pr-8') : 'pr-1',
-          )}
         />
         {query && (
-          <button
-            type="button"
-            aria-label="Clear search"
-            className={cn(
-              'absolute right-0 flex shrink-0 items-center justify-center rounded-[8px] text-muted-foreground hover:text-foreground',
-              narrow ? 'size-11' : 'size-8',
-            )}
-            onPointerDown={(event) => event.preventDefault()}
-            onClick={() => {
-              update('');
-              field.current?.focus();
-            }}
-          >
-            <X aria-hidden className="size-4" />
-          </button>
+          <InputGroupAddon align="inline-end" className="py-0">
+            <InputGroupButton
+              size="icon-xs"
+              aria-label="Clear search"
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => {
+                update('');
+                field.current?.focus();
+              }}
+            >
+              <X aria-hidden />
+            </InputGroupButton>
+          </InputGroupAddon>
         )}
-      </div>
+      </InputGroup>
       <span className="sr-only" role="status">
         {results &&
           (results.length === 1 ? '1 matching setting' : `${results.length} matching settings`)}

@@ -5,9 +5,10 @@ import { useLive, type LiveStatus } from '@/live';
 import { useQuery } from '@tanstack/react-query';
 import { activitySentence } from '@/activity';
 import { TokensSection } from './TokensSection';
-import { Disclosure, Group, Row, SectionTitle, quietButton } from '@/forms';
+import { Disclosure, Group, Row, SectionTitle } from '@/forms';
 import { trustQuery } from '@/trust';
 import { TrustNumbers } from './TrustNumbers';
+import { Button } from '@/components/ui/button';
 
 export function AdvancedSection() {
   const { state } = useWorkspace();
@@ -73,14 +74,13 @@ export function AdvancedSection() {
       {metrics?.cardsPerMarkedReply && <TrustNumbers metrics={metrics} />}
       {trust.isError && (
         <Row label="Couldn’t load approval numbers.">
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="outline"
             disabled={trust.isFetching}
             onClick={() => void trust.refetch()}
           >
             Try again
-          </button>
+          </Button>
         </Row>
       )}
       <TokensSection />

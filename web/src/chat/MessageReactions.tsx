@@ -4,6 +4,7 @@ import type { MessageTarget } from '../../../contracts/generated/api-types.gener
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { IconTip } from '@/components';
 import { useMessageInteraction } from './message-interaction-context';
+import { Button } from '@/components/ui/button';
 
 const choices = [
   { emoji: '👍', name: 'Thumbs up' },
@@ -33,18 +34,19 @@ export function MessageReactions({
           <IconTip label="React">
             <PopoverTrigger
               render={
-                <button
-                  type="button"
+                <Button
                   aria-label="React"
                   disabled={(!message && !interaction.readFailed) || interaction.pending}
-                  className="flex size-7 items-center justify-center rounded-md text-foreground/75 hover:bg-accent hover:text-foreground disabled:opacity-50 pointer-coarse:size-11"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="text-foreground/75 pointer-coarse:size-11"
                 >
                   <SmilePlus
                     aria-hidden
                     className="size-3.5 pointer-coarse:size-5"
                     strokeWidth={1.85}
                   />
-                </button>
+                </Button>
               }
             />
           </IconTip>
@@ -58,15 +60,14 @@ export function MessageReactions({
             {!message && interaction.readFailed ? (
               <p className="px-3 py-2 text-xs">
                 Could not load reactions.{' '}
-                <button type="button" className="underline" onClick={interaction.reload}>
+                <Button variant="link" className="font-normal" onClick={interaction.reload}>
                   Try again
-                </button>
+                </Button>
               </p>
             ) : (
               choices.map(({ emoji, name }) => (
-                <button
+                <Button
                   key={emoji}
-                  type="button"
                   aria-label={name}
                   aria-pressed={mine === emoji}
                   disabled={interaction.pending}
@@ -74,32 +75,34 @@ export function MessageReactions({
                     if (await interaction.choose(target, mine === emoji ? null : emoji))
                       setOpen(false);
                   }}
-                  className="flex size-11 items-center justify-center rounded-full text-2xl hover:bg-accent aria-pressed:bg-accent disabled:opacity-50"
+                  variant="ghost"
+                  size="icon-lg"
+                  className="size-11 rounded-full text-2xl"
                 >
                   {emoji}
-                </button>
+                </Button>
               ))
             )}
           </PopoverContent>
         </Popover>
       )}
       {message?.reactions.map((reaction) => (
-        <button
+        <Button
           key={reaction.emoji}
-          type="button"
           aria-label={`${reaction.emoji}, ${reaction.count} ${reaction.count === 1 ? 'reaction' : 'reactions'}${reaction.mine ? ', including yours. Remove reaction' : ''}`}
           aria-pressed={reaction.mine}
           disabled={!writable || interaction.pending}
           onClick={() => {
             void interaction.choose(target, reaction.mine ? null : reaction.emoji);
           }}
-          className="ml-1 flex min-h-9 min-w-11 items-center justify-center gap-1 rounded-full border border-border bg-card px-2 text-base aria-pressed:border-primary/50 disabled:opacity-75"
+          variant="outline"
+          className="ml-1 h-auto min-h-9 min-w-11 gap-1 rounded-full border-border bg-card px-2 text-base font-normal aria-pressed:border-primary/50 aria-pressed:bg-card disabled:opacity-75"
         >
           {reaction.emoji}
           {reaction.count > 1 && (
             <span className="text-xs text-muted-foreground">{reaction.count}</span>
           )}
-        </button>
+        </Button>
       ))}
     </>
   );

@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { ApiError } from '@/data';
-import { Group, Row, quietButton } from '@/forms';
+import { Group, Row } from '@/forms';
 import { ConnectAppleApp } from './ConnectAppleApp';
 import { connectionQuery } from './settings-queries';
+import { Button } from '@/components/ui/button';
 
 const MODES: Record<string, string> = {
   local: 'Local',
@@ -23,9 +24,9 @@ export function ConnectionGroup() {
         </Row>
       ) : !data ? (
         <Row label="Connection settings" help={query.error ? 'Couldn’t load them.' : undefined}>
-          <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+          <Button variant="outline" onClick={() => void query.refetch()}>
             Try again
-          </button>
+          </Button>
         </Row>
       ) : (
         <>

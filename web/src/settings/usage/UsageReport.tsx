@@ -5,7 +5,7 @@ import { AtAGlance } from './AtAGlance';
 import { Budgets } from './Budgets';
 import { DayByDay } from './DayByDay';
 import { ByBot, ByJob, TopRuns } from './UsageBotBreakdown';
-import { Empty } from './UsageEmpty';
+import { UsageEmpty } from './UsageEmpty';
 import type { useUsageMonth } from './use-usage-month';
 
 export function UsageReport({
@@ -31,7 +31,7 @@ export function UsageReport({
           message={`Couldn’t load ${shown ? monthLabel(shown) : 'that month'}. ${query.error.message}`}
         />
       )}
-      {empty ? <Empty usage={usage} /> : <AtAGlance usage={usage} />}
+      {empty ? <UsageEmpty usage={usage} /> : <AtAGlance usage={usage} />}
       <Budgets usage={usage} action={action} apply={apply} />
       {empty ? null : (
         <>
