@@ -255,9 +255,11 @@ export function createBotAdmin<Note extends KnowledgeNote>(deps: BotAdminDeps<No
     } else if (isCustomProvider(provider)) {
       if (!customProviders.piModel(provider, model, account))
         throw new Error('Choose a model from one of your own providers.');
-    } else if (
-      !(preferred?.viaSameModel && preferred.provider === provider && preferred.id === model)
-    ) {
+    } else if (!(
+      preferred?.viaSameModel &&
+      preferred.provider === provider &&
+      preferred.id === model
+    )) {
       validateModel(provider, model, account);
     }
     if (

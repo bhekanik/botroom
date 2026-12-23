@@ -54,7 +54,12 @@ test('a bot publishes a page: the row opens it under the bar, the Library lists 
   ).toEqual([]);
 
   await popup.getByRole('button', { name: 'Page actions' }).click();
-  await popup.getByRole('menuitem', { name: 'Delete page…' }).click();
+  const deletePage = popup.getByRole('menuitem', { name: 'Delete page…' });
+  await expect(async () => {
+    await deletePage.hover();
+    await expect(deletePage).toBeFocused({ timeout: 500 });
+  }, 'the pointer reaches the menu, not the page frame under it').toPass();
+  await deletePage.click();
   const dialog = popup.getByRole('alertdialog');
   await expect(dialog).toContainText('This page was deleted');
   await dialog.getByRole('button', { name: 'Delete page' }).click();

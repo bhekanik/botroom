@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createECDH, randomBytes } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import ece from 'http_ece';
 import { Store } from '../../server/store/store.ts';
 import { Privacy } from '../../server/access/index.ts';

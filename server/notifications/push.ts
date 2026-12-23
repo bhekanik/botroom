@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import webpush from 'web-push';
+import { sendNotification } from 'web-push';
 import type { PushSubscription, RequestOptions, SendResult, VapidKeys } from 'web-push';
 import { WORKSPACE_OWNER } from '../access/index.ts';
 import type { Store } from '../store/index.ts';
@@ -119,7 +119,7 @@ export class Push {
       apns = null,
       calls = null,
       muted = () => false,
-      send = (s, p, o) => webpush.sendNotification(s, p, o),
+      send = (s, p, o) => sendNotification(s, p, o),
       now = Date.now,
       hosts = [],
       subject = '',

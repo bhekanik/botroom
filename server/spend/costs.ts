@@ -186,14 +186,12 @@ function meta(value: CostMeta | null | undefined): string {
   for (const key of keys) {
     if (CONTENT_KEYS.test(key)) throw new Error('Cost meta never holds content.');
     const item = value[key];
-    if (
-      !(
-        item === null ||
-        typeof item === 'boolean' ||
-        (typeof item === 'number' && Number.isFinite(item)) ||
-        (typeof item === 'string' && item.length <= 120)
-      )
-    ) {
+    if (!(
+      item === null ||
+      typeof item === 'boolean' ||
+      (typeof item === 'number' && Number.isFinite(item)) ||
+      (typeof item === 'string' && item.length <= 120)
+    )) {
       throw new Error('Cost meta values must be short strings, numbers, booleans or null.');
     }
   }

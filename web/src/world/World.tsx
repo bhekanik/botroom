@@ -165,6 +165,8 @@ function renderWorldFrame(
         caches.statuses.set(pose.id, statusText);
         p.status.textContent = statusText;
       }
+      const name = `${bot.name}, ${statusText}`;
+      if (p.bot.getAttribute('aria-label') !== name) p.bot.setAttribute('aria-label', name);
     }
 
     const nextFacing: Facing = {

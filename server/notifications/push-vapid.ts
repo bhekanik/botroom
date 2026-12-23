@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import webpush from 'web-push';
+import { generateVAPIDKeys } from 'web-push';
 import type { VapidKeys } from 'web-push';
 import { decryptKey, deriveDataKey, encryptKey } from '../vault/index.ts';
 import type { Sealed } from '../vault/index.ts';
@@ -42,7 +42,7 @@ export function loadOrCreateVapid(
       );
     }
   }
-  const keys = webpush.generateVAPIDKeys();
+  const keys = generateVAPIDKeys();
   const sealed = encryptKey(dataKey, ...SEALED_AS, keys.privateKey);
   db.prepare('INSERT OR IGNORE INTO push_vapid VALUES (1,?,?,?,?,?,?)').run(
     VERSION,

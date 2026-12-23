@@ -265,7 +265,7 @@ export function WorldBotView({
           </span>
         </span>
         <span className="wb-tag" aria-hidden="true">
-          <span className="wb-tag-name">{bot.name}</span>
+          <span className="wb-tag-name">{bot.name}</span>{' '}
           <span className="wb-tag-status" ref={refs.status}>
             {bot.activity.label || 'Free'}
           </span>

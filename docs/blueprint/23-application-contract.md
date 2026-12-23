@@ -60,7 +60,7 @@ There is no services facade: BK removed it with rung 16b (D-991). Outbound model
 
 Hono owns HTTP parsing, middleware, serialisation and streaming. It never decides whether a person may read, spend, execute or approve (D-043).
 
-- Pins: `hono@4.13.26` and `@hono/node-server@2.1.6` on Node `>=24`, with `zod@4.6.7`. Strict TypeScript and ES modules apply to `contracts/`, `application/` and `http/`; `server.mjs` stays ES-module JavaScript. No wholesale `.mjs` rewrite, no Bun, no second framework (D-043).
+- Pins: `hono@4.13.28` and `@hono/node-server@2.1.13` on Node `>=24`, with `zod@4.6.7`. Strict TypeScript and ES modules apply to `contracts/`, `application/` and `http/`; `server.mjs` stays ES-module JavaScript. No wholesale `.mjs` rewrite, no Bun, no second framework (D-043).
 - Dependency eligibility is rechecked at implementation time: current advisories, Node compatibility, a seven-day minimum release age, no unpinned install scripts. A pin that fails the check moves; the direction does not.
 - One coordinator, one `DATA_DIR` lock, one Node listener, one worker `WebSocketServer`. The worker upgrade stays outside browser-cookie auth with its own bearer token, browser `Origin` rejected and 65,536-byte frames, because it is a different principal (D-041).
 - During migration exactly one handler is selected per frozen method and path, before the body is read: Hono for a migrated route, the existing Node handler for everything else. A consumed body is never handed to a fallback. The seam is removed when Hono covers the catalog (D-061).

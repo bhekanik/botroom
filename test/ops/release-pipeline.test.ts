@@ -182,6 +182,29 @@ test('startup TTL sweeps of run_given_addresses and run_door_hosts do not hold t
   }
 });
 
+test('a raised stored version counts as a schema change even when every table and index stays the same', () => {
+  const root = scratch();
+  try {
+    const pi = snapshots(root, {
+      before:
+        'CREATE TABLE durable_schema(singleton INTEGER PRIMARY KEY, version INTEGER); INSERT INTO durable_schema VALUES (1,2);' +
+        'CREATE TABLE tasks(id INTEGER PRIMARY KEY, kind TEXT); INSERT INTO tasks VALUES (1,\'"pi.tool"\');',
+      first:
+        'CREATE TABLE durable_schema(singleton INTEGER PRIMARY KEY, version INTEGER); INSERT INTO durable_schema VALUES (1,3);' +
+        "CREATE TABLE tasks(id INTEGER PRIMARY KEY, kind TEXT); INSERT INTO tasks VALUES (1,'pi.tool');",
+    });
+    const verdict = judge({ app: same(root), pi, access: same(root) });
+    assert.equal(verdict.schemaChanged, true);
+    assert.equal(verdict.verdict, 'hold');
+    assert.deepEqual(verdict.reasons, [
+      'pi.durable_schema: start 1 changed or deleted 1 existing rows',
+      'pi.tasks: start 1 changed or deleted 1 existing rows',
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('a removed table or column holds the release, and so does a start that is not idempotent', () => {
   const root = scratch();
   try {
