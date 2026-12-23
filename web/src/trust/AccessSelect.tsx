@@ -50,7 +50,7 @@ export function AccessRow({ worker }: { worker: { id: string; name: string } }) 
           value={level}
           options={ACCESS_OPTIONS}
           onChange={choose}
-          disabled={!!action.pending}
+          saving={!!action.pending}
           className="-ml-2 shrink-0 self-start sm:ml-0"
         />
       </div>

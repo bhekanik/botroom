@@ -29,7 +29,7 @@ export function ConfigField({
           value={value}
           options={field.options ?? []}
           onChange={onChange}
-          disabled={busy}
+          saving={busy}
         />
       ) : (
         <Input

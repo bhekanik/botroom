@@ -262,7 +262,11 @@ test('a bot renames itself only on a turn with the person’s own message, and n
   const chat = await h.runtime.createChat(h.butler.id);
   h.plans.set('scheduled rename to Cron', [['rename_self', { name: 'Cron' }]]);
   const schedule = h.runtime.automation.create(
-    { chatId: chat.id, prompt: 'scheduled rename to Cron', spec: { type: 'interval', minutes: 5 } },
+    {
+      chatId: chat.id,
+      prompt: 'scheduled rename to Cron',
+      spec: { type: 'interval', minutes: 60 },
+    },
     { reviewed: true },
   );
   h.runtime.store.db

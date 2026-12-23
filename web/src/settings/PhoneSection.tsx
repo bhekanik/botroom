@@ -60,7 +60,7 @@ function ProviderCard({
           <SelectField
             id="phone-provider"
             value={current}
-            disabled={busy}
+            saving={busy}
             onChange={(id) => {
               if (id === 'agentphone' || id === 'vapi') onSelect(id);
             }}

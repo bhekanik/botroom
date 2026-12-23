@@ -27,7 +27,8 @@ export function PageExpiryGroup() {
           value={expiry.pending ? expiry.saving : expiry.days}
           options={OPTIONS}
           placeholder={expiry.loading ? 'Loading…' : 'Unavailable'}
-          disabled={expiry.days === null || expiry.failed || expiry.pending}
+          disabled={expiry.days === null || expiry.failed}
+          saving={expiry.pending}
           onChange={save}
         />
       </Row>

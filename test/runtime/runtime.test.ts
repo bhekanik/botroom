@@ -439,7 +439,7 @@ test(
         });
       if (mode === 'routine')
         runtime.automation.create(
-          { chatId: chat.id, prompt: 'Keep working', spec: { type: 'interval', minutes: 5 } },
+          { chatId: chat.id, prompt: 'Keep working', spec: { type: 'interval', minutes: 60 } },
           { reviewed: true },
         );
       if (mode === 'question')
