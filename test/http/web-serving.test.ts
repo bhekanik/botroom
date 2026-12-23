@@ -191,6 +191,10 @@ test('cross-site top-level document navigations open SPA deep links while API, a
     referer: 'https://mail.example.test/',
     accept: 'text/html,application/xhtml+xml',
   };
+  const swNavHeaders = {
+    ...navHeaders,
+    'sec-fetch-dest': 'empty',
+  };
 
   const port = await start(true);
   for (const path of [
@@ -199,17 +203,21 @@ test('cross-site top-level document navigations open SPA deep links while API, a
     '/g/group-1',
     '/',
   ]) {
-    const reply = await rawRequest(port, path, { headers: navHeaders });
-    assert.equal(reply.status, 200, path);
-    assert.match(reply.body, /id="root"/);
-    const head = await rawRequest(port, path, { method: 'HEAD', headers: navHeaders });
-    assert.equal(head.status, 200, `HEAD ${path}`);
+    for (const headers of [navHeaders, swNavHeaders]) {
+      const reply = await rawRequest(port, path, { headers });
+      assert.equal(reply.status, 200, `${path} (${headers['sec-fetch-dest']})`);
+      assert.match(reply.body, /id="root"/);
+      const head = await rawRequest(port, path, { method: 'HEAD', headers });
+      assert.equal(head.status, 200, `HEAD ${path} (${headers['sec-fetch-dest']})`);
+    }
   }
 
   for (const [label, path, init] of [
     ['cross-site API navigation', '/api/v1/bots', { headers: navHeaders }],
+    ['cross-site SW API navigation', '/api/v1/bots', { headers: swNavHeaders }],
     ['cross-site access navigation', '/api/access', { headers: navHeaders }],
     ['cross-site asset navigation', '/assets/index-abc123.js', { headers: navHeaders }],
+    ['cross-site SW asset navigation', '/assets/index-abc123.js', { headers: swNavHeaders }],
     ['cross-site root script navigation', '/theme-init.js', { headers: navHeaders }],
     ['cross-site unknown path', '/unknown-route', { headers: navHeaders }],
     [
@@ -221,6 +229,11 @@ test('cross-site top-level document navigations open SPA deep links while API, a
       'cross-site cors fetch',
       '/b/bot-1?draft=hi',
       { headers: { ...navHeaders, 'sec-fetch-mode': 'cors' } },
+    ],
+    [
+      'cross-site cors empty fetch',
+      '/b/bot-1?draft=hi',
+      { headers: { ...swNavHeaders, 'sec-fetch-mode': 'cors' } },
     ],
     [
       'cross-site no-cors fetch',

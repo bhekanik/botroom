@@ -24,7 +24,11 @@ function route(request, origin) {
   const url = new URL(request.url);
   if (url.origin !== origin) return null;
   if (url.pathname === '/api' || url.pathname.startsWith('/api/')) return null;
-  if (request.mode === 'navigate' && APP_ROUTES.some((pattern) => pattern.test(url.pathname)))
+  if (
+    request.mode === 'navigate' &&
+    (!request.destination || request.destination === 'document') &&
+    APP_ROUTES.some((pattern) => pattern.test(url.pathname))
+  )
     return 'navigate';
   if (
     /^\/assets\/[^/]+$/.test(url.pathname) ||
