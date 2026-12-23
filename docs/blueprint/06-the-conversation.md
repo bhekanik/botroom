@@ -104,7 +104,7 @@ A task thread has its own root run, requester, deadline and policy lineage, so a
 
 One person's message is one turn. The sequence below is the contract; [23](23-application-contract.md) owns the transport, envelopes, receipts and recovery, and trust owns whether any crossing inside the turn is allowed (D-373).
 
-**Submit and single flight.** `submit` is a single-flight guard per conversation. A second request carrying the same `requestId` returns the same promise, which makes a double click idempotent. A different `requestId` while a run is working becomes steering if it is the person's own message (with or without validated `attachmentIds`), and is refused otherwise (D-135, amended by D-1246). Message text is 1–32,000 characters and `requestId` at most 200 characters.
+**Submit and single flight.** `submit` is a single-flight guard per conversation. A second request carrying the same `requestId` returns the same promise, which makes a double click idempotent. A different `requestId` while a run is working becomes steering if it is the person's own message (with or without validated `attachmentIds`), and is refused otherwise (D-135, amended by D-1246). Owner-started runs entered through computer hand-back, retry or edit, voice, WhatsApp, or multi-slice continuations are mapped in `chat_operation_references` at admission so mid-turn steering works across every owner entry path. Message text is 1–32,000 characters and `requestId` at most 200 characters.
 
 **Admission**, in order:
 
