@@ -18,6 +18,12 @@ const status = (...quietWindows: (typeof draft)[]) => ({
   heartbeat: { botId: bot.id, state: 'active', intervalMinutes: 60, quietWindows },
 });
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const clickEnabled = async (name: string) => {
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name }).matches(':disabled')).toBe(false),
+  );
+  click(name);
+};
 const show = (respond: (body: unknown) => unknown) => {
   const { calls } = stubFetch((_, body) => respond(body));
   const view = renderWorkspace(<HeartbeatSection bot={bot} mine />, context);
@@ -42,7 +48,7 @@ it('shows each saved label once and restores the workspace guidance after the la
   expect(screen.queryByText(/workspace quiet hours end/)).toBeNull();
   click(`Remove ${long.label}: Daily 06:00–07:00`);
   await waitFor(() => expect(screen.queryByText(/Breakfast/)).toBeNull());
-  click('Remove Before breakfast: Daily 06:00–07:00');
+  await clickEnabled('Remove Before breakfast: Daily 06:00–07:00');
   await screen.findByText(/workspace quiet hours end/);
   expect(writes()).toEqual([
     { quietWindows: [draft], expectedQuietWindows: [long, draft] },
@@ -63,7 +69,7 @@ it('keeps the label and time after refusal and closes only after an explicit suc
   expect(screen.getByDisplayValue(draft.label)).toBeTruthy();
   expect(screen.getByDisplayValue(draft.start)).toBeTruthy();
   expect(writes()).toHaveLength(1);
-  click('Save');
+  await clickEnabled('Save');
   await screen.findByRole('button', { name: /^Remove Before breakfast/ });
   expect(screen.queryByLabelText('Label')).toBeNull();
   expect(writes()).toEqual(
@@ -120,10 +126,10 @@ it('blocks changes until a failed conflict read recovers and sends the latest sa
   expect(screen.getByRole('button', { name: 'Try again' })).toBe(document.activeElement);
   click('Save');
   expect(writes()).toHaveLength(1);
-  click('Try again');
+  await clickEnabled('Try again');
   await screen.findByRole('button', { name: /^Remove Family/ });
   expect(screen.getByDisplayValue(draft.label)).toBeTruthy();
-  click('Save');
+  await clickEnabled('Save');
   await screen.findByRole('button', { name: /^Remove Before breakfast/ });
   expect(writes()).toEqual([
     { quietWindows: [draft], expectedQuietWindows: [] },
