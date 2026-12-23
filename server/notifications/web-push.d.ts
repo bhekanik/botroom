@@ -9,13 +9,10 @@ declare module 'web-push' {
     timeout?: number;
   };
   export type SendResult = { statusCode: number; body: string; headers: Record<string, string> };
-  const webpush: {
-    generateVAPIDKeys(): VapidKeys;
-    sendNotification(
-      subscription: PushSubscription,
-      payload?: string | Buffer | null,
-      options?: RequestOptions,
-    ): Promise<SendResult>;
-  };
-  export default webpush;
+  export function generateVAPIDKeys(): VapidKeys;
+  export function sendNotification(
+    subscription: PushSubscription,
+    payload?: string | Buffer | null,
+    options?: RequestOptions,
+  ): Promise<SendResult>;
 }

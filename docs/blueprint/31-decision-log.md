@@ -303,7 +303,7 @@ IDs are three digits, grouped by theme in reserved blocks so a decision's number
 ### D-043: The HTTP layer is Hono on Node 24, adopted incrementally behind a transport-independent facade, with pins chosen by the repo's dependency rules. (BK proposed; agreed)
 - **Merges:** `D-RS-004`, `D-RS-022`, U13-1, U13-4
 - **Options rejected:** (a) Bun, a new runtime, or a wholesale `.mjs` to TypeScript conversion; (b) a "no framework" server; (c) the proposed `hono@4.13.16` and `@hono/node-server@2.1.6`, both younger than the seven-day release rule; (d) taking a historical version as an approved pin without rechecking advisories.
-- **Why:** Hono is a web adapter, not an authorisation layer, so it handles protocol mechanics only. The installed pins are `hono@4.13.26` and `@hono/node-server@2.1.6` on Node `>=24`, with `zod@4.6.7`; strict TypeScript and ES modules apply to `http/`, `application/` and `contracts/`, while `server.mjs` stays ES-module JavaScript. The dependency check is repeated at implementation time because eligibility depends on current advisories, Node compatibility, a seven-day minimum release age and the install-script policy. An updater (Dependabot or Renovate) must enforce the age rule with no auto-merge, no install scripts and no auto-deploy; the tool choice is still open.
+- **Why:** Hono is a web adapter, not an authorisation layer, so it handles protocol mechanics only. The installed pins are `hono@4.13.28` and `@hono/node-server@2.1.13` on Node `>=24`, with `zod@4.6.7`; strict TypeScript and ES modules apply to `http/`, `application/` and `contracts/`, while `server.mjs` stays ES-module JavaScript. The dependency check is repeated at implementation time because eligibility depends on current advisories, Node compatibility, a seven-day minimum release age and the install-script policy. An updater (Dependabot or Renovate) must enforce the age rule with no auto-merge, no install scripts and no auto-deploy; the tool choice is still open.
 - **Principle (BK):** "i think we should build a hono server, what do you think."
 - **Revisit only if:** a pin fails the advisory, age or install-script check; the pin moves, the direction does not.
 
@@ -8905,3 +8905,13 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
   9. **A dropdown that saves is `saving`, not `disabled`.** `saving` makes the select read-only, so the keyboard focus stays on it. A disabled trigger loses focus. `ModelCombobox` uses `focusableWhenDisabled` for the same reason.
 - **Changed behaviour:** Escape on a focused toast closes the toast and leaves the dialog open. Field labels in Settings share one style. The goal card choices and the app connections filter are toggle buttons.
 - **Risk:** UI SDK is a beta (`0.1.0-beta.26`), first published in November 2026. Both packages are pinned to an exact version. Read the changelog and run the web end-to-end tests before an upgrade.
+
+### D-1257. A release that raises Pi's stored version is never rolled back, and Hono 4.13.28 skips the age rule (BK, 2026-12-23)
+
+- **Amends:** D-043.
+- **Why:** Pi 1.10 rewrites the stored text of tasks, submissions and documents and raises `durable_schema` from 2 to 3. Every table, column and index keeps its name, so the rehearsal reported no schema change. After a failed smoke or health step, the pipeline would have put the old release back, and Pi 1.4 refuses to open the new database.
+- **Rules:**
+  1. **A changed `durable_schema` row is a schema change (`ops/release/rehearsal.ts`).** The rehearsal also holds the release, because existing rows changed. A person reads the reasons and approves it.
+  2. **This rule ships in a release before the Pi upgrade.** Each run uses the tool that the last live release installed.
+  3. **`hono@4.13.28` is an exception to the seven-day age rule.** It fixes published advisories. The package diff from 4.13.26 is six small files that match the fixes, and the package has a provenance attestation. No other package in this update is younger than seven days.
+- **Verification:** `test/ops/release-pipeline.test.ts` covers a raised stored version with the same tables. A database written by Pi 1.4 opened with 1.10 and kept its entries and submissions. Pi 1.4 then refused it with "SQLite schema version 3 is newer than supported version 2".

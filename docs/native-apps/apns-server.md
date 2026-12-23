@@ -70,7 +70,7 @@ An active Mac receives alert pushes instead of the account's iPhones. Badge upda
 
 ## The sender bounds retries and refreshes credentials
 
-The lockfile pins `@parse/node-apn` to `8.1.1`, published on 2026-10-28.
+The lockfile pins `@parse/node-apn` to `8.2.0`, published on 2026-11-01.
 The lockfile overrides `node-forge` with `1.4.4`, the lowest release with no known advisory, to remove the APNs dependency's audit findings.
 The provider renews after 40 minutes of use. Sandbox and production use separate providers.
 A test verifies the library's ES256 JWT signature, issuer and key id with a generated fixture key.

@@ -305,7 +305,7 @@ test('a scheduled result arriving mid-exit promotes the exiting tail card above 
     [{ clipPath: 'inset(0 0 50% 0)' }, { clipPath: 'inset(0 0 100% 0)' }],
     expect.objectContaining({ duration: SETTLE_MS - 210, fill: 'forwards' }),
   );
-  expect(receiptNode.parentElement?.style.clipPath).toBe('inset(0 0 50% 0)');
+  expect(receiptNode.parentElement?.style.clipPath).toBe('inset(0px 0px 50%)');
   laterNode.focus();
   await act(async () => {
     for (const { value } of animate.mock.results) value.finish();
