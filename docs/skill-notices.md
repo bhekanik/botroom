@@ -1,6 +1,6 @@
 # Native writing guidance attribution
 
-`native-skills.ts` adapts the two-pass writing workflow from these exact local source files, rechecked during U9 implementation. These are file versions and SHA256 hashes, not verified upstream commits. The Botroom adaptation is original concise app-native wording, version `1.0.0`; BK-local modifications are not attributed to upstream authors.
+`server/skills/native-pack.ts` adapts the two-pass writing workflow from these exact local source files, rechecked during U9 implementation. These are file versions and SHA256 hashes, not verified upstream commits. The Botroom adaptation is original concise app-native wording, version `1.0.1`; BK-local modifications are not attributed to upstream authors.
 
 | Source file | Version | SHA256 |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 | Clarity `SKILL.md` | `0.2.0` | `ec2282b8d329bc9f7c23c08b2d8c3e7c4c67ae0f2ae4458b1b76bb1be3918572` |
 | Clarity `LICENSE` | MIT | `c122223ac43e86421958e18623979942c21b642951e2e3736dcb63eff13587c3` |
 
-Humanizer's README identifies [blader/humanizer](https://github.com/blader/humanizer). No upstream Git revision or remote provenance verification is claimed. The adaptation preserves factual evidence and author voice; it makes no AI-detector promise. The other five workflows are original Botroom prose, not copies of personal or company skills. Their source metadata identifies application-source terms rather than claiming an upstream license.
+Humanizer's README identifies [blader/humanizer](https://github.com/blader/humanizer). No upstream Git revision or remote provenance verification is claimed. The adaptation preserves factual evidence and author voice; it makes no AI-detector promise. The other workflows are original Botroom prose, not copies of personal or company skills. Their source metadata identifies application-source terms rather than claiming an upstream license.
 
 ## Humanizer notice
 

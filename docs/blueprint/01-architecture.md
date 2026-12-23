@@ -39,10 +39,10 @@ This document is the building, not the furniture. It says which processes exist,
 │ loops          dispatch 1s · schedules 2s · continuations 250ms · dream 2s │
 │                wakes 60s · nightly doctor · sweeps                         │
 │                                                                            │
-│ app.sqlite (194 tables) · pi.sqlite · access.sqlite · knowledge/ ·         │
+│ app.sqlite · pi.sqlite · access.sqlite · knowledge/ ·                      │
 │ attachments/ · subscriptions/<hash>/ · coordinator.lock                    │
 │                                                                            │
-│ EventBus ring ──► SSE /api/events         WS /api/worker/connect           │
+│ EventBus ring ──► SSE /api/v1/events      WS /api/worker/connect           │
 └────────────────────┬────────────────────────────────────────────────┬──────┘
                      │ one outbound WSS per worker, Bearer, no Origin │ SSE, one per tab
                      ▼                                                ▼
@@ -100,7 +100,7 @@ The numbers describe BK's install as of 2026-11-10, not product defaults. The pr
 | VPS | `botroom.service`, user `botroom`, bound to `127.0.0.1:4310` | none | coordinator only; no `/dev/kvm`, so no bot VM here (D-280) |
 | Workbox | `Workbox` worker (as `bk`, Full access, `exec:general`) and `Workbox bot computers` (as `botcomputers`, `computer:host` only) | 6 | 12 CPU, 30 GiB; the preferred host, so placement tries it first when it has a free slot (D-305, D-438); the first Linux host with the nft guard loaded, because hosting runs in its own account and cgroup. The machine is named `workbox` since 2026-11-13 (`ssh workbox`); its workers keep the name Workbox |
 | MacBook MacBook | `MacBook MacBook` worker (LaunchAgent) and `MacBook bot computers` host (rootless Podman inside a Podman VM, with that VM's own guard) | 2 | the Mac has no hard egress boundary for full-access shell until a sandbox is proven (D-384; plain commands and declared direct vault reads under D-914 still run under auto-review) |
-| BuildHost | nothing since 2026-11-12 | 0 | Left Botroom on 2026-11-12, and its workers are revoked ([deployment](../deployment.md#buildhost-left-botroom)). The machine is now `BuildHost` |
+| BuildHost | nothing since 2026-11-12 | 0 | Left Botroom on 2026-11-12, and its workers are revoked. The machine is now `BuildHost` |
 | LinuxBox | worker and host | 1 | Podman 6.1; ranked last unless the others are full |
 
 A new person brings their own runner and their own computers. Deployment owns origin, listener, proxy and connection mode; the workspace owns bots, grants and the connection preference; the account owns its computers; the worker owns its name, roots, executables and journal (D-301).
@@ -139,7 +139,7 @@ Start, in this order, because each step is a real dependency:
 7. Start the loops. The first tick may run before any client connects, which is why a fresh process can act on a due schedule immediately.
 8. Run startup repair before admitting work: broken subscription providers, run rows interrupted by the last process, uncertain dispatch rows, unknown cost holds (D-050).
 
-Stop (SIGINT/SIGTERM) closes the listener first, so no new command is admitted, then the loops, the harness, the stores and finally the lock. A second process that finds a live or unreadable lock waits; it never forces its way in.
+Stop (SIGINT/SIGTERM) closes the listener first, so no new command is admitted, then the loops, the harness, the stores and finally the lock. A second process that finds a live or unreadable lock refuses to start and gives the reason; it never forces its way in.
 
 Crash: nothing replays. Accepted work is recovered by identity, the run is classified from Pi submissions, interrupted jobs are fenced, and an unknown outcome is reported as unknown (D-050, D-392).
 
@@ -348,7 +348,7 @@ Environment carries deployment identity and paths. Everything a person changes i
 | `BOTROOM_PUBLIC_ORIGIN` | the primary browser origin; also the push subject and the cookie origin |
 | `BOTROOM_EXTRA_ORIGINS` | up to 8 further exact origins |
 | `BOTROOM_WORKER_ORIGIN` | the origin computers dial |
-| `BOTROOM_PAGES_HOST` | the host under which each published page gets its own name, `<id>.<host>`; a request for such a name reaches only the pages handler, never the app or its sign-in. Unset means pages are paths on the app origin (D-582). Built: a Host under it reaches `pages-host.mjs` before any app route, and `/p/<id>/` on the app origin answers only while it is unset |
+| `BOTROOM_PAGES_HOST` | the host under which each published page gets its own name, `<id>.<host>`; a request for such a name reaches only the pages handler, never the app or its sign-in. Unset means pages are paths on the app origin (D-582). Built: a Host under it reaches `server/pages/pages-host.ts` before any app route, and `/p/<id>/` on the app origin answers only while it is unset |
 | `BOTROOM_PUBLIC_PAGES_ORIGIN` | the one public origin that serves public pages at `/p/<id>/`, and nothing else. Unset means no page can be made public (D-588) |
 | `BOTROOM_CONNECTION_MODE` | `local`, `https` or `tailscale` |
 | `BOTROOM_SETUP_MODE`, `BOTROOM_SETUP_TOKEN`, `BOTROOM_OWNER_LOGIN` | the first-account path only; there is no public sign-up |
@@ -368,7 +368,7 @@ Environment carries deployment identity and paths. Everything a person changes i
 
 ```
 DATA_DIR/                             0700
-  app.sqlite                          application schema, WAL, 194 tables ([02](02-data-model.md))
+  app.sqlite                          application schema, WAL ([02](02-data-model.md))
   pi.sqlite                           Pi Durable: conversations, entries, tasks, submissions
   access.sqlite                       Better Auth: user, session, passkey, verification, rate limits
                                       plus passkey_origin and household_invite
@@ -404,7 +404,7 @@ A flag is a migration switch that lives only as long as the release that adds it
 |---|---|---|---|
 | `trust.v2` | `trust_settings`, now only a mark that boot cut the database over | none: the switch is gone | PR #260 deleted the switch, the boolean classifier and the flag-off `mxr now`-only exception together. The mark makes an older release rolled back onto the database run trust v2 (D-375, D-549) |
 | auto-review | `policy_settings` | on | stays: it is the review table in front of full-access commands, not a migration switch (D-283) |
-| model routes and fallback list | `model_routes`, `model_fallback` | same model off, list empty | stays; it is a per-account choice (D-244, D-245) |
+| model routes and fallback list | `model_routes`, `model_fallback` | same model on, list empty | stays; it is a per-account choice (D-244, D-245) |
 | dream schedule | `dream_settings` per bot | off until a preview is confirmed | stays (D-229) |
 | doctor enabled and nightly time | `doctor_settings`, `doctor_nightly` | on, 02:30 | stays (D-034, D-036) |
 | cloud enabled, provider, budget | environment only | off | stays an operator setting; worker-hosted is production, E2B dormant (D-398) |

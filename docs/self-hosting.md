@@ -110,7 +110,7 @@ Choose **Docker Compose** inside `configure.sh` to configure, build, and start B
 
 ### 1. Choose an access mode during setup
 
-`configure.sh` generates `.env` (`0600`) with fresh random secrets, writes `Caddyfile` and `compose.override.yaml` when you choose automatic HTTPS in Docker, runs `docker compose up -d --build`, waits until Botroom answers, and saves your URL and first-time setup code in `install-summary.txt` (`0600`):
+`configure.sh` generates `.env` (`0600`), with fresh random secrets in the custom-domain and Tailscale modes, writes `Caddyfile` and `compose.override.yaml` when you choose automatic HTTPS in Docker, runs `docker compose up -d --build`, waits until Botroom answers, and saves your URL and first-time setup code in `install-summary.txt` (`0600`):
 
 1. **Local only (`http://localhost:4310`):** starts immediately on host loopback `127.0.0.1:4310`.
 2. **Your own domain with automatic HTTPS (Caddy in Docker):** checks DNS, exposes ports `80` and `443` with persistent `caddy_data` and `caddy_config` volumes and `header_up -Tailscale-User-Login`, and generates a one-time `BOTROOM_SETUP_TOKEN`.
@@ -172,11 +172,11 @@ Run `bash configure.sh --docker --help` for all flags (`--caddy-docker`, `--cadd
    - **Local mode:** enter your name, email, and a password of at least 12 characters.
    - **Custom-domain mode:** paste the one-time setup code from `install-summary.txt` (or `BOTROOM_SETUP_TOKEN` in `.env`), then set your password. Lock down setup afterward (`bash configure.sh --lock-setup` for Docker; see step 4 below for standalone).
    - **Tailscale mode:** open the URL from a device signed in to your Tailscale account.
-3. Open `Settings > Models` to connect ChatGPT, OpenRouter, Anthropic, OpenAI, Google, or Ollama, then select `+ > New bot` in the sidebar.
+3. Open `Settings > Models` to connect ChatGPT, OpenRouter, Ollama, or any OpenAI-compatible provider, then select `+ > New bot` in the sidebar.
 4. Connect your other devices:
    - **Desktop browser:** open your Botroom URL in Chrome, Brave, Edge, or Safari and install it as a web app (PWA).
-   - **iPhone, iPad, Mac, or Apple Watch:** open `Settings > Account > Connection` in the web app and scan the QR code, or enter your server URL directly.
-   - **Pair your own computer:** open `Settings > Computers > Add computer` and run the pairing command on that machine.
+   - **iPhone or Mac:** open `Settings > Account > Connection` in the web app and scan the QR code on iPhone, or enter your server URL directly. The Apple Watch app uses the sign-in on your paired iPhone.
+   - **Pair your own computer:** open `Settings > Computers > Add a computer` and run the pairing command on that machine.
 
 ## Put Caddy in front of an existing local install
 
@@ -266,7 +266,13 @@ node scripts/setup.ts --reinstall
 sudo systemctl restart botroom
 ```
 
-`scripts/setup.ts` preserves `.env` unless you pass `--force-env`. If you originally installed from `/root` (running out of `/opt/botroom`), run `git pull` in your checkout and re-run `sudo bash install.sh --env-file install.env`; it updates `/opt/botroom` while keeping `data/` and `.env`.
+`scripts/setup.ts` preserves `.env` unless you pass `--force-env`. If you originally installed from `/root` (running out of `/opt/botroom`), run `git pull` in your checkout and re-run `sudo bash install.sh --env-file install.env`; it updates `/opt/botroom` while keeping `data/` and `.env`. The installer does not refresh dependencies that are already there, so refresh them and restart:
+
+```sh
+cd /opt/botroom
+sudo -u botroom node scripts/setup.ts --reinstall
+sudo systemctl restart botroom
+```
 
 Back up your data cleanly:
 
@@ -289,4 +295,4 @@ Never copy `coordinator.lock` or `coordinator.lock.held` into a restored runtime
 - **DNS check fails in custom-domain mode:** Confirm your `A` record points to the server's public IP (`dig +short A botroom.example.com`) and ports `80` and `443` are open. If you are staging behind a tunnel or changing DNS later, pass `--skip-dns-check`.
 - **Tailscale email mismatch:** In Tailscale Serve mode, `--email` must match your Tailscale login email (`tailscale status --json`). Leave `--email` blank in interactive setup to use the detected Tailscale login automatically.
 - **Cannot find the first-time setup code:** Read `install-summary.txt` (or `BOTROOM_SETUP_TOKEN` in `.env`) on the server. Keep it out of chat and logs.
-- **Install failed mid-run:** Check `install.log` (standalone) or `docker compose logs --tail 100 botroom proxy` (Docker). Re-running `bash configure.sh` is safe and will not overwrite an existing `.env` unless you pass `--force-env`.
+- **Install failed mid-run:** Check `install.log` (standalone) or `docker compose logs --tail 100 botroom proxy` (Docker). Re-running `bash configure.sh` is safe and keeps an existing `.env` unless you pass `--force-env` or answer yes when it asks to overwrite it.

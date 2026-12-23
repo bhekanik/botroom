@@ -58,7 +58,7 @@ Each native rung adds one journey per platform to the `Journeys` test plan: the 
 
 The simulator cannot prove six things: APNs delivery, Face ID before a notification action, a Live Activity in the Dynamic Island, the passkey sheet on the tailnet origin, the app's behaviour with Tailscale off and on, and haptics. A rung that depends on one of them is not done until it is walked on the device.
 
-Each such check is one row in `docs/delivery/user-test-ledger.md`, in its existing columns. The "Live release" column holds the TestFlight build, for example `1.5 (202611131402)`. Agents keep building and report the open rows at the end. Two example rows for N5:
+Each such check is one row in the user test ledger, which is not in this repository. The "Live release" column holds the TestFlight build, for example `1.5 (202611131402)`. Agents keep building and report the open rows at the end. Two example rows for N5:
 
 | # | Rung | What to do | What should happen | Live release | Status |
 |---|---|---|---|---|---|

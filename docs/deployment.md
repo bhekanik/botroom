@@ -88,7 +88,7 @@ The web client keeps one Server-Sent Events stream open at `GET /api/v1/events` 
 
 ## Worker-hosted bot computers
 
-Bot computers run as rootless Podman containers on a paired Linux host rather than inside the coordinator. Nothing is enabled until you opt in via `.env` and pair a computer host:
+Bot computers run as rootless Podman containers on a paired Linux host rather than inside the coordinator. Standalone and source installs write the settings in step 3 to `.env` for you. With Docker, add them yourself. No bot computer runs until you pair a computer host:
 
 1. On a Linux host (Ubuntu/Debian, Fedora/RHEL, or Arch Linux with cgroup v2), run `workers/host/setup-linux-host.sh` as root with a one-use `computer:host` enrollment code, or select built-in bot computers during `bash configure.sh`.
 2. The script installs rootless Podman, creates an unprivileged `botcomputers` account with lingering, loads the `nftables` egress guard (`workers/host/egress-guard.nft`), builds the bot desktop image, and enrolls the host worker.

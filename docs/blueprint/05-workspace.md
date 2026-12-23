@@ -213,8 +213,7 @@ An open row menu, an active pointer gesture or a mouse that aims at the list (D-
 Use at most the existing 180 ms quiet movement. Reduced motion applies the final order without travel.
 Do not animate the whole roster on first load, cached hydration or reconnect.
 
-> Verified baseline: `origin/main` at `ec1f3bf9`. `rosterBots` filters access but preserves input order. `Sidebar.tsx` explicitly keeps creation order.
-> `state.read` exposes a bot reply preview but no roster recency or personal-pin metadata. This amendment is a target, not shipped behavior.
+> Shipped. `web/src/app/bot-pins.ts` orders the list and `server/bots/bot-roster.ts` stores each person's pins.
 
 ## The room at home
 

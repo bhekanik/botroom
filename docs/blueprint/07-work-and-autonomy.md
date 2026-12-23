@@ -1205,7 +1205,7 @@ A bot can attach one public https page to one open item with `work_watch`. A mod
 ### See also
 
 - [Constraints](10-memory.md#constraints-in-practice) for a durable rule that can also stop one schedule.
-- [Bounded helpers](08-helpers-and-delegation.md#bounded-helpers-in-practice) for a large read that returns one report.
+- [Bounded helpers](08-helpers-and-delegation.md#helpers-in-practice) for a large read that returns one report.
 
 ### Verify it
 

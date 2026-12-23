@@ -87,7 +87,7 @@ If the command that sent your message never printed anything, run the `until` li
 api "$BOTROOM_URL/api/v1/chats/$CHAT/transcript?view=default" | jq -r '[.data.entries[].model[] | select(.role=="assistant") | .content[] | select(.type=="text") | .text] | last'
 ```
 
-**Send a file and ask about it.** A file goes up as plain text, PNG or JPEG, up to 4 MiB (256 KiB for text). You should see a `resourceId` that starts with `attachment:`.
+**Send a file and ask about it.** You can upload any type of file up to 25 MiB. A PNG or JPEG can be up to 4 MiB, and plain text up to 256 KiB. You should see a `resourceId` that starts with `attachment:`.
 
 ```sh
 echo 'The codeword is pelican.' > notes.txt
