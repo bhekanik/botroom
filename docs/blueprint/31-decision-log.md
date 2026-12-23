@@ -8915,3 +8915,21 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
   2. **This rule ships in a release before the Pi upgrade.** Each run uses the tool that the last live release installed.
   3. **`hono@4.13.28` is an exception to the seven-day age rule.** It fixes published advisories. The package diff from 4.13.26 is six small files that match the fixes, and the package has a provenance attestation. No other package in this update is younger than seven days.
 - **Verification:** `test/ops/release-pipeline.test.ts` covers a raised stored version with the same tables. A database written by Pi 1.4 opened with 1.10 and kept its entries and submissions. Pi 1.4 then refused it with "SQLite schema version 3 is newer than supported version 2".
+
+### D-1258. Pi 1.10 keeps chat summaries in memory, so a clear writes a marker first (BK, 2026-12-23)
+
+- **Amends:** D-043.
+- **Why:** The update from Pi 1.4 to 1.10 removes the need for the `cross-spawn` override. It also changes four behaviours that Botroom relied on.
+- **Rules:**
+  1. **A clear writes an empty marker before it deletes rows (`server/conversation/clear-runtime.ts`).** Pi 1.10 keeps the newest summary of an open conversation in memory. Without the marker, the bot would still receive the summary of a cleared chat until the next restart. The marker is a `botroom.cleared` entry with no content. The transcript, the exports and the bot's context leave it out.
+  2. **Botroom keeps its own view of a conversation (`server/runtime/conversation-view.ts`).** Pi removed `viewState()`, and its replacement holds only the newest 50 to 100 entries. The Botroom view starts from the stored context and applies each new entry.
+  3. **A shutdown waits for tracked runs before it closes the database (`server/runtime/wire/surface-close.ts`).** With Pi 1.10 a run settles later. Without the wait, an interrupted request would lose its saved continuation.
+  4. **Tool schemas come from `typebox`, a direct dependency.** Pi no longer exports `Type`.
+- **Release:** The first start changes stored rows and raises `durable_schema` to 3, so D-1257 holds this release for a person. After it goes live, Pi 1.4 cannot open the database. A fault needs a forward fix or the backup from before the release.
+- **Verification:** `test/conversation/conversation-clear.test.ts`, `test/runtime/conversation-view.test.ts` and `test/conversation/slices-2-runtime.test.ts`.
+
+### D-1259. The confirmation of a saved schedule is the result of the request (BK, 2026-12-23)
+
+- **Why:** A bot saved a reminder and answered "I'll remind you here today at 4pm to call the bank." Botroom read the opening "I'll" as a plan with no result. It then asked the bot for the result again, which cost one more model call and could send a second message. The replay of AU-18 passed only when the run closed before that question started, so it could stop a release at random.
+- **Rule:** `resultOwed` (`server/conversation/record/quiet-replies.ts`) accepts a reply that reads like a plan when a tool result before it in the same request has the status `scheduled`. A reminder that waits for approval, or that was never saved, is still only a promise.
+- **Verification:** `test/conversation/quiet-replies.test.ts` and the AU-18 replay.

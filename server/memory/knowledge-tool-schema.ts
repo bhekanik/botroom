@@ -1,4 +1,4 @@
-import type { TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder, TSchema } from 'typebox';
 import { opaque } from './knowledge-content.ts';
 
 export function knowledgeNoteSchema(Type: typeof TypeBuilder) {

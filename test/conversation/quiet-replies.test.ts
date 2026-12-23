@@ -234,6 +234,28 @@ test('a request that showed only its plan, a progress note, a wait or nothing ow
     false,
     'a long reply that opens like a plan is the answer',
   );
+  const saved = (status: string): PiMessage => ({
+    role: 'toolResult',
+    toolName: 'propose_schedule',
+    content: [{ type: 'text', text: JSON.stringify({ status, schedule: { id: 's1' } }) }],
+    timestamp: 1005,
+  });
+  const reminder = reply('I’ll remind you here today at 4pm to call the bank.', 1010);
+  assert.equal(
+    owed(input('r1', 1000), said(2, saved('scheduled'), reminder)),
+    false,
+    'the confirmation of a saved reminder is the result',
+  );
+  assert.equal(
+    owed(input('r1', 1000), said(2, saved('needs_owner_approval'), reminder)),
+    true,
+    'a reminder that is not saved is only a promise',
+  );
+  assert.equal(
+    owed(input('r1', 1000), said(2, reminder, saved('scheduled'))),
+    true,
+    'a promise before the save does not confirm it',
+  );
   assert.equal(
     owed(input('r1', 1000), said(2, reply('On it.', 1010))),
     true,

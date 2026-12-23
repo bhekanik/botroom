@@ -49,7 +49,7 @@ export const TECHNOLOGIES: readonly Technology[] = Object.freeze([
     'Pi: talks to models and runs the agent loop.',
     'server',
     'https://github.com/earendil-works/pi',
-    '1.4.0',
+    '1.10.0',
     'MIT',
   ),
   npm(
@@ -58,7 +58,7 @@ export const TECHNOLOGIES: readonly Technology[] = Object.freeze([
     'Pi Durable: keeps a bot’s work going across restarts.',
     'server',
     'https://github.com/earendil-works/pi',
-    '1.4.0',
+    '1.10.0',
     'MIT',
   ),
   npm(

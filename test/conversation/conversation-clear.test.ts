@@ -55,9 +55,10 @@ async function household(
     recapGenerate,
     dreamGenerate,
     clearSettleMs,
+    compaction,
   }: Pick<
     RuntimeOptions,
-    'beforeAdmission' | 'recapGenerate' | 'dreamGenerate' | 'clearSettleMs'
+    'beforeAdmission' | 'recapGenerate' | 'dreamGenerate' | 'clearSettleMs' | 'compaction'
   > = {},
 ) {
   const calls: ModelCall[] = [],
@@ -83,6 +84,7 @@ async function household(
     recapGenerate,
     dreamGenerate,
     clearSettleMs,
+    ...(compaction ? { compaction } : {}),
     modelChoices: [LUNA],
   });
   const accessPath = join(mkdtempSync(join(tmpdir(), 'botroom-clear-access-')), 'access.sqlite');
@@ -185,8 +187,11 @@ async function household(
     return db;
   };
   const piCount = (table: string, chatId: string) =>
-    pi().prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE conversation_id = ?`).get(chatId)!
-      .n as number;
+    pi()
+      .prepare(
+        `SELECT COUNT(*) AS n FROM ${table} WHERE conversation_id = ?${table === 'entries' ? " AND json_extract(record,'$.kind') <> 'botroom.cleared'" : ''}`,
+      )
+      .get(chatId)!.n as number;
   const db = runtime.store.db;
   const count = (sql: string, ...args: SQLInputValue[]) =>
     db.prepare(sql).get(...args)!.n as number;
@@ -338,7 +343,7 @@ test('a clear removes the transcript, journal, search hits, attachments and thei
       .all(chatId)
       .map((row) => row.kind);
   const piSettings = settings();
-  assert.ok(piSettings.includes('"pi.agent"'), 'the conversation has its Pi settings');
+  assert.ok(piSettings.includes('pi.agent'), 'the conversation has its Pi settings');
 
   const operationId = randomUUID();
   const cleared = await h.clear(bot.id, operationId);
@@ -459,6 +464,42 @@ test('a clear removes the transcript, journal, search hits, attachments and thei
       (entry: { kind: string }) => entry.kind === 'botroom.input',
     ).length,
     1,
+  );
+  await until(() => !h.runtime.store.run(chatId));
+});
+
+test('a clear forgets the summary that Pi holds in memory, so the next request does not carry it', async (t) => {
+  const h = await household(t, { compaction: { keepRecentTokens: 1 } });
+  const bot = await h.make('Archivist');
+  const chatId = await h.desk(bot.id);
+  for (const text of ['The harbour invoice is INV-2041, due 2026-03-02.', 'Thanks', 'What next?']) {
+    await h.say('owner', chatId, text);
+    await until(() => !h.runtime.store.run(chatId));
+  }
+  const summary = await h.runtime.compactNow(chatId);
+  assert.ok(summary?.summary?.includes('INV-2041'), JSON.stringify(summary));
+
+  assert.equal((await h.clear(bot.id)).status, 200);
+  assert.deepEqual((await h.transcript(chatId)).entries, []);
+  assert.deepEqual(
+    h
+      .pi()
+      .prepare('SELECT record FROM entries WHERE conversation_id=?')
+      .all(chatId)
+      .map((row) => Object.keys(JSON.parse(String(row.record))).sort()),
+    [['conversationId', 'head', 'id', 'kind']],
+    'the marker that starts the conversation afresh holds no content',
+  );
+  const cleared = h.contexts.length;
+  await h.say('owner', chatId, 'Hello again');
+  assert.ok(!h.contexts.slice(cleared).join().includes('INV-2041'));
+  assert.deepEqual(await h.texts(chatId), ['Hello again', 'Done.']);
+  assert.ok(
+    !h
+      .pi()
+      .prepare('SELECT * FROM entries')
+      .all()
+      .some((row) => JSON.stringify(row).includes('INV-2041')),
   );
   await until(() => !h.runtime.store.run(chatId));
 });

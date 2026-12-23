@@ -1,4 +1,4 @@
-import type { Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder } from 'typebox';
 
 const ROUTE =
   'Botroom picks the route itself: their Google account in App connections first, then an eligible paired computer if the app cannot serve that read. The result names the route.';

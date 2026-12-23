@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT as ctx } from '@earendil-works/chord/context';
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { DatabaseSync } from 'node:sqlite';
 import type { GoalView, Mandate, Mandates } from './mandates.ts';
 import type { WakeResult } from './wake.ts';

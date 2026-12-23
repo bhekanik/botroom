@@ -1,5 +1,5 @@
 import { setStandingTaint, type Confidentiality } from '../../trust/index.ts';
-import type { TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder, TSchema } from 'typebox';
 import type { BotRow, ChatRow, RunRow } from '../../store/index.ts';
 import type { BotHeartbeatView, HeartbeatPatch, HeartbeatVerdict } from './heartbeat-schema.ts';
 import { HEARTBEAT_LIMITS, type HeartbeatStore } from './heartbeat-store.ts';

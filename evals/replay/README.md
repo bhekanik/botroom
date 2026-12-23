@@ -16,7 +16,7 @@ A case's check sees the tool calls and tool results of every model call in the r
 
 For each model call, in order: a digest of the request the runtime built, a digest of each part (model, system sections, tools, each message), and the assistant message the model returned. It holds no request text, so the system prompt, tool results and the person's message never land in the repository. The recorder refuses to write a cassette that contains any value from the sign-in store or the case's sentinel secret.
 
-Before digesting, store ids (random UUIDs), message timestamps, tool durations, response ids, and the wall-clock `[sent …]` and `[Now: …]` stamps are normalised. Everything else counts, including the system prompt and every tool definition.
+Before digesting, store ids (random UUIDs), message timestamps, tool durations, response ids, and the wall-clock `[sent …]` and `[Now: …]` stamps are normalised. The `thinkingLevel` that Pi writes on each saved answer is left out too, because no provider receives it. Everything else counts, including the system prompt and every tool definition.
 
 A background helper calls the model while its bot's turn is still running, so two chats can wait on the model at once. Each call therefore also records `answered`, the order in which the answers arrived. On replay, a request is matched to an unused recorded call with the same digest, and the answers are given back in the `answered` order. While two chats run, the player waits 50 ms between answers, so that each answer's tool calls finish before the next answer, as they did at recording. Ids and journal positions then come out in the recorded order. A cassette without `answered` replays in call order.
 

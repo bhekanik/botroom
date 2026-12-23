@@ -1,4 +1,5 @@
-import { Type, validateToolArguments } from '@earendil-works/pi-ai';
+import { validateToolArguments } from '@earendil-works/pi-ai';
+import { Type } from 'typebox';
 import { piAuthored } from '../compaction/compactions.ts';
 import type { ToolCall } from '@earendil-works/pi-ai';
 import type { PiModel } from '../../models/index.ts';

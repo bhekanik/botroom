@@ -1,4 +1,4 @@
-import type { Static, TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder, Static, TSchema } from 'typebox';
 import type { Execution } from './execution.ts';
 import { jobForModel } from './job-records.ts';
 import type { Job, JobSubmission } from './job-records.ts';

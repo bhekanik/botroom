@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Type } from '@earendil-works/pi-ai';
+import { Type } from 'typebox';
 import { executionTools } from '../../server/execution/tools.ts';
 import { localSkillId, skillSummaryDigest } from '../../workers/protocol/skill-inventory.ts';
 import type { WorkerRecord } from '../../server/execution/worker-records.ts';

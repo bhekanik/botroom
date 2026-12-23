@@ -16,7 +16,7 @@ export {
 } from './journal-retention.ts';
 export type { JournalSweep } from './journal-retention.ts';
 export { KeyedLock } from './keyed-lock.ts';
-export { deletePiConversations, piBusy } from './pi-conversations.ts';
+export { CLEARED_ENTRY, deletePiConversations, piBusy } from './pi-conversations.ts';
 export { deleteRowsOwnedThroughRuns } from './owned-rows.ts';
 export { moveStatus } from './status-move.ts';
 export type { StatusMove } from './status-move.ts';

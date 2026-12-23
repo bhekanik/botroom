@@ -1,4 +1,4 @@
-import type { Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder } from 'typebox';
 import type { ConnectorToolDeps, ToolFactory } from '../tools.ts';
 import { readStarling } from './read.ts';
 

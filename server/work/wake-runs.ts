@@ -11,7 +11,7 @@ import { recentWakeReplies } from './wake-threads.ts';
 import { scheduledMessagePrompt } from './silent-ok.ts';
 import { STANDING_LIMITS } from './arrivals/standing-actions.ts';
 import type { DelegationRequest, Policy } from '../policy/index.ts';
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { Store } from '../store/index.ts';
 import type { Helpers } from './bounded-helpers.ts';
 import type { DelegatedRuns } from './delegated-runs.ts';

@@ -1,4 +1,4 @@
-import type { TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder, TSchema } from 'typebox';
 import type { ChatRow, RunRow } from '../store/index.ts';
 import type { FenceOutcome, PageExpectation } from './manager.ts';
 import type { ComputerProfile } from './records.ts';

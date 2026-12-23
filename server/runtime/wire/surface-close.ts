@@ -23,6 +23,7 @@ export function wireClose(before: SurfaceInput, late: Late) {
     wake,
     timers,
     views,
+    trackedRuns,
     live,
     followThroughRunner,
     contextSweep,
@@ -107,6 +108,8 @@ export function wireClose(before: SurfaceInput, late: Late) {
         for (const view of views.values()) view.dispose();
         await late.harness.close(ctx);
         trace.mark('harness');
+        await Promise.allSettled(trackedRuns.values());
+        trace.mark('tracked runs');
         store.close();
       } finally {
         trace.end();

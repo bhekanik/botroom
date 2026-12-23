@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Type } from '@earendil-works/pi-ai';
+import { Type } from 'typebox';
 import { ledgerTools } from '../../server/work/ledger-tools.ts';
 import type { BotRow, ChatRow } from '../../server/store/index.ts';
 import type { Schedule } from '../../server/work/schedules/automation.ts';

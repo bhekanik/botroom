@@ -1,4 +1,4 @@
-import { Type } from '@earendil-works/pi-ai';
+import { Type } from 'typebox';
 import { normalizeLabel } from '../trust/index.ts';
 import { describeSpec } from './schedules/schedule-spec.ts';
 import type { BotRow, ChatRow } from '../store/index.ts';

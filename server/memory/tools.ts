@@ -12,7 +12,7 @@ import {
   standingTaintConfidentiality,
 } from '../trust/index.ts';
 import type { DatabaseSync } from 'node:sqlite';
-import type { Static, TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder, Static, TSchema } from 'typebox';
 import type { ChatRow, RunRow } from '../store/index.ts';
 import type { AboutYou } from './about-you.ts';
 import type { Constraints } from './constraints.ts';

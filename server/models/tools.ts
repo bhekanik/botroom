@@ -1,4 +1,4 @@
-import type { TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder, TSchema } from 'typebox';
 import { WORKSPACE_OWNER, assertPersonAskedHere } from '../access/index.ts';
 import { modelTier } from './model-tier.ts';
 import type { Store } from '../store/index.ts';

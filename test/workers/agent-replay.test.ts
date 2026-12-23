@@ -87,7 +87,7 @@ test('the Google fixture reads created cells through the runtime connector', asy
           .join('\n'),
       );
     assert.equal(readMessages.length, 10);
-    assert.match(readMessages.at(-1)!, /Validation failed[\s\S]*required properties spreadsheet/);
+    assert.match(readMessages.at(-1)!, /Validation failed[\s\S]*spreadsheet: missing/);
     assert.ok(!readMessages.at(-1)!.includes('violet'));
     const reads = readMessages.slice(0, -1).map((text) => {
       const json = text.split('\n').find((line) => line.startsWith('{"'));

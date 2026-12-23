@@ -1,4 +1,4 @@
-import type { TSchema, Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder, TSchema } from 'typebox';
 import type { BotRow, Store } from '../store/index.ts';
 import type { CreateBotInput } from './bot-admin.ts';
 import type { BotNames } from './bot-names.ts';

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Type } from '@earendil-works/pi-ai';
+import { Type } from 'typebox';
 import { executionTools } from '../../server/execution/tools.ts';
 import { botComputerTools } from '../../server/computers/index.ts';
 import { commandLoginHost } from '../../server/computers/sign-in-help.ts';

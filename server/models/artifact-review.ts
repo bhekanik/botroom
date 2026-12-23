@@ -1,4 +1,5 @@
-import { Type, validateToolArguments } from '@earendil-works/pi-ai';
+import { validateToolArguments } from '@earendil-works/pi-ai';
+import { Type } from 'typebox';
 import { raceWithAbortSignal } from '@earendil-works/pi-ai/utils/abort';
 import type { AssistantMessage, Context, SimpleStreamOptions } from '@earendil-works/pi-ai';
 

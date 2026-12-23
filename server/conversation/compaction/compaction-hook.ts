@@ -136,11 +136,11 @@ export function createBeforeCompact({
   compaction: CompactionRequest,
   api: CompactionApi,
   context?: unknown,
-) => Promise<{ decline: true } | { summary: string }> {
+) => Promise<{ kind: 'decline' } | { kind: 'summary'; summary: string }> {
   return async (
     compaction: CompactionRequest,
     api: CompactionApi,
-  ): Promise<{ decline: true } | { summary: string }> => {
+  ): Promise<{ kind: 'decline' } | { kind: 'summary'; summary: string }> => {
     api.signal.throwIfAborted();
     const chat = store.chat(api.conversationId);
     const bot = store.bot(chat.botId);
@@ -157,13 +157,13 @@ export function createBeforeCompact({
           overflow: compaction.reason === 'overflow',
           manual: compaction.reason === 'manual',
         });
-    if (!trigger) return { decline: true };
+    if (!trigger) return { kind: 'decline' };
     const running = store.run(chat.id);
     const slices = running ? store.slicesOf(running.rootRunId) : [];
     let carried: string | null = null;
     if (running && coversRunningRequest(compaction.entries, slices)) {
       if (compaction.reason !== 'overflow' || coversRunningRequest(compaction.entries, [running]))
-        return { decline: true };
+        return { kind: 'decline' };
       carried = carriedRequest({
         entries: compaction.entries,
         readable: coveredMessages(chat, compaction.messages).messages,
@@ -171,7 +171,7 @@ export function createBeforeCompact({
         rootRunId: running.rootRunId,
         previousSummary: compactions.latestRecorded(chat.id)?.summary,
       });
-      if (!carried) return { decline: true };
+      if (!carried) return { kind: 'decline' };
     }
     await flushed(chat.id);
     api.signal.throwIfAborted();
@@ -191,7 +191,7 @@ export function createBeforeCompact({
         watches: scope ? watches.countFor(chat.id, account) : 0,
       },
     });
-    if (!claimed) return { decline: true };
+    if (!claimed) return { kind: 'decline' };
     try {
       const span = claimed.audit.coveredAt;
       const { messages: covered, readableBy } = coveredMessages(chat, compaction.messages);
@@ -275,7 +275,7 @@ export function createBeforeCompact({
       try {
         audited({ chatId: chat.id, compactionId: claimed.id, quality });
       } catch {}
-      return { summary };
+      return { kind: 'summary', summary };
     } catch (error) {
       compactions.release(claimed.id);
       throw error;

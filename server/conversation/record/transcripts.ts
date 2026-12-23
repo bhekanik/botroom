@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT as ctx } from '@earendil-works/chord/context';
 import { coordinatorInput, OUTCOME_REPAIR_NOTICE } from '../../../contracts/index.ts';
 import { messageTargets } from './message-targets.ts';
+import { CLEARED_ENTRY } from '../../store/index.ts';
 import type { Store } from '../../store/index.ts';
 import type { PiEntry } from './pi-entry.ts';
 import { sentFileKey, sentFiles } from './sent-files.ts';
@@ -46,7 +47,11 @@ export function createTranscripts<View extends ChatView>({
         cursor,
         ctx,
       );
-      entries.push(...page.items.filter((item) => item.kind !== 'pi.compaction'));
+      entries.push(
+        ...page.items.filter(
+          (item) => item.kind !== 'pi.compaction' && item.kind !== CLEARED_ENTRY,
+        ),
+      );
       cursor = page.next;
     } while (cursor);
     histories.set(id, { before: entry, entries });

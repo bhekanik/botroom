@@ -1,4 +1,4 @@
-import type { Type as TypeBuilder } from '@earendil-works/pi-ai';
+import type { Type as TypeBuilder } from 'typebox';
 import { ACTIONS, LIMITS } from './job-search-request.ts';
 
 export function jobSearchParameters(Type: typeof TypeBuilder) {

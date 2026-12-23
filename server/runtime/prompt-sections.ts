@@ -11,7 +11,7 @@ import {
   MAIN_BOT_ROLE,
   SILENT_OK_RULE,
 } from '../work/index.ts';
-import type { Context } from '@earendil-works/chord';
+import type { Context } from '@earendil-works/chord/context';
 import type { PromptInput, PromptSection } from '@earendil-works/pi-durable';
 import type { BotNames } from '../bots/index.ts';
 import type { Cloud } from '../computers/index.ts';
