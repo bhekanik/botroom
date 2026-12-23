@@ -808,9 +808,12 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
     const quotedRoute = routeWhatsAppBot(deps, {
       account: 'owner',
       waMessageId: 'in-quote',
+      senderJid: '447700900123@s.whatsapp.net',
       senderPhone: '+447700900123',
       text: 'Which terminal?',
       quotedMessageId: travelOut.messageIds[0]!,
+      quotedText: 'Your flight is at 08:30.',
+      media: null,
     });
     assert.equal(quotedRoute?.bot.id, 'bot-travel');
     assert.equal(quotedRoute?.text, 'Which terminal?');
@@ -818,9 +821,12 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
     const aliasRoute = routeWhatsAppBot(deps, {
       account: 'owner',
       waMessageId: 'in-alias',
+      senderJid: '447700900123@s.whatsapp.net',
       senderPhone: '+447700900123',
       text: 'Kitchen: what should I cook?',
       quotedMessageId: travelOut.messageIds[0]!,
+      quotedText: null,
+      media: null,
     });
     assert.equal(aliasRoute?.bot.id, 'bot-chef');
     assert.equal(aliasRoute?.text, 'what should I cook?');
@@ -828,9 +834,12 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
     const defaultRoute = routeWhatsAppBot(deps, {
       account: 'owner',
       waMessageId: 'in-default',
+      senderJid: '447700900123@s.whatsapp.net',
       senderPhone: '+447700900123',
       text: 'Summarise my day',
       quotedMessageId: null,
+      quotedText: null,
+      media: null,
     });
     assert.equal(defaultRoute?.bot.id, 'bot-pa');
 
@@ -849,8 +858,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
     assert.equal(submitted[0]!.chatId, 'desk-bot-chef');
     assert.equal(submitted[0]!.content, 'quick dinner idea');
     assert.equal(fake.sent.length, 2);
-    assert.match(fake.sent[1]!.text, /^\[Chef\]\nPasta with roasted garlic\./);
-    assert.match(fake.sent[1]!.text, /https:\/\/botroom\.example\/b\/bot-chef/);
+    assert.equal(fake.sent[1]!.text, '[Chef]\nPasta with roasted garlic.');
     assert.deepEqual(
       fake.presences.map((p) => p.state),
       ['composing', 'paused'],

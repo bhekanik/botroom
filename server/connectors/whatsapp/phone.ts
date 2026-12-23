@@ -1,3 +1,7 @@
+import { chunkWhatsAppText, markdownToWhatsApp, WHATSAPP_CHUNK_LIMIT } from './format.ts';
+
+export { chunkWhatsAppText, markdownToWhatsApp, WHATSAPP_CHUNK_LIMIT };
+
 const EMERGENCY_DIGITS = new Set([
   '000',
   '101',
@@ -15,7 +19,6 @@ const EMERGENCY_DIGITS = new Set([
 ]);
 
 const E164 = /^\+[1-9]\d{6,14}$/;
-export const WHATSAPP_CHUNK_LIMIT = 4000;
 
 export function normalizeWhatsAppPhone(input: unknown, label = 'Phone number'): string {
   if (typeof input !== 'string')
@@ -43,44 +46,27 @@ export function toWhatsAppJid(e164: string): string {
 export function jidToPhone(jid: string | null | undefined): string | null {
   if (typeof jid !== 'string' || !jid.trim()) return null;
   const trimmed = jid.trim();
-  if (trimmed.endsWith('@lid') || trimmed.endsWith('@g.us') || trimmed.endsWith('@newsletter')) {
-    return null;
-  }
-  const user = trimmed.split('@')[0]?.split(':')[0]?.replace(/\D/g, '') ?? '';
+  const at = trimmed.lastIndexOf('@');
+  if (at <= 0) return null;
+  const domain = trimmed.slice(at + 1).toLowerCase();
+  if (domain !== 's.whatsapp.net' && domain !== 'hosted') return null;
+  const user = trimmed.slice(0, at).split(':')[0]?.replace(/\D/g, '') ?? '';
   if (!/^[1-9]\d{6,14}$/.test(user)) return null;
   return `+${user}`;
 }
 
 export function formatWhatsAppMessage(
   text: string,
-  options: { botName?: string | null; chatUrl?: string | null },
+  options: { botName?: string | null; chatUrl?: string | null; includeLink?: boolean },
 ): string {
-  const body = text.trim();
+  const formattedBody = markdownToWhatsApp(text);
   const botLabel = options.botName?.trim() || '';
-  const prefix = botLabel && !body.startsWith(`[${botLabel}]`) ? `[${botLabel}]\n` : '';
-  const chatUrl = options.chatUrl?.trim() || null;
-  const hasFooter = /\bOpen\b.*\bin Botroom\b/i.test(body);
+  const prefix = botLabel && !formattedBody.startsWith(`[${botLabel}]`) ? `[${botLabel}]\n` : '';
+  const chatUrl = options.includeLink === false ? null : options.chatUrl?.trim() || null;
+  const hasFooter = chatUrl ? formattedBody.includes(chatUrl) : false;
   const footer =
     chatUrl && !hasFooter ? `\n\nOpen ${botLabel || 'chat'} in Botroom: ${chatUrl}` : '';
-  return `${prefix}${body}${footer}`;
-}
-
-export function chunkWhatsAppText(text: string, limit = WHATSAPP_CHUNK_LIMIT): string[] {
-  const trimmed = text.trim();
-  if (!trimmed) return [];
-  if (trimmed.length <= limit) return [trimmed];
-  const chunks: string[] = [];
-  let rest = trimmed;
-  while (rest.length > limit) {
-    let split = rest.lastIndexOf('\n\n', limit);
-    if (split < Math.floor(limit * 0.4)) split = rest.lastIndexOf('\n', limit);
-    if (split < Math.floor(limit * 0.4)) split = rest.lastIndexOf(' ', limit);
-    if (split < Math.floor(limit * 0.2)) split = limit;
-    chunks.push(rest.slice(0, split).trimEnd());
-    rest = rest.slice(split).trimStart();
-  }
-  if (rest) chunks.push(rest);
-  return chunks;
+  return `${prefix}${formattedBody}${footer}`;
 }
 
 export type BotAddressCandidate = {

@@ -1,5 +1,5 @@
 import { createEncryptedWhatsAppAuthState } from './auth-store.ts';
-import { phoneDigits } from './phone.ts';
+import { phoneDigits, toWhatsAppJid } from './phone.ts';
 import type { WhatsAppStore } from './store.ts';
 import type {
   WhatsAppConnectionStatus,
@@ -10,8 +10,10 @@ import type {
 } from './types.ts';
 
 const MAX_RECONNECT_ATTEMPTS = 12;
+const MAX_RESTART_REQUIRED_BURST = 6;
 const INITIAL_BACKOFF_MS = 2_000;
 const MAX_BACKOFF_MS = 30_000;
+const SLOW_RECOVERY_MS = 5 * 60_000;
 const MAX_DECRYPT_ERRORS = 12;
 
 export type AccountRuntime = {
@@ -24,6 +26,7 @@ export type AccountRuntime = {
   pairingBotPhone: string | null;
   reconnectTimer: ReturnType<typeof setTimeout> | null;
   reconnectAttempts: number;
+  restartBurst: number;
   decryptErrors: number;
   openWaiters: Array<{ resolve: () => void; reject: (error: Error) => void }>;
 };
@@ -77,6 +80,7 @@ export class WhatsAppSessionManager {
         pairingBotPhone: null,
         reconnectTimer: null,
         reconnectAttempts: 0,
+        restartBurst: 0,
         decryptErrors: 0,
         openWaiters: [],
       };
@@ -100,6 +104,8 @@ export class WhatsAppSessionManager {
     rt.pairingCode = null;
     rt.pairingMode = null;
     rt.pairingBotPhone = null;
+    rt.reconnectAttempts = 0;
+    rt.restartBurst = 0;
     this.rejectWaiters(rt, this.makeError('WhatsApp disconnected.', 503));
     if (session) {
       if (logout) await session.logout();
@@ -144,94 +150,142 @@ export class WhatsAppSessionManager {
       return;
     }
 
-    const session = await this.transport.connect({
-      account,
-      auth: authBundle.state,
-      saveCreds: authBundle.saveCreds,
-      pairingPhoneDigits:
-        options.pairing && options.pairingBotPhone ? phoneDigits(options.pairingBotPhone) : null,
-      handlers: {
-        onQr: (qr) => {
-          if (this.closed || rt.generation !== generation) return;
-          rt.status = 'pairing';
-          rt.qr = qr;
-          rt.pairingCode = null;
-          rt.pairingMode = 'qr';
-          this.store.upsertConnection(account, { status: 'pairing', lastError: null }, this.now());
-          this.emit(account);
-        },
-        onPairingCode: (code) => {
-          if (this.closed || rt.generation !== generation) return;
-          rt.status = 'pairing';
-          rt.pairingCode = code;
-          rt.qr = null;
-          rt.pairingMode = 'code';
-          this.store.upsertConnection(account, { status: 'pairing', lastError: null }, this.now());
-          this.emit(account);
-        },
-        onOpen: ({ botJid, botPhone }) => {
-          if (this.closed || rt.generation !== generation) return;
-          rt.status = 'connected';
-          rt.qr = null;
-          rt.pairingCode = null;
-          rt.pairingMode = null;
-          rt.reconnectAttempts = 0;
-          rt.decryptErrors = 0;
-          this.store.upsertConnection(
-            account,
-            {
-              status: 'connected',
-              botJid,
-              botPhone: botPhone ?? rt.pairingBotPhone ?? undefined,
-              lastError: null,
-              lastConnectedAt: this.now(),
-            },
-            this.now(),
-          );
-          this.resolveWaiters(rt);
-          this.emit(account);
-        },
-        onClose: ({ kind, reason }) => {
-          if (this.closed || rt.generation !== generation) return;
-          this.handleClose(
-            account,
-            rt,
-            generation,
-            kind,
-            reason,
-            Boolean(authBundle.state.creds.registered),
-          );
-        },
-        onLog: (text) => {
-          if (rt.generation === generation) this.log(`WhatsApp ${account}: ${text}`);
-        },
-        onDecryptError: () => {
-          if (this.closed || rt.generation !== generation) return;
-          rt.decryptErrors += 1;
-          if (rt.decryptErrors >= MAX_DECRYPT_ERRORS) {
+    const isLinked = () =>
+      Boolean(authBundle.state.creds.registered || authBundle.state.creds.me?.id);
+    let session: WhatsAppTransportSession;
+    try {
+      session = await this.transport.connect({
+        account,
+        auth: authBundle.state,
+        saveCreds: authBundle.saveCreds,
+        pairingPhoneDigits:
+          options.pairing && options.pairingBotPhone ? phoneDigits(options.pairingBotPhone) : null,
+        handlers: {
+          onQr: (qr) => {
+            if (this.closed || rt.generation !== generation) return;
+            rt.status = 'pairing';
+            rt.qr = qr;
+            rt.pairingCode = null;
+            rt.pairingMode = 'qr';
             this.store.upsertConnection(
               account,
-              {
-                lastError:
-                  'WhatsApp reported repeated encryption errors. Disconnect and pair again if messages stop arriving.',
-              },
+              { status: 'pairing', lastError: null },
               this.now(),
             );
             this.emit(account);
-          }
+          },
+          onPairingCode: (code) => {
+            if (this.closed || rt.generation !== generation) return;
+            rt.status = 'pairing';
+            rt.pairingCode = code;
+            rt.qr = null;
+            rt.pairingMode = 'code';
+            this.store.upsertConnection(
+              account,
+              { status: 'pairing', lastError: null },
+              this.now(),
+            );
+            this.emit(account);
+          },
+          onOpen: ({ botJid, botPhone }) => {
+            if (this.closed || rt.generation !== generation) return;
+            const resolvedBotPhone = botPhone ?? rt.pairingBotPhone ?? null;
+            const existing = this.store.getConnection(account);
+            if (
+              resolvedBotPhone &&
+              existing?.ownerPhone &&
+              resolvedBotPhone === existing.ownerPhone
+            ) {
+              const selfMsg =
+                'You linked your personal WhatsApp number instead of a dedicated bot number. Unlink and scan with the bots’ own number.';
+              this.log(`WhatsApp ${account}: rejected self-pairing (${resolvedBotPhone})`);
+              rt.generation += 1;
+              const activeSession = rt.session;
+              rt.session = null;
+              rt.status = 'error';
+              rt.qr = null;
+              rt.pairingCode = null;
+              rt.pairingMode = null;
+              this.store.clearAuthState(account);
+              this.store.upsertConnection(
+                account,
+                { status: 'error', botPhone: null, botJid: null, lastError: selfMsg },
+                this.now(),
+              );
+              this.rejectWaiters(rt, this.makeError(selfMsg, 400, 'self_pairing'));
+              this.emit(account);
+              void activeSession?.logout().catch(() => {});
+              return;
+            }
+            rt.status = 'connected';
+            rt.qr = null;
+            rt.pairingCode = null;
+            rt.pairingMode = null;
+            rt.reconnectAttempts = 0;
+            rt.restartBurst = 0;
+            rt.decryptErrors = 0;
+            this.store.upsertConnection(
+              account,
+              {
+                status: 'connected',
+                botJid,
+                botPhone: resolvedBotPhone ?? undefined,
+                lastError: null,
+                lastConnectedAt: this.now(),
+              },
+              this.now(),
+            );
+            this.resolveWaiters(rt);
+            this.emit(account);
+            if (existing?.ownerPhone) {
+              void rt.session?.warmLid?.(toWhatsAppJid(existing.ownerPhone)).catch(() => {});
+            }
+          },
+          onClose: ({ kind, reason }) => {
+            if (this.closed || rt.generation !== generation) return;
+            this.handleClose(account, rt, generation, kind, reason, isLinked());
+          },
+          onLog: (text) => {
+            if (rt.generation === generation) this.log(`WhatsApp ${account}: ${text}`);
+          },
+          onDecryptError: () => {
+            if (this.closed || rt.generation !== generation) return;
+            rt.decryptErrors += 1;
+            if (rt.decryptErrors >= MAX_DECRYPT_ERRORS) {
+              this.store.upsertConnection(
+                account,
+                {
+                  lastError:
+                    'WhatsApp reported repeated encryption errors. Disconnect and pair again if messages stop arriving.',
+                },
+                this.now(),
+              );
+              this.emit(account);
+            }
+          },
+          onInboundMessage: (message) => {
+            if (this.closed || rt.generation !== generation) return;
+            this.onInbound(account, message);
+          },
         },
-        onInboundMessage: (message) => {
-          if (this.closed || rt.generation !== generation) return;
-          this.onInbound(account, message);
-        },
-      },
-    });
+      });
+    } catch (error) {
+      if (this.closed || rt.generation !== generation) return;
+      const reason = error instanceof Error ? error.message : String(error);
+      this.log(`WhatsApp ${account}: transport connect failed: ${reason}`);
+      this.handleClose(account, rt, generation, 'transient', reason, isLinked());
+      return;
+    }
 
     if (this.closed || rt.generation !== generation) {
       await session.close();
       return;
     }
     rt.session = session;
+    if (this.accounts.get(account)?.status === 'connected') {
+      const ownerPhone = this.store.getConnection(account)?.ownerPhone;
+      if (ownerPhone) void session.warmLid?.(toWhatsAppJid(ownerPhone)).catch(() => {});
+    }
   }
 
   waitForOpen(rt: AccountRuntime, timeoutMs: number): Promise<void> {
@@ -269,13 +323,28 @@ export class WhatsAppSessionManager {
     this.accounts.clear();
   }
 
+  private scheduleReconnect(
+    account: string,
+    rt: AccountRuntime,
+    generation: number,
+    delayMs: number,
+  ): void {
+    const jitter = delayMs > 0 ? Math.round(delayMs * (0.75 + Math.random() * 0.5)) : 0;
+    rt.reconnectTimer = setTimeout(() => {
+      rt.reconnectTimer = null;
+      if (this.closed || rt.generation !== generation) return;
+      void this.connect(account, { pairing: false }).catch(() => {});
+    }, jitter);
+    rt.reconnectTimer.unref();
+  }
+
   private handleClose(
     account: string,
     rt: AccountRuntime,
     generation: number,
     kind: string,
     reason: string,
-    registered: boolean,
+    linked: boolean,
   ): void {
     rt.session = null;
     rt.qr = null;
@@ -302,13 +371,24 @@ export class WhatsAppSessionManager {
       return;
     }
     if (kind === 'restart_required') {
-      rt.status = 'reconnecting';
-      this.store.upsertConnection(account, { status: 'reconnecting', lastError: null }, this.now());
-      this.emit(account);
-      void this.connect(account, { pairing: false }).catch(() => {});
-      return;
+      rt.restartBurst += 1;
+      if (rt.restartBurst <= MAX_RESTART_REQUIRED_BURST) {
+        rt.status = 'reconnecting';
+        this.store.upsertConnection(
+          account,
+          { status: 'reconnecting', lastError: null },
+          this.now(),
+        );
+        this.emit(account);
+        if (rt.restartBurst === 1) {
+          void this.connect(account, { pairing: false }).catch(() => {});
+        } else {
+          this.scheduleReconnect(account, rt, generation, INITIAL_BACKOFF_MS * rt.restartBurst);
+        }
+        return;
+      }
     }
-    if (!registered && rt.status === 'pairing') {
+    if (!linked && rt.status === 'pairing') {
       this.store.clearAuthState(account);
       rt.status = 'error';
       const message =
@@ -328,6 +408,7 @@ export class WhatsAppSessionManager {
       this.store.upsertConnection(account, { status: 'error', lastError: message }, this.now());
       this.rejectWaiters(rt, this.makeError(message, 503));
       this.emit(account);
+      this.scheduleReconnect(account, rt, generation, SLOW_RECOVERY_MS);
       return;
     }
     rt.reconnectAttempts += 1;
@@ -348,12 +429,7 @@ export class WhatsAppSessionManager {
       MAX_BACKOFF_MS,
       Math.round(INITIAL_BACKOFF_MS * Math.pow(1.8, rt.reconnectAttempts - 1)),
     );
-    rt.reconnectTimer = setTimeout(() => {
-      rt.reconnectTimer = null;
-      if (this.closed || rt.generation !== generation) return;
-      void this.connect(account, { pairing: false }).catch(() => {});
-    }, delay);
-    rt.reconnectTimer.unref();
+    this.scheduleReconnect(account, rt, generation, delay);
   }
 
   private resolveWaiters(rt: AccountRuntime): void {

@@ -98,7 +98,7 @@ export function createEncryptedWhatsAppAuthState(options: {
       return data;
     },
     set: async (data: SignalDataSet) => {
-      db.exec('BEGIN');
+      db.exec('SAVEPOINT wa_keys');
       try {
         for (const category of Object.keys(data) as Array<keyof SignalDataTypeMap>) {
           const entries = data[category];
@@ -109,9 +109,12 @@ export function createEncryptedWhatsAppAuthState(options: {
             else writeRow(name, value);
           }
         }
-        db.exec('COMMIT');
+        db.exec('RELEASE SAVEPOINT wa_keys');
       } catch (error) {
-        db.exec('ROLLBACK');
+        try {
+          db.exec('ROLLBACK TO SAVEPOINT wa_keys');
+          db.exec('RELEASE SAVEPOINT wa_keys');
+        } catch {}
         throw error;
       }
     },
@@ -136,8 +139,12 @@ export function createEncryptedWhatsAppAuthState(options: {
         .all(account, `${prefix}%`) as AuthRow[];
       for (const row of rows) {
         if (row.version !== VERSION) continue;
-        const raw = decryptKey(dataKey, account, keyProvider(row.key), row);
-        yield [row.key.slice(prefix.length), deserializeValue(type, raw)] as const;
+        try {
+          const raw = decryptKey(dataKey, account, keyProvider(row.key), row);
+          yield [row.key.slice(prefix.length), deserializeValue(type, raw)] as const;
+        } catch {
+          throw new Error('Saved WhatsApp session cannot be read. Disconnect and pair again.');
+        }
       }
     },
   };

@@ -1,6 +1,19 @@
 import type { AuthenticationState } from 'baileys';
 import type { DatabaseSync } from 'node:sqlite';
 
+export class WhatsAppError extends Error {
+  declare status: number;
+  declare code: string;
+  constructor(
+    message: string,
+    { status = 400, code = 'bad_request' }: { status?: number; code?: string } = {},
+  ) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
 export type WhatsAppConnectionStatus =
   | 'disconnected'
   | 'pairing'
@@ -41,12 +54,17 @@ export type WhatsAppSettingsView = {
   lastMessageAt: string | null;
 };
 
+export type WhatsAppSendPriority = 'reply' | 'ack' | 'tool';
+
 export type WhatsAppSendInput = {
   message: string;
   botId?: string | null;
   botName?: string | null;
   chatId?: string | null;
   chatUrl?: string | null;
+  includeLink?: boolean;
+  runId?: string | null;
+  priority?: WhatsAppSendPriority;
 };
 
 export type WhatsAppSendResult = {
@@ -57,21 +75,34 @@ export type WhatsAppSendResult = {
   messageIds: string[];
 };
 
+export type WhatsAppInboundMedia = {
+  kind: 'audio' | 'image' | 'document' | 'unsupported';
+  mime: string | null;
+  fileName: string | null;
+  caption: string;
+  download?: () => Promise<Buffer>;
+};
+
 export type WhatsAppInboundMessage = {
   waMessageId: string;
   senderJid: string;
   senderPhone: string | null;
   text: string;
   quotedMessageId: string | null;
+  quotedText?: string | null;
+  media?: WhatsAppInboundMedia | null;
   timestampMs: number | null;
 };
 
 export type WhatsAppOwnerInboundEvent = {
   account: string;
   waMessageId: string;
+  senderJid: string;
   senderPhone: string;
   text: string;
   quotedMessageId: string | null;
+  quotedText: string | null;
+  media: WhatsAppInboundMedia | null;
 };
 
 export type WhatsAppDisconnectKind =
@@ -98,7 +129,9 @@ export type WhatsAppTransportHandlers = {
 export type WhatsAppTransportSession = {
   sendText: (jid: string, text: string) => Promise<string | null>;
   sendPresence?: (jid: string, state: 'composing' | 'paused') => Promise<void>;
+  sendReaction?: (jid: string, waMessageId: string, emoji: string) => Promise<void>;
   markRead?: (jid: string, waMessageId: string) => Promise<void>;
+  warmLid?: (jid: string) => Promise<void>;
   logout: () => Promise<void>;
   close: () => Promise<void>;
 };
@@ -120,6 +153,7 @@ export type WhatsAppOptions = {
   secret?: unknown;
   transport?: WhatsAppTransport;
   autoConnect?: boolean;
+  rehearsal?: boolean;
   chunkDelayMs?: number;
   reconnectWaitMs?: number;
   now?: () => number;

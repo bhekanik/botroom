@@ -159,6 +159,8 @@ export function buildWhatsAppTools<Tool>({
           botName: bot.name,
           chatId: chat.id,
           chatUrl,
+          runId: capture.run.id,
+          priority: 'tool',
         });
       },
       true,
