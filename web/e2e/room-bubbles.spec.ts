@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 test.use({ reducedMotion: 'reduce' });
+
+const pinStyles = (page: Page, css: string) =>
+  page.evaluate((text) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(text);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  }, css);
 
 test(
   'room speech bubbles adapt when text grows and shrinks',
@@ -66,7 +74,14 @@ test.describe('room touch controls', () => {
       await page.goto('/');
       const lamp = page.getByRole('button', { name: 'Toggle floor lamp' });
       const bot = page.locator('.wb[data-placed][aria-label^="BudgetBot,"]');
-      await bot.evaluate((button) => button.style.setProperty('z-index', '10000', 'important'));
+      const place = await bot.evaluate((button) => getComputedStyle(button).transform);
+      await pinStyles(
+        page,
+        `
+          .wb[aria-label^="BudgetBot,"] { transform: ${place} !important; z-index: 10000 !important; }
+          .wb[aria-label^="BudgetBot,"] .wb-body { --rise: 65% !important; transform: none !important; }
+        `,
+      );
       const face = await bot.locator('.wb-face svg').boundingBox();
       if (!face) throw new Error('Missing BudgetBot face');
       const x = Math.round(face.x + face.width / 2);
@@ -101,18 +116,17 @@ test.describe('room touch controls', () => {
         ['Job Finder', 'translate(80px, 175px)', '10001'],
       ] as const) {
         const bot = page.locator(`.wb[data-placed][aria-label^="${name},"]`);
-        await bot.evaluate(
-          async (button, { transform, layer }) => {
-            button.style.setProperty('transform', transform, 'important');
-            button.style.setProperty('z-index', layer, 'important');
-            await Promise.all(button.getAnimations().map((animation) => animation.finished));
-          },
-          { transform, layer },
+        await expect(bot).toBeVisible();
+        await pinStyles(
+          page,
+          `
+            .wb[aria-label^="${name},"] { transform: ${transform} !important; z-index: ${layer} !important; }
+            .wb[aria-label^="${name},"] .wb-body { --rise: 65% !important; transform: none !important; }
+          `,
         );
-        await bot.locator('.wb-body').evaluate((body) => {
-          body.style.setProperty('--rise', '65%');
-          body.style.transform = 'none';
-        });
+        await bot.evaluate((button) =>
+          Promise.all(button.getAnimations().map((animation) => animation.finished)),
+        );
       }
       const front = page.locator('.wb[aria-label^="Job Finder,"]');
       const face = front.locator('.wb-face svg');
