@@ -7,6 +7,7 @@ import { Section } from '../rows';
 import { usePanelSpot } from '../panel-focus';
 import { ScheduleSheet } from './ScheduleSheet';
 import { ScheduleRow } from './ScheduleRow';
+import { Button } from '@/components/ui/button';
 
 export function Schedules({ bot, onNew }: { bot: Bot; onNew: () => void }) {
   const { state, chatId, openChat } = useWorkspace();
@@ -52,10 +53,10 @@ export function Schedules({ bot, onNew }: { bot: Bot; onNew: () => void }) {
               onEdit={() => setEditing(s.id)}
             />
           ))}
-          <button
-            type="button"
+          <Button
             onClick={onNew}
-            className="flex h-11 w-full items-center gap-2.5 px-3.5 text-sm font-medium text-foreground/85 transition-colors duration-[120ms] hover:bg-accent/60 hover:text-foreground"
+            variant="row"
+            className="h-11 gap-2.5 text-sm font-medium text-foreground/85 hover:text-foreground"
           >
             <span
               aria-hidden
@@ -64,7 +65,7 @@ export function Schedules({ bot, onNew }: { bot: Bot; onNew: () => void }) {
               <Plus className="size-3.5" strokeWidth={2} />
             </span>
             Schedule a task…
-          </button>
+          </Button>
         </Group>
         <ScheduleSheet
           bot={bot}

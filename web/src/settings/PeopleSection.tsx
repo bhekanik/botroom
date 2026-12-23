@@ -17,11 +17,15 @@ import {
   SectionTitle,
   SelectField,
   focusOnMount,
-  groupAction,
-  quietButton,
   useAction,
 } from '@/forms';
 import { PeopleWarning } from './PeopleWarning';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 function parseAliases(raw: string): string[] {
   return raw
@@ -59,10 +63,10 @@ function PersonForm({
       <div className="flex flex-col gap-3 p-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
-            <label htmlFor="person-name" className="text-xs font-medium text-muted-foreground">
+            <Label htmlFor="person-name" className="text-xs text-muted-foreground">
               Name
-            </label>
-            <input
+            </Label>
+            <Input
               ref={focusOnMount}
               id="person-name"
               type="text"
@@ -70,60 +74,55 @@ function PersonForm({
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="e.g. Thandi"
               disabled={busy}
-              className="rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground outline-none focus:border-primary"
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label htmlFor="person-rel" className="text-xs font-medium text-muted-foreground">
+            <Label htmlFor="person-rel" className="text-xs text-muted-foreground">
               Relationship
-            </label>
-            <input
+            </Label>
+            <Input
               id="person-rel"
               type="text"
               value={relationship}
               onChange={(e) => setRelationship(e.target.value)}
               placeholder="e.g. sister, manager, neighbour"
               disabled={busy}
-              className="rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground outline-none focus:border-primary"
             />
           </div>
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="person-aliases" className="text-xs font-medium text-muted-foreground">
+          <Label htmlFor="person-aliases" className="text-xs text-muted-foreground">
             Aliases or nicknames (comma-separated)
-          </label>
-          <input
+          </Label>
+          <Input
             id="person-aliases"
             type="text"
             value={aliases}
             onChange={(e) => setAliases(e.target.value)}
             placeholder="e.g. Thands, my sister"
             disabled={busy}
-            className="rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground outline-none focus:border-primary"
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="person-notes" className="text-xs font-medium text-muted-foreground">
+          <Label htmlFor="person-notes" className="text-xs text-muted-foreground">
             Notes
-          </label>
-          <textarea
+          </Label>
+          <Textarea
             id="person-notes"
             rows={3}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="What your bots should know about them…"
             disabled={busy}
-            className="rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground outline-none focus:border-primary"
+            className="resize-y"
           />
         </div>
         <PeopleWarning message={error} />
         <div className="flex items-center justify-end gap-2">
-          <button type="button" className={quietButton} onClick={onCancel} disabled={busy}>
+          <Button variant="outline" onClick={onCancel} disabled={busy}>
             Cancel
-          </button>
-          <button
-            type="button"
-            className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
+          </Button>
+          <Button
             disabled={busy || !displayName.trim()}
             onClick={() =>
               void onSave({
@@ -139,7 +138,7 @@ function PersonForm({
             }
           >
             {initial ? 'Save changes' : 'Add person'}
-          </button>
+          </Button>
         </div>
       </div>
     </Group>
@@ -176,9 +175,9 @@ function PersonRow({
               {person.displayName}
             </span>
             {person.relationship && (
-              <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-muted-foreground">
+              <Badge variant="secondary" className="bg-accent text-muted-foreground">
                 {person.relationship}
-              </span>
+              </Badge>
             )}
             <span className="text-xs text-muted-foreground">
               {person.mentionCount === 1 ? '1 mention' : `${person.mentionCount} mentions`}
@@ -194,19 +193,17 @@ function PersonRow({
           )}
         </div>
         <div className="flex shrink-0 items-center gap-1 max-sm:self-end">
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="outline"
             disabled={busy}
-            onClick={(e) => onEdit(e.currentTarget)}
+            onClick={(e) => onEdit(e.currentTarget as HTMLButtonElement)}
             aria-label={`Edit ${person.displayName}`}
           >
             <Pencil aria-hidden className="size-3.5" />
-          </button>
+          </Button>
           {others.length > 0 && (
-            <button
-              type="button"
-              className={quietButton}
+            <Button
+              variant="outline"
               disabled={busy}
               onClick={() => {
                 setTargetId('');
@@ -215,24 +212,21 @@ function PersonRow({
               aria-label={`Merge ${person.displayName}`}
             >
               <GitMerge aria-hidden className="size-3.5" />
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="outline"
             disabled={busy}
             onClick={onDelete}
             aria-label={`Forget ${person.displayName}`}
           >
             <Trash2 aria-hidden className="size-3.5" />
-          </button>
+          </Button>
         </div>
       </div>
       {merging && others.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-border/70 bg-muted/30 p-2 text-xs">
-          <label htmlFor={`merge-${person.id}`} className="text-muted-foreground">
-            Same person as
-          </label>
+          <Label htmlFor={`merge-${person.id}`}>Same person as</Label>
           <SelectField
             id={`merge-${person.id}`}
             size="sm"
@@ -246,24 +240,18 @@ function PersonRow({
             }))}
             className="w-auto max-w-56"
           />
-          <button
-            type="button"
-            className="rounded bg-primary px-2 py-1 text-xs font-medium text-primary-foreground"
+          <Button
+            size="xs"
             disabled={busy || !target}
             onClick={() => {
               if (target) onMerge(target);
             }}
           >
             Review merge
-          </button>
-          <button
-            type="button"
-            className={quietButton}
-            disabled={busy}
-            onClick={() => setMerging(false)}
-          >
+          </Button>
+          <Button variant="outline" disabled={busy} onClick={() => setMerging(false)}>
             Cancel
-          </button>
+          </Button>
         </div>
       )}
       <PeopleWarning message={error} />
@@ -297,9 +285,9 @@ function PeopleStatus({
         <Group>
           <div className="flex items-center justify-between gap-2 p-4">
             <InlineError message={errorMessage(list.error, 'Couldn’t load people.')} />
-            <button type="button" className={quietButton} onClick={() => void list.refetch()}>
+            <Button variant="outline" onClick={() => void list.refetch()}>
               Try again
-            </button>
+            </Button>
           </div>
         </Group>
       )}
@@ -314,21 +302,21 @@ function PeopleStatus({
           <Group>
             <div className="flex items-center justify-between gap-2 p-4">
               <p role="status">No matching people</p>
-              <button type="button" className={quietButton} onClick={onClear}>
+              <Button variant="outline" onClick={onClear}>
                 Clear search
-              </button>
+              </Button>
             </div>
           </Group>
         ) : (
           <Group>
-            <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+            <Empty>
               <Users aria-hidden className="size-6 text-muted-foreground" strokeWidth={1.5} />
-              <p className="text-base">No people saved yet</p>
-              <p className="max-w-sm text-sm text-muted-foreground">
+              <EmptyTitle>No people saved yet</EmptyTitle>
+              <EmptyDescription>
                 Add people in your life — or tell any bot about them — and all your bots share who
                 they are in your private chats.
-              </p>
-            </div>
+              </EmptyDescription>
+            </Empty>
           </Group>
         ))}
     </>
@@ -396,10 +384,10 @@ export function PeopleSection() {
       <SectionTitle>People</SectionTitle>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-52 flex-1 flex-col gap-1">
-          <label htmlFor="people-search" className="text-xs font-medium text-muted-foreground">
+          <Label htmlFor="people-search" className="text-xs text-muted-foreground">
             Search people
-          </label>
-          <input
+          </Label>
+          <Input
             ref={searchField}
             id="people-search"
             type="search"
@@ -410,18 +398,17 @@ export function PeopleSection() {
               setQuery(e.target.value);
             }}
             placeholder="Filter by name, alias, or relationship…"
-            className="rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground outline-none focus:border-primary"
           />
         </div>
-        <button
-          type="button"
-          className={groupAction}
+        <Button
+          variant="ghost"
+          size="sm"
           disabled={locked}
-          onClick={(e) => edit('new', e.currentTarget)}
+          onClick={(e) => edit('new', e.currentTarget as HTMLButtonElement)}
         >
           <Plus aria-hidden className="size-3.5" strokeWidth={1.75} />
           Add person
-        </button>
+        </Button>
       </div>
       {editor && (
         <PersonForm

@@ -5,6 +5,11 @@ import { createMeeting, errorMessage, uploadMeetingAudio, type Bot } from '@/dat
 import { useWorkspace } from '@/workspace-context';
 import { Button } from '@/components/ui/button';
 import { InlineError, PanelSheet } from '@/forms';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Card } from '@/components/ui/card';
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -158,57 +163,40 @@ export function MeetingCaptureSheet({
       description={`Record audio or paste a transcript. ${bot.name} writes the summary, decisions, and action items in this chat.`}
     >
       <div className="flex flex-col gap-4">
-        <div role="group" aria-label="Capture mode" className="flex gap-1.5">
-          <button
-            type="button"
-            disabled={recording || sending}
-            aria-pressed={mode === 'record'}
-            onClick={() => setMode('record')}
-            className={
-              mode === 'record'
-                ? 'inline-flex h-8 items-center gap-1.5 rounded-full bg-accent px-3 text-sm text-foreground'
-                : 'inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-sm text-muted-foreground hover:bg-accent/60 hover:text-foreground'
-            }
-          >
+        <ToggleGroup
+          aria-label="Capture mode"
+          variant="pill"
+          deselectable={false}
+          disabled={recording || sending}
+          value={[mode]}
+          onValueChange={([next]) => {
+            if (next === 'record' || next === 'transcript') setMode(next);
+          }}
+        >
+          <ToggleGroupItem value="record">
             <Mic aria-hidden className="size-3.5" strokeWidth={1.75} />
             Record audio
-          </button>
-          <button
-            type="button"
-            disabled={recording || sending}
-            aria-pressed={mode === 'transcript'}
-            onClick={() => setMode('transcript')}
-            className={
-              mode === 'transcript'
-                ? 'inline-flex h-8 items-center gap-1.5 rounded-full bg-accent px-3 text-sm text-foreground'
-                : 'inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-sm text-muted-foreground hover:bg-accent/60 hover:text-foreground'
-            }
-          >
+          </ToggleGroupItem>
+          <ToggleGroupItem value="transcript">
             <FileAudio aria-hidden className="size-3.5" strokeWidth={1.75} />
             Paste transcript
-          </button>
-        </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
 
         <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor={`meeting-title-${bot.id}`}
-            className="text-sm font-medium text-muted-foreground"
-          >
-            Meeting title
-          </label>
-          <input
+          <Label htmlFor={`meeting-title-${bot.id}`}>Meeting title</Label>
+          <Input
             id={`meeting-title-${bot.id}`}
             type="text"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="Optional"
             disabled={sending}
-            className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
           />
         </div>
 
         {mode === 'record' ? (
-          <div className="flex flex-col gap-3 rounded-[14px] bg-card p-4">
+          <Card variant="plain">
             <p className="text-sm text-muted-foreground">
               {recording
                 ? `Recording ${formatDuration(elapsedSec)}. Let people know you are taking notes.`
@@ -240,24 +228,19 @@ export function MeetingCaptureSheet({
                 </Button>
               )}
             </div>
-          </div>
+          </Card>
         ) : (
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor={`meeting-transcript-${bot.id}`}
-                className="text-sm font-medium text-muted-foreground"
-              >
-                Transcript
-              </label>
-              <textarea
+              <Label htmlFor={`meeting-transcript-${bot.id}`}>Transcript</Label>
+              <Textarea
                 id={`meeting-transcript-${bot.id}`}
                 rows={6}
                 value={transcript}
                 onChange={(event) => setTranscript(event.target.value)}
                 placeholder={`Paste a meeting transcript for ${bot.name}…`}
                 disabled={sending}
-                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
+                className="resize-y"
               />
             </div>
             <div className="flex justify-end gap-2">

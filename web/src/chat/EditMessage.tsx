@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 export function EditMessage({
   text,
@@ -31,10 +33,10 @@ export function EditMessage({
         void send();
       }}
     >
-      <label className="sr-only" htmlFor="edit-message">
+      <Label className="sr-only" htmlFor="edit-message">
         Edit your message
-      </label>
-      <textarea
+      </Label>
+      <Textarea
         id="edit-message"
         ref={box}
         value={value}
@@ -50,7 +52,7 @@ export function EditMessage({
             void send();
           }
         }}
-        className="w-full resize-none rounded-[14px] border border-input bg-transparent px-4 py-2.5 text-body outline-none transition-colors focus:border-ring"
+        className="px-4 text-body"
       />
       <div className="flex items-center gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={pending}>

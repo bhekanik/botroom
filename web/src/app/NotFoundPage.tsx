@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { Link } from '@tanstack/react-router';
 import { BotFace, type FaceSpec } from '@/faces';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { cn } from '@/lib';
 
 const FACE: FaceSpec = { v: 1, body: 'blob', color: 'sky', eyes: 'pill', eyeScale: 1 };
 
@@ -17,10 +19,7 @@ export function NotFoundPage() {
       <p className="mt-2 max-w-sm text-base text-muted-foreground">
         The link may be old or mistyped. Your bots are in Botroom.
       </p>
-      <Link
-        to="/"
-        className="mt-6 inline-flex h-10 items-center rounded-[10px] bg-primary px-5 text-base font-medium text-primary-foreground transition-opacity duration-[120ms] hover:opacity-90"
-      >
+      <Link to="/" className={cn(buttonVariants({ size: 'xl' }), 'mt-6 h-10')}>
         Go to Botroom
       </Link>
     </main>

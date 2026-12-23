@@ -2,28 +2,30 @@ import { Search } from 'lucide-react';
 import { cn } from '@/lib';
 import { openPalette } from '@/palette';
 import { SHORTCUTS, ariaKeys, keyText } from '@/shortcuts';
-import { RailTip, railButton } from '@/components';
+import { RailTip } from '@/components';
 import { useWorkspace } from '@/workspace-context';
 import { AccountMenu } from './AccountMenu';
 import { BotListMenu } from './BotListMenu';
 import { NewMenu } from './NewMenu';
 import { SidebarToggle } from './SidebarRail';
 import './home-menus.css';
+import { Button } from '@/components/ui/button';
+import { Kbd } from '@/components/ui/kbd';
 
 export function RailHeader({ railHeld }: { railHeld: boolean }) {
   return (
     <div className="home-toolbar flex shrink-0 flex-col items-center gap-1 pt-2.5 pb-1">
       {!railHeld && <SidebarToggle rail />}
       <RailTip label="Search" keys={keyText(SHORTCUTS.search.keys[0])}>
-        <button
-          type="button"
+        <Button
           onClick={openPalette}
           aria-label="Search bots and actions"
           aria-keyshortcuts={ariaKeys(SHORTCUTS.search.keys[0])}
-          className={railButton}
+          variant="sidebar"
+          size="icon-xl"
         >
           <Search aria-hidden className="size-4" strokeWidth={1.75} />
-        </button>
+        </Button>
       </RailTip>
       <NewMenu rail />
       <BotListMenu rail />
@@ -50,12 +52,12 @@ export function WideHeader({ railHeld, bottom = false }: { railHeld: boolean; bo
     >
       {bottom && <AccountMenu bottom />}
       {bottom && menus}
-      <button
-        type="button"
+      <Button
         onClick={openPalette}
         aria-keyshortcuts={ariaKeys(SHORTCUTS.search.keys[0])}
+        variant="quiet"
         className={cn(
-          'flex min-w-0 flex-1 items-center gap-2 rounded-[10px] text-base text-muted-foreground transition-colors duration-[120ms] hover:text-foreground',
+          'min-w-0 flex-1 gap-2 rounded-lg text-base',
           bottom
             ? 'min-h-11 justify-center bg-sidebar-accent/80 px-2 hover:bg-sidebar-accent active:bg-sidebar-foreground/15 active:text-sidebar-foreground'
             : 'home-toolbar-search h-9 pl-2.5 pr-2 hover:bg-sidebar-accent/60',
@@ -65,12 +67,8 @@ export function WideHeader({ railHeld, bottom = false }: { railHeld: boolean; bo
         <span className={bottom ? undefined : 'flex-1 text-left'}>
           Search <span className="sr-only">bots and actions</span>
         </span>
-        {!narrow && (
-          <kbd aria-hidden className="font-sans text-xs text-muted-foreground">
-            {keyText(SHORTCUTS.search.keys[0])}
-          </kbd>
-        )}
-      </button>
+        {!narrow && <Kbd aria-hidden>{keyText(SHORTCUTS.search.keys[0])}</Kbd>}
+      </Button>
       {!bottom && menus}
       {!narrow && !railHeld && <SidebarToggle rail={false} />}
     </div>

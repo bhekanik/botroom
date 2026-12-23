@@ -1,10 +1,15 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { ExternalLink } from 'lucide-react';
-import { cn, keyed } from '@/lib';
-import { fieldClass, InlineError, primaryButton, quietButton } from '@/forms';
+import { keyed } from '@/lib';
+import { InlineError } from '@/forms';
 import { focusOnMount, useAction } from '@/forms';
 import { keysLink, saveSearchKey, webSearchKey, type WebSearchSettings } from './web-search-api';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { cn } from '@/lib';
 
 export function SearchKeySteps({ settings }: { settings: WebSearchSettings }) {
   const link = keysLink(settings.setup.keysUrl);
@@ -25,7 +30,7 @@ export function SearchKeySteps({ settings }: { settings: WebSearchSettings }) {
           href={link}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-8 w-fit items-center gap-1.5 rounded-[8px] border border-border px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] hover:bg-accent"
+          className={cn(buttonVariants({ variant: 'outline' }), 'w-fit')}
         >
           {settings.setup.linkLabel}
           <ExternalLink aria-hidden className="size-3.5" strokeWidth={1.75} />
@@ -65,11 +70,11 @@ export function SearchKeyForm({
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-2" data-search-key-form>
-      <label htmlFor={fieldId} className="text-sm text-muted-foreground">
+      <Label htmlFor={fieldId}>
         {replacing ? `New ${settings.label} API key` : `${settings.label} API key`}
-      </label>
+      </Label>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input
+        <Input
           id={fieldId}
           type="password"
           autoComplete="off"
@@ -78,21 +83,16 @@ export function SearchKeyForm({
           placeholder="tvly-…"
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className={fieldClass}
           ref={focusOnMount}
         />
         <div className="flex shrink-0 gap-2">
-          <button
-            type="submit"
-            className={cn(primaryButton, 'h-9')}
-            disabled={!!action.pending || !value.trim()}
-          >
+          <Button type="submit" size="lg" disabled={!!action.pending || !value.trim()}>
             {action.pending === 'key' ? 'Checking…' : 'Check and save'}
-          </button>
+          </Button>
           {onCancel && (
-            <button
-              type="button"
-              className={cn(quietButton, 'h-9')}
+            <Button
+              variant="outline"
+              size="lg"
               disabled={action.pending === 'key'}
               onClick={() => {
                 setValue('');
@@ -100,7 +100,7 @@ export function SearchKeyForm({
               }}
             >
               Cancel
-            </button>
+            </Button>
           )}
         </div>
       </div>

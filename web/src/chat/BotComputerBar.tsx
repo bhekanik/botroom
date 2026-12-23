@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib';
 import { usePanelRoute, useSettingsNavigation } from '@/routes';
 import { useWorkspace } from '@/workspace-context';
+import { Card } from '@/components/ui/card';
 
 type BarMode = 'needs-you' | 'held' | 'working' | 'no-computer';
 type BusyState = 'takeover' | 'handback' | 'dismiss' | null;
@@ -265,11 +266,13 @@ export function BotComputerBar({
 
   return (
     <div className="mx-auto mb-2 w-full max-w-[720px] shrink-0 px-4 sm:px-6">
-      <div
+      <Card
+        variant="outline"
+        size="none"
         data-bot-computer-bar={info.mode}
         role={info.mode === 'needs-you' ? 'alert' : 'status'}
         className={cn(
-          'flex flex-col gap-2.5 rounded-[14px] border px-3.5 py-2.5 text-sm transition-colors sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3',
+          'gap-2.5 px-3.5 py-2.5 text-sm transition-colors sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3',
           SURFACE[info.mode],
         )}
       >
@@ -305,7 +308,7 @@ export function BotComputerBar({
             onSetupComputer={() => settings.open('computers')}
           />
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -7,16 +7,7 @@ import {
   readyCapabilities,
   type WorkerDetail,
 } from '@/data';
-import {
-  Group,
-  Help,
-  InlineError,
-  Row,
-  StatusDot,
-  primaryButton,
-  quietButton,
-  useAction,
-} from '@/forms';
+import { Group, Help, InlineError, Row, StatusDot, useAction } from '@/forms';
 import {
   ACCESS_COPY,
   BOUNDARY_COPY,
@@ -28,6 +19,7 @@ import {
 
 import { StepNote } from './ComputerSetupSteps';
 import { SETUP_STEPS, type ReportedStep } from './computer-setup-steps';
+import { Button } from '@/components/ui/button';
 type Proof = { lines: string[]; verified: string };
 
 export function ComputerReady({
@@ -92,14 +84,13 @@ export function ComputerReady({
             label="Check its boundary"
             help={`Botroom runs one command on ${worker.name} that tries a direct connection, then tells you what happened.`}
           >
-            <button
-              type="button"
-              className={proof ? quietButton : primaryButton}
+            <Button
+              variant={proof ? 'outline' : 'default'}
               disabled={action.pending !== null}
               onClick={() => void tryIt()}
             >
               {action.pending ? 'Checking' : proof ? 'Check again' : 'Try it'}
-            </button>
+            </Button>
           </Row>
           {proof && (
             <Row
@@ -118,9 +109,7 @@ export function ComputerReady({
       <InlineError message={action.error} />
       <Help>Your bots can use it from their next task. Manage it in Your computers.</Help>
       <div className="flex justify-end">
-        <button type="button" className={primaryButton} onClick={onDone}>
-          Done
-        </button>
+        <Button onClick={onDone}>Done</Button>
       </div>
     </div>
   );

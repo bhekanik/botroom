@@ -22,6 +22,8 @@ import { useToast } from '@/components';
 import { Initials } from '@/sharing';
 import { OwnGroupBubble } from './SentInGroup';
 import { WhatBotSawSheet } from './WhatBotSawSheet';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 export const Items = memo(function Items({
   transcript,
@@ -412,10 +414,7 @@ export function Status({ transcript }: { transcript: Transcript }) {
     <div className="mx-auto flex w-full max-w-[720px] flex-col gap-2 px-4 pb-2">
       {transcript.status.map((row) =>
         row.state === 'waiting' ? (
-          <div
-            key={row.chatId}
-            className="flex items-center gap-3 rounded-[14px] border border-border bg-card px-4 py-3"
-          >
+          <Card size="none" key={row.chatId} className="flex-row items-center gap-3 px-4 py-3">
             <Face
               botId={row.botId}
               size={20}
@@ -436,16 +435,12 @@ export function Status({ transcript }: { transcript: Transcript }) {
               </p>
             </div>
             {row.forYou && (
-              <button
-                type="button"
-                onClick={() => openChat(row.botId, row.chatId, row.target ?? undefined)}
-                className="h-8 shrink-0 rounded-[8px] bg-primary px-3 text-sm font-medium text-primary-foreground"
-              >
+              <Button onClick={() => openChat(row.botId, row.chatId, row.target ?? undefined)}>
                 Review
-              </button>
+              </Button>
             )}
             {stop(row)}
-          </div>
+          </Card>
         ) : (
           <WorkingStatus key={row.chatId} row={row} name={name(row.botId)}>
             {stop(row)}
@@ -453,9 +448,10 @@ export function Status({ transcript }: { transcript: Transcript }) {
         ),
       )}
       {unfinished.map((retry) => (
-        <div
+        <Card
+          size="none"
           key={retry.chatId}
-          className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] border border-border bg-card px-4 py-3"
+          className="flex-row flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3"
         >
           <p className="min-w-0 flex-1 text-sm text-muted-foreground">
             {name(retry.botId)} stopped, but part of your Stop didn’t finish.
@@ -467,7 +463,7 @@ export function Status({ transcript }: { transcript: Transcript }) {
             retry={retry}
             refresh={refreshGroup}
           />
-        </div>
+        </Card>
       ))}
       {keyedQueue(transcript.queued).map(({ key, row }) => (
         <p key={key} className="pl-[30px] text-xs text-muted-foreground">

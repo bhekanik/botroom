@@ -11,7 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Group, InlineError, Row, destructiveButton, quietButton, useAction } from '@/forms';
+import { Group, InlineError, Row, useAction } from '@/forms';
 import {
   ALREADY_SIGNED_OUT,
   DEVICES_HELP,
@@ -22,6 +22,7 @@ import {
   type SignedInDevice,
 } from './devices-data';
 import { devicesKey, devicesQuery } from './settings-queries';
+import { Button } from '@/components/ui/button';
 
 export function Devices() {
   const client = useQueryClient();
@@ -47,23 +48,22 @@ export function Devices() {
           <Row label="Loading devices…" />
         ) : query.error ? (
           <Row label="Couldn’t load your devices" help={query.error.message}>
-            <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+            <Button variant="outline" onClick={() => void query.refetch()}>
               Try again
-            </button>
+            </Button>
           </Row>
         ) : (
           devices.map((device) => (
             <Row key={device.id} label={device.label} help={deviceHelp(device, now)}>
               {!device.current && (
-                <button
-                  type="button"
-                  className={destructiveButton}
+                <Button
+                  variant="destructive"
                   disabled={!!action.pending}
                   aria-label={`Sign out ${device.label}`}
                   onClick={() => setLeaving(device)}
                 >
                   {action.pending === `sign-out:${device.id}` ? 'Signing out…' : 'Sign out'}
-                </button>
+                </Button>
               )}
             </Row>
           ))

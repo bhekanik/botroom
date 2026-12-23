@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ComputerEnrollment } from '../../../contracts/generated/api-types.generated.ts';
 import { CopyButton, InlineError, StatusDot } from '@/forms';
+import { Card } from '@/components/ui/card';
 
 function breakable(url: string): ReactNode[] {
   return url
@@ -31,7 +32,7 @@ export function CommandBox({
     seconds = Math.floor((remaining % 60_000) / 1000);
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-start gap-2 rounded-[14px] bg-muted/55 p-3 dark:bg-muted/60">
+      <Card variant="muted" size="none" className="flex-row items-start gap-2 p-3">
         <code
           aria-label="Command to run"
           className="min-w-0 flex-1 px-1 py-1 font-mono text-[13px] leading-5 [overflow-wrap:break-word]"
@@ -50,7 +51,7 @@ export function CommandBox({
         {enrollment && !expired && (
           <CopyButton value={command} label="Copy command" className="size-8" />
         )}
-      </div>
+      </Card>
       <div
         className="flex items-center gap-2 px-1 text-sm text-muted-foreground"
         role="status"

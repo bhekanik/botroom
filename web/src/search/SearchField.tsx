@@ -1,5 +1,11 @@
 import { Search, X } from 'lucide-react';
 import { searchFieldRef } from './field-focus';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ui/input-group';
 
 export function SearchField({
   value,
@@ -11,9 +17,11 @@ export function SearchField({
   onClear: () => void;
 }) {
   return (
-    <div className="flex h-11 items-center gap-2.5 rounded-[12px] border border-input px-3.5 focus-within:ring-2 focus-within:ring-ring">
-      <Search aria-hidden className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
-      <input
+    <InputGroup className="h-11">
+      <InputGroupAddon className="pl-3.5">
+        <Search aria-hidden strokeWidth={1.75} />
+      </InputGroupAddon>
+      <InputGroupInput
         ref={searchFieldRef}
         type="search"
         value={value}
@@ -23,18 +31,14 @@ export function SearchField({
         autoComplete="off"
         spellCheck={false}
         maxLength={500}
-        className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
-        <button
-          type="button"
-          aria-label="Clear search"
-          onClick={onClear}
-          className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
-        >
-          <X aria-hidden className="size-4" strokeWidth={1.75} />
-        </button>
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton size="icon-xs" aria-label="Clear search" onClick={onClear}>
+            <X aria-hidden strokeWidth={1.75} />
+          </InputGroupButton>
+        </InputGroupAddon>
       )}
-    </div>
+    </InputGroup>
   );
 }

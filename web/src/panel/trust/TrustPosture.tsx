@@ -5,6 +5,7 @@ import type { Bot } from '@/data';
 import { cn } from '@/lib';
 import { TRUST_COPY, useOwnComputerLine } from '@/trust';
 import { Section } from '../rows';
+import { Button } from '@/components/ui/button';
 
 type Capability = TrustRead['capabilities'][number];
 type Reads = TrustRead['status'][number]['privateData'];
@@ -36,11 +37,11 @@ function PostureTile({
 }) {
   const Icon = item.icon;
   return (
-    <button
-      type="button"
+    <Button
       aria-expanded={open}
       aria-label={`${open ? 'Hide' : 'Show'} evidence: ${item.sentence}`}
       onClick={onToggle}
+      variant="bare"
       className={cn(
         'flex min-h-[76px] flex-col items-start justify-between gap-2 rounded-[14px] border px-3 py-2.5 text-left transition-colors',
         open
@@ -69,7 +70,7 @@ function PostureTile({
         />
       </div>
       <span className="text-[12px] leading-snug font-medium text-foreground">{item.sentence}</span>
-    </button>
+    </Button>
   );
 }
 

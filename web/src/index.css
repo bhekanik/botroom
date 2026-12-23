@@ -1,3 +1,4 @@
+@import '@ui-sdk/core/layer.css';
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
@@ -7,6 +8,7 @@
 @import './short-phone.css';
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant data-selected (&:where([data-selected]:not([data-selected='false'])));
 
 /* Tokens from docs/blueprint/03-design-concept.md "Visual language".
    Dark is the default (theme-init.js sets .dark before paint); light is first-class. */
@@ -200,15 +202,6 @@
 [data-accent='bubble'].bg-bot-bubble,
 [data-accent='send'].bg-bot-bubble {
   box-shadow: var(--bot-bubble-ring, none);
-}
-
-/* Base UI would inject these with a <style> tag; the CSP forbids that, so the
-   app mounts in <CSPProvider disableStyleElements> and ships them here. */
-.base-ui-disable-scrollbar {
-  scrollbar-width: none;
-}
-.base-ui-disable-scrollbar::-webkit-scrollbar {
-  display: none;
 }
 
 @layer base {
@@ -687,7 +680,7 @@
 .reduce-motion [data-slot='switch-thumb'] {
   transition-property: none;
 }
-.reduce-motion [data-slot='sheet-content'] {
+.reduce-motion [data-slot='dialog-content'][data-side] {
   translate: none;
 }
 
@@ -726,7 +719,7 @@
   .animate-pulse {
     animation: none;
   }
-  [data-slot='sheet-content'] {
+  [data-slot='dialog-content'][data-side] {
     translate: none;
   }
   [data-slot='switch-thumb'] {

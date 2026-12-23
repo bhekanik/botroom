@@ -1,9 +1,12 @@
-import { cn } from '@/lib';
 import { Switch } from '@/components/ui/switch';
-import { Disclosure, Group, Help, InlineError, Row, fieldClass, quietButton } from '@/forms';
+import { Disclosure, Group, Help, InlineError, Row } from '@/forms';
 import { StepButtons } from './ComputerStepButtons';
 import { HelpLink } from './HelpLink';
 import type { Agent, ComputerThings } from './use-computer-choices';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 const AGENTS: { id: Agent; label: string; install: string }[] = [
   { id: 'codex', label: 'Codex', install: 'https://developers.openai.com/codex/cli' },
@@ -35,14 +38,14 @@ export function ThingsStep({
           labelFor="add-folders"
           help="Names for folders you set up on that computer, like “projects”."
         >
-          <input
+          <Input
             id="add-folders"
             aria-label="Folders"
             value={folders}
             onChange={(e) => onChange({ folders: e.target.value })}
             placeholder="projects, notes"
             autoComplete="off"
-            className={cn(fieldClass, 'w-56')}
+            className="w-56"
           />
         </Row>
         {AGENTS.map((agent) => (
@@ -70,14 +73,14 @@ export function ThingsStep({
           labelFor="add-tools"
           help="Command names from that computer’s setup"
         >
-          <input
+          <Input
             id="add-tools"
             aria-label="Other tools"
             value={tools}
             onChange={(e) => onChange({ tools: e.target.value })}
             placeholder="git, gh, curl"
             autoComplete="off"
-            className={cn(fieldClass, 'w-56')}
+            className="w-56"
           />
         </Row>
       </Group>
@@ -92,24 +95,18 @@ export function ThingsStep({
       </Help>
       <Disclosure>
         <div className="grid gap-2">
-          <label htmlFor="add-capabilities" className="text-sm text-muted-foreground">
-            Exact capability allow-list, comma separated
-          </label>
-          <textarea
+          <Label htmlFor="add-capabilities">Exact capability allow-list, comma separated</Label>
+          <Textarea
             id="add-capabilities"
             rows={3}
             value={custom ?? generated.join(', ')}
             onChange={(e) => onChange({ custom: e.target.value })}
-            className={cn(fieldClass, 'h-auto py-2 font-mono text-xs')}
+            className="font-mono text-xs resize-y"
           />
           {custom !== null && (
-            <button
-              type="button"
-              className={cn(quietButton, 'w-fit')}
-              onClick={() => onChange({ custom: null })}
-            >
+            <Button variant="outline" className="w-fit" onClick={() => onChange({ custom: null })}>
               Use the choices above
-            </button>
+            </Button>
           )}
         </div>
       </Disclosure>

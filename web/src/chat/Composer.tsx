@@ -21,7 +21,6 @@ import { composerNotices } from './ComposerNotices';
 import { composerBlocked } from './ComposerBlocked';
 import { ComposerAttachmentList } from './ComposerAttachmentList';
 import { composerTools } from './ComposerTools';
-import { MentionMenu, useMentionMenu } from './MentionMenu';
 import { useComposerHistory } from './composer-history';
 import { StopRunButton } from './StopRunButton';
 import { useComposerAttachments } from './use-composer-attachments';
@@ -99,21 +98,12 @@ export function Composer({ history = [] }: { history?: readonly string[] }) {
   useShortcut('composer', () => field.current?.focus());
 
   const teammates = state.bots.filter((other) => other.id !== bot?.id);
-  const mentions = useMentionMenu({
-    bots: teammates,
-    onInsert: (value, at) => {
-      caret.current = at;
-      setText(value);
-      recall.edited();
-    },
-  });
   const recall = useComposerHistory({
     sent: history,
     resetKey: key,
     apply: (value) => {
       caret.current = value.length;
       setText(value);
-      mentions.close();
     },
   });
 
@@ -154,7 +144,7 @@ export function Composer({ history = [] }: { history?: readonly string[] }) {
   });
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (mentions.onKeyDown(event) || recall.onKeyDown(event)) return;
+    if (recall.onKeyDown(event)) return;
     if (isSubmitKey(event)) {
       event.preventDefault();
       void send();
@@ -193,13 +183,11 @@ export function Composer({ history = [] }: { history?: readonly string[] }) {
       })}
       label={`Message ${bot!.name}`}
       text={text}
-      onText={(value, at) => {
+      onText={(value) => {
         setText(value);
         recall.edited();
-        mentions.track(value, at);
       }}
-      fieldProps={mentions.fieldProps}
-      overlay={<MentionMenu menu={mentions} text={text} label="Bots to ask" />}
+      mentions={{ bots: teammates, label: 'Bots to ask' }}
       onKeyDown={onKeyDown}
       onPaste={onPaste}
       placeholder={canStop ? 'Send another instruction while I work' : `Message ${bot!.name}`}

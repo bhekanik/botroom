@@ -37,6 +37,21 @@ if (typeof HTMLElement !== 'undefined') {
   });
 }
 
+if (typeof document !== 'undefined') {
+  Performance.prototype.getEntriesByType ??= () => [];
+  HTMLElement.prototype.showPopover = () => {};
+  HTMLElement.prototype.hidePopover = () => {};
+  Element.prototype.getAnimations = () => [];
+  Element.prototype.checkVisibility = () => true;
+  Element.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  document.elementFromPoint = () => null;
+  document.elementsFromPoint = () => [];
+  const style = document.createElement('style');
+  style.textContent =
+    '[popover] { display: block !important } [data-ui-sdk-announcer] { display: none }';
+  document.head.append(style);
+}
+
 if (typeof globalThis.ResizeObserver === 'undefined') {
   globalThis.ResizeObserver = class {
     observe() {}

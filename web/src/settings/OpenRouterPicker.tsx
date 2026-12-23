@@ -14,6 +14,8 @@ import { ModelRanking } from './ModelRanking';
 import { rankingHelp } from './ranking-help';
 import { PickerGroup, type PickerRow } from './PickerGroup';
 import { useOpenRouter } from './use-openrouter';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export function OpenRouterPicker() {
   const { state } = useWorkspace();
@@ -53,15 +55,13 @@ export function OpenRouterPicker() {
       searchLabel="Search OpenRouter models"
       empty="No OpenRouter models are listed yet."
       moreControls={
-        <label className="flex items-center gap-2 px-1 text-sm text-muted-foreground">
-          <input
-            type="checkbox"
+        <Label className="px-1 font-normal text-muted-foreground">
+          <Checkbox
             checked={includeHidden}
-            onChange={(event) => setIncludeHidden(event.target.checked)}
-            className="size-4 accent-foreground"
+            onCheckedChange={(checked) => setIncludeHidden(checked === true)}
           />
           Previews and dated versions
-        </label>
+        </Label>
       }
     >
       {data.modelsError && <Help className="text-destructive">{data.modelsError}</Help>}

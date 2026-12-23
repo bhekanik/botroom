@@ -4,6 +4,7 @@ import { Face, useWorkspace } from '@/workspace-context';
 import { Switch } from '@/components/ui/switch';
 import { Group, Row } from '@/forms';
 import { StepButtons } from './ComputerStepButtons';
+import { Button } from '@/components/ui/button';
 
 export function BotsStep({
   allBots,
@@ -40,22 +41,22 @@ export function BotsStep({
           {bots.map((bot) => {
             const on = picked.has(bot.id);
             return (
-              <button
+              <Button
                 key={bot.id}
-                type="button"
                 aria-pressed={on}
                 onClick={() =>
                   onChosen(on ? chosen.filter((id) => id !== bot.id) : [...chosen, bot.id])
                 }
+                variant="outline"
                 className={cn(
-                  'flex h-12 items-center gap-2.5 rounded-[10px] px-3 text-left text-base ring-1 transition-colors duration-[120ms]',
-                  on ? 'bg-accent ring-ring/60' : 'ring-input hover:bg-accent/60',
+                  'h-12 gap-2.5 rounded-lg px-3 text-left text-base font-normal',
+                  on && 'border-ring/60',
                 )}
               >
                 <Face botId={bot.id} size={28} decorative paused />
                 <span className="min-w-0 flex-1 truncate">{bot.name}</span>
                 {on && <Check aria-hidden className="size-4 text-foreground" strokeWidth={2} />}
-              </button>
+              </Button>
             );
           })}
         </div>

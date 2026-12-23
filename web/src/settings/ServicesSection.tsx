@@ -1,16 +1,6 @@
 import { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
-import {
-  Group,
-  Help,
-  InlineError,
-  Row,
-  SectionTitle,
-  StatusDot,
-  fieldClass,
-  quietButton,
-  type Tone,
-} from '@/forms';
+import { Group, Help, InlineError, Row, SectionTitle, StatusDot, type Tone } from '@/forms';
 import {
   httpsOnly,
   matchesFilter,
@@ -19,6 +9,8 @@ import {
   type ServiceReference,
   type Technology,
 } from './outside-services-data';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 const STATES: Record<OutsideService['state'], { label: string; tone: Tone }> = {
   on: { label: 'On for you', tone: 'online' },
@@ -50,9 +42,9 @@ export function ServicesSection() {
       <div className="flex flex-col gap-7">
         <SectionTitle>Services & technology</SectionTitle>
         <InlineError message="Couldn’t load this list." />
-        <button type="button" onClick={() => void refetch()} className={`${quietButton} w-fit`}>
+        <Button onClick={() => void refetch()} variant="outline" className="w-fit">
           Try again
-        </button>
+        </Button>
       </div>
     );
   }
@@ -81,13 +73,12 @@ export function ServicesSection() {
     <div className="flex flex-col gap-7">
       <SectionTitle>Services & technology</SectionTitle>
       <div className="flex flex-col gap-2">
-        <input
+        <Input
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           aria-label="Filter services and technology"
           placeholder="Filter services and technology"
-          className={fieldClass}
         />
         <Help>
           Links checked on {data.checked}. Terms can change, so read the current version before you

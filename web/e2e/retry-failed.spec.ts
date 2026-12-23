@@ -65,8 +65,7 @@ test('out of credits: the reason is plain, the raw error is one click away, and 
   await expect(page.getByRole('option', { name: /GPT-5\.5/ })).toHaveCount(0);
   await expect(page.getByText('Just this reply')).toBeVisible();
   await expect(page.getByRole('option', { name: /GPT-6 Astra/ })).toHaveAttribute(
-    'data-selected',
-    'true',
+    'data-highlighted',
   );
   await page.keyboard.press('Enter');
   await expect(page.getByText('I’ll take it from here', { exact: false }).last()).toBeVisible({

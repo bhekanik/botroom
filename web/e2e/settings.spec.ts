@@ -47,10 +47,10 @@ async function home(page: Page) {
   await page.waitForURL(/\/b\/[^/]+\/c\//);
 }
 
-test('Settings keeps Undo inside the dialog and F6 reaches it', async ({ page }) => {
+test('Settings keeps Undo reachable and F6 focuses it', async ({ page }) => {
   await home(page);
   const dialog = await openSettings(page, 'Models');
-  const picker = dialog.getByRole('combobox', { name: 'New bots model' });
+  const picker = dialog.getByRole('combobox', { name: 'New bots model', exact: true });
   const original = await picker.innerText();
   const other = original.includes('GPT-5.5') ? /Built-in default/ : /^GPT-5\.5\b(?! mini)/;
   await picker.click();
@@ -65,8 +65,9 @@ test('Settings keeps Undo inside the dialog and F6 reaches it', async ({ page })
   );
   await page.getByRole('option', { name: other }).first().click();
   expect((await saved).status()).toBe(200);
-  const undo = dialog.getByRole('button', { name: 'Undo', exact: true });
+  const undo = page.getByRole('button', { name: 'Undo', exact: true });
   await expect(undo).toBeVisible();
+  await expect(picker).toBeFocused();
   await page.keyboard.press('F6');
   await expect(undo).toBeFocused();
   await page.keyboard.press('Enter');

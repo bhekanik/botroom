@@ -1,14 +1,8 @@
 import { useId, useState } from 'react';
 import { setBotComputerPrivateRange, type Bot } from '@/data';
 import { Button } from '@/components/ui/button';
-import {
-  SelectField,
-  Field,
-  inputClass,
-  PanelSheet,
-  Problem,
-  useBusyAction as useAction,
-} from '@/forms';
+import { SelectField, Field, PanelSheet, Problem, useBusyAction as useAction } from '@/forms';
+import { Input } from '@/components/ui/input';
 
 const DAY = 86_400_000;
 const ENDS = [
@@ -89,7 +83,7 @@ export function PrivateRangeSheet({
           htmlFor={ids.range}
           hint="One range in your home network or tailnet, such as 192.168.1.0/24. No wider than /16."
         >
-          <input
+          <Input
             id={ids.range}
             value={cidr}
             onChange={(event) => setCidr(event.target.value)}
@@ -97,17 +91,15 @@ export function PrivateRangeSheet({
             autoComplete="off"
             spellCheck={false}
             inputMode="decimal"
-            className={inputClass}
           />
         </Field>
         <Field label="Why" htmlFor={ids.reason}>
-          <input
+          <Input
             id={ids.reason}
             value={reason}
             onChange={(event) => setReason(event.target.value)}
             placeholder="Back up the NAS"
             maxLength={200}
-            className={inputClass}
           />
         </Field>
         <Field label="Ends" htmlFor={ids.ends}>

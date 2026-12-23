@@ -18,6 +18,7 @@ import { useToast } from '@/components';
 import { useAction, Row } from '@/forms';
 import { Button } from '@/components/ui/button';
 import { StandingEditor } from './StandingEditor';
+import { FieldError } from '@/components/ui/field';
 
 export function WatchRow({ schedule }: { schedule: Schedule }) {
   const { refresh } = useWorkspace();
@@ -110,11 +111,7 @@ export function WatchRow({ schedule }: { schedule: Schedule }) {
               </Button>
             </div>
           )}
-          {action.error && (
-            <p role="alert" className="text-sm text-destructive">
-              {action.error}
-            </p>
-          )}
+          {action.error && <FieldError>{action.error}</FieldError>}
         </>
       }
     />

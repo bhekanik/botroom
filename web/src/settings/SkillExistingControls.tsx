@@ -2,7 +2,10 @@ import { onForBot, type UserSkill } from '@/data';
 import { useWorkspace } from '@/workspace-context';
 import { Face } from '@/workspace-context';
 import { Switch } from '@/components/ui/switch';
-import { Disclosure, Group, Help, Row, destructiveButton, ghostButton } from '@/forms';
+import { Disclosure, Group, Help, Row } from '@/forms';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Item } from '@/components/ui/item';
 
 export function ExistingControls({
   skill,
@@ -76,9 +79,9 @@ export function ExistingControls({
         Only your own requests load your skills. Other people on a shared bot can’t load them.
       </Help>
       <Disclosure summary={`Versions (${skill.versions.length})`}>
-        <div className="flex flex-col divide-y divide-border/70 overflow-hidden rounded-[14px] bg-muted/55 dark:bg-muted/60">
+        <Card variant="muted" size="list">
           {skill.versions.map((v) => (
-            <div key={v.n} className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm">
+            <Item key={v.n} className="px-4 py-2 text-sm">
               <span className="flex-1">
                 Version {v.n}{' '}
                 <span className="text-muted-foreground">
@@ -94,18 +97,13 @@ export function ExistingControls({
               {v.n === skill.version ? (
                 <span className="text-muted-foreground">Current</span>
               ) : (
-                <button
-                  type="button"
-                  className={ghostButton}
-                  disabled={busy}
-                  onClick={() => onVersion(v.n)}
-                >
+                <Button variant="ghost" disabled={busy} onClick={() => onVersion(v.n)}>
                   Restore
-                </button>
+                </Button>
               )}
-            </div>
+            </Item>
           ))}
-        </div>
+        </Card>
       </Disclosure>
       <Disclosure summary="History">
         <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -123,14 +121,9 @@ export function ExistingControls({
         </ul>
       </Disclosure>
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className={destructiveButton}
-          disabled={busy}
-          onClick={() => onState('archive')}
-        >
+        <Button variant="destructive" disabled={busy} onClick={() => onState('archive')}>
           Delete skill
-        </button>
+        </Button>
         <span className="text-sm text-muted-foreground">You can restore it later.</span>
       </div>
     </>

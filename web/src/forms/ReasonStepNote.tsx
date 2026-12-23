@@ -1,5 +1,6 @@
 import { useSettingsNavigation } from '@/routes';
 import type { ReasonStep } from '../../../contracts/display/failure-reasons.ts';
+import { Button } from '@/components/ui/button';
 
 export function ReasonStepNote({ step }: { step: ReasonStep }) {
   const settings = useSettingsNavigation();
@@ -9,14 +10,14 @@ export function ReasonStepNote({ step }: { step: ReasonStep }) {
       {(step.buttons.length > 0 || step.link) && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {step.buttons.map((item) => (
-            <button
+            <Button
               key={item.label}
-              type="button"
               onClick={() => settings.open(item.to)}
-              className="font-medium text-foreground underline-offset-4 hover:underline"
+              variant="link"
+              className="no-underline hover:underline text-foreground"
             >
               {item.label}
-            </button>
+            </Button>
           ))}
           {step.link && (
             <a

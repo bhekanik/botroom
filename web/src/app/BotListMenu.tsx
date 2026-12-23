@@ -1,5 +1,5 @@
 import { CheckCheck, Ellipsis } from 'lucide-react';
-import { IconTip, railButton } from '@/components';
+import { IconTip } from '@/components';
 import { cn } from '@/lib';
 import {
   DropdownMenu,
@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useMarkAllRead } from '@/notifications';
+import { Button } from '@/components/ui/button';
 
 export function BotListMenu({
   rail = false,
@@ -19,19 +20,14 @@ export function BotListMenu({
   const side = rail ? 'right' : bottom ? 'top' : 'bottom';
   const markAll = useMarkAllRead();
   const trigger = (
-    <button
-      type="button"
+    <Button
       aria-label="Bot list menu"
-      className={cn(
-        rail
-          ? railButton
-          : 'flex size-9 shrink-0 items-center justify-center rounded-[10px] text-muted-foreground transition-colors duration-[120ms] hover:bg-sidebar-accent hover:text-foreground',
-        bottom && 'size-11',
-        'aria-expanded:bg-sidebar-accent aria-expanded:text-foreground',
-      )}
+      variant="sidebar"
+      size={rail ? 'icon-xl' : 'icon-lg'}
+      className={cn('rounded-lg', bottom && 'size-11')}
     >
       <Ellipsis className="size-4" strokeWidth={1.75} />
-    </button>
+    </Button>
   );
   return (
     <DropdownMenu>

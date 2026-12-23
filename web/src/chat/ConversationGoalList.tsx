@@ -3,6 +3,7 @@ import { Check, ChevronRight, Circle, CircleDashed, CircleMinus, Pause, X } from
 import { cn } from '@/lib';
 import type { ConversationGoals } from '@/data';
 import { goalsLabel } from './conversation-goals';
+import { Button } from '@/components/ui/button';
 
 type Item = ConversationGoals['items'][number];
 
@@ -93,11 +94,11 @@ export function ConversationGoalList({
     >
       <div className="w-5 shrink-0" />
       <div className="min-w-0 flex-1 text-sm">
-        <button
-          type="button"
+        <Button
           onClick={toggle}
           aria-expanded={open}
-          className="flex h-7 max-w-full items-center gap-1.5 rounded-md text-muted-foreground transition-colors duration-[120ms] hover:text-foreground"
+          variant="quiet"
+          className="h-7 max-w-full gap-1.5"
         >
           <ChevronRight
             aria-hidden
@@ -108,7 +109,7 @@ export function ConversationGoalList({
             strokeWidth={1.75}
           />
           <span className="truncate">{label}</span>
-        </button>
+        </Button>
         {open && (
           <div className="mt-1 ml-[7px] border-l border-border py-1 pl-4">
             <Items goals={goals} />

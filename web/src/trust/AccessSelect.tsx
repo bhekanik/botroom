@@ -15,6 +15,7 @@ import { InlineError, QuietSelect } from '@/forms';
 import { useAction } from '@/forms';
 import { ACCESS_COPY, ACCESS_OPTIONS, type AccessLevel } from './copy';
 import { workerAccess } from './data';
+import { Card } from '@/components/ui/card';
 
 export function AccessRow({ worker }: { worker: { id: string; name: string } }) {
   const { state, refresh } = useWorkspace();
@@ -95,7 +96,11 @@ export function EnrollmentAccess({
   const options = ACCESS_OPTIONS;
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex flex-col gap-1.5 rounded-[14px] bg-muted/55 px-4 py-3 sm:flex-row sm:items-start sm:gap-4 dark:bg-muted/60">
+      <Card
+        variant="muted"
+        size="none"
+        className="gap-1.5 px-4 py-3 sm:flex-row sm:items-start sm:gap-4"
+      >
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-base">Run any command here</span>
           <span className="text-sm text-muted-foreground">
@@ -113,7 +118,7 @@ export function EnrollmentAccess({
           }}
           className="-ml-2 shrink-0 self-start sm:ml-0"
         />
-      </div>
+      </Card>
       <AlertDialog
         open={confirming}
         onOpenChange={(open) => {

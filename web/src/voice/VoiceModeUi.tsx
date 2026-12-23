@@ -24,6 +24,8 @@ import {
 } from './voice-mode-store';
 import { VoiceLevelMeter } from './VoiceWave';
 import type { VoiceModeProps } from './VoiceModeEngine';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 const useView = () => useSyncExternalStore(voiceMode.subscribe, voiceMode.snapshot);
 
@@ -69,23 +71,24 @@ export function VoiceModeButton({ blocked }: { blocked: boolean }) {
     <Tooltip>
       <TooltipTrigger
         render={
-          <button
-            type="button"
+          <Button
             aria-label={label}
             aria-pressed={wanted}
             aria-disabled={blocked && !wanted}
             onClick={() => {
               if (!(blocked && !wanted)) voiceMode.request(!wanted);
             }}
+            variant="ghost"
+            size="icon-lg"
             className={cn(
-              'flex size-9 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-full transition-colors duration-[120ms] aria-disabled:opacity-40',
+              'pointer-coarse:size-11 rounded-full aria-disabled:opacity-40',
               wanted
                 ? 'bg-destructive/15 text-destructive hover:bg-destructive/25'
                 : 'bg-accent text-foreground hover:bg-accent/70',
             )}
           >
             <AudioLines aria-hidden className="size-[18px]" strokeWidth={1.75} />
-          </button>
+          </Button>
         }
       />
       <TooltipContent>
@@ -94,9 +97,6 @@ export function VoiceModeButton({ blocked }: { blocked: boolean }) {
     </Tooltip>
   );
 }
-
-const actionButton =
-  'flex h-8 pointer-coarse:h-11 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-foreground transition-colors duration-[120ms] hover:bg-accent';
 
 function VoiceModePresence({
   phase,
@@ -163,9 +163,11 @@ export function VoiceModeBar({ botName }: { botName: string }) {
     speech?.cap?.state === 'warning' ? 'You’ve used over 80% of your monthly speech limit.' : null;
 
   return (
-    <div
+    <Card
+      variant="outline"
+      size="none"
       data-voice-mode={phase}
-      className="mx-3 mb-1.5 flex flex-col gap-1.5 rounded-[14px] border border-border bg-background px-3 py-2 text-sm animate-rise"
+      className="mx-3 mb-1.5 gap-1.5 bg-background px-3 py-2 text-sm animate-rise"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -191,18 +193,18 @@ export function VoiceModeBar({ botName }: { botName: string }) {
         <div className="flex shrink-0 items-center gap-1">
           {actions}
           <span className="hidden px-1 text-xs text-muted-foreground sm:inline">Esc</span>
-          <button
-            type="button"
+          <Button
             onClick={() => voiceMode.request(false)}
-            className="ml-1 flex h-8 pointer-coarse:h-11 shrink-0 items-center gap-1.5 rounded-full bg-destructive/12 px-3 text-xs font-medium text-destructive transition-colors duration-[120ms] hover:bg-destructive/20"
+            variant="destructive"
+            className="ml-1 rounded-full border-transparent bg-destructive/12 text-xs hover:bg-destructive/20 pointer-coarse:h-11"
           >
             <Square aria-hidden className="size-3 fill-current" strokeWidth={0} />
             Stop
-          </button>
+          </Button>
         </div>
       </div>
       {warn && <span className="text-xs text-muted-foreground">{warn}</span>}
-    </div>
+    </Card>
   );
 }
 
@@ -210,29 +212,32 @@ function ModeNotice({ notice }: { notice: Notice }) {
   const settings = useSettingsNavigation();
   const target = notice.settings;
   return (
-    <div
+    <Card
+      variant="outline"
+      size="none"
       role="alert"
-      className="mx-3 mb-1.5 flex min-h-11 items-center gap-2 rounded-[14px] border border-border bg-background py-1.5 pr-1.5 pl-3 text-sm"
+      className="flex-row mx-3 mb-1.5 min-h-11 items-center gap-2 bg-background py-1.5 pr-1.5 pl-3 text-sm"
     >
       <span className="min-w-0 flex-1 text-foreground">{notice.message}</span>
       {target && (
-        <button
-          type="button"
+        <Button
           onClick={() => settings.open(target)}
-          className="flex h-8 pointer-coarse:h-11 shrink-0 items-center rounded-full bg-accent px-3 text-xs font-medium text-foreground hover:bg-accent/80"
+          variant="secondary"
+          className="pointer-coarse:h-11 rounded-full text-xs"
         >
           {NOTICE_ACTION[target]}
-        </button>
+        </Button>
       )}
-      <button
-        type="button"
+      <Button
         onClick={() => voiceMode.setNotice(null)}
         aria-label="Dismiss"
-        className="flex size-8 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+        variant="ghost"
+        size="icon"
+        className="pointer-coarse:size-11 rounded-full"
       >
         <X className="size-3.5" strokeWidth={1.75} />
-      </button>
-    </div>
+      </Button>
+    </Card>
   );
 }
 
@@ -277,13 +282,13 @@ function sessionStatus(
           : 'Speak naturally',
       shimmer: false,
       actions: heard ? (
-        <button
-          type="button"
-          className="flex h-8 pointer-coarse:h-11 shrink-0 items-center rounded-full bg-foreground px-3 text-xs font-medium text-background transition-opacity duration-[120ms] hover:opacity-90"
+        <Button
+          variant="inverse"
+          className="pointer-coarse:h-11 rounded-full text-xs"
           onClick={() => act.current?.sendNow()}
         >
           Send now
-        </button>
+        </Button>
       ) : null,
     };
   }
@@ -337,23 +342,31 @@ function sessionStatus(
       shimmer: false,
       actions: (
         <>
-          <button
-            type="button"
-            className={actionButton}
+          <Button
+            variant="ghost"
+            className="pointer-coarse:h-11 rounded-full text-xs text-foreground"
             aria-label="Rewind 15 seconds"
             onClick={() => act.current?.rewind()}
           >
             <RotateCcw aria-hidden className="size-3.5" strokeWidth={1.75} />
             -15s
-          </button>
-          <button type="button" className={actionButton} onClick={() => act.current?.pause()}>
+          </Button>
+          <Button
+            variant="ghost"
+            className="pointer-coarse:h-11 rounded-full text-xs text-foreground"
+            onClick={() => act.current?.pause()}
+          >
             <Pause aria-hidden className="size-3.5" strokeWidth={1.75} />
             Pause
-          </button>
-          <button type="button" className={actionButton} onClick={() => act.current?.skip()}>
+          </Button>
+          <Button
+            variant="ghost"
+            className="pointer-coarse:h-11 rounded-full text-xs text-foreground"
+            onClick={() => act.current?.skip()}
+          >
             <SkipForward aria-hidden className="size-3.5" strokeWidth={1.75} />
             Skip
-          </button>
+          </Button>
         </>
       ),
     };
@@ -377,14 +390,14 @@ function sessionStatus(
     shimmer: false,
     actions:
       paused === 'manual' ? (
-        <button
-          type="button"
-          className="flex h-8 pointer-coarse:h-11 shrink-0 items-center gap-1 rounded-full bg-foreground px-3 text-xs font-medium text-background transition-opacity duration-[120ms] hover:opacity-90"
+        <Button
+          variant="inverse"
+          className="pointer-coarse:h-11 rounded-full text-xs"
           onClick={() => act.current?.resume()}
         >
           <Play aria-hidden className="size-3 fill-current" strokeWidth={0} />
           Resume
-        </button>
+        </Button>
       ) : null,
   };
 }

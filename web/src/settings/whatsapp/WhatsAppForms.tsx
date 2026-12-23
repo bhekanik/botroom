@@ -1,7 +1,9 @@
 import { useId, useState, type FormEvent } from 'react';
 import { QrCode } from 'lucide-react';
-import { cn } from '@/lib';
-import { Row, SelectField, fieldClass, primaryButton, quietButton } from '@/forms';
+import { Row, SelectField } from '@/forms';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 export function WhatsAppSetupForm({
   initialOwnerPhone,
@@ -40,16 +42,13 @@ export function WhatsAppSetupForm({
       data-whatsapp-form
     >
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={ownerFieldId} className="text-sm font-medium text-foreground">
-          Your WhatsApp number
-        </label>
-        <input
+        <Label htmlFor={ownerFieldId}>Your WhatsApp number</Label>
+        <Input
           id={ownerFieldId}
           type="tel"
           value={ownerPhone}
           onChange={(event) => setOwnerPhone(event.target.value)}
           placeholder="+447700900123"
-          className={fieldClass}
           disabled={busy || !storage}
           required
         />
@@ -59,9 +58,8 @@ export function WhatsAppSetupForm({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className={mode === 'qr' ? primaryButton : quietButton}
+        <Button
+          variant={mode === 'qr' ? 'default' : 'outline'}
           disabled={busy}
           onClick={() => setMode('qr')}
         >
@@ -69,29 +67,25 @@ export function WhatsAppSetupForm({
             <QrCode aria-hidden className="size-3.5" strokeWidth={1.75} />
             Scan QR code
           </span>
-        </button>
-        <button
-          type="button"
-          className={mode === 'code' ? primaryButton : quietButton}
+        </Button>
+        <Button
+          variant={mode === 'code' ? 'default' : 'outline'}
           disabled={busy}
           onClick={() => setMode('code')}
         >
           Link with 8-character code
-        </button>
+        </Button>
       </div>
 
       {mode === 'code' && (
         <div className="flex flex-col gap-1.5">
-          <label htmlFor={botFieldId} className="text-sm font-medium text-foreground">
-            Bot WhatsApp number
-          </label>
-          <input
+          <Label htmlFor={botFieldId}>Bot WhatsApp number</Label>
+          <Input
             id={botFieldId}
             type="tel"
             value={botPhone}
             onChange={(event) => setBotPhone(event.target.value)}
             placeholder="+447700900456"
-            className={fieldClass}
             disabled={busy || !storage}
             required
           />
@@ -102,13 +96,13 @@ export function WhatsAppSetupForm({
       )}
 
       <div className="flex items-center gap-2">
-        <button
+        <Button
           type="submit"
-          className={primaryButton}
+
           disabled={busy || !storage || !ownerPhone.trim()}
         >
           {submitting ? 'Starting…' : 'Connect WhatsApp'}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -140,22 +134,21 @@ export function WhatsAppRecipientRow({
     >
       {editing ? (
         <form onSubmit={submit} className="flex items-center gap-2">
-          <input
+          <Input
             id={inputId}
             type="tel"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             placeholder="+447700900123"
-            className={cn(fieldClass, 'w-44')}
+            className="w-44"
             disabled={busy}
             required
           />
-          <button type="submit" className={primaryButton} disabled={busy}>
+          <Button type="submit" disabled={busy}>
             Save
-          </button>
-          <button
-            type="button"
-            className={quietButton}
+          </Button>
+          <Button
+            variant="outline"
             disabled={busy}
             onClick={() => {
               setDraft(ownerPhone ?? '');
@@ -163,14 +156,13 @@ export function WhatsAppRecipientRow({
             }}
           >
             Cancel
-          </button>
+          </Button>
         </form>
       ) : (
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs text-muted-foreground">{ownerPhone ?? 'Not set'}</span>
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="outline"
             disabled={busy}
             onClick={() => {
               setDraft(ownerPhone ?? '');
@@ -178,7 +170,7 @@ export function WhatsAppRecipientRow({
             }}
           >
             Change
-          </button>
+          </Button>
         </div>
       )}
     </Row>

@@ -13,10 +13,11 @@ import { CardRecord, DecisionCard } from '../DecisionCard';
 import { useDecision } from '../decision-state';
 import { type CardAction } from '../card-shortcuts';
 import { RECORD_COPY, recordTone, settledKind } from '../record-copy';
-import { cn } from '@/lib';
 import { dollars, GOAL_END_DAYS, GOAL_SPEND_MICROS, type GoalPlan, type TaskPlan } from './data';
 import { TaskLines } from './TaskLines';
 import { endedGoalWords, GOAL_COPY, goalDay } from './goal-copy';
+import { Button } from '@/components/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 const DAY_MS = 86_400_000;
 
@@ -46,38 +47,35 @@ function Choice({
           <span className="text-muted-foreground">{label}</span>
           <span className="tabular font-medium text-foreground">{value}</span>
           {!open && (
-            <button
-              type="button"
+            <Button
               onClick={() => setOpen(true)}
-              className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+              variant="link"
+              className="text-sm text-muted-foreground font-normal"
             >
               {GOAL_COPY.change}
-            </button>
+            </Button>
           )}
         </p>
         {open && (
-          <div role="radiogroup" aria-label={label} className="mt-2 flex flex-wrap gap-2">
+          <ToggleGroup
+            aria-label={label}
+            variant="pill"
+            value={choices
+              .filter((choice) => choice.label === value)
+              .map((choice) => String(choice.key))}
+            onValueChange={([next]) => {
+              const picked = choices.find((choice) => String(choice.key) === next);
+              if (picked) onChoose(picked.key);
+              setOpen(false);
+            }}
+            className="mt-2 flex-wrap"
+          >
             {choices.map((choice) => (
-              <button
-                key={choice.key}
-                type="button"
-                role="radio"
-                aria-checked={choice.label === value}
-                onClick={() => {
-                  onChoose(choice.key);
-                  setOpen(false);
-                }}
-                className={cn(
-                  'tabular h-8 rounded-full border px-3 text-sm',
-                  choice.label === value
-                    ? 'border-foreground/70 bg-accent font-medium text-foreground'
-                    : 'border-input text-muted-foreground hover:bg-accent hover:text-foreground',
-                )}
-              >
+              <ToggleGroupItem key={choice.key} value={String(choice.key)} className="tabular">
                 {choice.label}
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         )}
       </div>
     </div>
@@ -102,14 +100,9 @@ function GoalActions({ goal }: { goal: GoalPlan }) {
     }
   };
   const link = (label: string, action: 'stop' | 'raise') => (
-    <button
-      type="button"
-      disabled={busy}
-      onClick={() => void act(action)}
-      className="underline underline-offset-2 hover:text-foreground disabled:opacity-50"
-    >
+    <Button disabled={busy} onClick={() => void act(action)} variant="link" className="font-normal">
       {label}
-    </button>
+    </Button>
   );
   return (
     <>

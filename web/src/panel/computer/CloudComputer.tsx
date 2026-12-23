@@ -5,6 +5,7 @@ import { CloudNotes } from './CloudNotes';
 import { CloudScreen } from './CloudScreen';
 import { ComputerStill } from './ComputerStill';
 import { useCloudComputer } from './use-cloud-computer';
+import { Card } from '@/components/ui/card';
 
 export function CloudComputer({ bot, chatId, cloud }: { bot: Bot; chatId: string; cloud: Cloud }) {
   const session = useCloudComputer(chatId, cloud);
@@ -14,9 +15,12 @@ export function CloudComputer({ bot, chatId, cloud }: { bot: Bot; chatId: string
   const [release, setRelease] = useState(false);
   const controlled = leased ?? (held ? botJob : null);
   return (
-    <section
+    <Card
+      variant="muted"
+      size="none"
+      render={<section />}
       aria-label="Cloud computer"
-      className="flex flex-col gap-3 rounded-[14px] bg-muted/55 p-3 dark:bg-muted/60"
+      className="gap-3 p-3"
     >
       {!leased && !watching && <LastSeen bot={bot} cloud={cloud} botJob={botJob} />}
       <CloudScreen
@@ -54,7 +58,7 @@ export function CloudComputer({ bot, chatId, cloud }: { bot: Bot; chatId: string
           run={(body) => session.act(body, controlled)}
         />
       )}
-    </section>
+    </Card>
   );
 }
 

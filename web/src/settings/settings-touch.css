@@ -3,8 +3,8 @@
     .settings-search {
       height: 44px;
 
-      input:has(+ button) {
-        padding-inline-end: 44px;
+      [data-slot='input-group-control'] {
+        min-height: 42px;
       }
     }
 
@@ -17,8 +17,10 @@
       align-self: center;
     }
 
-    :is(button, [role='button'], [role='combobox'], [role='tab'], summary, a[href]):not(
-      [role='switch']
+    :is(button, [role='button'], [role='combobox'], [role='tab'], a[href]):not(
+      [role='switch'],
+      [data-slot='checkbox'],
+      [data-slot='radio']:not([data-option])
     ),
     :is(input:not([type='hidden'], [type='checkbox'], [type='radio']), textarea, select) {
       min-height: 44px;
@@ -30,7 +32,7 @@
       font-size: 16px;
     }
 
-    label:has(> input:is([type='radio'], [type='checkbox'])) {
+    label:has(> :is([data-slot='radio'], [data-slot='checkbox'])) {
       min-height: 44px;
     }
 

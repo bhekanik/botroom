@@ -6,7 +6,8 @@ import { useWorkspace } from '@/workspace-context';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { DailyList } from './DailyList';
 import { Legend, SpendChart } from './SpendChart';
-import { Card } from './UsageCard';
+import { Card } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 
 export function DayByDay({ usage }: { usage: Usage }) {
   const { narrow } = useWorkspace();
@@ -33,31 +34,35 @@ export function DayByDay({ usage }: { usage: Usage }) {
                 key={item}
                 value={item}
                 size="sm"
-                className="h-7 rounded-[6px]! px-2.5 text-sm text-muted-foreground data-[pressed]:bg-popover data-[pressed]:text-foreground data-[pressed]:shadow-xs"
+                className="h-7 rounded-[6px]! px-2.5 text-sm text-muted-foreground data-pressed:bg-popover data-pressed:text-foreground data-pressed:shadow-xs"
               >
                 {VIEW_LABEL[item]}
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
           {!narrow && (
-            <button
-              type="button"
+            <Button
               aria-pressed={table}
               aria-label={table ? 'Show as chart' : 'Show as table'}
               title={table ? 'Show as chart' : 'Show as table'}
               onClick={() => setTable((value) => !value)}
-              className="flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
+              variant="ghost"
+              size="icon"
             >
               {table ? (
                 <ChartColumn className="size-4" strokeWidth={1.75} />
               ) : (
                 <List className="size-4" strokeWidth={1.75} />
               )}
-            </button>
+            </Button>
           )}
         </div>
       </div>
-      <Card className={cn('flex flex-col gap-3', asList ? 'px-4 py-2' : 'px-4 pt-4 pb-2')}>
+      <Card
+        variant="muted"
+        size="none"
+        className={cn('gap-3', asList ? 'px-4 py-2' : 'px-4 pt-4 pb-2')}
+      >
         <div className={cn(asList && 'pt-2')}>
           <Legend usage={usage} view={view} />
         </div>

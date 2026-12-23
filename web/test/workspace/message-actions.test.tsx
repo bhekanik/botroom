@@ -46,6 +46,7 @@ const base = () =>
       },
     ],
   });
+const notice = () => document.querySelector('[data-slot="toast"]');
 const row = (name = 'Actions on this message') => screen.getAllByRole('group', { name }).at(-1)!;
 
 test('Regenerate asks the retry operation once, with regenerate:true, and a refusal is said with Try again (nothing pretends it ran)', async () => {
@@ -60,7 +61,7 @@ test('Regenerate asks the retry operation once, with regenerate:true, and a refu
   fireEvent.click(button);
   fireEvent.click(button);
   await waitFor(() =>
-    expect(screen.getByRole('status').textContent).toMatch(
+    expect(notice()?.textContent).toMatch(
       /Couldn’t regenerate\. Only the latest reply can be retried\./,
     ),
   );
@@ -124,9 +125,7 @@ test('Edit and resend posts the new words once; a refusal keeps them in the box 
   fireEvent.click(send);
   fireEvent.click(send);
   await waitFor(() =>
-    expect(screen.getByRole('status').textContent).toMatch(
-      /Couldn’t send your edit\. Only the latest reply/,
-    ),
+    expect(notice()?.textContent).toMatch(/Couldn’t send your edit\. Only the latest reply/),
   );
   expect(posts()).toHaveLength(1);
   expect(posts()[0]!.body).toMatchObject({ content: 'plan my month' });

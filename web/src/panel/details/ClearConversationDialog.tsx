@@ -16,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { downloadBotCopy } from './bot-copy';
 import { useOnEntry } from './use-on-entry';
+import { FieldError } from '@/components/ui/field';
 
 type Copy = { state: 'idle' | 'saving' | 'saved'; name?: string; problem?: string };
 type Attempt = { operationId: string; problem: string; copy: Copy };
@@ -132,16 +133,8 @@ export function ClearConversationDialog({
                 : 'Download a copy first'}
           </Button>
         </div>
-        {copy.problem && (
-          <p role="alert" className="-mt-2 text-sm text-destructive">
-            {copy.problem}
-          </p>
-        )}
-        {problem && (
-          <p role="alert" className="text-sm text-destructive">
-            {problem}
-          </p>
-        )}
+        {copy.problem && <FieldError className="-mt-2">{copy.problem}</FieldError>}
+        {problem && <FieldError>{problem}</FieldError>}
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { PanelSheet } from '@/forms';
+import { Button } from '@/components/ui/button';
 
 type Source = {
   kind: string;
@@ -45,11 +46,11 @@ export function ProvenanceChip({ sources }: { sources: Source[] }) {
     .join('; ');
   return (
     <div className="mt-1 w-fit max-w-full text-xs text-muted-foreground" data-provenance>
-      <button
-        type="button"
+      <Button
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
+        variant="bare"
         className="flex w-fit items-center gap-1.5 rounded-full px-1 py-1 text-left transition-colors duration-[120ms] hover:text-foreground"
       >
         <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-primary" />
@@ -58,7 +59,7 @@ export function ProvenanceChip({ sources }: { sources: Source[] }) {
           {remaining > 0 ? ` · +${remaining}` : ''}
         </span>
         <span className="sr-only">. What this reply read: {detail}</span>
-      </button>
+      </Button>
       <PanelSheet
         open={open}
         onOpenChange={setOpen}

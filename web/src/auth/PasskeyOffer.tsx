@@ -1,4 +1,6 @@
 import { Check, KeyRound } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 
 export function PasskeyOffer({
   problem,
@@ -24,30 +26,21 @@ export function PasskeyOffer({
         Save a passkey on this device to unlock Botroom with Touch ID, Face ID, or your device PIN.
       </p>
       <div className="mt-6 flex w-full flex-col gap-2.5">
-        <button
-          type="button"
-          data-primary-cta=""
-          onClick={onAdd}
-          disabled={busy}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-primary text-base font-medium text-primary-foreground transition-opacity duration-[120ms] hover:opacity-90 disabled:opacity-50"
-        >
+        <Button data-primary-cta="" onClick={onAdd} disabled={busy} size="xl" className="w-full">
           <KeyRound aria-hidden className="size-4" strokeWidth={1.75} />
           {busy ? 'Waiting for device…' : 'Add a passkey'}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           onClick={onSkip}
           disabled={busy}
-          className="h-11 w-full rounded-[10px] border border-border bg-transparent text-base font-medium text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground disabled:opacity-50"
+          variant="outline"
+          size="xl"
+          className="w-full text-muted-foreground"
         >
           Not now
-        </button>
+        </Button>
       </div>
-      {problem && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <FieldError className="mt-3">{problem}</FieldError>}
     </div>
   );
 }

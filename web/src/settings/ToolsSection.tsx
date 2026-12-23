@@ -28,11 +28,11 @@ import {
   type ToolStatus,
 } from './tool-status';
 import { useManagedConnections } from '@/app-connections';
-import { cn } from '@/lib';
-import { Group, InlineError, LinkRow, Row, SectionTitle, quietButton } from '@/forms';
+import { Group, InlineError, LinkRow, Row, SectionTitle } from '@/forms';
 import { Button } from '@/components/ui/button';
 import { useAction } from '@/forms';
 import { PageExpiryGroup } from './PageExpiryGroup';
+import { buttonVariants } from '@/components/ui/button-variants';
 
 export function ToolsSection({ go }: { go: (section: SectionId) => void }) {
   const { state } = useWorkspace();
@@ -206,12 +206,12 @@ function ToolLink({
       label={label}
       help={errorHelp ?? 'Couldn’t check whether it’s set up.'}
     >
-      <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+      <Button variant="outline" onClick={() => void query.refetch()}>
         Try again
-      </button>
-      <button type="button" className={quietButton} onClick={open} aria-label={`Open ${label}`}>
+      </Button>
+      <Button variant="outline" onClick={open} aria-label={`Open ${label}`}>
         Open
-      </button>
+      </Button>
     </Row>
   );
 }
@@ -380,7 +380,7 @@ function ConnectorProblem({ checks }: { checks: ConnectorCheck[] }) {
             href={link}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(quietButton, 'inline-flex items-center')}
+            className={buttonVariants({ variant: 'outline' })}
           >
             Open the fix
           </a>

@@ -11,7 +11,7 @@ import {
   formatMicros,
 } from '@/data';
 import { Switch } from '@/components/ui/switch';
-import { Group, Help, InlineError, QuietSelect, Row, SectionTitle, quietButton } from '@/forms';
+import { Group, Help, InlineError, QuietSelect, Row, SectionTitle } from '@/forms';
 import { StorageNotice, useAction } from '@/forms';
 import { useWorkspace } from '@/workspace-context';
 import {
@@ -30,6 +30,7 @@ import { ChosenProviders, ProviderList } from './ProviderList';
 import { ProviderSheet } from './ProviderSheet';
 import type { Change } from './provider-change';
 import { useSettingsNavigation } from '@/routes';
+import { Button } from '@/components/ui/button';
 
 const SAMPLE = 'This is how I will read your replies.';
 
@@ -70,9 +71,9 @@ export function VoiceSection() {
         query.isError ? (
           <Group>
             <Row label="Couldn’t load your voice settings">
-              <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+              <Button variant="outline" onClick={() => void query.refetch()}>
                 Try again
-              </button>
+              </Button>
             </Row>
           </Group>
         ) : (
@@ -223,9 +224,9 @@ function Preferences({
             void change('speed', { kind: 'settings', body: { speed: Number(value) } })
           }
         />
-        <button type="button" className={cn(quietButton)} onClick={preview}>
+        <Button variant="outline" onClick={preview}>
           {previewActive ? 'Stop preview' : 'Preview'}
-        </button>
+        </Button>
       </Row>
       <Row
         label="Dictation language"
@@ -250,14 +251,13 @@ function Preferences({
             {autoReadChoice?.error && (
               <div className="flex items-center gap-2">
                 <InlineError message={autoReadChoice.error} />
-                <button
-                  type="button"
-                  className={quietButton}
+                <Button
+                  variant="outline"
                   disabled={busy}
                   onClick={() => setAutoRead(autoReadChoice.enabled)}
                 >
                   Try again
-                </button>
+                </Button>
               </div>
             )}
           </>
@@ -284,13 +284,9 @@ function SpeechSpend({ data }: { data: VoiceSettings }) {
   if (!hasKeys && capMicros === null && !(spentMicros && spentMicros > 0)) return null;
   const spent = spentMicros ?? 0;
   const usage = (
-    <button
-      type="button"
-      onClick={() => settings.show('usage')}
-      className="underline underline-offset-2 hover:text-foreground"
-    >
+    <Button onClick={() => settings.show('usage')} variant="link" className="font-normal">
       Usage & limits
-    </button>
+    </Button>
   );
   const help =
     capMicros === null ? (

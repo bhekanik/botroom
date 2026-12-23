@@ -13,6 +13,7 @@ import { PHONE_WORLD_MAX, visibleBots } from './home-bots';
 import { ROOM_SCENES, roomById, roomForDay } from './scenes/rooms';
 import { useDaylight } from './use-daylight';
 import { World, type WorldBot } from './World';
+import { Button } from '@/components/ui/button';
 
 export function useWorldBots(): WorldBot[] {
   const { state, faces, activity } = useWorkspace();
@@ -191,40 +192,40 @@ function HomeHeader({
             const Icon = ROOM_ICONS[id] ?? Armchair;
             const active = id === roomId;
             return (
-              <button
+              <Button
                 key={id}
-                type="button"
                 aria-pressed={active}
                 aria-label={entry.name}
                 title={entry.name}
                 onClick={() => onChooseRoom(id)}
+                variant="bare"
                 className={cn('home-room-pill', active && 'is-active')}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              </Button>
             );
           })}
           <span className="home-room-sep" aria-hidden="true" />
-          <button
-            type="button"
+          <Button
             aria-pressed={lampsOn}
             aria-label={lampsOn ? 'Turn room lights off' : 'Turn room lights on'}
             title={lampsOn ? 'Lights on' : 'Lights off'}
             onClick={onToggleLights}
+            variant="bare"
             className={cn('home-room-pill home-lamp-pill', lampsOn && 'is-lit')}
           >
             <Lamp className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
         {bot && (
-          <button
-            type="button"
+          <Button
             onClick={() => openBot(bot.id)}
+            variant="bare"
             className="home-continue-btn flex h-8 max-w-[20rem] items-center gap-1.5 rounded-[10px] px-3 text-sm transition-colors duration-[120ms]"
           >
             <span className="home-continue-label">Continue</span>
             <span className="truncate font-medium">{bot.name}</span>
-          </button>
+          </Button>
         )}
       </div>
     </header>

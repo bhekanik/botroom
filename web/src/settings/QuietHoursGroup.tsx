@@ -9,8 +9,12 @@ import {
   type QuietWindow,
   type WorkspaceQuietHoursView,
 } from '@/data';
-import { Group, InlineError, Row, SelectField, quietButton } from '@/forms';
+import { Group, InlineError, Row, SelectField } from '@/forms';
 import { useWorkspace } from '@/workspace-context';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { FieldSet } from '@/components/ui/field';
 
 const PRESETS: readonly { label: string; window: QuietWindow }[] = [
   {
@@ -222,15 +226,10 @@ export function QuietHoursGroup() {
         }
         help="Bots wait until these hours end to run their regular checks. You can add more quiet hours in each bot’s Details."
       >
-        <button
-          type="button"
-          disabled={locked}
-          onClick={() => setAdding((v) => !v)}
-          className={quietButton}
-        >
+        <Button disabled={locked} onClick={() => setAdding((v) => !v)} variant="outline">
           <Plus aria-hidden className="mr-1 inline size-3" strokeWidth={1.75} />
           Add window
-        </button>
+        </Button>
       </Row>
 
       {schedule.status === 'ready' && schedule.error && (
@@ -243,23 +242,22 @@ export function QuietHoursGroup() {
         <Row label={<span role="status">Checking quiet hours…</span>} />
       ) : schedule.status === 'failed' ? (
         <Row label={<span role="alert">Couldn’t load quiet hours.</span>}>
-          <button type="button" onClick={retry} className={quietButton}>
+          <Button onClick={retry} variant="outline">
             Try again
-          </button>
+          </Button>
         </Row>
       ) : windows.length > 0 ? (
         windowRows(windows).map(({ win, key }, index) => {
           return (
             <Row key={key} label={describeQuietWindow(win)}>
-              <button
-                type="button"
+              <Button
                 aria-label={`Remove ${describeQuietWindow(win)}`}
                 disabled={busy}
                 onClick={() => void save(windows.filter((_, i) => i !== index))}
-                className={quietButton}
+                variant="outline"
               >
                 <X aria-hidden className="size-3.5" strokeWidth={1.75} />
-              </button>
+              </Button>
             </Row>
           );
         })
@@ -279,24 +277,25 @@ export function QuietHoursGroup() {
 
       <div className="flex flex-wrap gap-1.5 border-t border-border/50 px-4 py-2.5">
         {PRESETS.map((preset) => (
-          <button
+          <Button
             key={preset.label}
-            type="button"
             disabled={
               locked || windows.some((win) => scheduleKey(win) === scheduleKey(preset.window))
             }
             onClick={() => void save([...windows, preset.window])}
-            className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors enabled:hover:bg-accent enabled:hover:text-foreground disabled:opacity-50"
+            variant="outline"
+            size="xs"
+            className="rounded-full px-2.5 font-normal text-muted-foreground hover:text-foreground"
           >
             + {preset.label}
-          </button>
+          </Button>
         ))}
       </div>
 
       {adding && (
-        <fieldset
+        <FieldSet
           disabled={locked}
-          className="min-w-0 flex flex-wrap items-end gap-2 border-t border-border/50 px-4 py-3 text-xs"
+          className="flex-row flex-wrap items-end gap-2 border-t border-border/50 px-4 py-3 text-xs"
         >
           <div className="flex flex-col gap-1">
             <span aria-hidden className="text-[11px] text-muted-foreground">
@@ -311,15 +310,15 @@ export function QuietHoursGroup() {
               className="w-24"
             />
           </div>
-          <label className="flex flex-col gap-1">
+          <Label className="flex-col items-stretch gap-1">
             <span className="text-[11px] text-muted-foreground">Label</span>
-            <input
+            <Input
               type="text"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="h-7 w-28 rounded-[8px] border border-border bg-background px-2 text-xs"
+              className="w-28 text-xs h-7 rounded-md px-2"
             />
-          </label>
+          </Label>
           {kind === 'weekly' && (
             <div className="flex flex-col gap-1">
               <span aria-hidden className="text-[11px] text-muted-foreground">
@@ -335,15 +334,15 @@ export function QuietHoursGroup() {
               />
             </div>
           )}
-          <label className="flex flex-col gap-1">
+          <Label className="flex-col items-stretch gap-1">
             <span className="text-[11px] text-muted-foreground">Start</span>
-            <input
+            <Input
               type="time"
               value={start}
               onChange={(e) => setStart(e.target.value)}
-              className="h-7 rounded-[8px] border border-border bg-background px-2 text-xs"
+              className="text-xs h-7 rounded-md px-2"
             />
-          </label>
+          </Label>
           {kind === 'weekly' && (
             <div className="flex flex-col gap-1">
               <span aria-hidden className="text-[11px] text-muted-foreground">
@@ -359,19 +358,19 @@ export function QuietHoursGroup() {
               />
             </div>
           )}
-          <label className="flex flex-col gap-1">
+          <Label className="flex-col items-stretch gap-1">
             <span className="text-[11px] text-muted-foreground">End</span>
-            <input
+            <Input
               type="time"
               value={end}
               onChange={(e) => setEnd(e.target.value)}
-              className="h-7 rounded-[8px] border border-border bg-background px-2 text-xs"
+              className="text-xs h-7 rounded-md px-2"
             />
-          </label>
-          <button type="button" disabled={busy} onClick={addCustom} className={quietButton}>
+          </Label>
+          <Button disabled={busy} onClick={addCustom} variant="outline">
             Save
-          </button>
-        </fieldset>
+          </Button>
+        </FieldSet>
       )}
     </Group>
   );

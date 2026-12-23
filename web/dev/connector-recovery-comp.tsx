@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Check, LoaderCircle } from 'lucide-react';
 import { Button } from '../src/components/ui/button';
-import { Group, Row, quietButton } from '../src/forms';
+import { buttonVariants } from '../src/components/ui/button-variants';
+import { Group, Row } from '../src/forms';
 import '../src/index.css';
 
 document.documentElement.classList.toggle(
@@ -27,7 +28,7 @@ function App() {
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
           <span>Connector recovery · Design fixture</span>
           <a
-            className={quietButton}
+            className={buttonVariants({ variant: 'outline' })}
             href={`?theme=${document.documentElement.classList.contains('dark') ? 'light' : 'dark'}`}
           >
             Change theme
@@ -62,7 +63,7 @@ function App() {
                   ) : (
                     <>
                       <a
-                        className={quietButton}
+                        className={buttonVariants({ variant: 'outline' })}
                         href="https://gogcli.sh"
                         target="_blank"
                         rel="noopener noreferrer"

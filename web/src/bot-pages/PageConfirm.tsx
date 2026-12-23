@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useBusyAction as useAction } from '@/forms';
+import { FieldError } from '@/components/ui/field';
 
 export type PageAsk = 'scripts' | 'delete';
 
@@ -57,7 +58,7 @@ export function PageConfirm({
         if (!open) close();
       }}
     >
-      <AlertDialogContent className="sm:max-w-[440px]" initialFocus={safe}>
+      <AlertDialogContent className="sm:max-w-[440px]" initialFocus={() => safe.current}>
         <AlertDialogHeader className="text-left">
           <AlertDialogTitle className="text-left text-lg font-semibold">
             {kind === 'scripts' ? 'Turn scripts on for this version?' : 'Delete this page?'}
@@ -69,11 +70,7 @@ export function PageConfirm({
           </AlertDialogDescription>
         </AlertDialogHeader>
         {kind === 'scripts' && <ScriptDetails version={version} />}
-        {action.problem && (
-          <p role="alert" className="text-sm text-destructive">
-            {action.problem}
-          </p>
-        )}
+        {action.problem && <FieldError>{action.problem}</FieldError>}
         <ConfirmActions
           kind={kind}
           busy={action.busy}

@@ -29,23 +29,15 @@ import {
   type SecretRow,
   type Vault,
 } from './secrets-data';
-import {
-  Group,
-  Help,
-  InlineError,
-  Row,
-  SectionTitle,
-  StatusDot,
-  destructiveButton,
-  fieldClass,
-  groupAction,
-  primaryButton,
-  quietButton,
-} from '@/forms';
+import { Group, Help, InlineError, Row, SectionTitle, StatusDot } from '@/forms';
 import { StarlingAccess } from './StarlingAccess';
 import { AddSecretForm } from './AddSecret';
 import { SecretBotsField } from './SecretBots';
 import { StorageNotice, useAction } from '@/forms';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 type Apply = (change: Promise<Vault>) => Promise<void>;
 type Action = ReturnType<typeof useAction>;
@@ -82,9 +74,9 @@ export function SecretsSection() {
             <Row label="Secrets" help="Loading…" />
           ) : (
             <Row label="Couldn’t load your secrets" help={query.error?.message}>
-              <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+              <Button variant="outline" onClick={() => void query.refetch()}>
                 Try again
-              </button>
+              </Button>
             </Row>
           )}
         </Group>
@@ -93,9 +85,9 @@ export function SecretsSection() {
           <section aria-label="Your secrets" className="flex flex-col gap-2">
             <div className="flex min-h-7 items-center justify-between gap-3 px-1">
               <h3 className="text-sm font-medium text-muted-foreground">Your secrets</h3>
-              <button
-                type="button"
-                className={groupAction}
+              <Button
+                variant="ghost"
+                size="sm"
                 disabled={adding || !data.available}
                 onClick={() => {
                   action.setError(null);
@@ -104,7 +96,7 @@ export function SecretsSection() {
               >
                 <Plus aria-hidden className="size-3.5" strokeWidth={1.75} />
                 Add secret
-              </button>
+              </Button>
             </div>
             {!adding && <StarlingAccess vault={data} action={action} apply={apply} />}
             {adding && (
@@ -126,18 +118,18 @@ export function SecretsSection() {
             {(data.secrets.length > 0 || !adding) && (
               <Group>
                 {data.secrets.length === 0 && (
-                  <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+                  <Empty>
                     <KeyRound
                       aria-hidden
                       className="size-6 text-muted-foreground"
                       strokeWidth={1.5}
                     />
-                    <p className="text-base">No secrets yet</p>
-                    <p className="max-w-sm text-sm text-muted-foreground">
+                    <EmptyTitle>No secrets yet</EmptyTitle>
+                    <EmptyDescription>
                       Add a password or key here, or a bot asks in the chat when it needs one.
                       Either way it’s saved encrypted, and bots can use a secret but never see it.
-                    </p>
-                  </div>
+                    </EmptyDescription>
+                  </Empty>
                 )}
                 {data.secrets.map((secret) => (
                   <SecretItem
@@ -207,32 +199,25 @@ function SecretItem({
         }
       >
         {secret.use.serverConnector === 'starling_read' ? (
-          <button
-            type="button"
-            className={quietButton}
-            disabled={busy}
-            onClick={() => setDeleting(true)}
-          >
+          <Button variant="outline" disabled={busy} onClick={() => setDeleting(true)}>
             Revoke access
-          </button>
+          </Button>
         ) : (
           <>
-            <button
-              type="button"
-              className={quietButton}
+            <Button
+              variant="outline"
               disabled={busy}
               onClick={() => setMode(mode === 'replace' ? null : 'replace')}
             >
               Replace
-            </button>
-            <button
-              type="button"
-              className={quietButton}
+            </Button>
+            <Button
+              variant="outline"
               disabled={busy}
               onClick={() => setMode(mode === 'edit' ? null : 'edit')}
             >
               Edit
-            </button>
+            </Button>
           </>
         )}
       </Row>
@@ -305,10 +290,8 @@ function ReplaceForm({
     <form onSubmit={submit} className="flex flex-col gap-3 px-4 py-3">
       {secret.fields.map((field, index) => (
         <div key={field.name} className="flex flex-col gap-1.5">
-          <label htmlFor={`${id}-${field.name}`} className="text-sm text-muted-foreground">
-            New {field.label.toLowerCase()}
-          </label>
-          <input
+          <Label htmlFor={`${id}-${field.name}`}>New {field.label.toLowerCase()}</Label>
+          <Input
             id={`${id}-${field.name}`}
             name={field.secret ? 'password' : field.name}
             type={field.secret ? 'password' : 'text'}
@@ -320,17 +303,16 @@ function ReplaceForm({
             onChange={(event) =>
               setValues((previous) => ({ ...previous, [field.name]: event.target.value }))
             }
-            className={fieldClass}
           />
         </div>
       ))}
       <div className="flex justify-end gap-2">
-        <button type="button" className={quietButton} onClick={onDone}>
+        <Button variant="outline" onClick={onDone}>
           Cancel
-        </button>
-        <button type="submit" className={primaryButton} disabled={!!action.pending || !complete}>
+        </Button>
+        <Button type="submit" disabled={!!action.pending || !complete}>
           {action.pending === 'replace' ? 'Saving…' : 'Replace value'}
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -384,31 +366,25 @@ function EditForm({
         legendClassName="text-muted-foreground"
       />
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-hosts`} className="text-sm text-muted-foreground">
-          Websites and servers it may be sent to
-        </label>
-        <input
+        <Label htmlFor={`${id}-hosts`}>Websites and servers it may be sent to</Label>
+        <Input
           id={`${id}-hosts`}
           value={hosts}
           onChange={(event) => setHosts(event.target.value)}
           placeholder="imap.gmail.com, api.github.com"
           spellCheck={false}
           autoComplete="off"
-          className={fieldClass}
         />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-commands`} className="text-sm text-muted-foreground">
-          Programs that may use it
-        </label>
-        <input
+        <Label htmlFor={`${id}-commands`}>Programs that may use it</Label>
+        <Input
           id={`${id}-commands`}
           value={commands}
           onChange={(event) => setCommands(event.target.value)}
           placeholder="gh, curl"
           spellCheck={false}
           autoComplete="off"
-          className={fieldClass}
         />
       </div>
       <Help className="px-0">
@@ -416,21 +392,16 @@ function EditForm({
         approval, even on a Full-access computer.
       </Help>
       <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          className={destructiveButton}
-          disabled={!!action.pending}
-          onClick={onDelete}
-        >
+        <Button variant="destructive" disabled={!!action.pending} onClick={onDelete}>
           Delete
-        </button>
+        </Button>
         <div className="flex gap-2">
-          <button type="button" className={quietButton} onClick={onDone}>
+          <Button variant="outline" onClick={onDone}>
             Cancel
-          </button>
-          <button type="submit" className={primaryButton} disabled={!!action.pending}>
+          </Button>
+          <Button type="submit" disabled={!!action.pending}>
             {action.pending === 'update' ? 'Saving…' : 'Save'}
-          </button>
+          </Button>
         </div>
       </div>
     </form>

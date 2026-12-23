@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Group, Help, InlineError, Row, SectionHeading, groupAction, quietButton } from '@/forms';
+import { Group, Help, InlineError, Row, SectionHeading } from '@/forms';
 import { useAction } from '@/forms';
 import { ChatGPTRows } from './ChatGPTRows';
 import { OpenRouterRows } from './OpenRouterSection';
@@ -11,6 +11,7 @@ import {
   type Preset,
 } from './CustomProvidersSection';
 import { customProvidersQuery } from './settings-queries';
+import { Button } from '@/components/ui/button';
 
 export function ProvidersList() {
   const query = useQuery(customProvidersQuery);
@@ -29,9 +30,9 @@ export function ProvidersList() {
       <Group
         action={
           data && mine < data.limit && !adding ? (
-            <button type="button" className={groupAction} onClick={() => setAdding('choose')}>
+            <Button variant="ghost" size="sm" onClick={() => setAdding('choose')}>
               Add provider
-            </button>
+            </Button>
           ) : undefined
         }
       >
@@ -39,9 +40,9 @@ export function ProvidersList() {
         <OpenRouterRows />
         {query.isError && (
           <Row label="Couldn’t load your other providers">
-            <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+            <Button variant="outline" onClick={() => void query.refetch()}>
               Try again
-            </button>
+            </Button>
           </Row>
         )}
         {data?.providers.map((provider) => (
@@ -57,15 +58,15 @@ export function ProvidersList() {
             label="What do you want to add?"
             help="Ollama runs models on a computer you control. Any other service that speaks the OpenAI chat format is an OpenAI-compatible provider."
           >
-            <button type="button" className={quietButton} onClick={() => setAdding('ollama')}>
+            <Button variant="outline" onClick={() => setAdding('ollama')}>
               Ollama on a computer
-            </button>
-            <button type="button" className={quietButton} onClick={() => setAdding('compatible')}>
+            </Button>
+            <Button variant="outline" onClick={() => setAdding('compatible')}>
               OpenAI-compatible
-            </button>
-            <button type="button" className={quietButton} onClick={() => setAdding(null)}>
+            </Button>
+            <Button variant="outline" onClick={() => setAdding(null)}>
               Cancel
-            </button>
+            </Button>
           </Row>
         )}
         {adding && adding !== 'choose' && (

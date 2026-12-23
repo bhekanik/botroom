@@ -1,12 +1,12 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { cn } from '@/lib';
-import { DropdownMenuContainer } from '@/components/ui/dropdown-menu';
 import { useShortcut, useRovingList } from '@/shortcuts';
 import { DreamAllLine } from '@/dream';
 import { AccountMenu } from './AccountMenu';
 import { BotList } from './BotList';
 import { RailHeader, WideHeader } from './SidebarHeader';
 import { ConnectAppsEntry, DoctorEntry, HomeEntry, LogsEntry } from './SidebarPlaces';
+import { Separator } from '@/components/ui/separator';
 
 export function Sidebar({
   className,
@@ -24,7 +24,6 @@ export function Sidebar({
   railHeld?: boolean;
 }) {
   const Landmark = main ? 'main' : 'aside';
-  const landmark = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const roving = useRovingList(list, '[data-bot-row], [data-chat-row]', {
     secondary: '[data-bot-menu]',
@@ -32,9 +31,8 @@ export function Sidebar({
   useShortcut('botList', () => list.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus());
   const Header = rail ? RailHeader : WideHeader;
 
-  const sidebar = (
+  return (
     <Landmark
-      ref={landmark}
       aria-label="Bots"
       data-rail={rail || undefined}
       style={style}
@@ -61,9 +59,12 @@ export function Sidebar({
           )}
         >
           <BotList rail={rail} />
-          <hr
+          <Separator
             aria-hidden
-            className={cn('my-2 border-sidebar-border', rail ? 'mx-auto w-6' : 'mx-2')}
+            className={cn(
+              'my-2 bg-sidebar-border',
+              rail ? 'mx-auto data-horizontal:w-6' : 'mx-2 data-horizontal:w-auto',
+            )}
           />
           <ConnectAppsEntry rail={rail} />
           <DoctorEntry rail={rail} />
@@ -74,5 +75,4 @@ export function Sidebar({
       {main ? <WideHeader railHeld={railHeld} bottom /> : <AccountMenu rail={rail} />}
     </Landmark>
   );
-  return <DropdownMenuContainer value={landmark}>{sidebar}</DropdownMenuContainer>;
 }

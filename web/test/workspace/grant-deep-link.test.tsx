@@ -4,7 +4,6 @@ import { RouterProvider } from '@tanstack/react-router';
 import { createAppRouter } from '@/app/router';
 import { loadConversation, preloadChatParts } from '@/chat';
 import { ToastProvider } from '@/components/toast';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { resetDecisions } from '@/decision-cards';
 import { BOT, CHAT, snapshot, stubFetch } from './harness';
 
@@ -95,11 +94,9 @@ async function openAt(
     await router.load();
     render(
       <QueryClientProvider client={client}>
-        <TooltipProvider>
-          <ToastProvider>
-            <RouterProvider router={router} />
-          </ToastProvider>
-        </TooltipProvider>
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
       </QueryClientProvider>,
     );
   });
@@ -139,9 +136,7 @@ test.each([
     expect(dialog.querySelector('[data-grant-row="To"]')?.textContent).toBe(
       target.payload.capabilityOffer.scope.hosts[0],
     );
-    expect(within(dialog).getByRole<HTMLInputElement>('radio', { name: 'This bot' }).checked).toBe(
-      true,
-    );
+    expect(within(dialog).getByRole('radio', { name: 'This bot', checked: true })).toBeTruthy();
     await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
     expect(decisions(view)).toEqual([]);
     await act(async () => {

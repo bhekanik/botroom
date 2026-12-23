@@ -2,7 +2,10 @@ import { useId, useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib';
 import { Switch } from '@/components/ui/switch';
-import { Group, Help, Row, fieldClass } from '@/forms';
+import { Group, Help, Row } from '@/forms';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 export type PickerRow = {
   id: string;
@@ -78,11 +81,11 @@ export function PickerGroup({
       </Group>
       {more && more.length > 0 && (
         <>
-          <button
-            type="button"
+          <Button
             aria-expanded={open}
             onClick={() => setOpen((value) => !value)}
-            className="flex w-fit items-center gap-1 rounded-[6px] px-1 text-sm text-muted-foreground transition-colors duration-[120ms] hover:text-foreground"
+            variant="quiet"
+            className="w-fit px-1"
           >
             <ChevronRight
               aria-hidden
@@ -90,16 +93,16 @@ export function PickerGroup({
               strokeWidth={1.75}
             />
             {moreLabel ?? 'Show more'} ({more.length})
-          </button>
+          </Button>
           {open && (
             <div className="flex flex-col gap-2">
               {moreControls}
               {searchLabel && (
                 <div className="px-1">
-                  <label htmlFor={searchId} className="sr-only">
+                  <Label htmlFor={searchId} className="sr-only">
                     {searchLabel}
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     id={searchId}
                     type="search"
                     autoComplete="off"
@@ -107,7 +110,6 @@ export function PickerGroup({
                     placeholder="Search by name"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    className={fieldClass}
                   />
                   <p
                     role="status"

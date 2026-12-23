@@ -8,6 +8,7 @@ import { useWorkspace } from '@/workspace-context';
 import { FailureActions, NoRetryNote } from './FailureActions';
 import { DoctorLine } from './DoctorLine';
 import { Time } from './MessageTime';
+import { Button } from '@/components/ui/button';
 
 type Failure = { kind: string; text: string };
 
@@ -49,12 +50,12 @@ export function FailureRow({
         </p>
         {headline && text && (
           <>
-            <button
-              type="button"
+            <Button
               aria-expanded={open}
               aria-controls={detailsId}
               onClick={() => setOpen(!open)}
-              className="mt-1 flex h-6 items-center gap-1 rounded-md text-sm text-muted-foreground transition-colors duration-[120ms] hover:text-foreground"
+              variant="quiet"
+              className="mt-1 h-6"
             >
               <ChevronRight
                 aria-hidden
@@ -65,7 +66,7 @@ export function FailureRow({
                 strokeWidth={1.75}
               />
               Details
-            </button>
+            </Button>
             {open && (
               <pre
                 id={detailsId}
@@ -205,11 +206,11 @@ export function NotificationRow({
     >
       <div className="w-5 shrink-0" />
       <div className="min-w-0 flex-1">
-        <button
-          type="button"
+        <Button
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="flex h-7 items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors duration-[120ms] hover:text-foreground"
+          variant="quiet"
+          className="h-7 gap-1.5"
         >
           <ChevronRight
             aria-hidden
@@ -218,7 +219,7 @@ export function NotificationRow({
           />
           {label}
           <span className="text-xs">· Automatic</span>
-        </button>
+        </Button>
         {open && (
           <pre className="mt-1 max-h-72 overflow-auto rounded-[10px] border border-border bg-card px-3 py-2 font-mono text-[13px] leading-5 whitespace-pre-wrap text-muted-foreground">
             {text}

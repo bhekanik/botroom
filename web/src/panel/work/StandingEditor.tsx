@@ -4,6 +4,9 @@ import type { Schedule } from '@/data';
 import { useWorkspace } from '@/workspace-context';
 import { useAction } from '@/forms';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { FieldLegend, FieldSet, FieldError } from '@/components/ui/field';
 
 export function StandingEditor({ schedule, onClose }: { schedule: Schedule; onClose: () => void }) {
   const { refresh } = useWorkspace();
@@ -40,22 +43,21 @@ export function StandingEditor({ schedule, onClose }: { schedule: Schedule; onCl
         save();
       }}
     >
-      <fieldset disabled={action.pending !== null} className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm text-muted-foreground">
+      <FieldSet disabled={action.pending !== null} className="gap-2">
+        <FieldLegend variant="label" className="mb-1 font-normal text-muted-foreground">
           It does these on its own. Each is recorded and you can undo it for 30 days.
-        </legend>
+        </FieldLegend>
         {choices.map((tool) => (
-          <label key={tool} className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="mt-0.5 size-4 accent-current"
+          <Label key={tool} className="items-start font-normal">
+            <Checkbox
+              className="mt-0.5"
               checked={selected.has(tool)}
-              onChange={(event) => toggle(tool, event.currentTarget.checked)}
+              onCheckedChange={(checked) => toggle(tool, checked === true)}
             />
             <span>{STANDING_WORDS[tool]}</span>
-          </label>
+          </Label>
         ))}
-      </fieldset>
+      </FieldSet>
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={action.pending !== null}>
           {action.pending !== null ? 'Saving…' : 'Save'}
@@ -70,11 +72,7 @@ export function StandingEditor({ schedule, onClose }: { schedule: Schedule; onCl
           Cancel
         </Button>
       </div>
-      {action.error && (
-        <p role="alert" className="text-sm text-destructive">
-          {action.error}
-        </p>
-      )}
+      {action.error && <FieldError>{action.error}</FieldError>}
     </form>
   );
 }

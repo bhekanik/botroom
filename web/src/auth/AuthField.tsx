@@ -1,5 +1,7 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '@/lib';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
+import { Label } from '@/components/ui/label';
 
 export function AuthField({
   label,
@@ -15,32 +17,31 @@ export function AuthField({
   onChange: (v: string) => void;
   endSlot?: ReactNode;
   mono?: boolean;
-} & Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
+} & Omit<ComponentProps<typeof InputGroupInput>, 'value' | 'onChange' | 'className'> & {
+    className?: string;
+  }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-foreground">
-        {label}
-      </label>
-      <div
-        className={cn(
-          'flex h-11 items-center rounded-[10px] border border-border bg-background transition-colors duration-[140ms] focus-within:border-foreground/55',
-          rest.readOnly && 'bg-secondary/60',
-        )}
-      >
-        <input
+      <Label htmlFor={id}>{label}</Label>
+      <InputGroup className={cn('h-11', rest.readOnly && 'bg-secondary/60')}>
+        <InputGroupInput
           id={id}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           {...rest}
           className={cn(
-            'h-full min-w-0 flex-1 bg-transparent px-3.5 text-base text-foreground outline-none placeholder:text-muted-foreground read-only:text-muted-foreground',
+            'px-3.5 read-only:text-muted-foreground',
             mono && 'font-mono text-sm tracking-tight',
             className,
           )}
         />
-        {endSlot && <div className="flex shrink-0 items-center pr-1">{endSlot}</div>}
-      </div>
+        {endSlot && (
+          <InputGroupAddon align="inline-end" className="py-0 pr-1.5">
+            {endSlot}
+          </InputGroupAddon>
+        )}
+      </InputGroup>
     </div>
   );
 }

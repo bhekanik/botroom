@@ -4,6 +4,7 @@ import { ApiError, newRequestId, sendFate, sendMessage, type Bot } from '@/data'
 import { useWorkspace } from '@/workspace-context';
 import { findBotTemplate } from '../../../contracts/display/bot-library';
 import type { Starter } from './starters';
+import { Button } from '@/components/ui/button';
 
 function quickRepliesFor(bot: Pick<Bot, 'name'>): readonly Starter[] {
   const template = findBotTemplate(bot.name);
@@ -70,25 +71,22 @@ export function GreetingQuickReplies({
       {send.error && failed && (
         <div className="flex w-full flex-wrap items-center gap-2 text-sm">
           <span role="alert">{send.error}</span>
-          <button
-            type="button"
-            className="min-h-10 font-medium underline"
-            onClick={() => pick(failed.reply)}
-          >
+          <Button variant="link" className="min-h-10" onClick={() => pick(failed.reply)}>
             Try again
-          </button>
+          </Button>
         </div>
       )}
       {replies.map((reply) => (
-        <button
+        <Button
           key={reply.label}
-          type="button"
           disabled={!!send.pending}
           onClick={() => pick(reply)}
-          className="h-9 rounded-full border border-input bg-card px-3.5 text-sm text-foreground transition-colors duration-[120ms] hover:bg-accent disabled:opacity-50"
+          variant="outline"
+          size="lg"
+          className="rounded-full bg-card"
         >
           {send.pending === reply.label ? 'Sending…' : reply.label}
-        </button>
+        </Button>
       ))}
     </div>
   );

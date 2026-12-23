@@ -4,6 +4,8 @@ import { cn } from '@/lib';
 import type { PanelTab } from '@/routes';
 import { useWorkspace } from '@/workspace-context';
 import { botWaitingSections, sectionCount } from '../requests/waiting-rows';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 const CELL_BASE =
   'group flex min-w-0 flex-col gap-0.5 px-3 py-2 text-left transition-colors duration-[120ms] focus-visible:outline-none';
@@ -41,13 +43,15 @@ export function PanelOverviewStrip({ bot, onTab }: { bot: Bot; onTab?: (tab: Pan
   const computerLive = computer?.state === 'running' || computer?.controlledBy === 'bot';
 
   return (
-    <div
+    <Card
+      variant="muted"
+      size="none"
       data-panel-overview
-      className="grid grid-cols-3 divide-x divide-border/70 overflow-hidden rounded-[14px] bg-muted/55 dark:bg-muted/60"
+      className="grid grid-cols-3 divide-x divide-border/70 overflow-hidden"
     >
-      <button
-        type="button"
+      <Button
         onClick={() => onTab?.('work')}
+        variant="bare"
         className={cn(
           CELL_BASE,
           waitingCount > 0
@@ -80,10 +84,10 @@ export function PanelOverviewStrip({ bot, onTab }: { bot: Bot; onTab?: (tab: Pan
         >
           {workSummary(waitingCount, snapshot.work.length, schedules)}
         </span>
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
         onClick={() => onTab?.('memory')}
+        variant="bare"
         className={cn(CELL_BASE, 'hover:bg-accent/60 focus-visible:bg-accent/60')}
       >
         <span className="flex w-full items-center gap-1 text-[11px] font-medium text-muted-foreground">
@@ -98,10 +102,10 @@ export function PanelOverviewStrip({ bot, onTab }: { bot: Bot; onTab?: (tab: Pan
         <span className="truncate text-sm font-medium tabular text-foreground">
           {memorySummary(snapshot.knowledge.length)}
         </span>
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
         onClick={() => onTab?.('computer')}
+        variant="bare"
         className={cn(
           CELL_BASE,
           computerLive
@@ -124,7 +128,7 @@ export function PanelOverviewStrip({ bot, onTab }: { bot: Bot; onTab?: (tab: Pan
           )}
           <span className="truncate">{computerSummary(computerLive, computer?.state)}</span>
         </span>
-      </button>
-    </div>
+      </Button>
+    </Card>
   );
 }

@@ -1,5 +1,7 @@
 import { Children, type ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { cn } from '@/lib';
 
 export function KeyHelp({
   url,
@@ -24,7 +26,7 @@ export function KeyHelp({
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex h-8 w-fit items-center gap-1.5 rounded-[8px] border border-border px-3 font-medium text-foreground transition-colors duration-[120ms] hover:bg-accent"
+        className={cn(buttonVariants({ variant: 'outline' }), 'w-fit')}
       >
         {linkLabel}
         <ExternalLink aria-hidden className="size-3.5" strokeWidth={1.75} />

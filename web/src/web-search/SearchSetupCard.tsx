@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Check, Globe } from 'lucide-react';
 import { useSettingsNavigation } from '@/routes';
-import { StorageNotice, primaryButton, quietButton } from '@/forms';
+import { StorageNotice } from '@/forms';
 import { SearchKeyForm, SearchKeySteps } from './SearchKeyForm';
 import { useWebSearchSettings } from './web-search-api';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
+import { Card } from '@/components/ui/card';
 
 export function SearchSetupCard({ resumable = false }: { resumable?: boolean }) {
   const nav = useSettingsNavigation();
@@ -13,23 +16,20 @@ export function SearchSetupCard({ resumable = false }: { resumable?: boolean }) 
   if (!data) {
     if (query.isPending) return null;
     return (
-      <section
+      <Card
+        render={<section />}
         data-search-setup="error"
         aria-label="Web search setup"
-        className="mt-1 mb-2 ml-6 flex max-w-[560px] flex-col gap-3 rounded-[14px] border border-border bg-card p-4"
+        className="mt-1 mb-2 ml-6 max-w-[560px]"
       >
-        <p role="alert" className="text-sm text-destructive">
-          Couldn’t load web search setup.
-        </p>
+        <FieldError>Couldn’t load web search setup.</FieldError>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={primaryButton} onClick={() => void query.refetch()}>
-            Try again
-          </button>
-          <button type="button" className={quietButton} onClick={() => nav.open('web-search')}>
+          <Button onClick={() => void query.refetch()}>Try again</Button>
+          <Button variant="outline" onClick={() => nav.open('web-search')}>
             Web search settings
-          </button>
+          </Button>
         </div>
-      </section>
+      </Card>
     );
   }
   if (data.connected && data.readable !== false) {
@@ -46,10 +46,11 @@ export function SearchSetupCard({ resumable = false }: { resumable?: boolean }) 
     );
   }
   return (
-    <section
+    <Card
+      render={<section />}
       data-search-setup="needed"
       aria-label="Web search needs a provider"
-      className="mt-1 mb-2 ml-6 flex max-w-[560px] flex-col gap-3 rounded-[14px] border border-border bg-card p-4"
+      className="mt-1 mb-2 ml-6 max-w-[560px]"
     >
       <div className="flex items-center gap-2.5">
         <Globe aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
@@ -74,20 +75,15 @@ export function SearchSetupCard({ resumable = false }: { resumable?: boolean }) 
         />
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={primaryButton}
-            disabled={!data.storage}
-            onClick={() => setAdding(true)}
-          >
+          <Button disabled={!data.storage} onClick={() => setAdding(true)}>
             Add key
-          </button>
-          <button type="button" className={quietButton} onClick={() => nav.open('web-search')}>
+          </Button>
+          <Button variant="outline" onClick={() => nav.open('web-search')}>
             Web search settings
-          </button>
+          </Button>
         </div>
       )}
       <StorageNotice available={data.storage} className="px-0" />
-    </section>
+    </Card>
   );
 }

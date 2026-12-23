@@ -23,6 +23,7 @@ import { OnboardingFrame, WelcomeColleagues } from './OnboardingFrame';
 import { PasswordForm } from './PasswordForm';
 import { PasskeyOffer } from './PasskeyOffer';
 import { SetupTokenForm } from './SetupTokenForm';
+import { Button } from '@/components/ui/button';
 
 const FACE: FaceSpec = { v: 1, body: 'blob', color: 'sky', eyes: 'pill', eyeScale: 1 };
 const passkeysAvailable = () => typeof window !== 'undefined' && 'PublicKeyCredential' in window;
@@ -51,14 +52,9 @@ function SetupBlockedView({
         </h1>
         <p className="mt-2 text-base text-muted-foreground text-balance">{message}</p>
       </div>
-      <button
-        type="button"
-        data-primary-cta=""
-        onClick={onTryAgain}
-        className="mt-6 h-11 w-full rounded-[10px] bg-primary text-base font-medium text-primary-foreground transition-opacity duration-[120ms] hover:opacity-90"
-      >
+      <Button data-primary-cta="" onClick={onTryAgain} size="xl" className="mt-6 w-full">
         Check again
-      </button>
+      </Button>
     </div>
   );
 }
@@ -150,14 +146,14 @@ function ProblemView({
         </h1>
         <p className="mt-2 text-base text-muted-foreground">{problem.message}</p>
       </div>
-      <button
-        type="button"
+      <Button
         data-primary-cta=""
         onClick={isInvite ? onSignInInstead : onTryAgain}
-        className="mt-6 h-11 w-full rounded-[10px] bg-primary text-base font-medium text-primary-foreground transition-opacity duration-[120ms] hover:opacity-90"
+        size="xl"
+        className="mt-6 w-full"
       >
         {isInvite ? 'Sign in instead' : 'Try again'}
-      </button>
+      </Button>
     </div>
   );
 }

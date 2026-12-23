@@ -9,6 +9,7 @@ import { useWorkspace } from '@/workspace-context';
 import { applyMentions, findMentions, markName, undoMentions, type Mention } from './name-api';
 import { Group, PanelSheet, Problem } from '@/forms';
 import { useBusyAction as useAction } from '@/forms';
+import { Card } from '@/components/ui/card';
 
 const key = (m: Pick<Mention, 'kind' | 'id'>) => `${m.kind}:${m.id}`;
 
@@ -119,9 +120,14 @@ export function MentionsSheet({
           <Problem>Couldn’t reload the mentions. The list below is from when you renamed.</Problem>
         )}
         {!mentions.length && (
-          <p className="rounded-[14px] bg-card px-3.5 py-3 text-sm text-muted-foreground">
+          <Card
+            variant="plain"
+            size="none"
+            render={<p />}
+            className="block px-3.5 py-3 text-sm text-muted-foreground"
+          >
             Nothing else says {formerName} any more.
-          </p>
+          </Card>
         )}
         {mentions.length > 0 && (
           <Group>

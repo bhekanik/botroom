@@ -1,8 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ExternalLink, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib';
-import { fieldClass, primaryButton, quietButton } from '@/forms';
 import type { SubscriptionFlow } from './subscription-data';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button-variants';
 
 function safeUrl(value: string | null): string | null {
   if (!value) return null;
@@ -33,7 +36,7 @@ function CallbackInput({
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative flex min-w-0 flex-1 items-center">
-      <input
+      <Input
         id="subscription-callback"
         type={visible ? 'text' : 'password'}
         autoComplete="off"
@@ -43,20 +46,21 @@ function CallbackInput({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(fieldClass, 'w-full pr-10')}
+        className="pr-10"
       />
-      <button
-        type="button"
+      <Button
         onClick={() => setVisible((prev) => !prev)}
         aria-label={visible ? 'Hide callback address' : 'Show callback address'}
-        className="absolute right-0.5 flex size-9 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        variant="ghost"
+        size="icon-lg"
+        className="absolute right-0.5"
       >
         {visible ? (
           <EyeOff aria-hidden className="size-4" strokeWidth={1.75} />
         ) : (
           <Eye aria-hidden className="size-4" strokeWidth={1.75} />
         )}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -84,7 +88,7 @@ export function ChatGPTSignInSteps({
             href={link}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn(primaryButton, 'inline-flex w-fit items-center gap-1.5')}
+            className={cn(buttonVariants(), 'w-fit')}
           >
             Continue on OpenAI
             <ExternalLink aria-hidden className="size-3.5" strokeWidth={1.75} />
@@ -96,11 +100,11 @@ export function ChatGPTSignInSteps({
       {remote ? (
         <Step n={2} title="Copy the address from the next tab">
           <form onSubmit={(event) => onRespond(event, flow)} className="grid gap-2">
-            <label htmlFor="subscription-callback" className="text-sm text-muted-foreground">
+            <Label htmlFor="subscription-callback">
               After you sign in, OpenAI opens a localhost page that says “This site can’t be
               reached”. That is expected when Botroom runs on a server. Copy the full address from
               that tab’s address bar and paste it below. Never paste a password or API key.
-            </label>
+            </Label>
             <div className="flex gap-2">
               <CallbackInput
                 value={callback}
@@ -108,13 +112,14 @@ export function ChatGPTSignInSteps({
                 placeholder={flow.prompt?.placeholder || 'http://127.0.0.1:1455/auth/callback?…'}
                 onChange={onCallback}
               />
-              <button
+              <Button
                 type="submit"
-                className={primaryButton + ' h-10 shrink-0'}
+                size="xl"
+                className="h-10 text-sm"
                 disabled={busy || !callback || !flow.prompt}
               >
                 Finish sign-in
-              </button>
+              </Button>
             </div>
           </form>
         </Step>
@@ -128,10 +133,10 @@ export function ChatGPTSignInSteps({
           {flow.prompt && (
             <Step n={3} title="Only if it doesn’t finish">
               <form onSubmit={(event) => onRespond(event, flow)} className="grid gap-2">
-                <label htmlFor="subscription-callback" className="text-sm text-muted-foreground">
+                <Label htmlFor="subscription-callback">
                   When Botroom runs on another computer, paste the final callback URL from the
                   address bar. Never paste a password or API key.
-                </label>
+                </Label>
                 <div className="flex gap-2">
                   <CallbackInput
                     value={callback}
@@ -139,13 +144,15 @@ export function ChatGPTSignInSteps({
                     placeholder={flow.prompt.placeholder || 'http://127.0.0.1:1455/auth/callback?…'}
                     onChange={onCallback}
                   />
-                  <button
+                  <Button
                     type="submit"
-                    className={quietButton + ' h-10 shrink-0'}
+                    variant="outline"
+                    size="xl"
+                    className="h-10 text-sm"
                     disabled={busy || !callback}
                   >
                     Finish sign-in
-                  </button>
+                  </Button>
                 </div>
               </form>
             </Step>

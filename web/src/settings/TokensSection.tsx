@@ -5,19 +5,7 @@ import { ApiError, accessRequest, useAccess, createToken, listTokens, revokeToke
 import { loadAuthClient } from '@/auth';
 import { useWorkspace } from '@/workspace-context';
 import { SecretBotsField } from './SecretBots';
-import {
-  CopyButton,
-  Group,
-  Help,
-  InlineError,
-  Row,
-  destructiveButton,
-  fieldClass,
-  groupAction,
-  primaryButton,
-  quietButton,
-  QuietSelect,
-} from '@/forms';
+import { CopyButton, Group, Help, InlineError, Row, QuietSelect } from '@/forms';
 import { useAction } from '@/forms';
 import {
   EXPIRY_CHOICES,
@@ -31,6 +19,10 @@ import {
   type Token,
   type TokenScopeChoice,
 } from './tokens-data';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
 
 export type TokenBot = { id: string; name: string };
 export type TokensPanelProps = {
@@ -70,9 +62,9 @@ export function TokensPanel({
         title="Tokens"
         action={
           step.kind === 'idle' && (
-            <button type="button" className={groupAction} onClick={() => setStep({ kind: 'form' })}>
+            <Button variant="ghost" size="sm" onClick={() => setStep({ kind: 'form' })}>
               New token
-            </button>
+            </Button>
           )
         }
       >
@@ -80,9 +72,9 @@ export function TokensPanel({
           loadError ? (
             <Row label="Couldn’t load your tokens" help={loadError}>
               {onRetry && (
-                <button type="button" className={quietButton} onClick={onRetry}>
+                <Button variant="outline" onClick={onRetry}>
                   Try again
-                </button>
+                </Button>
               )}
             </Row>
           ) : (
@@ -114,14 +106,13 @@ export function TokensPanel({
                 expiryWords(token.expires, now),
               ].join(' · ')}
             >
-              <button
-                type="button"
-                className={destructiveButton}
+              <Button
+                variant="destructive"
                 aria-label={`Revoke ${token.name}`}
                 onClick={() => onRevoke(token)}
               >
                 Revoke
-              </button>
+              </Button>
             </Row>
           ))
         )}
@@ -172,9 +163,11 @@ function SignInAgainForm({
     void action.run('password', () => onSignInAgain(password));
   };
   return (
-    <form
+    <Card
+      variant="muted"
+      render={<form />}
       onSubmit={submit}
-      className="flex flex-col gap-3 rounded-[14px] bg-muted/55 p-4 dark:bg-muted/60"
+
       aria-label="Sign in again"
     >
       <div className="flex flex-col gap-1">
@@ -185,14 +178,11 @@ function SignInAgainForm({
         </p>
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-password`} className="text-sm text-foreground/90">
-          Password
-        </label>
-        <input
+        <Label htmlFor={`${id}-password`}>Password</Label>
+        <Input
           id={`${id}-password`}
           type="password"
           autoComplete="current-password"
-          className={fieldClass}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
@@ -200,28 +190,22 @@ function SignInAgainForm({
       <InlineError message={action.error} className="px-0" />
       <div className="flex flex-wrap items-center justify-end gap-2">
         {passkeys && (
-          <button
-            type="button"
-            className={quietButton}
+          <Button
+            variant="outline"
             disabled={!!action.pending}
             onClick={() => void action.run('passkey', () => onSignInAgain(null))}
           >
             Use a passkey
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className={quietButton}
-          disabled={!!action.pending}
-          onClick={onCancel}
-        >
+        <Button variant="outline" disabled={!!action.pending} onClick={onCancel}>
           Cancel
-        </button>
-        <button type="submit" className={primaryButton} disabled={!!action.pending || !password}>
+        </Button>
+        <Button type="submit" disabled={!!action.pending || !password}>
           Sign in
-        </button>
+        </Button>
       </div>
-    </form>
+    </Card>
   );
 }
 
@@ -280,19 +264,19 @@ function NewTokenForm({
       />
     );
   return (
-    <form
+    <Card
+      variant="muted"
+      size="none"
+      render={<form />}
       onSubmit={submit}
-      className="flex flex-col gap-4 rounded-[14px] bg-muted/55 p-4 dark:bg-muted/60"
+      className="gap-4 p-4"
       aria-label="New token"
     >
       <h3 className="text-base font-medium">New token</h3>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-name`} className="text-sm text-foreground/90">
-          Name
-        </label>
-        <input
+        <Label htmlFor={`${id}-name`}>Name</Label>
+        <Input
           id={`${id}-name`}
-          className={fieldClass}
           value={name}
           maxLength={60}
           placeholder="My script"
@@ -332,23 +316,18 @@ function NewTokenForm({
       </div>
       <InlineError message={action.error} className="px-0" />
       <div className="flex items-center justify-end gap-2">
-        <button
-          type="button"
-          className={quietButton}
-          disabled={!!action.pending}
-          onClick={onCancel}
-        >
+        <Button variant="outline" disabled={!!action.pending} onClick={onCancel}>
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
           type="submit"
-          className={primaryButton}
+
           disabled={!!action.pending || !name.trim() || named}
         >
           Make token
-        </button>
+        </Button>
       </div>
-    </form>
+    </Card>
   );
 }
 
@@ -362,8 +341,9 @@ function CreatedToken({
   onDone: () => void;
 }) {
   return (
-    <div
-      className="flex flex-col gap-3 rounded-[14px] bg-muted/55 p-4 dark:bg-muted/60"
+    <Card
+      variant="muted"
+
       role="status"
       aria-label={`${name} token`}
     >
@@ -382,11 +362,9 @@ function CreatedToken({
         revoke it and make another.
       </Help>
       <div className="flex justify-end">
-        <button type="button" className={primaryButton} onClick={onDone}>
-          Done
-        </button>
+        <Button onClick={onDone}>Done</Button>
       </div>
-    </div>
+    </Card>
   );
 }
 

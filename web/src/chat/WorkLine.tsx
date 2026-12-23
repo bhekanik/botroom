@@ -4,6 +4,7 @@ import { cn } from '@/lib';
 import type { Row } from '@/transcript';
 import { useWorkspace } from '@/workspace-context';
 import { WorkLineDetails } from './WorkLineDetails';
+import { Button } from '@/components/ui/button';
 
 const opened = new Map<string, boolean>();
 
@@ -32,12 +33,12 @@ export function WorkLine({ row }: { row: Extract<Row, { kind: 'work' }> }) {
     >
       <div className="w-5 shrink-0" />
       <div className="min-w-0 flex-1">
-        <button
-          type="button"
+        <Button
           onClick={toggle}
           aria-expanded={open}
           disabled={row.working}
-          className="flex h-7 max-w-full items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors duration-[120ms] enabled:hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
+          variant="quiet"
+          className="h-7 max-w-full gap-1.5"
         >
           <ChevronRight
             aria-hidden
@@ -48,7 +49,7 @@ export function WorkLine({ row }: { row: Extract<Row, { kind: 'work' }> }) {
             strokeWidth={1.75}
           />
           <span className="tabular truncate">{row.summary}</span>
-        </button>
+        </Button>
         {detail.runIds.slice(1).map((id) => (
           <span key={id} id={`cost-${id}`} hidden />
         ))}

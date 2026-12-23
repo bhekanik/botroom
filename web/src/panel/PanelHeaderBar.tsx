@@ -62,15 +62,19 @@ function PanelQuickActions({
   onShare: () => void;
   onClose: () => void;
 }) {
-  const buttonClass =
-    'flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground';
   return (
     <div data-panel-quick-actions className="flex shrink-0 items-center gap-0.5 self-start">
       {canShare && (
         <IconTip label={`Share ${bot.name}`} side="bottom">
-          <button type="button" onClick={onShare} aria-label="Share" className={buttonClass}>
+          <Button
+            onClick={onShare}
+            aria-label="Share"
+            variant="ghost"
+            size="icon"
+            className="rounded-full"
+          >
             <Share2 className="size-4" strokeWidth={1.75} />
-          </button>
+          </Button>
         </IconTip>
       )}
       <IconTip
@@ -78,9 +82,15 @@ function PanelQuickActions({
         keys={sheet ? undefined : keyText(SHORTCUTS.panel.keys[0])}
         side="bottom"
       >
-        <button type="button" onClick={onClose} aria-label="Close panel" className={buttonClass}>
+        <Button
+          onClick={onClose}
+          aria-label="Close panel"
+          variant="ghost"
+          size="icon"
+          className="rounded-full"
+        >
           <X className="size-4" strokeWidth={1.75} />
-        </button>
+        </Button>
       </IconTip>
     </div>
   );
@@ -105,21 +115,18 @@ function RenamedMentionsBanner({
       <span className="min-w-0 truncate text-muted-foreground">
         {editable === 1 ? '1 place still says' : `${editable} places still say`} {formerName}
       </span>
-      <button
-        type="button"
-        onClick={onUpdate}
-        className="h-6 shrink-0 rounded-full px-2 text-foreground transition-colors duration-[120ms] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
-      >
+      <Button onClick={onUpdate} variant="ghost" size="xs" className="rounded-full text-foreground">
         Update mentions…
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
         onClick={onDismiss}
         aria-label="Dismiss"
-        className="flex size-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
+        variant="ghost"
+        size="icon-xs"
+        className="rounded-full"
       >
         <X className="size-3.5" strokeWidth={1.75} />
-      </button>
+      </Button>
     </div>
   );
 }
@@ -281,10 +288,10 @@ function HeaderFace({
     >
       <PopoverTrigger
         render={
-          <button
-            type="button"
+          <Button
             aria-label={`Edit ${bot.name}’s face`}
             onClick={() => setDraft(saved)}
+            variant="bare"
             className="group relative shrink-0 rounded-[18px] outline-none transition-transform duration-[120ms] focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[.97]"
           >
             <BotFace
@@ -300,7 +307,7 @@ function HeaderFace({
             >
               <Pencil className="size-2.5" strokeWidth={2} />
             </span>
-          </button>
+          </Button>
         }
       />
       <PopoverContent side="bottom" align="center" sideOffset={8} className="w-[300px] p-3.5">

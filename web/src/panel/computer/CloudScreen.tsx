@@ -213,10 +213,10 @@ function StillControl({ bot, session, onControl, onRelease }: ScreenProps) {
       </div>
       <div className="overflow-hidden rounded-[10px] bg-background">
         {shown ? (
-          <button
-            type="button"
+          <Button
             tabIndex={-1}
             onClick={click}
+            variant="bare"
             className="block w-full cursor-crosshair"
           >
             <img
@@ -224,7 +224,7 @@ function StillControl({ bot, session, onControl, onRelease }: ScreenProps) {
               alt={`${bot.name}’s cloud computer. Click to click there.`}
               className="block aspect-[4/3] w-full object-contain"
             />
-          </button>
+          </Button>
         ) : (
           <div className="flex aspect-[4/3] items-center justify-center text-sm text-muted-foreground">
             {action.busy ? 'Taking a screenshot…' : 'No screenshot yet'}

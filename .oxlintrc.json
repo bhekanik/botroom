@@ -93,11 +93,51 @@
         "jsx-a11y/label-has-associated-control": [
           "error",
           {
-            "controlComponents": ["Switch"]
+            "depth": 4,
+            "labelComponents": ["Label", "FieldLabel"],
+            "controlComponents": ["Switch", "Input", "Textarea", "Checkbox", "RadioGroupItem"]
           }
         ],
         "jsx-a11y/role-has-required-aria-props": "error",
-        "jsx-a11y/role-supports-aria-props": "error"
+        "jsx-a11y/role-supports-aria-props": "error",
+        "react/forbid-elements": [
+          "error",
+          {
+            "forbid": [
+              { "element": "button", "message": "Use Button from components/ui (D-1256)." },
+              {
+                "element": "input",
+                "message": "Use Input, Checkbox, RadioGroup or Switch from components/ui (D-1256)."
+              },
+              { "element": "textarea", "message": "Use Textarea from components/ui (D-1256)." },
+              { "element": "select", "message": "Use Select from components/ui (D-1256)." },
+              { "element": "label", "message": "Use Label from components/ui (D-1256)." },
+              { "element": "fieldset", "message": "Use FieldSet from components/ui (D-1256)." },
+              { "element": "legend", "message": "Use FieldLegend from components/ui (D-1256)." },
+              {
+                "element": "details",
+                "message": "Use Collapsible or Disclosure from components/ui (D-1256)."
+              },
+              {
+                "element": "summary",
+                "message": "Use CollapsibleTrigger from components/ui (D-1256)."
+              },
+              { "element": "dialog", "message": "Use Dialog from components/ui (D-1256)." },
+              { "element": "table", "message": "Use Table from components/ui (D-1256)." },
+              { "element": "hr", "message": "Use Separator from components/ui (D-1256)." },
+              { "element": "kbd", "message": "Use Kbd from components/ui (D-1256)." },
+              { "element": "meter", "message": "Use Meter from components/ui (D-1256)." },
+              { "element": "progress", "message": "Use Meter from components/ui (D-1256)." }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["web/src/components/ui/**/*.tsx"],
+      "rules": {
+        "react/forbid-elements": "off",
+        "jsx-a11y/label-has-associated-control": "off"
       }
     }
   ],

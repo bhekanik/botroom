@@ -13,6 +13,7 @@ import { terms } from './search';
 import { usePaletteActions } from './use-palette-actions';
 import { usePaletteResults } from './use-palette-results';
 import { usePaletteRun } from './use-palette-run';
+import { FieldError } from '@/components/ui/field';
 
 const close = () => setPaletteOpen(false);
 
@@ -24,12 +25,12 @@ export function PaletteDialog() {
   const viewport = useKeyboardViewport(open && narrow);
   const [query, setQuery] = useState('');
   const { busy, problem, setProblem, runAsync } = usePaletteRun(close);
-  const leaving = useRef(false);
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     if (!open) {
       setQuery('');
       setProblem('');
-    } else leaving.current = false;
+    } else setLeaving(false);
   }, [open, setProblem]);
 
   const results = usePaletteResults(query, open);
@@ -43,7 +44,7 @@ export function PaletteDialog() {
       void refresh();
     });
   const leave = () => {
-    leaving.current = true;
+    setLeaving(true);
     close();
   };
 
@@ -51,7 +52,7 @@ export function PaletteDialog() {
     <Dialog open={open} onOpenChange={setPaletteOpen}>
       <DialogContent
         showCloseButton={false}
-        initialFocus={field}
+        initialFocus={() => field.current}
         style={
           viewport
             ? {
@@ -60,7 +61,7 @@ export function PaletteDialog() {
               }
             : undefined
         }
-        finalFocus={() => !leaving.current}
+        finalFocus={leaving ? 'none' : 'trigger'}
         className="top-[18dvh] translate-y-0 gap-0 overflow-hidden p-0 max-md:flex max-md:max-h-[80dvh] max-md:flex-col sm:max-w-[560px]"
       >
         <DialogTitle className="sr-only">Search Botroom</DialogTitle>
@@ -69,19 +70,23 @@ export function PaletteDialog() {
           bot’s name to ask it directly.
         </DialogDescription>
         <Command
-          shouldFilter={false}
-          loop
-          label="Search Botroom"
+          filter={false}
+          query={query}
+          onQueryChange={(value, details) => {
+            if (details.reason === 'escape-key') {
+              details.cancel();
+              close();
+              return;
+            }
+            setQuery(value);
+            setProblem('');
+          }}
           className="rounded-[14px]! max-md:h-auto max-md:[&_[data-slot=command-input-wrapper]]:shrink-0 max-md:[&_[data-slot=input-group]]:h-auto!"
         >
           <CommandInput
             ref={field}
             className="max-md:h-11 max-md:min-w-0 max-md:text-[16px]"
-            value={query}
-            onValueChange={(value) => {
-              setQuery(value);
-              setProblem('');
-            }}
+            aria-label="Search Botroom"
             placeholder="Search everything… or @bot to ask"
           />
           <PaletteList
@@ -101,12 +106,9 @@ export function PaletteDialog() {
             }}
           />
           {problem && (
-            <p
-              role="alert"
-              className="border-t border-border px-3 py-2 text-sm text-destructive max-md:overflow-y-auto"
-            >
+            <FieldError className="border-t border-border px-3 py-2 max-md:overflow-y-auto">
               {problem}
-            </p>
+            </FieldError>
           )}
         </Command>
       </DialogContent>

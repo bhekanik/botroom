@@ -6,16 +6,14 @@ import { Button } from '@/components/ui/button';
 import { errorMessage, householdRequest, initials, type Person } from '@/data';
 import { useSettingsNavigation } from '@/routes';
 import { runInOrder, useOnChange } from '@/lib';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { FieldError } from '@/components/ui/field';
 
 export function Initials({ name, size = 32 }: { name: string; size?: number }) {
   return (
-    <span
-      aria-hidden
-      style={{ width: size, height: size }}
-      className="flex shrink-0 items-center justify-center rounded-full bg-accent text-xs font-medium tracking-wide text-muted-foreground"
-    >
-      {name.trim() ? initials(name) : '?'}
-    </span>
+    <Avatar aria-hidden style={{ width: size, height: size }}>
+      <AvatarFallback>{name.trim() ? initials(name) : '?'}</AvatarFallback>
+    </Avatar>
   );
 }
 
@@ -173,11 +171,7 @@ export function ShareDialog({
           </div>
         </div>
         <p className="mt-5 text-sm text-muted-foreground">{note(first)}</p>
-        {problem && (
-          <p role="alert" className="mt-3 text-sm text-destructive">
-            {problem}
-          </p>
-        )}
+        {problem && <FieldError className="mt-3">{problem}</FieldError>}
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
             Cancel

@@ -1,8 +1,9 @@
-import { Group, Row, SectionTitle, quietButton, useAction } from '@/forms';
+import { Group, Row, SectionTitle, useAction } from '@/forms';
 import { Skeleton } from '@/components/ui/skeleton';
 import { UsageMonthPicker } from './UsageMonthPicker';
 import { UsageReport } from './UsageReport';
 import { useUsageMonth } from './use-usage-month';
+import { Button } from '@/components/ui/button';
 
 export function UsageSection() {
   const month = useUsageMonth();
@@ -17,9 +18,9 @@ export function UsageSection() {
       {!usage && query.isError && (
         <Group>
           <Row label="Couldn’t load usage" help={query.error.message}>
-            <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+            <Button variant="outline" onClick={() => void query.refetch()}>
               Try again
-            </button>
+            </Button>
           </Row>
         </Group>
       )}

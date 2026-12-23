@@ -3,6 +3,8 @@ import { cn } from '@/lib';
 import { Face, useWorkspace } from '@/workspace-context';
 import { Initials, InviteSomeoneButton, ownsBot } from '@/sharing';
 import type { NewGroupState } from './use-new-group';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 export function ChosenMembers({
   chosenPeople,
@@ -13,8 +15,9 @@ export function ChosenMembers({
   toggleBot,
 }: NewGroupState) {
   return (
-    <div
-      className="flex min-h-12 flex-wrap items-center gap-2 rounded-[14px] border border-border bg-card px-3 py-2"
+    <Card
+      size="none"
+      className="flex-row min-h-12 flex-wrap items-center gap-2 px-3 py-2"
       aria-label="To"
       role="group"
     >
@@ -26,14 +29,15 @@ export function ChosenMembers({
         >
           <Initials name={personName(key)} size={20} />
           <span className="font-medium">{personName(key)}</span>
-          <button
-            type="button"
+          <Button
             aria-label={`Remove ${personName(key)}`}
             onClick={() => togglePerson(key)}
-            className="flex size-5 items-center justify-center rounded-full text-muted-foreground"
+            variant="ghost"
+            size="icon-xs"
+            className="size-5 rounded-full"
           >
             <X className="size-3" strokeWidth={2} />
-          </button>
+          </Button>
         </span>
       ))}
       {chosenBots.map((id) => (
@@ -43,20 +47,21 @@ export function ChosenMembers({
         >
           <Face botId={id} size={20} decorative />
           <span className="font-medium">{botName(id)}</span>
-          <button
-            type="button"
+          <Button
             aria-label={`Remove ${botName(id) ?? 'bot'}`}
             onClick={() => toggleBot(id)}
-            className="flex size-5 items-center justify-center rounded-full text-muted-foreground"
+            variant="ghost"
+            size="icon-xs"
+            className="size-5 rounded-full"
           >
             <X className="size-3" strokeWidth={2} />
-          </button>
+          </Button>
         </span>
       ))}
       {!chosenPeople.length && !chosenBots.length && (
         <span className="text-sm text-muted-foreground">Choose people and bots below</span>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -72,7 +77,7 @@ export function MemberPicker({
   const pickedPeople = new Set(chosenPeople);
   const pickedBots = new Set(chosenBots);
   return (
-    <div className="rounded-[14px] border border-border bg-card p-1.5">
+    <Card size="none" className="block p-1.5">
       <h2 className="px-2.5 pt-2 pb-1 text-xs font-medium text-muted-foreground">People</h2>
       {people.length === 0 && (
         <div className="flex flex-col items-start gap-2.5 px-2.5 pb-2.5">
@@ -83,15 +88,12 @@ export function MemberPicker({
         </div>
       )}
       {people.map((person) => (
-        <button
+        <Button
           key={person.key}
-          type="button"
           aria-pressed={pickedPeople.has(person.key)}
           onClick={() => togglePerson(person.key)}
-          className={cn(
-            'flex h-11 w-full items-center gap-3 rounded-[10px] px-2.5 text-left transition-colors duration-[120ms] hover:bg-accent/60',
-            pickedPeople.has(person.key) && 'bg-accent',
-          )}
+          variant="row"
+          className={cn('h-11 rounded-lg px-2.5', pickedPeople.has(person.key) && 'bg-accent')}
         >
           <Initials name={person.name} size={28} />
           <span className="flex min-w-0 flex-1 flex-col">
@@ -101,19 +103,16 @@ export function MemberPicker({
             )}
           </span>
           {pickedPeople.has(person.key) && <Check aria-hidden className="size-4" strokeWidth={2} />}
-        </button>
+        </Button>
       ))}
       <h2 className="px-2.5 pt-3 pb-1 text-xs font-medium text-muted-foreground">Bots</h2>
       {bots.map((b) => (
-        <button
+        <Button
           key={b.id}
-          type="button"
           aria-pressed={pickedBots.has(b.id)}
           onClick={() => toggleBot(b.id)}
-          className={cn(
-            'flex h-11 w-full items-center gap-3 rounded-[10px] px-2.5 text-left transition-colors duration-[120ms] hover:bg-accent/60',
-            pickedBots.has(b.id) && 'bg-accent',
-          )}
+          variant="row"
+          className={cn('h-11 rounded-lg px-2.5', pickedBots.has(b.id) && 'bg-accent')}
         >
           <Face botId={b.id} size={28} decorative />
           <span className="min-w-0 flex-1 truncate text-base text-foreground">{b.name}</span>
@@ -121,9 +120,9 @@ export function MemberPicker({
             <span className="text-xs text-muted-foreground">Shared with you</span>
           )}
           {pickedBots.has(b.id) && <Check aria-hidden className="size-4" strokeWidth={2} />}
-        </button>
+        </Button>
       ))}
-    </div>
+    </Card>
   );
 }
 

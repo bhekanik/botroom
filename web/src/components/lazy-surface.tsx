@@ -1,4 +1,6 @@
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
 
 export function lazySurface<P extends object>(
   load: () => Promise<ComponentType<P>>,
@@ -42,22 +44,20 @@ export function lazySurface<P extends object>(
     if (failures <= attempt) return <>{loading}</>;
     const reload = failures > 1;
     return (
-      <div
-        role="alert"
-        className="flex min-h-10 items-center gap-2 rounded-xl bg-accent/60 py-1.5 pr-1.5 pl-3 text-sm"
-      >
+      <Alert className="flex min-h-10 items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-3">
         <span className="min-w-0 flex-1 text-foreground">{failed}</span>
-        <button
-          type="button"
+        <Button
           onClick={() => {
             if (reload) location.reload();
             else setAttempt(failures);
           }}
-          className="h-7 shrink-0 rounded-md px-2.5 font-medium text-foreground hover:bg-accent"
+          variant="ghost"
+          size="sm"
+          className="text-foreground"
         >
           {reload ? 'Reload page' : 'Try again'}
-        </button>
-      </div>
+        </Button>
+      </Alert>
     );
   }
   return {

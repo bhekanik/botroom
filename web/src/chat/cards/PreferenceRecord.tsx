@@ -5,9 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useWorkspace } from '@/workspace-context';
 import { useDecision } from '@/decision-cards';
 import { changedBy, renamedWords, settingKey, settingTitle } from './preference-words';
-
-const UNDO =
-  '-mt-0.5 h-7 shrink-0 rounded-md px-2 text-sm text-foreground/80 transition-colors duration-[120ms] hover:bg-accent';
+import { Button } from '@/components/ui/button';
 
 function ChangeWords({ row, renamed }: { row: PreferenceAudit; renamed: string | null }) {
   const { state } = useWorkspace();
@@ -25,9 +23,14 @@ function SupersededUndo() {
     <Tooltip>
       <TooltipTrigger
         render={
-          <button type="button" aria-disabled="true" className={`${UNDO} opacity-50`}>
+          <Button
+            aria-disabled="true"
+            variant="ghost"
+            size="sm"
+            className="-mt-0.5 text-foreground/80 opacity-50"
+          >
             Undo
-          </button>
+          </Button>
         }
       />
       <TooltipContent>This changed again since, so it can’t be undone here</TooltipContent>
@@ -71,14 +74,15 @@ export function PreferenceRecord({ row }: { row: PreferenceAudit }) {
       {isSuperseded(row, state.preferenceAudit) ? (
         <SupersededUndo />
       ) : (
-        <button
-          type="button"
+        <Button
           disabled={decision.busy || !botId || !chatId}
           onClick={undo}
-          className={`${UNDO} disabled:opacity-50`}
+          variant="ghost"
+          size="sm"
+          className="-mt-0.5 text-foreground/80"
         >
           Undo
-        </button>
+        </Button>
       )}
     </div>
   );

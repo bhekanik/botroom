@@ -27,6 +27,7 @@ import type {
 } from '../../../contracts/generated/api-types.generated.ts';
 import { useToast } from '@/components';
 import { useWorkspace } from '@/workspace-context';
+import { Button } from '@/components/ui/button';
 
 type MessageState = MessageInteractionsView['messages'][number];
 type Interaction = {
@@ -216,12 +217,12 @@ export function ReactionRecoveryNotice() {
       {value.pending ? 'Saving your reaction…' : 'Your last reaction is not confirmed.'}
       {!value.pending && (
         <>
-          <button type="button" onClick={value.retry} className="min-h-11 underline">
+          <Button onClick={value.retry} variant="link" className="min-h-11 font-normal">
             Try again
-          </button>
-          <button type="button" onClick={value.dismiss} className="min-h-11 underline">
+          </Button>
+          <Button onClick={value.dismiss} variant="link" className="min-h-11 font-normal">
             Cancel
-          </button>
+          </Button>
         </>
       )}
     </div>
@@ -239,10 +240,10 @@ export function QuotedSource({
 }) {
   const interaction = useMessageInteraction();
   return (
-    <button
-      type="button"
+    <Button
       onClick={() => interaction?.reveal(quote.target)}
       aria-label={`Go to the message from ${quote.authorName ?? (quote.role === 'user' ? 'you' : botName)}`}
+      variant="bare"
       className={cn(
         'mb-2 block w-full border-l-2 pl-2.5 text-left text-xs leading-5',
         onBubble ? 'border-current/45' : 'border-primary',
@@ -254,6 +255,6 @@ export function QuotedSource({
       <span className={cn('line-clamp-2', onBubble ? 'opacity-90' : 'text-muted-foreground')}>
         {quote.text}
       </span>
-    </button>
+    </Button>
   );
 }

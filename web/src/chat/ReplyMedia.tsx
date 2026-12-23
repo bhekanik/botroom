@@ -11,6 +11,7 @@ import {
   type EntryId,
 } from '@/transcript';
 import { useMessageActions } from './use-message-actions';
+import { Button } from '@/components/ui/button';
 
 const ACTION =
   'flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground aria-busy:opacity-60';
@@ -42,15 +43,16 @@ function Action({
         {children}
       </a>
     ) : (
-      <button
-        type="button"
+      <Button
         aria-label={label}
         aria-busy={rest.busy || undefined}
         onClick={rest.onClick}
-        className={ACTION}
+        variant="ghost"
+        size="icon-sm"
+        className="aria-busy:opacity-60"
       >
         {children}
-      </button>
+      </Button>
     );
   return (
     <Tooltip>
@@ -171,11 +173,11 @@ function ImageCard({ slot, entryId }: { slot: ImageSlot; entryId: EntryId | null
   }
   return (
     <figure data-media="image" className="group/media relative my-1 block w-fit max-w-full">
-      <button
-        type="button"
+      <Button
         onClick={() => setOpen(true)}
         aria-label={`View larger: ${label}`}
         disabled={status !== 'ready'}
+        variant="bare"
         className={cn(
           'block max-w-full overflow-hidden rounded-[12px] border border-border bg-muted focus-visible:outline-offset-2',
           status === 'loading' && 'min-h-40 min-w-56 animate-pulse',
@@ -193,7 +195,7 @@ function ImageCard({ slot, entryId }: { slot: ImageSlot; entryId: EntryId | null
             status === 'loading' && 'opacity-0',
           )}
         />
-      </button>
+      </Button>
       {slot.caption && (
         <figcaption className="mt-1.5 text-xs text-muted-foreground">{slot.caption}</figcaption>
       )}

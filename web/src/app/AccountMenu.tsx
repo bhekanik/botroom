@@ -20,6 +20,8 @@ import { SHORTCUTS, keyText } from '@/shortcuts';
 import { preloadSettings } from '@/settings';
 import { cn } from '@/lib';
 import { useWorkspace } from '@/workspace-context';
+import { Avatar, AvatarBadge, AvatarFallback } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
 
 type Access = { user: { name: string; email: string } | null };
 
@@ -96,9 +98,9 @@ export function AccountMenu({
         <DropdownMenu onOpenChange={(open) => open && warmSettings()}>
           <DropdownMenuTrigger
             render={
-              <button
-                type="button"
+              <Button
                 aria-label={compact ? `${account.user?.name || 'Account'} menu` : undefined}
+                variant="bare"
                 className={cn(
                   'flex h-11 min-w-0 items-center gap-2.5 rounded-[10px] text-left transition-colors duration-[120ms] hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent',
                   iconOnly ? 'w-11 justify-center' : 'flex-1 px-1.5',
@@ -110,7 +112,7 @@ export function AccountMenu({
                   bottom={bottom}
                   hasUpdate={!!update}
                 />
-              </button>
+              </Button>
             }
           />
           <DropdownMenuContent
@@ -134,13 +136,14 @@ function SignOutProblem({ problem, retry }: { problem: string; retry: () => void
       className="flex w-full shrink-0 items-center gap-2 border-t border-sidebar-border px-4 py-2 text-sm text-destructive"
     >
       <span className="min-w-0 flex-1">{problem}</span>
-      <button
-        type="button"
+      <Button
         onClick={retry}
-        className="h-7 shrink-0 rounded-[8px] px-2.5 text-sm text-foreground hover:bg-sidebar-accent"
+        variant="ghost"
+        size="sm"
+        className="text-foreground hover:bg-sidebar-accent"
       >
         Try again
-      </button>
+      </Button>
     </div>
   );
 }
@@ -158,18 +161,10 @@ function TriggerFace({
 }) {
   return (
     <>
-      <span
-        aria-hidden
-        className={cn(
-          'relative flex shrink-0 items-center justify-center rounded-full bg-accent text-xs font-medium tracking-wide text-muted-foreground',
-          bottom ? 'size-[clamp(32px,2.5em,44px)]' : 'size-8',
-        )}
-      >
-        {initials(name)}
-        {hasUpdate && (
-          <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-primary ring-2 ring-sidebar" />
-        )}
-      </span>
+      <Avatar aria-hidden className={cn(bottom && 'size-[clamp(32px,2.5em,44px)]')}>
+        <AvatarFallback>{initials(name)}</AvatarFallback>
+        {hasUpdate && <AvatarBadge className="-top-0.5 -right-0.5 bottom-auto ring-sidebar" />}
+      </Avatar>
       <span className={cn('min-w-0 flex-1 truncate text-base', rail && 'sr-only')}>
         <span className="sr-only">Account and more:</span> {name}
         {hasUpdate && <span className="sr-only"> (update ready)</span>}
@@ -210,7 +205,7 @@ function AccountItems({
           <DropdownMenuLabel className="px-2 py-1.5 text-sm font-normal text-muted-foreground">
             Couldn’t load your account
           </DropdownMenuLabel>
-          <DropdownMenuItem closeOnClick={false} onClick={reload}>
+          <DropdownMenuItem closeOnSelect={false} onSelect={reload}>
             <RotateCw strokeWidth={1.75} />
             Try again
           </DropdownMenuItem>

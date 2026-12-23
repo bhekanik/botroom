@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { errorMessage, skipDoctorRetry } from '@/data';
 import { doctorLine, type DoctorView } from '@/doctor';
 import { useWorkspace } from '@/workspace-context';
+import { Button } from '@/components/ui/button';
 
 export function DoctorLine({ chatId, doctor }: { chatId: string; doctor: DoctorView }) {
   const { state, refresh } = useWorkspace();
@@ -32,14 +33,14 @@ export function DoctorLine({ chatId, doctor }: { chatId: string; doctor: DoctorV
       {doctor.status === 'waiting' && doctor.actionId && (
         <>
           <span aria-hidden>·</span>
-          <button
-            type="button"
+          <Button
             disabled={pending}
             onClick={() => void skip()}
-            className="rounded-md text-foreground underline-offset-4 transition-colors duration-[120ms] hover:underline disabled:pointer-events-none disabled:opacity-50"
+            variant="link"
+            className="no-underline hover:underline rounded-md text-foreground font-normal"
           >
             Don’t retry
-          </button>
+          </Button>
         </>
       )}
       {problem && (

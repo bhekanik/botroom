@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { parseState } from '@/data/schema';
 import { DetailsTab } from '@/panel/details/DetailsTab';
 import { BOT, renderInRouter, snapshot, stubFetch, workspaceValue } from '../workspace/harness';
@@ -81,7 +81,8 @@ test('Routine scripts row opens sheet to inspect source, reset cursor, and delet
   const row = await screen.findByRole('button', { name: /Routine scripts.*1 script/i });
   fireEvent.click(row);
 
-  const scriptButton = await screen.findByRole('button', { name: /morning-brief/i });
+  const sheet = await screen.findByRole('dialog');
+  const scriptButton = await within(sheet).findByRole('button', { name: /morning-brief/i });
   fireEvent.click(scriptButton);
 
   expect(await screen.findByText(/return \{ ok: true, nextState/)).toBeTruthy();

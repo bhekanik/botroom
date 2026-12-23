@@ -5,6 +5,14 @@ import { keyed } from '@/lib';
 import { useWorkspace } from '@/workspace-context';
 import { CARD_COPY } from '@/trust';
 import { writeRecord, type ConnectorWrite } from './data';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 export function ConnectorWriteCard({ card, write }: { card: PolicyCard; write: ConnectorWrite }) {
   const { state, bot } = useWorkspace();
@@ -49,33 +57,31 @@ export function ConnectorWriteCard({ card, write }: { card: PolicyCard; write: C
     >
       {write.changes.length > 0 && (
         <div className="mt-1 overflow-x-auto rounded-[10px] border border-border">
-          <table data-sheet-changes className="w-full text-left text-sm">
-            <thead className="text-xs text-muted-foreground">
-              <tr className="border-b border-border">
-                <th scope="col" className="px-3 py-1.5 font-medium">
+          <Table data-sheet-changes>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col" className="h-8 px-3 text-xs text-muted-foreground">
                   Cell
-                </th>
-                <th scope="col" className="px-3 py-1.5 font-medium">
+                </TableHead>
+                <TableHead scope="col" className="h-8 px-3 text-xs text-muted-foreground">
                   New value
-                </th>
-              </tr>
-            </thead>
-            <tbody className="tabular">
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="tabular">
               {keyed(write.changes, (change) => change.cell).map(({ key, item: change }) => (
-                <tr key={key} className="border-b border-border last:border-0">
-                  <td className="px-3 py-1.5 whitespace-nowrap text-muted-foreground">
-                    {change.cell}
-                  </td>
-                  <td
+                <TableRow key={key}>
+                  <TableCell className="px-3 py-1.5 text-muted-foreground">{change.cell}</TableCell>
+                  <TableCell
                     className="max-w-48 truncate px-3 py-1.5 text-foreground"
                     title={change.after}
                   >
                     {change.after || <span className="italic text-muted-foreground">empty</span>}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
       {write.more > 0 && (

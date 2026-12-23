@@ -10,8 +10,12 @@ import type { BotComputerActed } from '../../../../contracts/generated/client.ge
 import { Button } from '@/components/ui/button';
 import { useWorkspace } from '@/workspace-context';
 import { Confirm } from '../Confirm';
-import { Field, inputClass, PanelSheet, Problem, textareaClass } from '@/forms';
+import { Field, PanelSheet, Problem } from '@/forms';
 import { useBusyAction as useAction } from '@/forms';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export type Control = 'type' | 'press' | 'shell' | null;
 
@@ -90,18 +94,17 @@ export function ReleaseDialog({
         await refresh();
       }}
     >
-      <label className="flex items-start gap-2 text-sm">
-        <input
-          type="checkbox"
+      <Label className="items-start font-normal">
+        <Checkbox
           checked={checkpoint}
-          onChange={(e) => setCheckpoint(e.target.checked)}
-          className="mt-0.5 size-4 accent-foreground"
+          onCheckedChange={(checked) => setCheckpoint(checked === true)}
+          className="mt-0.5"
         />
         <span>
           Save it as the clean starting point for new computers. I confirm it’s idle, holds no
           sensitive data, passwords or signed-in accounts, and is safe to copy.
         </span>
-      </label>
+      </Label>
     </Confirm>
   );
 }
@@ -187,20 +190,19 @@ export function ControlSheet({
       <div className="flex flex-col gap-4">
         <Field label={copy.label} htmlFor="cloud-input" hint={copy.hint}>
           {mode === 'shell' ? (
-            <textarea
+            <Textarea
               id="cloud-input"
               rows={3}
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              className={`${textareaClass} font-mono text-sm`}
+              className="font-mono text-sm"
             />
           ) : (
-            <input
+            <Input
               id="cloud-input"
               value={value}
               onChange={(e) => setValue(e.target.value)}
               autoComplete="off"
-              className={inputClass}
             />
           )}
         </Field>

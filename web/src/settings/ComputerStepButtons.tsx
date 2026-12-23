@@ -1,4 +1,4 @@
-import { primaryButton, quietButton } from '@/forms';
+import { Button } from '@/components/ui/button';
 
 export function StepButtons({
   onBack,
@@ -17,13 +17,13 @@ export function StepButtons({
     <div className="flex items-center justify-end gap-2">
       {hint && <span className="mr-auto text-sm text-muted-foreground">{hint}</span>}
       {onBack && (
-        <button type="button" className={quietButton} onClick={onBack}>
+        <Button variant="outline" onClick={onBack}>
           Back
-        </button>
+        </Button>
       )}
-      <button type="button" className={primaryButton} disabled={disabled} onClick={onNext}>
+      <Button disabled={disabled} onClick={onNext}>
         {nextLabel}
-      </button>
+      </Button>
     </div>
   );
 }

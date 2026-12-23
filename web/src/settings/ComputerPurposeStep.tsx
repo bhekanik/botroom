@@ -1,9 +1,16 @@
 import type { ReactNode } from 'react';
-import { Check, Laptop, Server } from 'lucide-react';
-import { cn } from '@/lib';
+import { Laptop, Server } from 'lucide-react';
 import { Help } from '@/forms';
 import { EnrollmentAccess, type AccessLevel } from '@/trust';
 import { StepButtons } from './ComputerStepButtons';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+  FieldTitle,
+} from '@/components/ui/field';
 
 function PurposeCard({
   on,
@@ -19,35 +26,16 @@ function PurposeCard({
   children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={on}
-      onClick={() => onChange(!on)}
-      className={cn(
-        'flex gap-3 rounded-[14px] p-4 text-left ring-1 transition-colors duration-[120ms]',
-        on ? 'bg-muted/55 ring-ring/60 dark:bg-muted/60' : 'ring-input hover:bg-accent/40',
-      )}
-    >
-      <Icon
-        aria-hidden
-        className="mt-0.5 size-5 shrink-0 text-muted-foreground"
-        strokeWidth={1.75}
-      />
-      <span className="flex flex-1 flex-col gap-1">
-        <span className="text-base font-medium">{title}</span>
-        <span className="text-sm text-muted-foreground">{children}</span>
-      </span>
-      <span
-        aria-hidden
-        className={cn(
-          'flex size-5 shrink-0 items-center justify-center rounded-[6px]',
-          on ? 'bg-primary text-primary-foreground' : 'ring-1 ring-input',
-        )}
-      >
-        {on && <Check className="size-3.5" strokeWidth={2.5} />}
-      </span>
-    </button>
+    <FieldLabel>
+      <Field orientation="horizontal">
+        <Icon aria-hidden className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+        <FieldContent>
+          <FieldTitle>{title}</FieldTitle>
+          <FieldDescription>{children}</FieldDescription>
+        </FieldContent>
+        <Checkbox checked={on} onCheckedChange={(checked) => onChange(checked === true)} />
+      </Field>
+    </FieldLabel>
   );
 }
 

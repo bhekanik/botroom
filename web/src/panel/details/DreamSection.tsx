@@ -20,6 +20,7 @@ import { useBusyAction as useAction } from '@/forms';
 import { Confirm } from '../Confirm';
 import { useSettingsNavigation } from '@/routes';
 import { validZone } from './valid-zone';
+import { Button } from '@/components/ui/button';
 
 const RUNNING = ['running', 'recovery_waiting'];
 
@@ -98,13 +99,9 @@ export function DreamSection({ bot }: { bot: Bot }) {
       </Group>
       <p className="px-1 text-xs text-muted-foreground">
         Nightly dreaming schedule lives in{' '}
-        <button
-          type="button"
-          onClick={() => settings.open('general')}
-          className="underline underline-offset-2 hover:text-foreground"
-        >
+        <Button onClick={() => settings.open('general')} variant="link" className="font-normal">
           Settings → General
-        </button>
+        </Button>
         .
       </p>
       <Problem>{actions.problem}</Problem>

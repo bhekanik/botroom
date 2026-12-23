@@ -1,15 +1,16 @@
 import { Face, useWorkspace } from '@/workspace-context';
+import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 export function Invitation() {
   const { state } = useWorkspace();
   const bot = state.bots[0];
   return (
-    <div className="flex flex-col items-center gap-3 py-16 text-center">
+    <Empty className="gap-3 py-16 px-0">
       {bot && <Face botId={bot.id} size={96} decorative className="size-24" />}
-      <p className="text-lg font-semibold">What are you looking for?</p>
-      <p className="max-w-[44ch] text-sm text-muted-foreground">
+      <EmptyTitle className="text-lg font-semibold">What are you looking for?</EmptyTitle>
+      <EmptyDescription className="max-w-[44ch]">
         Type a few words. Search reads what you and your bots said, decided and made.
-      </p>
-    </div>
+      </EmptyDescription>
+    </Empty>
   );
 }

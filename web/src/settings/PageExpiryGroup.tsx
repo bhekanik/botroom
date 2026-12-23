@@ -1,7 +1,8 @@
 import { DAYS_CHOICES, usePageExpiry, type ExpiryDays } from '@/bot-pages';
 import { errorMessage } from '@/data';
 import { useState } from 'react';
-import { Group, InlineError, QuietSelect, Row, quietButton, type Option } from '@/forms';
+import { Group, InlineError, QuietSelect, Row, type Option } from '@/forms';
+import { Button } from '@/components/ui/button';
 
 const OPTIONS: Option<ExpiryDays>[] = DAYS_CHOICES.map((days) => ({
   value: days,
@@ -32,14 +33,9 @@ export function PageExpiryGroup() {
       </Row>
       {expiry.failed && (
         <Row label="Couldn’t load how long to keep pages.">
-          <button
-            type="button"
-            className={quietButton}
-            disabled={expiry.fetching}
-            onClick={() => void expiry.retry()}
-          >
+          <Button variant="outline" disabled={expiry.fetching} onClick={() => void expiry.retry()}>
             Try again
-          </button>
+          </Button>
         </Row>
       )}
       <InlineError message={problem} className="px-4 pb-3" />

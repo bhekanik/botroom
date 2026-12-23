@@ -10,6 +10,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { FieldError } from '@/components/ui/field';
+import { Label } from '@/components/ui/label';
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item';
+import { Card } from '@/components/ui/card';
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   const { narrow } = useWorkspace();
@@ -58,9 +64,9 @@ export function Group({
           {action && <div className="ml-auto">{action}</div>}
         </div>
       )}
-      <div className="flex flex-col divide-y divide-border/70 overflow-hidden rounded-[14px] bg-muted/55 dark:bg-muted/60">
+      <Card variant="muted" size="list">
         {children}
-      </div>
+      </Card>
     </Wrapper>
   );
 }
@@ -91,18 +97,22 @@ export function Row({
   className?: string;
   labelFor?: string;
 }) {
-  const Text = labelFor ? 'label' : onClick ? 'span' : 'div';
+  const block = onClick ? <span /> : <div />;
   const body = (
     <>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
-        <Text {...(labelFor ? { htmlFor: labelFor } : {})} className="text-base">
-          {label}
-        </Text>
-        {help && <Text className="text-sm text-muted-foreground">{help}</Text>}
-      </span>
-      {children !== undefined && (
-        <span className="flex shrink-0 items-center gap-2">{children}</span>
-      )}
+      <ItemContent>
+        <ItemTitle render={block}>
+          {labelFor ? (
+            <Label htmlFor={labelFor} className="block text-base font-normal">
+              {label}
+            </Label>
+          ) : (
+            label
+          )}
+        </ItemTitle>
+        {help && <ItemDescription render={block}>{help}</ItemDescription>}
+      </ItemContent>
+      {children !== undefined && <ItemActions>{children}</ItemActions>}
       {onClick && children === undefined && (
         <ChevronRight
           aria-hidden
@@ -114,29 +124,20 @@ export function Row({
   );
   if (onClick) {
     return (
-      <button
-        type="button"
-        onClick={onClick}
-        className={cn(
-          'flex min-h-11 w-full items-center gap-3 px-3.5 py-2.5 transition-colors duration-[120ms] hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none',
-          className,
-        )}
-      >
+      <Button onClick={onClick} variant="row" className={cn('min-h-11', className)}>
         {body}
-      </button>
+      </Button>
     );
   }
   if (below) {
     return (
-      <div className={cn('flex min-h-11 flex-col px-3.5 py-2.5', className)}>
+      <Item className={cn('flex-col items-stretch gap-0', className)}>
         <div className="flex items-center gap-3">{body}</div>
         {below}
-      </div>
+      </Item>
     );
   }
-  return (
-    <div className={cn('flex min-h-11 items-center gap-3 px-3.5 py-2.5', className)}>{body}</div>
-  );
+  return <Item className={className}>{body}</Item>;
 }
 
 export function LinkRow({
@@ -155,23 +156,23 @@ export function LinkRow({
   stackValueOnMobile?: boolean;
 }) {
   return (
-    <button
-      type="button"
+    <Button
       onPointerEnter={onIntent}
       onPointerDown={onIntent}
       onFocus={onIntent}
       onClick={onClick}
+      variant="row"
       className={cn(
-        'flex min-h-11 w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors duration-[120ms] hover:bg-accent/70 focus-visible:-outline-offset-2',
+        'min-h-11',
         stackValueOnMobile &&
           value &&
           'max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-y-0.5',
       )}
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-base">{label}</span>
-        {help && <span className="text-sm text-muted-foreground">{help}</span>}
-      </span>
+      <ItemContent>
+        <ItemTitle>{label}</ItemTitle>
+        {help && <ItemDescription>{help}</ItemDescription>}
+      </ItemContent>
       {value && (
         <span
           className={cn(
@@ -191,7 +192,7 @@ export function LinkRow({
         )}
         strokeWidth={1.75}
       />
-    </button>
+    </Button>
   );
 }
 
@@ -265,15 +266,11 @@ export function SelectField({
   size?: 'sm' | 'default';
   className?: string;
 }) {
-  const items = options.map((option) => ({
-    value: option.value === '' ? null : option.value,
-    label: option.label,
-  }));
   return (
     <Select
-      items={items}
-      value={value === '' ? null : value}
-      onValueChange={(next) => onChange(typeof next === 'string' ? next : '')}
+      items={[...options]}
+      value={options.some((option) => option.value === value) ? value : null}
+      onValueChange={(next) => onChange(next ?? '')}
       disabled={disabled ?? false}
       required={required ?? false}
     >
@@ -294,7 +291,7 @@ export function SelectField({
         {options.map((option) => (
           <SelectItem
             key={option.value}
-            value={option.value === '' ? null : option.value}
+            value={option.value}
             disabled={option.disabled ?? false}
             className={size === 'sm' ? 'text-xs' : undefined}
           >
@@ -314,11 +311,7 @@ export function InlineError({
   className?: string;
 }) {
   if (!message) return null;
-  return (
-    <p role="alert" className={cn('px-1 text-sm text-destructive', className)}>
-      {message}
-    </p>
-  );
+  return <FieldError className={cn('px-1', className)}>{message}</FieldError>;
 }
 
 export function Help({ children, className }: { children: ReactNode; className?: string }) {
@@ -335,17 +328,21 @@ export function Disclosure({
   className?: string;
 }) {
   return (
-    <details className={cn('group/disclosure px-1', className)}>
-      <summary className="flex w-fit cursor-default list-none items-center gap-1 rounded-[6px] text-sm text-muted-foreground transition-colors duration-[120ms] hover:text-foreground [&::-webkit-details-marker]:hidden">
+    <Collapsible className={cn('px-1', className)}>
+      <CollapsibleTrigger
+        render={<Button variant="quiet" className="group/disclosure w-fit rounded-sm" />}
+      >
         <ChevronRight
           aria-hidden
-          className="size-3.5 transition-transform duration-[120ms] group-open/disclosure:rotate-90"
+          className="size-3.5 transition-transform duration-[120ms] group-data-open/disclosure:rotate-90"
           strokeWidth={1.75}
         />
         {summary}
-      </summary>
-      <div className="mt-2">{children}</div>
-    </details>
+      </CollapsibleTrigger>
+      <CollapsibleContent hiddenUntilFound>
+        <div className="pt-2">{children}</div>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -379,14 +376,15 @@ export function SubPageHeader({
         !narrow && 'sticky top-0 z-10 -mx-8 -mb-3 h-14 bg-popover px-8 pr-14',
       )}
     >
-      <button
-        type="button"
+      <Button
         onClick={onBack}
         aria-label={`Back to ${backLabel}`}
-        className="-ml-2 flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
+        variant="ghost"
+        size="icon"
+        className="-ml-2"
       >
         <ChevronLeft className="size-[18px]" strokeWidth={1.75} />
-      </button>
+      </Button>
       <h2 className={narrow ? 'text-lg font-semibold' : 'text-xl font-semibold'}>{title}</h2>
     </div>
   );
@@ -454,8 +452,7 @@ export function CopyButton({
     return () => clearTimeout(timer);
   }, [copied]);
   return (
-    <button
-      type="button"
+    <Button
       aria-label={copied ? 'Copied' : label}
       title={label}
       onClick={async () => {
@@ -466,29 +463,15 @@ export function CopyButton({
           onFallback?.();
         }
       }}
-      className={cn(
-        'flex size-7 shrink-0 items-center justify-center rounded-[6px] text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground',
-        className,
-      )}
+      variant="ghost"
+      size="icon-sm"
+      className={className}
     >
       {copied ? (
         <Check className="size-3.5" strokeWidth={2} />
       ) : (
         <Copy className="size-3.5" strokeWidth={1.75} />
       )}
-    </button>
+    </Button>
   );
 }
-
-export const groupAction =
-  'flex h-7 items-center gap-1.5 rounded-[8px] px-2 text-sm font-medium text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground disabled:opacity-50 disabled:pointer-events-none';
-export const ghostButton =
-  'h-8 rounded-[8px] px-2.5 text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground disabled:opacity-50 disabled:pointer-events-none';
-export const quietButton =
-  'inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] border border-input bg-transparent px-3 text-sm font-medium transition-colors duration-[120ms] hover:bg-accent disabled:opacity-50 disabled:pointer-events-none';
-export const primaryButton =
-  'h-8 rounded-[8px] bg-primary px-3 text-sm font-medium text-primary-foreground transition-opacity duration-[120ms] hover:opacity-90 disabled:opacity-50 disabled:pointer-events-none';
-export const destructiveButton =
-  'h-8 rounded-[8px] border border-destructive/60 bg-transparent px-3 text-sm font-medium text-destructive transition-colors duration-[120ms] hover:bg-destructive/10 disabled:opacity-50 disabled:pointer-events-none';
-export const fieldClass =
-  'h-9 w-full rounded-[10px] border border-input bg-background/60 px-3 text-base outline-none transition-[color,border-color,box-shadow] duration-[120ms] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring aria-invalid:border-destructive disabled:opacity-60';

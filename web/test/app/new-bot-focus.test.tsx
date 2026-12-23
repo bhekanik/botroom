@@ -4,7 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { createAppRouter } from '@/app';
 import { ToastProvider } from '@/components/toast';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { FirstRun } from '@/app/FirstRun';
 import {
   BOT,
@@ -43,11 +42,9 @@ function open(
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <TooltipProvider>
-        <ToastProvider>
-          <RouterProvider router={createAppRouter(client)} />
-        </ToastProvider>
-      </TooltipProvider>
+      <ToastProvider>
+        <RouterProvider router={createAppRouter(client)} />
+      </ToastProvider>
     </QueryClientProvider>,
   );
 }

@@ -21,6 +21,8 @@ import { WebhookDeliveriesSheet } from './WebhookDeliveriesSheet';
 import { WebhookSheet } from './WebhookSheet';
 import { ArrivalWatchSheet } from './ArrivalWatchSheet';
 import { AppTriggerSheet } from './AppTriggerSheet';
+import { Button } from '@/components/ui/button';
+import { Item } from '@/components/ui/item';
 
 const AUTH_LABELS: Record<WebhookTriggerView['authMode'], string> = {
   standard_webhooks: 'Standard Webhooks',
@@ -111,12 +113,12 @@ export function BotWebhooks({ bot }: { bot: Bot }) {
       <Group>
         {webhooks.map((trigger) => (
           <div key={trigger.id} data-webhook={trigger.id}>
-            <div className="flex min-h-11 items-center gap-3 px-3.5 py-2.5">
-              <button
-                type="button"
+            <Item>
+              <Button
                 onClick={() => setEditing(trigger)}
                 aria-label={`Edit webhook “${trigger.label}”`}
-                className="-my-1 -ml-1.5 flex min-w-0 flex-1 flex-col gap-0.5 rounded-[8px] px-1.5 py-1 text-left transition-colors duration-[120ms] hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none"
+                variant="row"
+                className="-my-1 -ml-1.5 min-w-0 flex-1 flex-col items-stretch gap-0.5 rounded-md px-1.5 py-1"
               >
                 <span className="flex items-center gap-1.5 truncate text-base">
                   {trigger.sourceKind === 'composio' ? (
@@ -135,7 +137,7 @@ export function BotWebhooks({ bot }: { bot: Bot }) {
                 <span className="truncate text-sm text-muted-foreground">
                   {triggerMeta(trigger)}
                 </span>
-              </button>
+              </Button>
               <TextAction
                 onClick={() => setInspecting(trigger)}
                 aria-label={`Inspect deliveries for “${trigger.label}”`}
@@ -149,15 +151,15 @@ export function BotWebhooks({ bot }: { bot: Bot }) {
                 onCheckedChange={(value) => void toggleEnabled(trigger, value)}
                 aria-label={`${trigger.enabled ? 'Pause' : 'Resume'} “${trigger.label}”`}
               />
-            </div>
+            </Item>
           </div>
         ))}
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <button
-                type="button"
-                className="flex h-11 w-full items-center gap-2.5 px-3.5 text-sm font-medium text-foreground/85 transition-colors duration-[120ms] hover:bg-accent/60 hover:text-foreground"
+              <Button
+                variant="row"
+                className="h-11 gap-2.5 text-sm font-medium text-foreground/85 hover:text-foreground"
               >
                 <span
                   aria-hidden
@@ -166,7 +168,7 @@ export function BotWebhooks({ bot }: { bot: Bot }) {
                   <Plus className="size-3.5" strokeWidth={2} />
                 </span>
                 Add trigger…
-              </button>
+              </Button>
             }
           />
           <DropdownMenuContent align="start" className="w-64">

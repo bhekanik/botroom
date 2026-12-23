@@ -25,10 +25,7 @@ export function ShortcutsDialog() {
   const defs = Object.values(SHORTCUTS) as ShortcutDef[];
   return (
     <Dialog open={open} onOpenChange={setHelpOpen}>
-      <DialogContent
-        finalFocus={() => helpOpener() ?? true}
-        className="max-h-[85dvh] overflow-y-auto sm:max-w-md"
-      >
+      <DialogContent finalFocus={helpOpener} className="max-h-[85dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>

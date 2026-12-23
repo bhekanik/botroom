@@ -1,8 +1,10 @@
 import { useId, useState, type FormEvent } from 'react';
-import { cn } from '@/lib';
 import { setRankingsKey, type OpenRouterSettings } from '@/data';
-import { fieldClass, focusOnMount, primaryButton, quietButton, type useAction } from '@/forms';
+import { focusOnMount, type useAction } from '@/forms';
 import { KeyHelp } from './KeyHelp';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 const AA_KEYS_URL = 'https://artificialanalysis.ai/api-key-management-redirect';
 
@@ -31,11 +33,11 @@ export function AaKeyForm({
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-2 px-4 py-3">
-      <label htmlFor={fieldId} className="text-sm text-muted-foreground">
+      <Label htmlFor={fieldId}>
         {replacing ? 'New Artificial Analysis API key' : 'Artificial Analysis API key'}
-      </label>
+      </Label>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input
+        <Input
           id={fieldId}
           type="password"
           autoComplete="off"
@@ -43,20 +45,15 @@ export function AaKeyForm({
           maxLength={300}
           value={value}
           onChange={(event) => setValue(event.target.value)}
-          className={fieldClass}
           ref={focusOnMount}
         />
         <div className="flex shrink-0 gap-2">
-          <button
-            type="submit"
-            className={cn(primaryButton, 'h-9')}
-            disabled={!!action.pending || !value.trim()}
-          >
+          <Button type="submit" size="lg" disabled={!!action.pending || !value.trim()}>
             {action.pending === 'aa-key' ? 'Checking…' : 'Check and save'}
-          </button>
-          <button
-            type="button"
-            className={cn(quietButton, 'h-9')}
+          </Button>
+          <Button
+            variant="outline"
+            size="lg"
             disabled={action.pending === 'aa-key'}
             onClick={() => {
               setValue('');
@@ -64,7 +61,7 @@ export function AaKeyForm({
             }}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </div>
       <p className="text-sm text-muted-foreground">

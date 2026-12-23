@@ -7,11 +7,9 @@ import { useMessageActions } from './use-message-actions';
 import { sanitizeMermaidSvg } from './mermaid-svg';
 import { CopySourceButton } from './CopySourceButton';
 import { SaveCodeButton } from './SaveCodeButton';
+import { Button } from '@/components/ui/button';
 
 type MermaidModule = typeof import('beautiful-mermaid');
-
-const BUTTON =
-  'flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground aria-busy:opacity-60';
 
 let mermaidPromise: Promise<MermaidModule> | null = null;
 function loadMermaid(): Promise<MermaidModule> {
@@ -176,26 +174,18 @@ export function MermaidBlock({
               dangerouslySetInnerHTML={{ __html: modalSvg }}
             />
             <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={copy}
-                className="flex h-8 items-center gap-1.5 rounded-[8px] border border-border px-3 text-sm text-foreground transition-colors duration-[120ms] hover:bg-accent"
-              >
+              <Button onClick={copy} variant="outline">
                 {copied ? (
                   <Check aria-hidden className="size-3.5" strokeWidth={1.75} />
                 ) : (
                   <Copy aria-hidden className="size-3.5" strokeWidth={1.75} />
                 )}
                 {copied ? 'Copied' : 'Copy source'}
-              </button>
-              <button
-                type="button"
-                onClick={downloadSvg}
-                className="flex h-8 items-center gap-1.5 rounded-[8px] border border-border px-3 text-sm text-foreground transition-colors duration-[120ms] hover:bg-accent"
-              >
+              </Button>
+              <Button onClick={downloadSvg} variant="outline">
                 <Download aria-hidden className="size-3.5" strokeWidth={1.75} />
                 Download SVG
-              </button>
+              </Button>
             </div>
           </DialogContent>
         </Dialog>
@@ -238,19 +228,20 @@ function DiagramToolbar({
           <Tooltip>
             <TooltipTrigger
               render={
-                <button
-                  type="button"
+                <Button
                   aria-label={showSource ? 'Show diagram' : 'Show Mermaid source'}
                   aria-pressed={showSource}
                   onClick={onToggleSource}
-                  className={BUTTON}
+                  variant="ghost"
+                  size="icon-sm"
+                  className="aria-busy:opacity-60"
                 >
                   {showSource ? (
                     <Eye aria-hidden className="size-3.5" strokeWidth={1.75} />
                   ) : (
                     <Code2 aria-hidden className="size-3.5" strokeWidth={1.75} />
                   )}
-                </button>
+                </Button>
               }
             />
             <TooltipContent>{showSource ? 'Show diagram' : 'View source'}</TooltipContent>
@@ -260,14 +251,15 @@ function DiagramToolbar({
           <Tooltip>
             <TooltipTrigger
               render={
-                <button
-                  type="button"
+                <Button
                   aria-label="Expand diagram"
                   onClick={onExpand}
-                  className={BUTTON}
+                  variant="ghost"
+                  size="icon-sm"
+                  className="aria-busy:opacity-60"
                 >
                   <Maximize2 aria-hidden className="size-3.5" strokeWidth={1.75} />
-                </button>
+                </Button>
               }
             />
             <TooltipContent>Expand diagram</TooltipContent>
@@ -277,14 +269,15 @@ function DiagramToolbar({
           <Tooltip>
             <TooltipTrigger
               render={
-                <button
-                  type="button"
+                <Button
                   aria-label="Download SVG"
                   onClick={downloadSvg}
-                  className={BUTTON}
+                  variant="ghost"
+                  size="icon-sm"
+                  className="aria-busy:opacity-60"
                 >
                   <Download aria-hidden className="size-3.5" strokeWidth={1.75} />
-                </button>
+                </Button>
               }
             />
             <TooltipContent>Download SVG</TooltipContent>
@@ -297,7 +290,6 @@ function DiagramToolbar({
             label="Copy diagram source"
             copiedLabel="Diagram source copied"
             tooltip="Copy source"
-            className={BUTTON}
           />
         )}
         {canSave && (
@@ -306,7 +298,6 @@ function DiagramToolbar({
             language="mermaid"
             entryId={entryId}
             label="Save diagram to Library"
-            className={BUTTON}
           />
         )}
       </div>

@@ -1,6 +1,7 @@
 import { resourcePath, type DraftFile } from '@/data';
 import { FileText, X } from 'lucide-react';
 import { cn } from '@/lib';
+import { Button } from '@/components/ui/button';
 
 export function Attachments({
   files,
@@ -65,26 +66,27 @@ export function Attachments({
               </span>
             </span>
             {item.status === 'error' && (
-              <button
-                type="button"
+              <Button
                 onClick={() => onRetry(item)}
-                className="h-7 shrink-0 rounded-md px-2 text-xs text-foreground hover:bg-accent"
+                variant="ghost"
+                size="sm"
+                className="text-xs text-foreground"
               >
                 Retry
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
               onClick={() => void onRemove(item)}
               aria-label={
                 item.status === 'uploading'
                   ? `Cancel upload of ${item.name}`
                   : `Remove and delete ${item.name}`
               }
-              className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+              variant="ghost"
+              size="icon-sm"
             >
               <X className="size-3.5" strokeWidth={1.75} />
-            </button>
+            </Button>
           </li>
         );
       })}

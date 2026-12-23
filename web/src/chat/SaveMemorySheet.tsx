@@ -4,9 +4,11 @@ import { MEMORY_BODY_MAX, MEMORY_TITLE_MAX, memoryTitle } from '@/transcript';
 import { Button } from '@/components/ui/button';
 import { useWorkspace } from '@/workspace-context';
 import { useToast } from '@/components';
-import { Field, inputClass, PanelSheet, Problem, textareaClass } from '@/forms';
+import { Field, PanelSheet, Problem } from '@/forms';
 import { useBusyAction as useAction } from '@/forms';
 import type { SaveMemoryTarget } from './use-message-actions';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 export function SaveMemorySheet({
   target,
@@ -70,13 +72,12 @@ export function SaveMemorySheet({
     >
       <div className="flex flex-col gap-4">
         <Field label="Title" htmlFor="memory-title">
-          <input
+          <Input
             id="memory-title"
             required
             maxLength={MEMORY_TITLE_MAX}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            className={inputClass}
           />
         </Field>
         <Field
@@ -88,29 +89,28 @@ export function SaveMemorySheet({
               : undefined
           }
         >
-          <textarea
+          <Textarea
             id="memory-body"
             required
             maxLength={MEMORY_BODY_MAX}
             rows={9}
             value={body}
             onChange={(event) => setBody(event.target.value)}
-            className={textareaClass}
           />
         </Field>
         <Problem>{problem}</Problem>
         {duplicate && (
           <div>
-            <button
-              type="button"
+            <Button
               onClick={() => {
                 onClose();
                 onOpenMemory();
               }}
-              className="text-sm font-medium text-foreground underline underline-offset-3 hover:text-foreground/80"
+              variant="link"
+              className="text-sm text-foreground hover:text-foreground/80"
             >
               Open Memory
-            </button>
+            </Button>
           </div>
         )}
       </div>

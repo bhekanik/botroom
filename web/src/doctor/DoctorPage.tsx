@@ -30,6 +30,12 @@ import {
 import { doctorListQuery } from './doctor-query';
 import { markDoctorSeen } from './seen';
 import { Header } from './DoctorHeader';
+import { Button } from '@/components/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { FieldError } from '@/components/ui/field';
+import { Card } from '@/components/ui/card';
+import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 const useNow = (every = 30_000) => {
   const [now, setNow] = useState(() => Date.now());
@@ -75,7 +81,7 @@ export function DoctorPage() {
               <Summary summary={first.summary} />
               <CaseFilters filter={filter} onFilter={setFilter} />
               {cases.length === 0 ? (
-                <Empty filtered={filter !== 'all'} />
+                <NoCases filtered={filter !== 'all'} />
               ) : (
                 <ul className="flex flex-col" aria-label="Cases">
                   {cases.map((item) => (
@@ -114,24 +120,23 @@ function CaseFilters({
   onFilter: (filter: FilterId) => void;
 }) {
   return (
-    <div role="group" aria-label="Filter cases" className="flex flex-wrap gap-1.5">
+    <ToggleGroup
+      aria-label="Filter cases"
+      variant="pill"
+      deselectable={false}
+      value={[filter]}
+      onValueChange={([next]) => {
+        const picked = FILTERS.find((item) => item.id === next);
+        if (picked) onFilter(picked.id);
+      }}
+      className="flex-wrap"
+    >
       {FILTERS.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          aria-pressed={filter === item.id}
-          onClick={() => onFilter(item.id)}
-          className={cn(
-            'h-8 rounded-full border px-3 text-sm transition-colors duration-[120ms]',
-            filter === item.id
-              ? 'border-transparent bg-accent text-foreground'
-              : 'border-border text-muted-foreground hover:bg-accent/60 hover:text-foreground',
-          )}
-        >
+        <ToggleGroupItem key={item.id} value={item.id}>
           {item.label}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 
@@ -146,19 +151,10 @@ function CasePagination({
 }) {
   return (
     <div className="flex flex-col items-center gap-2">
-      {failed && (
-        <p role="alert" className="text-sm text-destructive">
-          Couldn’t load more cases.
-        </p>
-      )}
-      <button
-        type="button"
-        disabled={loading}
-        onClick={onMore}
-        className="h-9 rounded-[10px] border border-border px-4 text-sm text-foreground transition-colors duration-[120ms] hover:bg-accent disabled:opacity-50"
-      >
+      {failed && <FieldError>Couldn’t load more cases.</FieldError>}
+      <Button disabled={loading} onClick={onMore} variant="outline" size="lg">
         {loading ? 'Loading…' : failed ? 'Try again' : 'Show more'}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -175,10 +171,15 @@ function Summary({ summary }: { summary: Page['summary'] }) {
       <h2 className="pb-1.5 text-sm font-medium text-muted-foreground">Last {summary.days} days</h2>
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {items.map(([label, value]) => (
-          <div key={label} className="rounded-[12px] border border-border px-3 py-2.5">
+          <Card
+            variant="outline"
+            size="none"
+            key={label}
+            className="block rounded-[12px] px-3 py-2.5"
+          >
             <dd className="tabular text-xl font-semibold">{value}</dd>
             <dt className="text-sm text-muted-foreground">{label}</dt>
-          </div>
+          </Card>
         ))}
       </dl>
     </div>
@@ -213,11 +214,11 @@ function CaseRow({
         : `${item.attempts} of ${item.maxAttempts} tries`;
   return (
     <li>
-      <button
-        type="button"
+      <Button
         onClick={onOpen}
         data-case-row={item.status}
-        className="flex min-h-[56px] w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left transition-colors duration-[120ms] hover:bg-accent/60"
+        variant="row"
+        className="min-h-[56px] rounded-lg px-2 py-2"
       >
         <CaseFace item={item} size={32} />
         <span className="flex min-w-0 flex-1 flex-col">
@@ -238,7 +239,7 @@ function CaseRow({
           className="size-4 shrink-0 text-muted-foreground"
           strokeWidth={1.75}
         />
-      </button>
+      </Button>
     </li>
   );
 }
@@ -285,16 +286,10 @@ function CaseSheet({
         <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto px-4 py-4">
           {detail.error ? (
             <div className="flex flex-col items-start gap-3">
-              <p role="alert" className="text-sm text-destructive">
-                {errorMessage(detail.error)}
-              </p>
-              <button
-                type="button"
-                onClick={() => void detail.refetch()}
-                className="h-8 rounded-md border px-3 text-sm transition-colors duration-[120ms] hover:bg-accent"
-              >
+              <FieldError>{errorMessage(detail.error)}</FieldError>
+              <Button onClick={() => void detail.refetch()} variant="outline">
                 Try again
-              </button>
+              </Button>
             </div>
           ) : !detail.data ? (
             <Skeleton className="h-24 w-full" />
@@ -322,7 +317,7 @@ function CaseSheet({
               to="/b/$botId/c/$chatId"
               params={{ botId: item.chat.botId, chatId: item.chat.id }}
               onClick={onClose}
-              className="inline-flex h-9 items-center gap-1 rounded-[10px] border border-border px-3 text-sm font-medium transition-colors duration-[120ms] hover:bg-accent"
+              className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'px-3')}
             >
               Open chat
               <ChevronRight aria-hidden className="size-4" strokeWidth={1.75} />
@@ -366,19 +361,19 @@ function Audit({ page, now }: { page: Page; now: number }) {
   );
 }
 
-function Empty({ filtered }: { filtered: boolean }) {
+function NoCases({ filtered }: { filtered: boolean }) {
   return (
-    <div className="flex flex-col items-center gap-1 py-14 text-center">
+    <Empty className="gap-1 py-14 px-0">
       <Stethoscope aria-hidden className="size-6 text-muted-foreground" strokeWidth={1.5} />
-      <p className="pt-2 text-base font-medium">
+      <EmptyTitle className="pt-2">
         {filtered ? 'Nothing here' : 'No failed replies to heal yet'}
-      </p>
-      <p className="max-w-xs text-sm text-muted-foreground">
+      </EmptyTitle>
+      <EmptyDescription className="max-w-xs">
         {filtered
           ? 'No case has this status in the last 7 days.'
           : 'When a reply fails for a reason that clears up, Botroom retries it and it shows up here.'}
-      </p>
-    </div>
+      </EmptyDescription>
+    </Empty>
   );
 }
 
@@ -395,20 +390,16 @@ function Loading() {
 
 function LoadProblem({ error, retry }: { error: unknown; retry: () => void }) {
   return (
-    <div role="alert" className="flex flex-col items-center gap-3 py-14 text-center">
-      <p className="text-base font-medium">
+    <Empty role="alert" className="gap-3 py-14 px-0">
+      <EmptyTitle>
         {error instanceof ApiError && error.network
           ? 'Can’t reach Botroom'
           : 'The doctor didn’t load'}
-      </p>
-      <p className="max-w-xs text-sm text-muted-foreground">{errorMessage(error)}</p>
-      <button
-        type="button"
-        onClick={retry}
-        className="h-8 rounded-md border px-3 text-sm transition-colors duration-[120ms] hover:bg-accent"
-      >
+      </EmptyTitle>
+      <EmptyDescription className="max-w-xs">{errorMessage(error)}</EmptyDescription>
+      <Button onClick={retry} variant="outline">
         Try again
-      </button>
-    </div>
+      </Button>
+    </Empty>
   );
 }

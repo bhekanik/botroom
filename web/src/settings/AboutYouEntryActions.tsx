@@ -2,10 +2,7 @@ import type { Ref } from 'react';
 import { CircleHelp, Pencil, Pin, PinOff, Trash2 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { AboutYouRowMenu } from './AboutYouRowMenu';
-
-const iconButton =
-  'flex size-8 shrink-0 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground disabled:opacity-50 disabled:pointer-events-none';
-
+import { Button } from '@/components/ui/button';
 type ChangeActions = {
   pinned: boolean;
   busy: boolean;
@@ -32,16 +29,16 @@ export function EntryActions({
 }) {
   return (
     <>
-      <button
-        type="button"
+      <Button
         aria-label="Why does it think that?"
         aria-expanded={why}
         aria-controls={whyId}
-        className={iconButton}
+        variant="ghost"
+        size="icon"
         onClick={onWhy}
       >
         <CircleHelp className="size-4" strokeWidth={1.75} />
-      </button>
+      </Button>
       {narrow ? (
         <AboutYouRowMenu
           pinned={change.pinned}
@@ -73,11 +70,11 @@ function WideActions({
       <Tooltip>
         <TooltipTrigger
           render={
-            <button
-              type="button"
+            <Button
               aria-label={pinned ? 'Unpin' : 'Pin'}
               aria-pressed={pinned}
-              className={iconButton}
+              variant="ghost"
+              size="icon"
               disabled={busy}
               onClick={onPin}
             />
@@ -87,26 +84,20 @@ function WideActions({
         </TooltipTrigger>
         <TooltipContent>{pinned ? 'Unpin' : 'Pin: always first in what bots read'}</TooltipContent>
       </Tooltip>
-      <button
-        type="button"
-        aria-label="Edit"
-        className={iconButton}
-        disabled={busy}
-        onClick={onEdit}
-      >
+      <Button aria-label="Edit" variant="ghost" size="icon" disabled={busy} onClick={onEdit}>
         <Pencil className="size-4" strokeWidth={1.75} />
-      </button>
-      <button
+      </Button>
+      <Button
         ref={forgetTrigger}
-        type="button"
         aria-label="Forget"
         aria-expanded={forgetting}
-        className={iconButton}
+        variant="ghost"
+        size="icon"
         disabled={busy}
         onClick={onForget}
       >
         <Trash2 className="size-4" strokeWidth={1.75} />
-      </button>
+      </Button>
     </>
   );
 }

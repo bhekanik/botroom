@@ -3,11 +3,12 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { cn } from '@/lib';
 import type { Bot } from '@/data';
 import { SHORTCUTS, ariaKeys, keyText } from '@/shortcuts';
-import { BOT_ATTENTION_LABELS, RailTip, railButton } from '@/components';
+import { BOT_ATTENTION_LABELS, RailTip } from '@/components';
 import { Face } from '@/workspace-context';
 import { setSidebarCollapsed } from '@/workspace-context';
 import { useBotRowSignals } from './use-bot-row-signals';
 import { useWarmRow } from './use-warm-row';
+import { Button } from '@/components/ui/button';
 
 export function SidebarToggle({ rail }: { rail: boolean }) {
   const label = rail ? 'Expand sidebar' : 'Collapse sidebar';
@@ -15,15 +16,16 @@ export function SidebarToggle({ rail }: { rail: boolean }) {
   const Icon = rail ? PanelLeftOpen : PanelLeftClose;
   return (
     <RailTip label={label} keys={keyText(keys)}>
-      <button
-        type="button"
+      <Button
         aria-label={label}
         aria-keyshortcuts={ariaKeys(keys)}
         onClick={() => setSidebarCollapsed(!rail)}
-        className={cn(railButton, !rail && 'size-9')}
+        variant="sidebar"
+        size={rail ? 'icon-xl' : 'icon-lg'}
+        className="rounded-lg"
       >
         <Icon className="size-4" strokeWidth={1.75} />
-      </button>
+      </Button>
     </RailTip>
   );
 }
@@ -63,8 +65,7 @@ export function RailBotRow({
           />
         )}
         <RailTip label={words ? `${bot.name} · ${words}` : bot.name}>
-          <button
-            type="button"
+          <Button
             data-bot-row
             onClick={onOpen}
             {...warm.pointer}
@@ -73,9 +74,10 @@ export function RailBotRow({
             aria-current={selected ? 'page' : undefined}
             aria-label={name}
             style={pulseStyle}
+            variant="sidebar"
+            size="icon-xl"
             className={cn(
-              railButton,
-              'size-11',
+              'relative size-11',
               selected ? 'bg-sidebar-accent' : 'hover:bg-sidebar-accent/60',
               pulse && 'animate-pulse-bot',
             )}
@@ -88,7 +90,7 @@ export function RailBotRow({
                 className="bot-attention-dot absolute top-1 right-1 size-2.5 rounded-full ring-2 ring-sidebar"
               />
             )}
-          </button>
+          </Button>
         </RailTip>
       </div>
     </li>

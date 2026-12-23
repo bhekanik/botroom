@@ -1,7 +1,7 @@
 import { useImperativeHandle, useRef, type KeyboardEvent, type Ref } from 'react';
 import { useWorkspace } from '@/workspace-context';
 import { composerKey, type Group } from '@/data';
-import { ComposerCard, MentionMenu, useMentionMenu } from '@/chat';
+import { ComposerCard } from '@/chat';
 import { useKeyboardInset } from '@/lib';
 import { useDictation } from '@/voice';
 import { GroupRecipients, GroupReplyQuote, GroupSendProblem } from './GroupComposerNotes';
@@ -72,16 +72,6 @@ export function GroupComposer({
       mirror.offer((current) => dictated(current, said));
     },
   });
-  const mentions = useMentionMenu({
-    bots,
-    onInsert: (value, caret) => {
-      if (!mirror.offer(() => value)) return;
-      requestAnimationFrame(() => {
-        field.current?.focus();
-        field.current?.setSelectionRange(caret, caret);
-      });
-    },
-  });
   const send = useGroupSend({
     group,
     bots,
@@ -92,13 +82,10 @@ export function GroupComposer({
     onSend,
     onSent,
   });
-  const onChange = (value: string, caret: number) => {
-    if (!draft.typable) return;
-    mirror.edit(value);
-    mentions.track(value, caret);
+  const onChange = (value: string) => {
+    if (draft.typable) mirror.edit(value);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (draft.typable && mentions.onKeyDown(event)) return;
     if (sends(event)) {
       event.preventDefault();
       void send();
@@ -115,8 +102,7 @@ export function GroupComposer({
       field={field}
       id="group-composer"
       label={`Message ${groupName}`}
-      fieldProps={mentions.fieldProps}
-      overlay={<MentionMenu menu={mentions} text={draft.box} label="Bots in this group" />}
+      mentions={{ bots, label: 'Bots in this group' }}
       text={draft.box}
       onText={onChange}
       onKeyDown={onKeyDown}

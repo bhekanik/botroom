@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WorkspaceContext, type WorkspaceValue } from '../src/workspace-context';
 import { DecisionCard } from '../src/decision-cards';
 import { Button } from '../src/components/ui/button';
-import { TooltipProvider } from '../src/components/ui/tooltip';
 import { botActivity } from '../src/live/bot-activity';
 import { parseState } from '../src/data/schema';
 import { Group, Row } from '../src/forms';
@@ -254,10 +253,8 @@ function Preview() {
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={client}>
-    <TooltipProvider>
-      <WorkspaceContext.Provider value={workspace}>
-        <Preview />
-      </WorkspaceContext.Provider>
-    </TooltipProvider>
+    <WorkspaceContext.Provider value={workspace}>
+      <Preview />
+    </WorkspaceContext.Provider>
   </QueryClientProvider>,
 );

@@ -4,6 +4,7 @@ import type { Row } from '@/transcript';
 import { useWorkspace } from '@/workspace-context';
 import { usePanelRoute, useSettingsNavigation } from '@/routes';
 import { StepRow, Thumbnail } from './StepRow';
+import { Button } from '@/components/ui/button';
 
 const LINE = 'flex min-h-7 items-start gap-2 py-1 text-sm';
 const ICON = 'mt-0.5 size-3.5 shrink-0 text-muted-foreground';
@@ -108,13 +109,13 @@ export function WorkLineDetails({ detail }: { detail: Extract<Row, { kind: 'work
           <ShieldCheck aria-hidden className={ICON} strokeWidth={1.75} />
           <span>
             {detail.grants === 1 ? '1 grant added' : `${detail.grants} grants added`} ·{' '}
-            <button
-              type="button"
+            <Button
               onClick={() => settings.open('safety')}
-              className="text-foreground underline underline-offset-3 hover:text-foreground/80"
+              variant="link"
+              className="text-foreground hover:text-foreground/80 font-normal"
             >
               Settings → Safety
-            </button>
+            </Button>
           </span>
         </p>
       )}

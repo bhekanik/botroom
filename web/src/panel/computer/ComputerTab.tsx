@@ -30,6 +30,8 @@ import { ComputerDetails } from './ComputerDetails';
 import { useJobEvents } from './job-events';
 import { RecentActions } from './RecentActions';
 import { FreshSessionDialog, RunJobSheet } from './RunJobSheet';
+import { Card } from '@/components/ui/card';
+import { Empty, EmptyDescription, EmptyTitle } from '@/components/ui/empty';
 
 const STATUS: Record<string, string> = {
   queued: 'Queued',
@@ -115,21 +117,19 @@ function BotComputerHostControls({ bot }: { bot: Bot }) {
 function ComputerIdleNotice({ bot }: { bot: Bot }) {
   const settings = useSettingsNavigation();
   return (
-    <div className="flex flex-col items-center gap-2 rounded-[14px] bg-muted/55 px-4 py-7 text-center dark:bg-muted/60">
-      <Monitor aria-hidden className="size-5 text-muted-foreground" strokeWidth={1.6} />
-      <p className="text-sm font-medium">{bot.name} isn’t using a computer</p>
-      <p className="text-xs text-muted-foreground">
-        Pair a computer or set up cloud computers in{' '}
-        <button
-          type="button"
-          onClick={() => settings.open('computers')}
-          className="underline underline-offset-2 hover:text-foreground"
-        >
-          Settings → Computers
-        </button>
-        .
-      </p>
-    </div>
+    <Card variant="muted" size="none">
+      <Empty className="px-4 py-7">
+        <Monitor aria-hidden className="size-5 text-muted-foreground" strokeWidth={1.6} />
+        <EmptyTitle className="text-sm">{bot.name} isn’t using a computer</EmptyTitle>
+        <EmptyDescription className="text-xs">
+          Pair a computer or set up cloud computers in{' '}
+          <Button onClick={() => settings.open('computers')} variant="link" className="font-normal">
+            Settings → Computers
+          </Button>
+          .
+        </EmptyDescription>
+      </Empty>
+    </Card>
   );
 }
 
@@ -340,11 +340,11 @@ function RecentJob({ job, detail }: { job: JobDetail; detail: string }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
-      <button
-        type="button"
+      <Button
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex min-h-11 w-full items-center gap-2 px-3.5 py-2 text-left transition-colors hover:bg-accent/60"
+        variant="row"
+        className="min-h-11 gap-2 py-2"
       >
         <ChevronRight
           aria-hidden
@@ -369,7 +369,7 @@ function RecentJob({ job, detail }: { job: JobDetail; detail: string }) {
         <span className="tabular w-8 shrink-0 text-right text-xs text-muted-foreground">
           {age(job.created)}
         </span>
-      </button>
+      </Button>
       {open && <RecentJobBody job={job} />}
     </div>
   );

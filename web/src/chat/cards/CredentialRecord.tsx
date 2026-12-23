@@ -3,6 +3,7 @@ import { shortTime, type CredentialRequest } from '@/data';
 import { useWorkspace } from '@/workspace-context';
 import { useSettingsNavigation } from '@/routes';
 import { credentialHome } from './credential-words';
+import { Button } from '@/components/ui/button';
 
 function settledWords(request: CredentialRequest, botName: string): string {
   if (request.status === 'saved') {
@@ -36,13 +37,13 @@ export function CredentialRecord({ request }: { request: CredentialRequest }) {
             {': '}
             {request.label}
             {' · '}
-            <button
-              type="button"
+            <Button
               onClick={() => settings.open(credentialHome(request.name))}
-              className="underline underline-offset-4 hover:text-foreground"
+              variant="link"
+              className="font-normal"
             >
               Manage
-            </button>
+            </Button>
           </>
         ) : (
           `: ${request.label}`

@@ -17,9 +17,7 @@ import { ModelCombobox, modelEntries } from '@/models';
 import { Help, InlineError, Row } from '@/forms';
 import { useAction } from '@/forms';
 import { SameModelRow } from './SameModelRoutes';
-
-const ICON =
-  'flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-35';
+import { Button } from '@/components/ui/button';
 
 export function useFallback(): Fallback | null {
   const { state } = useWorkspace();
@@ -102,27 +100,27 @@ export function FallbackRows({ fallback }: { fallback: Fallback }) {
             </span>
           }
         >
-          <button
-            type="button"
-            className={ICON}
+          <Button
+            variant="ghost"
+            size="icon"
             aria-label={`Move ${model.name} up`}
             disabled={index === 0 || !!action.pending}
             onClick={() => move(index, -1)}
           >
             <ArrowUp className="size-4" strokeWidth={1.75} />
-          </button>
-          <button
-            type="button"
-            className={ICON}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             aria-label={`Move ${model.name} down`}
             disabled={index === fallback.models.length - 1 || !!action.pending}
             onClick={() => move(index, 1)}
           >
             <ArrowDown className="size-4" strokeWidth={1.75} />
-          </button>
-          <button
-            type="button"
-            className={ICON}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             aria-label={`Remove ${model.name}`}
             disabled={!!action.pending}
             onClick={() =>
@@ -133,7 +131,7 @@ export function FallbackRows({ fallback }: { fallback: Fallback }) {
             }
           >
             <X className="size-4" strokeWidth={1.75} />
-          </button>
+          </Button>
         </Row>
       ))}
       <Row label={full ? `Up to ${fallback.limit} models` : 'Add a model'}>

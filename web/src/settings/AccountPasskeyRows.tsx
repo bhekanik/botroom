@@ -1,7 +1,8 @@
 import { KeyRound } from 'lucide-react';
 import type { Passkey } from '@/data';
-import { Row, destructiveButton, quietButton } from '@/forms';
+import { Row } from '@/forms';
 import { passkeyHelp } from './account-passkey-words';
+import { Button } from '@/components/ui/button';
 
 export function PasskeyList({
   loading,
@@ -24,9 +25,9 @@ export function PasskeyList({
   if (error)
     return (
       <Row label="Couldn’t load your passkeys" help={error.message}>
-        <button type="button" className={quietButton} onClick={onRetry}>
+        <Button variant="outline" onClick={onRetry}>
           Try again
-        </button>
+        </Button>
       </Row>
     );
   if (!keys.length)
@@ -68,9 +69,9 @@ function PasskeyRow({
       }
       help={passkeyHelp(passkey, several)}
     >
-      <button type="button" className={destructiveButton} disabled={busy} onClick={onRemove}>
+      <Button variant="destructive" disabled={busy} onClick={onRemove}>
         Remove
-      </button>
+      </Button>
     </Row>
   );
 }
@@ -90,9 +91,9 @@ export function MissingPasskeyRow({
       label={`No passkey for ${host}`}
       help="A passkey works only on the address it was made on. Add one here to sign in with it on this address."
     >
-      <button type="button" className={quietButton} disabled={disabled} onClick={onAdd}>
+      <Button variant="outline" disabled={disabled} onClick={onAdd}>
         Add a passkey for {host}
-      </button>
+      </Button>
     </Row>
   );
 }

@@ -4,7 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
 import { createAppRouter } from '@/app';
 import { ToastProvider } from '@/components/toast';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { refreshState } from '@/live';
 import { BotRosterUpdate } from '../../../contracts/schemas/bot-roster.ts';
 import { snapshot, stubFetch, v1Error } from '../workspace/harness';
@@ -69,11 +68,9 @@ async function open(
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <TooltipProvider>
-        <ToastProvider>
-          <RouterProvider router={createAppRouter(client)} />
-        </ToastProvider>
-      </TooltipProvider>
+      <ToastProvider>
+        <RouterProvider router={createAppRouter(client)} />
+      </ToastProvider>
     </QueryClientProvider>,
   );
   const sidebar = await screen.findByRole('complementary', { name: 'Bots' });

@@ -21,16 +21,9 @@ import {
   ruleSummary,
   ruleWhere,
 } from '@/trust';
-import {
-  Group,
-  Help,
-  InlineError,
-  Row,
-  destructiveButton,
-  ghostButton,
-  groupAction,
-  useAction,
-} from '@/forms';
+import { Group, Help, InlineError, Row, useAction } from '@/forms';
+import { Button } from '@/components/ui/button';
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group';
 
 export function SafetyRules({
   policy,
@@ -106,25 +99,26 @@ export function SafetyRules({
         <Group
           title="Rules"
           action={
-            <button type="button" onClick={onNew} className={groupAction}>
+            <Button onClick={onNew} variant="ghost" size="sm">
               <Plus aria-hidden className="size-3.5" strokeWidth={2} />
               New rule
-            </button>
+            </Button>
           }
         >
           {policy.rules.length > 0 && (
-            <label className="flex h-11 items-center gap-2 px-4">
-              <Search aria-hidden className="size-4 text-muted-foreground" strokeWidth={1.75} />
-              <input
+            <InputGroup className="h-11 rounded-none border-0 bg-transparent">
+              <InputGroupAddon className="pl-4">
+                <Search aria-hidden strokeWidth={1.75} />
+              </InputGroupAddon>
+              <InputGroupInput
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Find rules by action, path or bot"
                 aria-label="Find rules by action, path or bot"
                 autoComplete="off"
-                className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
               />
-            </label>
+            </InputGroup>
           )}
           {rows.length ? (
             rows.map((row) => {
@@ -152,24 +146,18 @@ export function SafetyRules({
                     )}
                   </div>
                   {canEdit(row) && (
-                    <button
-                      type="button"
-                      className={ghostButton}
-                      disabled={!!action.pending}
-                      onClick={() => onEdit(row)}
-                    >
+                    <Button variant="ghost" disabled={!!action.pending} onClick={() => onEdit(row)}>
                       Edit
-                    </button>
+                    </Button>
                   )}
                   {canChange(row) && (
-                    <button
-                      type="button"
-                      className={destructiveButton}
+                    <Button
+                      variant="destructive"
                       disabled={!!action.pending}
                       onClick={() => setRemoving({ row, revision: policy.revision })}
                     >
                       Remove
-                    </button>
+                    </Button>
                   )}
                 </div>
               );

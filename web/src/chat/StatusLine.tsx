@@ -11,25 +11,34 @@ import { useAction } from '@/forms';
 import { useSettingsNavigation } from '@/routes';
 import { BandLight } from './BandLight';
 import { CancelTaskDialog } from './CancelTaskDialog';
+import { Button } from '@/components/ui/button';
 
 const LEAVE_MS = 120;
-const ACTION =
-  'h-7 shrink-0 rounded-[6px] px-2 text-sm text-foreground/80 transition-colors duration-[120ms] hover:bg-accent disabled:opacity-40';
 
 function SetUpComputer() {
   const settings = useSettingsNavigation();
   return (
-    <button type="button" className={ACTION} onClick={() => settings.open('computers')}>
+    <Button
+      variant="ghost"
+      size="sm"
+      className="text-foreground/80"
+      onClick={() => settings.open('computers')}
+    >
       Set up a computer
-    </button>
+    </Button>
   );
 }
 function OpenActivity() {
   const settings = useSettingsNavigation();
   return (
-    <button type="button" className={ACTION} onClick={() => settings.open('advanced')}>
+    <Button
+      variant="ghost"
+      size="sm"
+      className="text-foreground/80"
+      onClick={() => settings.open('advanced')}
+    >
       Open activity
-    </button>
+    </Button>
   );
 }
 
@@ -251,24 +260,25 @@ function PendingStatusActions({
   };
   return (
     <span className="flex shrink-0 items-center gap-1">
-      <button type="button" className={ACTION} onClick={openItem}>
+      <Button variant="ghost" size="sm" className="text-foreground/80" onClick={openItem}>
         {pending.actionLabel}
-      </button>
+      </Button>
       {canDismiss && (
-        <button
-          type="button"
-          className={ACTION}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-foreground/80"
           disabled={dismissing}
           aria-label="Dismiss question"
           onClick={() => void dismissItem()}
         >
           {dismissing ? 'Dismissing…' : 'Dismiss'}
-        </button>
+        </Button>
       )}
       {pending.count > 1 && (
-        <button type="button" className={ACTION} onClick={openRequests}>
+        <Button variant="ghost" size="sm" className="text-foreground/80" onClick={openRequests}>
           {pending.count} waiting
-        </button>
+        </Button>
       )}
     </span>
   );
@@ -289,16 +299,16 @@ function FallbackShowAction({
   if (pending) return null;
   if (onShowAsk && hasLabel) {
     return (
-      <button type="button" className={ACTION} onClick={onShowAsk}>
+      <Button variant="ghost" size="sm" className="text-foreground/80" onClick={onShowAsk}>
         Show
-      </button>
+      </Button>
     );
   }
   if (!onShowAsk && onShowFailure && chat?.retry && chat.lastRunStatus === 'failed') {
     return (
-      <button type="button" className={ACTION} onClick={onShowFailure}>
+      <Button variant="ghost" size="sm" className="text-foreground/80" onClick={onShowFailure}>
         Show
-      </button>
+      </Button>
     );
   }
   return null;
@@ -326,14 +336,15 @@ function StatusActions({
   return (
     <>
       {waiting && (
-        <button
-          type="button"
+        <Button
           disabled={cancel.pending !== null}
-          className={ACTION}
+          variant="ghost"
+          size="sm"
+          className="text-foreground/80"
           onClick={() => setConfirmCancel(waiting.id)}
         >
           Cancel
-        </button>
+        </Button>
       )}
       <CancelTaskDialog
         open={confirmCancel !== null}

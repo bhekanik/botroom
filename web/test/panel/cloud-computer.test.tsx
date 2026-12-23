@@ -84,7 +84,7 @@ test('the release choice and a control sheet start empty each time they open', a
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   release();
   dialog = await screen.findByRole('alertdialog');
-  expect((within(dialog).getByRole('checkbox') as HTMLInputElement).checked).toBe(false);
+  expect(within(dialog).getByRole('checkbox', { checked: false })).toBeTruthy();
   fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
 

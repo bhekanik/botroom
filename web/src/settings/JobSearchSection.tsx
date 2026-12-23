@@ -10,7 +10,6 @@ import {
   Row,
   SectionTitle,
   StorageNotice,
-  quietButton,
   useAction,
 } from '@/forms';
 import { JobSearchKeyForm } from './JobSearchKeyForm';
@@ -18,6 +17,7 @@ import { JobSearchKeyStatus } from './JobSearchKeyStatus';
 import { FIRECRAWL_HOST } from './job-search-data';
 import { jobSearchTool } from './tool-status';
 import { vaultKey, type Vault } from './secrets-data';
+import { Button } from '@/components/ui/button';
 
 export function JobSearchSection() {
   const { refresh, state } = useWorkspace();
@@ -111,9 +111,9 @@ function VaultRead({
   if (pending) return <Row label="Firecrawl key" help="Checking…" />;
   return (
     <Row label="Couldn’t load your key" help={error}>
-      <button type="button" className={quietButton} onClick={onRetry}>
+      <Button variant="outline" onClick={onRetry}>
         Try again
-      </button>
+      </Button>
     </Row>
   );
 }

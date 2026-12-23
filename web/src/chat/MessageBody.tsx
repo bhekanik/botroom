@@ -11,9 +11,7 @@ import { MermaidBlock } from './MermaidBlock';
 import { CopySourceButton } from './CopySourceButton';
 import { SaveCodeButton } from './SaveCodeButton';
 import type { ReplyRender } from './markdown';
-
-const BUTTON =
-  'flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground aria-busy:opacity-60';
+import { Button } from '@/components/ui/button';
 
 export const MessageBody = memo(function MessageBody({
   html,
@@ -186,15 +184,16 @@ function CodeBlock({
           <Tooltip>
             <TooltipTrigger
               render={
-                <button
-                  type="button"
+                <Button
                   aria-label={wrapped ? 'Unwrap lines' : 'Wrap lines'}
                   aria-pressed={wrapped}
                   onClick={() => setWrapped((prev) => !prev)}
-                  className={cn(BUTTON, wrapped && 'bg-accent text-foreground')}
+                  variant="ghost"
+                  size="icon-sm"
+                  className={cn('aria-busy:opacity-60', wrapped && 'bg-accent text-foreground')}
                 >
                   <WrapText aria-hidden className="size-3.5" strokeWidth={1.75} />
-                </button>
+                </Button>
               }
             />
             <TooltipContent>{wrapped ? 'Disable wrap' : 'Wrap lines'}</TooltipContent>
@@ -206,7 +205,6 @@ function CodeBlock({
               label="Copy code"
               copiedLabel="Code copied"
               tooltip="Copy code"
-              className={BUTTON}
             />
           )}
           {canSave && (
@@ -215,7 +213,6 @@ function CodeBlock({
               language={language}
               entryId={entryId}
               label="Save code to Library"
-              className={BUTTON}
             />
           )}
         </div>

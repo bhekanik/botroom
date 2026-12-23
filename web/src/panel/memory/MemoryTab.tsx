@@ -17,12 +17,14 @@ import { useToast } from '@/components';
 import { useWorkspace } from '@/workspace-context';
 import { Confirm } from '../Confirm';
 import { Disclosure, Group, Mono, Problem } from '@/forms';
-import { Empty, Section, TextAction } from '../rows';
+import { EmptyNote, Section, TextAction } from '../rows';
 import { useBusyAction as useAction } from '@/forms';
 import { NoteSheet, RestoreSheet, SupersedeSheet } from './MemorySheets';
 import { ReadingNow } from './ReadingNow';
 import { MemoryToolbar } from './MemoryToolbar';
 import { DreamSection } from '../details/DreamSection';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 function useDebounced<T>(value: T, ms: number): T {
   const [debounced, setDebounced] = useState(value);
@@ -59,7 +61,7 @@ export function MemoryTab({ bot, linked }: { bot: Bot; linked?: string | undefin
         Loading memory…
       </p>
     );
-  if (!chatId) return <Empty>Talk to {bot.name} first to see what it remembers.</Empty>;
+  if (!chatId) return <EmptyNote>Talk to {bot.name} first to see what it remembers.</EmptyNote>;
   const missing = !!linked && !snapshot.knowledge.some((n) => n.id === linked);
 
   const { exportNotes, rebuild, share } = memoryTools(chatId, tools, refresh, toast.show, () =>
@@ -327,12 +329,12 @@ function NoteRow({
   const hasTags = note.tags.length > 0;
   return (
     <div>
-      <button
+      <Button
         ref={head}
-        type="button"
         onClick={() => setExpanded(!open)}
         aria-expanded={open}
-        className="flex min-h-11 w-full items-center gap-2 px-3.5 py-2.5 text-left transition-colors hover:bg-accent/60"
+        variant="row"
+        className="min-h-11 gap-2"
       >
         <ChevronRight
           aria-hidden
@@ -346,9 +348,9 @@ function NoteRow({
           <span className="flex items-center gap-2">
             <span className="truncate text-sm font-medium">{note.title || 'Untitled note'}</span>
             {note.scope && note.scope !== 'private' && (
-              <span className="shrink-0 rounded-full bg-accent px-1.5 text-[11px] text-muted-foreground">
+              <Badge variant="secondary" className="bg-accent text-muted-foreground">
                 {note.scope}
-              </span>
+              </Badge>
             )}
           </span>
           {hasTags && (
@@ -358,14 +360,15 @@ function NoteRow({
           )}
         </span>
         {meta && !hasTags && (
-          <span
-            className="shrink-0 rounded-md bg-background/75 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground"
+          <Badge
+            variant="secondary"
+            className="rounded-md bg-background/75 text-muted-foreground"
             title={raw}
           >
             {meta}
-          </span>
+          </Badge>
         )}
-      </button>
+      </Button>
       {open && (
         <div className="flex flex-col gap-2 border-t border-border/70 px-3.5 py-3">
           <p className="whitespace-pre-wrap text-sm">{note.body}</p>

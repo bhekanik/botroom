@@ -1,8 +1,9 @@
 import type { Repeat, ScheduleForm } from '@/data';
 import { Switch } from '@/components/ui/switch';
-import { cn } from '@/lib';
-import { SelectField, Field, inputClass } from '@/forms';
+import { SelectField, Field } from '@/forms';
 import { DayPicker } from './ScheduleDayPicker';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 const REPEATS = [
   { value: 'daily', label: 'Every day' },
@@ -66,13 +67,13 @@ export function ScheduleTimingFields({
       )}
       {['daily', 'weekly', 'monthly'].includes(form.repeat) && (
         <Field label="Time" htmlFor="schedule-time">
-          <input
+          <Input
             id="schedule-time"
             type="time"
             required
             value={form.time}
             onChange={(e) => update({ time: e.target.value })}
-            className={cn(inputClass, 'max-w-36')}
+            className="max-w-36"
           />
         </Field>
       )}
@@ -81,29 +82,27 @@ export function ScheduleTimingFields({
       )}
       {form.repeat === 'once' && (
         <Field label="When" htmlFor="schedule-at" hint="In this device’s time.">
-          <input
+          <Input
             id="schedule-at"
             type="datetime-local"
             required
             value={form.at}
             onChange={(e) => update({ at: e.target.value })}
-            className={inputClass}
           />
         </Field>
       )}
       {zoned && (
         <Field label="Timezone" htmlFor="schedule-zone">
-          <input
+          <Input
             id="schedule-zone"
             required
             value={form.zone}
             onChange={(e) => update({ zone: e.target.value })}
             maxLength={100}
-            className={inputClass}
           />
         </Field>
       )}
-      <label className="flex items-center justify-between gap-3 text-sm">
+      <Label className="justify-between gap-3 font-normal">
         <span className="flex flex-col gap-0.5">
           <span className="font-medium">Call my iPhone</span>
           <span className="text-xs text-muted-foreground">
@@ -116,7 +115,7 @@ export function ScheduleTimingFields({
           aria-label="Call my iPhone"
           disabled={!mayEdit}
         />
-      </label>
+      </Label>
     </>
   );
 }
@@ -129,7 +128,7 @@ function IntervalFields({ form, update, mayEdit }: FieldsProps) {
         htmlFor="schedule-minutes"
         hint="At least 5. 120 is every two hours."
       >
-        <input
+        <Input
           id="schedule-minutes"
           type="number"
           min={5}
@@ -137,10 +136,10 @@ function IntervalFields({ form, update, mayEdit }: FieldsProps) {
           required
           value={form.minutes}
           onChange={(e) => update({ minutes: e.target.value })}
-          className={cn(inputClass, 'max-w-36')}
+          className="max-w-36"
         />
       </Field>
-      <label className="flex items-center justify-between gap-3 text-sm">
+      <Label className="justify-between gap-3 font-normal">
         <span className="flex flex-col gap-0.5">
           <span className="font-medium">Only at certain times</span>
           <span className="text-xs text-muted-foreground">Chosen days, between two times</span>
@@ -151,7 +150,7 @@ function IntervalFields({ form, update, mayEdit }: FieldsProps) {
           aria-label="Only at certain times"
           disabled={!mayEdit}
         />
-      </label>
+      </Label>
       {form.windowed && <WindowFields form={form} update={update} />}
     </>
   );
@@ -165,23 +164,21 @@ function WindowFields({ form, update }: Omit<FieldsProps, 'mayEdit'>) {
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="From" htmlFor="schedule-start">
-          <input
+          <Input
             id="schedule-start"
             type="time"
             required
             value={form.start}
             onChange={(e) => update({ start: e.target.value })}
-            className={inputClass}
           />
         </Field>
         <Field label="Until" htmlFor="schedule-end">
-          <input
+          <Input
             id="schedule-end"
             type="time"
             required
             value={form.end}
             onChange={(e) => update({ end: e.target.value })}
-            className={inputClass}
           />
         </Field>
         {form.end < form.start && (

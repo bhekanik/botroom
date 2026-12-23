@@ -18,6 +18,7 @@ import {
   watchPromise,
 } from './schedule-proposal-words';
 import { scheduleDescription } from './schedule-words';
+import { Button } from '@/components/ui/button';
 
 function ScheduleRecord({ proposal, approved }: { proposal: ScheduleProposal; approved: boolean }) {
   const { state } = useWorkspace();
@@ -34,13 +35,13 @@ function ScheduleRecord({ proposal, approved }: { proposal: ScheduleProposal; ap
         <div className="flex gap-3 pt-0.5 text-sm">
           <span className="w-5 shrink-0" />
           {proposal.spec.type === 'arrival_watch' ? (
-            <button
-              type="button"
+            <Button
               onClick={() => panel.open('work')}
-              className="h-8 rounded-[8px] px-2 text-sm font-medium text-foreground underline-offset-4 transition-colors duration-[120ms] hover:bg-accent hover:underline"
+              variant="ghost"
+              className="px-2 text-foreground underline-offset-4 hover:underline"
             >
               Open Work
-            </button>
+            </Button>
           ) : (
             <ManageSchedules />
           )}

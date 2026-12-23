@@ -4,7 +4,6 @@ import { RouterProvider } from '@tanstack/react-router';
 import { createAppRouter } from '@/app/router';
 import { setSidebarCollapsed } from '@/workspace-context';
 import { ToastProvider } from '@/components/toast';
-import { TooltipProvider } from '@/components/ui/tooltip';
 import { Sidebar } from '@/app/Sidebar';
 import { BotPinMenu } from '@/app/BotPinMenu';
 import { LiveContext } from '@/live/live-status';
@@ -152,11 +151,9 @@ async function openAt(path: string, raw: Record<string, unknown>, fail = false) 
   router.subscribe('onBeforeNavigate', ({ toLocation }) => went.push(toLocation.href));
   render(
     <QueryClientProvider client={client}>
-      <TooltipProvider>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
-      </TooltipProvider>
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
     </QueryClientProvider>,
   );
   await screen.findByRole('complementary', { name: 'Bots' });

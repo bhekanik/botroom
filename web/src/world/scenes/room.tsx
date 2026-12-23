@@ -29,6 +29,7 @@ import {
   Cushion,
   FloorLamp,
 } from './RoomFurniture';
+import { Button } from '@/components/ui/button';
 export { type RoomLook, type WindowKind, type DecorProps } from './room-look';
 
 export function windowBox(kind: WindowKind, { w, h }: SceneSize) {
@@ -90,8 +91,8 @@ function roomSet(look: RoomLook) {
         ))}
 
         {studio ? (
-          <button
-            type="button"
+          <Button
+            variant="bare"
             className="ws ws-pendant-hotspot"
             aria-label="Toggle floor lamp"
             data-part="lamp-shade"

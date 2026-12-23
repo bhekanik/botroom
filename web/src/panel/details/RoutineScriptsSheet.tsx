@@ -3,9 +3,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, FileCode2, RotateCcw, Trash2 } from 'lucide-react';
 import { age, errorMessage, type Bot } from '@/data';
 import { useToast } from '@/components';
-import { PanelSheet, Problem, quietButton, useBusyAction as useAction } from '@/forms';
+import { PanelSheet, Problem, useBusyAction as useAction } from '@/forms';
 import { Confirm } from '../Confirm';
-import { Empty, LoadFailed } from '../rows';
+import { EmptyNote, LoadFailed } from '../rows';
 import {
   deleteBotRoutineScript,
   resetBotRoutineScriptState,
@@ -15,6 +15,8 @@ import {
   routineScriptsQuery,
   type RoutineScriptSummary,
 } from './routine-scripts-api';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 function statusBadge(status: RoutineScriptSummary['lastStatus']) {
   if (status === 'ok')
@@ -104,8 +106,7 @@ function RoutineScriptDetailBody({
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted-foreground">Saved cursor state</span>
-            <button
-              type="button"
+            <Button
               disabled={action.busy}
               onClick={() =>
                 void action.run(async () => {
@@ -114,11 +115,11 @@ function RoutineScriptDetailBody({
                   toast.show(`Cleared saved cursor for ${record.name}`);
                 })
               }
-              className={quietButton}
+              variant="outline"
             >
               <RotateCcw aria-hidden className="mr-1 inline size-3" strokeWidth={1.75} />
               Reset cursor
-            </button>
+            </Button>
           </div>
           <pre className="max-h-36 overflow-auto rounded-[10px] border border-border/70 bg-background/80 p-2 font-mono text-xs text-muted-foreground">
             {JSON.stringify(record.state, null, 2)}
@@ -132,15 +133,15 @@ function RoutineScriptDetailBody({
         <span className="font-mono text-[11px] text-muted-foreground">
           {record.sha256.slice(0, 12)}
         </span>
-        <button
-          type="button"
+        <Button
           disabled={action.busy}
           onClick={() => setConfirmDelete(true)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] px-2.5 text-xs font-medium text-muted-foreground transition-colors duration-[120ms] hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+          variant="ghost-destructive"
+          className="text-xs"
         >
           <Trash2 aria-hidden className="size-3.5" strokeWidth={1.75} />
           Delete script
-        </button>
+        </Button>
       </div>
 
       <Confirm
@@ -193,7 +194,7 @@ export function RoutineScriptsSheet({
           {errorMessage(query.error, 'Couldn’t load routine scripts.')}
         </LoadFailed>
       ) : !query.data || query.data.scripts.length === 0 ? (
-        <Empty>
+        <EmptyNote>
           <FileCode2
             aria-hidden
             className="mx-auto mb-2 size-5 text-muted-foreground"
@@ -201,21 +202,23 @@ export function RoutineScriptsSheet({
           />
           {bot.name} has no saved routine scripts yet. Ask it to turn a recurring check or schedule
           into a repeatable script.
-        </Empty>
+        </EmptyNote>
       ) : (
         <div className="flex flex-col gap-2.5">
           {query.data.scripts.map((script) => {
             const isOpen = expanded === script.name;
             const badge = statusBadge(script.lastStatus);
             return (
-              <div
+              <Card
+                variant="outline"
+                size="none"
                 key={script.name}
-                className="overflow-hidden rounded-[12px] border border-border/70 bg-muted/35"
+                className="block overflow-hidden rounded-[12px] border-border/70 bg-muted/35"
               >
-                <button
-                  type="button"
+                <Button
                   onClick={() => setExpanded(isOpen ? null : script.name)}
-                  className="flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors duration-[120ms] hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:outline-none"
+                  variant="row"
+                  className="items-start gap-2.5"
                 >
                   {isOpen ? (
                     <ChevronDown
@@ -248,7 +251,7 @@ export function RoutineScriptsSheet({
                       {runSummary(script)}
                     </span>
                   </span>
-                </button>
+                </Button>
                 {isOpen && (
                   <RoutineScriptDetailBody
                     botId={bot.id}
@@ -258,7 +261,7 @@ export function RoutineScriptsSheet({
                     }}
                   />
                 )}
-              </div>
+              </Card>
             );
           })}
         </div>

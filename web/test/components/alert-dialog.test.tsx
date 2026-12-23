@@ -38,15 +38,16 @@ it('shows a backdrop inside Settings, follows the visible viewport and focuses t
   const alert = await screen.findByRole('alertdialog');
   const cancel = within(alert).getByRole('button', { name: 'Keep key' });
   await waitFor(() => expect(document.activeElement).toBe(cancel));
-  expect(document.querySelector('[data-slot="alert-dialog-overlay"]')).toBeTruthy();
+  expect(document.querySelector('[data-slot="alert-dialog-backdrop"]')).toBeTruthy();
   viewport.height = 280;
   viewport.offsetTop = 18;
   act(() => {
     viewport.dispatchEvent(new Event('resize'));
   });
-  const frame = alert.closest<HTMLElement>('[data-slot="alert-dialog-viewport"]');
-  expect(frame?.style.height).toBe('280px');
-  expect(frame?.style.top).toBe('18px');
+  await waitFor(() =>
+    expect(alert.style.getPropertyValue('--visual-viewport-height')).toBe('280px'),
+  );
+  expect(alert.style.getPropertyValue('--visual-viewport-top')).toBe('18px');
   fireEvent.click(cancel);
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(onConfirm).not.toHaveBeenCalled();

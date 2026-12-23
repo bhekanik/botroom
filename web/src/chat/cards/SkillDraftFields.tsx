@@ -1,8 +1,9 @@
 import { byteLength, LIMITS } from '@/data';
 import type { Edit } from './skill-edit';
-
-const field =
-  'w-full rounded-[10px] border border-input bg-background px-3 py-2 text-base text-foreground outline-none transition-colors duration-[120ms] placeholder:text-muted-foreground focus-visible:border-ring';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 export function SkillDraftFields({
   id,
@@ -16,38 +17,31 @@ export function SkillDraftFields({
   return (
     <>
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-name`} className="text-sm font-medium text-muted-foreground">
-          Name
-        </label>
-        <input
+        <Label htmlFor={`${id}-name`}>Name</Label>
+        <Input
           id={`${id}-name`}
-          className={`${field} h-9 py-0`}
           value={edit.name}
           maxLength={80}
           onChange={(e) => onChange({ name: e.target.value })}
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-description`} className="text-sm font-medium text-muted-foreground">
-          When to use it
-        </label>
-        <textarea
+        <Label htmlFor={`${id}-description`}>When to use it</Label>
+        <Textarea
           id={`${id}-description`}
           rows={2}
-          className={field}
+          className="resize-y"
           value={edit.description}
           onChange={(e) => onChange({ description: e.target.value })}
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-body`} className="text-sm font-medium text-muted-foreground">
-          Instructions
-        </label>
-        <textarea
+        <Label htmlFor={`${id}-body`}>Instructions</Label>
+        <Textarea
           id={`${id}-body`}
           rows={8}
           spellCheck={false}
-          className={`${field} font-mono text-sm leading-6`}
+          className="font-mono text-sm resize-y"
           value={edit.body}
           onChange={(e) => onChange({ body: e.target.value })}
         />
@@ -68,14 +62,14 @@ export function SkillDraftFields({
           {edit.files.map((f) => (
             <li key={f.path} className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate font-mono">{f.path}</span>
-              <button
-                type="button"
-                className="h-7 rounded-[6px] px-2 text-muted-foreground hover:bg-accent hover:text-foreground"
+              <Button
+                variant="ghost"
+                size="sm"
                 aria-label={`Remove ${f.path}`}
                 onClick={() => onChange({ files: edit.files.filter((x) => x.path !== f.path) })}
               >
                 Remove
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

@@ -36,6 +36,8 @@ import {
 import { IconTip, useToast } from '@/components';
 import { useSettingsNavigation } from '@/routes';
 import { useWorkspace } from '@/workspace-context';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 export const LIMITS =
   'Four files max. PNG/JPEG: 4 MiB, 16 MP. UTF-8 text: 256 KiB, first 16k characters. Other files: 25 MiB, opened on the bot’s computer.';
@@ -141,13 +143,9 @@ function ModelChoice({
   const emptyHint = !state.models.length ? (
     <>
       No working subscription login.{' '}
-      <button
-        type="button"
-        onClick={() => settings.open('models')}
-        className="underline underline-offset-2 hover:text-foreground"
-      >
+      <Button onClick={() => settings.open('models')} variant="link" className="font-normal">
         Sign in in Settings → Models
-      </button>
+      </Button>
       .
     </>
   ) : (
@@ -231,7 +229,7 @@ export function composerTools({
 }: ComposerToolsProps) {
   return (
     <>
-      <input
+      <Input
         ref={picker}
         type="file"
         accept={ACCEPT}
@@ -249,14 +247,15 @@ export function composerTools({
         <IconTip label="Attach, run or schedule">
           <DropdownMenuTrigger
             render={
-              <button
-                type="button"
+              <Button
                 aria-label="Add"
                 data-composer-add
-                className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground aria-expanded:bg-accent"
+                variant="ghost"
+                size="icon-lg"
+                className="rounded-full"
               >
                 <Plus className="size-[18px]" strokeWidth={1.75} />
-              </button>
+              </Button>
             }
           />
         </IconTip>

@@ -1,6 +1,11 @@
 import { ArrowUp } from 'lucide-react';
 import { Face } from '@/workspace-context';
 import type { NewGroupState } from './use-new-group';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { FieldError } from '@/components/ui/field';
+import { Item } from '@/components/ui/item';
 
 export function NewGroupFirstMessage({
   chosenBots,
@@ -15,11 +20,7 @@ export function NewGroupFirstMessage({
 }: NewGroupState) {
   return (
     <div className="mx-auto w-full max-w-[760px] px-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-4">
-      {problem && (
-        <p role="alert" className="mb-2 px-2 text-sm text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <FieldError className="mb-2 px-2">{problem}</FieldError>}
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -27,7 +28,7 @@ export function NewGroupFirstMessage({
         }}
         className="rounded-[20px] border border-border bg-card focus-within:ring-2 focus-within:ring-foreground/20"
       >
-        <div className="flex min-h-10 items-center gap-2 px-3 pt-2.5">
+        <Item className="min-h-10 gap-2 px-3 pt-2.5 pb-0">
           <span className="text-sm text-muted-foreground">To</span>
           {to.length ? (
             <span className="flex h-7 items-center gap-1.5 rounded-full bg-accent pr-2.5 pl-1 text-sm">
@@ -39,11 +40,11 @@ export function NewGroupFirstMessage({
               {chosenBots.length ? 'People only · type @ to ask a bot' : 'Choose a bot above'}
             </span>
           )}
-        </div>
-        <label htmlFor="new-group-message" className="sr-only">
+        </Item>
+        <Label htmlFor="new-group-message" className="sr-only">
           First message
-        </label>
-        <textarea
+        </Label>
+        <Textarea
           id="new-group-message"
           rows={1}
           value={text}
@@ -58,18 +59,19 @@ export function NewGroupFirstMessage({
           placeholder={
             ready ? 'Message the group to start it' : 'Choose at least one person and one bot'
           }
-          className="block max-h-[30vh] min-h-[44px] w-full resize-none bg-transparent px-4 pt-2 pb-1 text-body text-foreground outline-none placeholder:text-muted-foreground"
+          className="max-h-[30vh] min-h-[44px] rounded-none border-0 bg-transparent px-4 pt-2 pb-1 text-[15px] leading-6 focus-visible:ring-0"
         />
         <div className="flex h-12 items-center px-2 pb-1">
           <span className="flex-1" />
-          <button
+          <Button
             type="submit"
             aria-label="Start the group"
             disabled={!ready || !text.trim() || busy}
-            className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity duration-[120ms] disabled:opacity-40"
+            size="icon-lg"
+            className="rounded-full"
           >
             <ArrowUp className="size-[18px]" strokeWidth={2} />
-          </button>
+          </Button>
         </div>
       </form>
       <p className="mt-2 px-2 text-center text-xs text-muted-foreground">

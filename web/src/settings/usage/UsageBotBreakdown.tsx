@@ -16,6 +16,7 @@ import { latestChat } from '@/live';
 import { useWorkspace } from '@/workspace-context';
 import { Face } from '@/workspace-context';
 import { Group } from '@/forms';
+import { Button } from '@/components/ui/button';
 
 function ShareBar({ share }: { share: number }) {
   return (
@@ -75,13 +76,13 @@ function botLines(rows: readonly BotRow[], known: ReadonlySet<string>): BotLine[
 
 function ShowAll({ all, total, onToggle }: { all: boolean; total: number; onToggle: () => void }) {
   return (
-    <button
-      type="button"
+    <Button
       onClick={onToggle}
-      className="flex w-full items-center justify-center px-4 py-2.5 text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-accent/70 hover:text-foreground focus-visible:-outline-offset-2"
+      variant="row"
+      className="justify-center px-4 text-sm text-muted-foreground hover:text-foreground"
     >
       {all ? 'Show fewer' : `Show all ${total}`}
-    </button>
+    </Button>
   );
 }
 
@@ -147,15 +148,10 @@ export function ByBot({ usage }: { usage: Usage }) {
           </>
         );
         return bot ? (
-          <button
-            key={key}
-            type="button"
-            onClick={() => open(bot.id)}
-            className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-[120ms] hover:bg-accent/70 focus-visible:-outline-offset-2"
-          >
+          <Button key={key} onClick={() => open(bot.id)} variant="row" className="px-4">
             {body}
             <span className="sr-only">Open {bot.name}’s details</span>
-          </button>
+          </Button>
         ) : (
           <div key={key} className="flex items-center gap-3 px-4 py-2.5">
             {body}
@@ -248,16 +244,16 @@ export function TopRuns({ usage }: { usage: Usage }) {
           </>
         );
         return bot && chatExists ? (
-          <button
+          <Button
             key={key}
-            type="button"
             onClick={() =>
               openChat(bot.id, run.chatId, run.runId ? `cost-${run.runId}` : undefined)
             }
-            className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-[120ms] hover:bg-accent/70 focus-visible:-outline-offset-2"
+            variant="row"
+            className="px-4"
           >
             {body}
-          </button>
+          </Button>
         ) : (
           <div key={key} className="flex items-center gap-3 px-4 py-2.5">
             {body}

@@ -4,7 +4,7 @@
     max-width: calc(100vw - 16px);
     overflow-wrap: anywhere;
 
-    [data-slot='dropdown-menu-item'] {
+    [data-slot='menu-item'] {
       min-height: 48px;
     }
   }

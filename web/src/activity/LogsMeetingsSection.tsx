@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { deleteMeeting, errorMessage, listMeetings, type Bot, type MeetingRecord } from '@/data';
-import { ConfirmDialog, Group, InlineError, Row, quietButton } from '@/forms';
+import { ConfirmDialog, Group, InlineError, Row } from '@/forms';
+import { Button } from '@/components/ui/button';
 
 function formatDuration(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -48,9 +49,9 @@ export function LogsMeetingsSection({
       <Group title="Meetings" headingLevel="h2">
         {error ? (
           <Row label="Could not load meetings" help={error}>
-            <button type="button" className={quietButton} onClick={() => void load()}>
+            <Button variant="outline" onClick={() => void load()}>
               Try again
-            </button>
+            </Button>
           </Row>
         ) : meetings.length > 0 ? (
           meetings.map((item) => {
@@ -65,14 +66,15 @@ export function LogsMeetingsSection({
                     : 'Ready';
             return (
               <Row key={item.id} label={item.title} help={name ? `${name} · ${status}` : status}>
-                <button
-                  type="button"
+                <Button
                   aria-label={`Delete meeting ${item.title}`}
-                  className="flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-destructive"
+                  variant="ghost"
+                  size="icon"
+                  className="hover:text-destructive"
                   onClick={() => setRemoving(item)}
                 >
                   <Trash2 aria-hidden className="size-4" strokeWidth={1.75} />
-                </button>
+                </Button>
               </Row>
             );
           })

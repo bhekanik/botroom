@@ -1,8 +1,9 @@
 import type { FormEvent, ReactNode } from 'react';
 import { cn } from '@/lib';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
-import { ModalToastViewport } from '@/components';
 import { useWorkspace } from '@/workspace-context';
+import { Label } from '@/components/ui/label';
+import { FieldError } from '@/components/ui/field';
 
 export function PanelSheet({
   open,
@@ -68,7 +69,6 @@ export function PanelSheet({
         ) : (
           body
         )}
-        <ModalToastViewport />
       </SheetContent>
     </Sheet>
   );
@@ -87,25 +87,13 @@ export function Field({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-sm font-medium">
-        {label}
-      </label>
+      <Label htmlFor={htmlFor}>{label}</Label>
       {children}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }
 
-export const inputClass =
-  'h-9 w-full rounded-[10px] border border-input bg-transparent px-3 text-base outline-none transition-colors placeholder:text-muted-foreground focus:border-ring disabled:opacity-50';
-export const textareaClass =
-  'w-full resize-none rounded-[10px] border border-input bg-transparent px-3 py-2 text-base outline-none transition-colors placeholder:text-muted-foreground focus:border-ring';
-
 export function Problem({ children }: { children: ReactNode }) {
-  if (!children) return null;
-  return (
-    <p role="alert" className="text-sm text-destructive">
-      {children}
-    </p>
-  );
+  return <FieldError>{children}</FieldError>;
 }

@@ -110,7 +110,7 @@ export function Workspace() {
 
   return (
     <WorkspaceContext.Provider value={value}>
-      <WorkspaceFrame routeId={route.id} settingsOpen={!!search.settings} layout={layout} />
+      <WorkspaceFrame routeId={route.id} layout={layout} />
       <SettingsHost />
       <DreamAllSummary />
       <KeyboardLayer />

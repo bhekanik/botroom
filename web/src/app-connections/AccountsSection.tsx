@@ -5,16 +5,7 @@ import type {
   ManagedConnectionChange,
   ManagedConnections,
 } from '../../../contracts/generated/api-types.generated.ts';
-import {
-  Group,
-  Help,
-  InlineError,
-  SectionTitle,
-  primaryButton,
-  quietButton,
-  useAction,
-} from '@/forms';
-import { cn } from '@/lib';
+import { Group, Help, InlineError, SectionTitle, useAction } from '@/forms';
 import type { SectionId } from '@/routes';
 import { GoogleServicePicker } from './GoogleServicePicker';
 import { Account } from './Account';
@@ -24,6 +15,15 @@ import { CustomMcpSection } from './CustomMcpSection';
 import { googleServiceOptions } from './google-services';
 import { MoreConnectors } from './MoreConnectors';
 import type { App, Send } from './account-types';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/ui/input-group';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 type Link = { connectionId: string; url: string };
 type Category = 'all' | 'connected' | 'apps' | 'mcp' | 'more';
@@ -57,9 +57,9 @@ export function AccountsSection({ go }: { go?: (section: SectionId) => void }) {
             ) : (
               <>
                 <p role="alert">Your apps could not load.</p>
-                <button className={quietButton} onClick={() => void query.refetch()}>
+                <Button variant="outline" onClick={() => void query.refetch()}>
                   Try again
-                </button>
+                </Button>
               </>
             )}
           </div>
@@ -144,68 +144,51 @@ function Accounts({ data, go }: { data: ManagedConnections; go?: (section: Secti
   return (
     <>
       <div className="flex flex-col gap-3">
-        <div className="relative">
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-            strokeWidth={1.75}
-          />
-          <input
+        <InputGroup>
+          <InputGroupAddon>
+            <Search aria-hidden strokeWidth={1.75} />
+          </InputGroupAddon>
+          <InputGroupInput
             type="search"
             value={search}
             onChange={(event) => setSearch(event.currentTarget.value)}
             placeholder="Search apps and tools…"
             aria-label="Search apps and tools"
-            className="h-10 w-full rounded-[10px] border border-border bg-background pr-9 pl-9 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
           />
           {search && (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => setSearch('')}
-              className="absolute top-1/2 right-2 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-            >
-              <X aria-hidden className="size-3.5" strokeWidth={2} />
-            </button>
-          )}
-        </div>
-        <div
-          className="flex flex-wrap items-center gap-1.5"
-          role="tablist"
-          aria-label="Filter apps"
-        >
-          {CATEGORIES.filter((tab) => tab.id !== 'more' || !!go).map((tab) => {
-            const active = category === tab.id;
-            const count = tab.id === 'connected' ? connectedCount : null;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setCategory(tab.id)}
-                className={cn(
-                  'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors',
-                  active
-                    ? 'bg-foreground text-background'
-                    : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground',
-                )}
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton
+                size="icon-xs"
+                aria-label="Clear search"
+                onClick={() => setSearch('')}
               >
-                <span>{tab.label}</span>
-                {count !== null && count > 0 && (
-                  <span
-                    className={cn(
-                      'tabular rounded-full px-1.5 py-0.5 text-[10px] leading-none',
-                      active ? 'bg-background/20 text-background' : 'bg-background text-foreground',
-                    )}
-                  >
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+                <X aria-hidden strokeWidth={1.75} />
+              </InputGroupButton>
+            </InputGroupAddon>
+          )}
+        </InputGroup>
+        <ToggleGroup
+          aria-label="Filter apps"
+          variant="pill"
+          deselectable={false}
+          value={[category]}
+          onValueChange={([next]) => {
+            const picked = CATEGORIES.find((tab) => tab.id === next);
+            if (picked) setCategory(picked.id);
+          }}
+          className="flex-wrap"
+        >
+          {CATEGORIES.filter((tab) => tab.id !== 'more' || !!go).map((tab) => (
+            <ToggleGroupItem key={tab.id} value={tab.id}>
+              {tab.label}
+              {tab.id === 'connected' && connectedCount > 0 && (
+                <Badge variant="outline" className="tabular h-4 px-1.5">
+                  {connectedCount}
+                </Badge>
+              )}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       </div>
 
       {data.notice && <Help>{data.notice}</Help>}
@@ -234,9 +217,8 @@ function Accounts({ data, go }: { data: ManagedConnections; go?: (section: Secti
               connectable && (
                 <div className="flex flex-wrap items-center gap-1.5">
                   {google && (
-                    <button
-                      type="button"
-                      className={quietButton}
+                    <Button
+                      variant="outline"
                       disabled={busy || !data.available}
                       aria-expanded={choosingGoogle}
                       onClick={() => setChoosingGoogle((current) => !current)}
@@ -245,11 +227,10 @@ function Accounts({ data, go }: { data: ManagedConnections; go?: (section: Secti
                         <SlidersHorizontal aria-hidden className="size-3.5" strokeWidth={1.75} />
                         <span>Choose services</span>
                       </span>
-                    </button>
+                    </Button>
                   )}
-                  <button
-                    type="button"
-                    className={hasAccount ? quietButton : primaryButton}
+                  <Button
+                    variant={hasAccount ? 'outline' : 'default'}
                     disabled={busy || !data.available}
                     onClick={() => {
                       if (google) {
@@ -264,7 +245,7 @@ function Accounts({ data, go }: { data: ManagedConnections; go?: (section: Secti
                     }}
                   >
                     {hasAccount ? 'Connect another' : 'Connect'} {app.name}
-                  </button>
+                  </Button>
                 </div>
               )
             }

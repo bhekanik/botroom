@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib';
 import { HELD_REASON } from './decision-state';
 import { visualOrder, type CardAction } from './card-shortcuts';
+import { Button } from '@/components/ui/button';
+import { Kbd } from '@/components/ui/kbd';
 
 export function CardActions({
   actions,
@@ -66,25 +68,18 @@ export function CardActions({
   );
 }
 
-function buttonTone(tone: CardAction['tone'], inline: boolean | undefined) {
-  switch (tone) {
-    case 'primary':
-      return cn(
-        'bg-primary text-primary-foreground hover:bg-primary/90',
-        inline ? 'order-last' : 'sm:order-last',
-      );
-    case 'destructive':
-      return 'border border-destructive/60 text-destructive hover:bg-destructive/10';
-    case 'quiet':
-      return cn(
-        'text-muted-foreground hover:bg-accent hover:text-foreground',
-        inline ? 'mr-auto' : 'sm:mr-auto',
-      );
-    case 'link':
-      return 'h-auto min-h-8 whitespace-normal px-1 py-1 text-left text-sm font-normal text-muted-foreground underline-offset-2 hover:text-foreground hover:underline sm:text-right';
-    default:
-      return 'border border-input bg-transparent text-foreground hover:bg-accent';
-  }
+const TONE = {
+  primary: 'default',
+  destructive: 'destructive',
+  quiet: 'ghost',
+  link: 'link',
+  secondary: 'outline',
+} as const;
+
+function placement(tone: CardAction['tone'], inline: boolean | undefined) {
+  if (tone === 'primary') return inline ? 'order-last' : 'sm:order-last';
+  if (tone === 'quiet') return inline ? 'mr-auto' : 'sm:mr-auto';
+  return '';
 }
 
 function ActionButton({
@@ -99,26 +94,27 @@ function ActionButton({
   held: boolean;
 }) {
   return (
-    <button
+    <Button
       type={action.type ?? 'button'}
       disabled={action.disabled || held}
       title={held ? HELD_REASON : undefined}
       onClick={action.type === 'submit' ? undefined : action.onClick}
       aria-keyshortcuts={hotkey <= 3 ? String(hotkey) : undefined}
-      className={cn(
-        'rounded-[8px] px-3.5 text-base font-medium transition-[background-color,opacity] duration-[120ms] ease-[var(--ease-quiet)] disabled:opacity-50',
-        inline ? 'h-8' : 'h-11 sm:h-8',
-        buttonTone(action.tone, inline),
-      )}
+      variant={TONE[action.tone ?? 'secondary']}
+      className={
+        action.tone === 'link'
+          ? 'min-h-8 px-1 py-1 justify-start text-left font-normal text-muted-foreground no-underline hover:underline sm:text-right'
+          : cn('px-3.5 text-base', !inline && 'h-11 sm:h-8', placement(action.tone, inline))
+      }
     >
       {action.label}
       {!action.disabled && !held && hotkey <= 3 && (
-        <kbd
+        <Kbd
           aria-hidden
           data-key={hotkey}
-          className="ml-1.5 hidden font-sans text-xs opacity-60 group-focus-visible/card:inline after:content-[attr(data-key)]"
+          className="hidden bg-current/15 text-current group-focus-visible/card:inline-flex after:content-[attr(data-key)]"
         />
       )}
-    </button>
+    </Button>
   );
 }

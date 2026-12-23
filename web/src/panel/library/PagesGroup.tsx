@@ -16,6 +16,10 @@ import {
 } from '@/bot-pages';
 import { LoadFailed, Section } from '../rows';
 import { Group } from '@/forms';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { FieldError } from '@/components/ui/field';
 
 export function PagesGroup({ bot }: { bot: Bot }) {
   const query = usePages(bot.id);
@@ -71,23 +75,19 @@ export function PagesGroup({ bot }: { bot: Bot }) {
       )}
       {manualCopy && (
         <div className="flex flex-col gap-1 px-1">
-          <label className="text-xs text-muted-foreground" htmlFor="manual-page-link">
+          <Label className="text-xs text-muted-foreground" htmlFor="manual-page-link">
             Copy this link
-          </label>
-          <input
+          </Label>
+          <Input
             id="manual-page-link"
             readOnly
             value={manualCopy}
             onFocus={(event) => event.currentTarget.select()}
-            className="h-9 rounded-[8px] border border-input bg-card px-2.5 font-mono text-xs text-foreground outline-none focus:border-ring"
+            className="font-mono text-xs"
           />
         </div>
       )}
-      {problem && (
-        <p role="alert" className="px-1 text-sm text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <FieldError className="px-1">{problem}</FieldError>}
       <PageConfirm
         ask={deleting ? 'delete' : null}
         botName={bot.name}
@@ -149,13 +149,9 @@ function PageRow({
           keep={page.keep}
           {...(href ? { openHref: href } : {})}
           trigger={
-            <button
-              type="button"
-              aria-label={`More for ${page.title}`}
-              className="flex size-7 shrink-0 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-accent hover:text-foreground aria-expanded:bg-accent"
-            >
+            <Button aria-label={`More for ${page.title}`} variant="ghost" size="icon-sm">
               <MoreHorizontal className="size-4" strokeWidth={1.75} />
-            </button>
+            </Button>
           }
           onCopy={onCopy}
           onVisibility={onVisibility}

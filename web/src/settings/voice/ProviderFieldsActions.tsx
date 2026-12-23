@@ -1,5 +1,4 @@
-import { cn } from '@/lib';
-import { primaryButton } from '@/forms';
+import { Button } from '@/components/ui/button';
 
 export function FieldsActions({
   selfHosted,
@@ -15,13 +14,9 @@ export function FieldsActions({
   return (
     <>
       <div className="flex gap-2">
-        <button
-          type="submit"
-          className={cn(primaryButton, 'h-9')}
-          disabled={busy || !dirty || needsAddress}
-        >
+        <Button type="submit" size="lg" disabled={busy || !dirty || needsAddress}>
           {submitLabel(busy, selfHosted)}
-        </button>
+        </Button>
         {!busy && (needsAddress || !dirty) && (
           <span className="self-center text-sm text-muted-foreground">
             {needsAddress ? 'Enter the server’s address first.' : 'No changes yet.'}

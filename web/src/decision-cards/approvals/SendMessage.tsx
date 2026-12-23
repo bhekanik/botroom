@@ -15,6 +15,9 @@ import {
   type OutgoingMessage,
   type Parts,
 } from './message-view';
+import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { cn } from '@/lib';
 
 const CHIP = 'inline-flex items-center rounded-[4px] border px-1 font-mono leading-none';
 
@@ -352,19 +355,20 @@ export function AskedByRule({
   onOpen?: () => void;
   href?: string;
 }) {
-  const link =
-    'rounded-[4px] text-foreground underline underline-offset-2 hover:text-foreground/80 focus-visible:ring-2 focus-visible:ring-foreground/70 focus-visible:outline-none';
   return (
     <p data-asked-by-rule className="text-sm">
       Your Always-ask rule for {rule} asked for this.{' '}
       {href ? (
-        <a href={href} className={link}>
+        <a
+          href={href}
+          className={cn(buttonVariants({ variant: 'link', size: 'none' }), 'font-normal')}
+        >
           See the rule
         </a>
       ) : (
-        <button type="button" onClick={onOpen} className={link}>
+        <Button onClick={onOpen} variant="link" className="font-normal text-foreground">
           See the rule
-        </button>
+        </Button>
       )}
     </p>
   );

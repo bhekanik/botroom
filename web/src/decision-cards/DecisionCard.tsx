@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Check, ChevronRight, Clock, X } from 'lucide-react';
 import { cn } from '@/lib';
 import { useArrivalPulse } from '@/live';
@@ -8,6 +8,10 @@ import { useWorkspace } from '@/workspace-context';
 import { useDecisionSeen, useDecisionsHeld } from './decision-state';
 import { CardActions } from './CardActions';
 import { handleCardShortcut, type CardAction } from './card-shortcuts';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Card } from '@/components/ui/card';
 
 const focusTransfers = new Set<string>();
 
@@ -42,24 +46,18 @@ function useCardLifecycle(ref: RefObject<HTMLElement | null>, id: string) {
 }
 
 function Disclosure({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
   return (
-    <div className="mt-3">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-        className="flex h-6 items-center gap-1 text-sm text-muted-foreground transition-colors duration-[120ms] hover:text-foreground"
-      >
+    <Collapsible className="mt-3">
+      <CollapsibleTrigger render={<Button variant="quiet" className="group/disclosure h-6" />}>
         <ChevronRight
           aria-hidden
-          className={cn('size-3.5 transition-transform duration-[120ms]', open && 'rotate-90')}
+          className="size-3.5 transition-transform duration-[120ms] group-data-open/disclosure:rotate-90"
           strokeWidth={1.75}
         />
         {label}
-      </button>
-      {open && <div className="mt-2">{children}</div>}
-    </div>
+      </CollapsibleTrigger>
+      <CollapsibleContent className="mt-2">{children}</CollapsibleContent>
+    </Collapsible>
   );
 }
 
@@ -127,7 +125,9 @@ export function DecisionCard({
   });
   const Body = form ? 'form' : 'div';
   return (
-    <article
+    <Card
+      size="none"
+      render={<article />}
       ref={article}
       id={id}
       tabIndex={0}
@@ -141,7 +141,7 @@ export function DecisionCard({
       }}
       aria-label={typeof title === 'string' ? title : eyebrow}
       className={cn(
-        'group/card relative mt-4 scroll-mt-24 rounded-[14px] border border-border bg-card p-4 text-card-foreground shadow-card outline-none focus-visible:ring-2 focus-visible:ring-foreground/70',
+        'block group/card relative mt-4 scroll-mt-24 p-4 shadow-card outline-none focus-visible:ring-2 focus-visible:ring-foreground/70',
         entrance && 'animate-rise [--rise:4px]',
         entrance && crossing && decidable && 'threshold-line',
         pulse && 'animate-pulse-bot',
@@ -182,7 +182,7 @@ export function DecisionCard({
           <CardActions actions={actions} held={held} inlineActions={inlineActions} menu={menu} />
         )}
       </Body>
-    </article>
+    </Card>
   );
 }
 
@@ -224,11 +224,7 @@ function DecisionDetails({
       )}
       {preview && <Disclosure label="Show what would leave">{preview}</Disclosure>}
       {exact && <Disclosure label={exactLabel}>{exact}</Disclosure>}
-      {problem && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
-          {problem}
-        </p>
-      )}
+      {problem && <FieldError className="mt-3">{problem}</FieldError>}
     </>
   );
 }

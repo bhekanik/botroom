@@ -75,6 +75,7 @@ test('the command is one install line from the person’s own Botroom, and each 
   expect(screen.getByText('Run: nvm install 24')).toBeTruthy();
   expect(screen.getByText('Code accepted')).toBeTruthy();
   expect(screen.queryByText(/Waiting for the computer/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'What does this do?' }));
   expect(screen.getByRole('link', { name: 'Read the script' }).getAttribute('href')).toBe(
     `${SERVER}/install/computer.sh`,
   );

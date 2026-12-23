@@ -6,8 +6,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { inputClass } from '@/forms';
 import { SEND_COPY } from './send-copy';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { cn } from '@/lib';
 
 export function SendCardMenu({
   bot,
@@ -27,7 +31,10 @@ export function SendCardMenu({
       <DropdownMenuTrigger
         aria-label={SEND_COPY.more}
         data-send-menu
-        className="flex size-9 shrink-0 items-center justify-center rounded-[8px] border border-input text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground data-popup-open:bg-accent data-popup-open:text-foreground focus-visible:outline-2 focus-visible:outline-ring sm:size-8"
+        className={cn(
+          buttonVariants({ variant: 'outline', size: 'icon-lg' }),
+          'text-muted-foreground data-open:bg-accent data-open:text-foreground sm:size-8',
+        )}
       >
         <Ellipsis aria-hidden className="size-4" strokeWidth={1.75} />
       </DropdownMenuTrigger>
@@ -100,11 +107,9 @@ export function AskToChange({
         }
       }}
     >
-      <label htmlFor="ask-change-note" className="text-sm font-medium text-foreground/90">
-        What should {bot} change?
-      </label>
+      <Label htmlFor="ask-change-note">What should {bot} change?</Label>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <input
+        <Input
           ref={input}
           id="ask-change-note"
           value={note}
@@ -112,23 +117,25 @@ export function AskToChange({
           maxLength={500}
           autoComplete="off"
           placeholder="For example: leave out my account number"
-          className={`${inputClass} text-foreground`}
         />
         <div className="flex shrink-0 gap-2">
-          <button
-            type="button"
+          <Button
             onClick={onCancel}
-            className="h-9 flex-1 rounded-[8px] border border-input px-3.5 text-base font-medium transition-colors duration-[120ms] hover:bg-accent sm:h-9 sm:flex-none"
+            variant="outline"
+            size="lg"
+            className="flex-1 text-base sm:h-9 sm:flex-none"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             disabled={!note.trim()}
-            className="h-9 flex-1 rounded-[8px] border border-input px-3.5 text-base font-medium transition-colors duration-[120ms] hover:bg-accent disabled:opacity-50 sm:flex-none"
+            variant="outline"
+            size="lg"
+            className="flex-1 text-base sm:flex-none"
           >
             Send note
-          </button>
+          </Button>
         </div>
       </div>
       <p className="text-xs text-muted-foreground">

@@ -1,8 +1,8 @@
 import { RefreshCw } from 'lucide-react';
 import { cn } from '@/lib';
 import { refreshOpenRouter, type OpenRouterSettings } from '@/data';
-import { destructiveButton, primaryButton, quietButton } from '@/forms';
 import { type OpenRouterAction as Action, type OpenRouterApply as Apply } from './use-openrouter';
+import { Button } from '@/components/ui/button';
 
 export function OpenRouterKeyActions({
   data,
@@ -20,21 +20,15 @@ export function OpenRouterKeyActions({
   const busy = !!action.pending;
   if (!data.connected)
     return data.usingHouseholdKey ? null : (
-      <button
-        type="button"
-        className={primaryButton}
-        disabled={busy || !data.storage}
-        onClick={onEdit}
-      >
+      <Button disabled={busy || !data.storage} onClick={onEdit}>
         Add your key
-      </button>
+      </Button>
     );
   return (
     <>
       {data.readable && (
-        <button
-          type="button"
-          className={quietButton}
+        <Button
+          variant="outline"
           disabled={busy}
           onClick={() => void action.run('refresh', () => apply(refreshOpenRouter))}
         >
@@ -44,14 +38,14 @@ export function OpenRouterKeyActions({
             strokeWidth={1.75}
           />
           {action.pending === 'refresh' ? 'Refreshing…' : 'Refresh list'}
-        </button>
+        </Button>
       )}
-      <button type="button" className={quietButton} disabled={busy} onClick={onEdit}>
+      <Button variant="outline" disabled={busy} onClick={onEdit}>
         Replace
-      </button>
-      <button type="button" className={destructiveButton} disabled={busy} onClick={onRemove}>
+      </Button>
+      <Button variant="destructive" disabled={busy} onClick={onRemove}>
         Remove
-      </button>
+      </Button>
     </>
   );
 }

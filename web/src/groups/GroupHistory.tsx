@@ -11,23 +11,17 @@ import { useWorkspace } from '@/workspace-context';
 import { useToast } from '@/components';
 import { Items } from './GroupMessageItems';
 import { SentInGroup, type useGroupSends } from './SentInGroup';
+import { Button } from '@/components/ui/button';
+import { Empty } from '@/components/ui/empty';
 
 function LoadFailed({ retrying, onRetry }: { retrying: boolean; onRetry: () => void }) {
   return (
-    <div
-      role="alert"
-      className="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted-foreground"
-    >
+    <Empty role="alert" className="py-6 text-sm text-muted-foreground px-0">
       <p>Couldn’t load this group.</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        disabled={retrying}
-        className="h-8 rounded-[8px] border border-input px-3 text-sm text-foreground transition-colors duration-[120ms] hover:bg-accent disabled:opacity-50"
-      >
+      <Button onClick={onRetry} disabled={retrying} variant="outline">
         Try again
-      </button>
-    </div>
+      </Button>
+    </Empty>
   );
 }
 
@@ -47,16 +41,16 @@ function EarlierMessages({ groupId }: { groupId: string }) {
     }
   };
   return (
-    <button
-      type="button"
+    <Button
       disabled={loading}
       onClick={() => {
         void load();
       }}
-      className="min-h-11 py-3 text-center text-xs text-muted-foreground hover:text-foreground"
+      variant="quiet"
+      className="min-h-11 justify-center py-3 text-xs"
     >
       {loading ? 'Loading earlier messages…' : 'Load earlier messages'}
-    </button>
+    </Button>
   );
 }
 

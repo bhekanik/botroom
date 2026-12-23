@@ -1,5 +1,7 @@
 import type { ApiError } from '@/data';
 import { CopyErrorDetails } from './CrashPage';
+import { Button } from '@/components/ui/button';
+import { Empty, EmptyTitle, EmptyDescription } from '@/components/ui/empty';
 
 export function WorkspaceLoading({ error, retry }: { error: ApiError | null; retry: () => void }) {
   return (
@@ -15,28 +17,19 @@ export function WorkspaceLoading({ error, retry }: { error: ApiError | null; ret
 
 function LoadError({ error, retry }: { error: ApiError; retry: () => void }) {
   return (
-    <div role="alert" className="flex max-w-sm flex-col items-center gap-3 text-center">
-      <p className="text-base font-medium">
-        {error.network ? 'Can’t reach Botroom' : 'Botroom didn’t load'}
-      </p>
-      <p className="text-sm text-muted-foreground">
+    <Empty role="alert" className="gap-3">
+      <EmptyTitle>{error.network ? 'Can’t reach Botroom' : 'Botroom didn’t load'}</EmptyTitle>
+      <EmptyDescription>
         {error.network
           ? 'Check your connection to the Botroom server, then try again.'
           : error.message}
-      </p>
+      </EmptyDescription>
       <div className="flex flex-wrap justify-center gap-2">
-        <button
-          type="button"
-          onClick={retry}
-          className="h-8 rounded-md border px-3 text-sm transition-colors duration-[120ms] hover:bg-accent"
-        >
+        <Button onClick={retry} variant="outline">
           Try again
-        </button>
-        <CopyErrorDetails
-          error={error}
-          className="h-8 rounded-md border px-3 text-sm transition-colors duration-[120ms] hover:bg-accent"
-        />
+        </Button>
+        <CopyErrorDetails error={error} />
       </div>
-    </div>
+    </Empty>
   );
 }

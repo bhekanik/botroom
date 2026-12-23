@@ -1,4 +1,5 @@
-import { Field, inputClass } from '@/forms';
+import { Field } from '@/forms';
+import { Input } from '@/components/ui/input';
 
 export function TokenField({
   id,
@@ -21,7 +22,7 @@ export function TokenField({
       htmlFor={id}
       hint={saved ? 'A token is saved. Type a new one to replace it.' : undefined}
     >
-      <input
+      <Input
         id={id}
         type="password"
         autoComplete="off"
@@ -30,7 +31,6 @@ export function TokenField({
         value={value}
         disabled={busy}
         onChange={(event) => onChange(event.target.value)}
-        className={inputClass}
       />
     </Field>
   );

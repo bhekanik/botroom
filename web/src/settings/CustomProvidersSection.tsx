@@ -19,16 +19,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { filterSentence, filterText, type CustomProvider } from './custom-providers-data';
 import { UsingHouseholdKey } from '@/forms';
-import {
-  Disclosure,
-  Row,
-  StatusDot,
-  destructiveButton,
-  fieldClass,
-  primaryButton,
-  quietButton,
-} from '@/forms';
+import { Disclosure, Row, StatusDot } from '@/forms';
 import { type Action, type Reload, FILTER_HELP } from './custom-provider-reload';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 export { type Preset, useCustomReload } from './custom-provider-reload';
 export { AddProviderForm } from './AddCustomProviderForm';
 
@@ -84,9 +79,8 @@ export function CustomProviderRows({
           </span>
         }
       >
-        <button
-          type="button"
-          className={quietButton}
+        <Button
+          variant="outline"
           disabled={busy}
           onClick={() =>
             void call(`refresh:${provider.id}`, () => refreshCustomProvider(provider.id))
@@ -98,15 +92,10 @@ export function CustomProviderRows({
             strokeWidth={1.75}
           />
           {testing ? 'Testing…' : 'Test connection'}
-        </button>
-        <button
-          type="button"
-          className={destructiveButton}
-          disabled={busy}
-          onClick={() => setRemoving(true)}
-        >
+        </Button>
+        <Button variant="destructive" disabled={busy} onClick={() => setRemoving(true)}>
           Remove
-        </button>
+        </Button>
       </Row>
       {!provider.keyless && (
         <Row
@@ -125,14 +114,9 @@ export function CustomProviderRows({
           <div className="-mx-4 flex flex-col divide-y divide-border/70">
             <Row label="Model filter" help={filterSentence(provider.filter)}>
               {!editingFilter && (
-                <button
-                  type="button"
-                  className={quietButton}
-                  disabled={busy}
-                  onClick={() => setEditingFilter(true)}
-                >
+                <Button variant="outline" disabled={busy} onClick={() => setEditingFilter(true)}>
                   Change
-                </button>
+                </Button>
               )}
             </Row>
             {editingFilter && (
@@ -203,10 +187,8 @@ function FilterForm({
         onSave(value);
       }}
     >
-      <label htmlFor={fieldId} className="text-sm text-muted-foreground">
-        Model filter
-      </label>
-      <input
+      <Label htmlFor={fieldId}>Model filter</Label>
+      <Input
         id={fieldId}
         autoComplete="off"
         spellCheck={false}
@@ -214,18 +196,18 @@ function FilterForm({
         value={value}
         aria-describedby={helpId}
         onChange={(event) => setValue(event.target.value)}
-        className={cn(fieldClass, 'font-mono text-sm')}
+        className="font-mono text-sm"
       />
       <p id={helpId} className="text-sm text-muted-foreground">
         {FILTER_HELP}
       </p>
       <div className="flex gap-2">
-        <button type="submit" className={cn(primaryButton, 'h-9')} disabled={!!action.pending}>
+        <Button type="submit" size="lg" disabled={!!action.pending}>
           Save filter
-        </button>
-        <button type="button" className={cn(quietButton, 'h-9')} onClick={onCancel}>
+        </Button>
+        <Button variant="outline" size="lg" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );
@@ -253,26 +235,25 @@ function AddModel({
   return (
     <form onSubmit={add} className="flex items-end gap-2 px-4 py-3">
       <div className="flex flex-1 flex-col gap-1.5">
-        <label htmlFor={fieldId} className="text-sm text-muted-foreground">
-          Add a model by hand
-        </label>
-        <input
+        <Label htmlFor={fieldId}>Add a model by hand</Label>
+        <Input
           id={fieldId}
           autoComplete="off"
           spellCheck={false}
           maxLength={200}
           value={model}
           onChange={(event) => setModel(event.target.value)}
-          className={cn(fieldClass, 'font-mono text-sm')}
+          className="font-mono text-sm"
         />
       </div>
-      <button
+      <Button
         type="submit"
-        className={cn(quietButton, 'h-9')}
+        variant="outline"
+        size="lg"
         disabled={!!action.pending || !model.trim()}
       >
         Add
-      </button>
+      </Button>
     </form>
   );
 }

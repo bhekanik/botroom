@@ -172,7 +172,7 @@ Each of these was considered and rejected for a stated reason. Read the reason b
 - **A general workflow engine.** The run lease, fence and idempotency keys are enough at this scale.
 - **A second memory chat per bot.** The Memory tab's drawer and one proposal record with quiet per-kind surfaces are enough (D-217).
 - **A classifier as the decision-maker in the approval path.** It may rank or annotate; it cannot say yes (D-321).
-- **Radix-flavoured shadcn packages that inject `<style>`.** The CSP forbids it; the Base UI flavour is what ships (D-063).
+- **Radix-flavoured shadcn packages that inject `<style>`.** The CSP forbids it; the UI SDK flavour is what ships (D-1256).
 - **Capacitor as the iOS app.** A WebView wrapper runs from a non-https origin and breaks the cookie and CSP model; the native app is a separate plan ([25](25-ios-app.md)).
 - **Browser stealth, CAPTCHA solving and proxy rotation.** They invert the trust model, and a persistent personal bot has no legitimate use for them.
 - **A Mac VM or Network Extension in the early rungs.** `sandbox-exec` plus honest copy is the fallback, and a bot computer hosted on the Mac is the opt-in way to get a hard boundary there (D-384, D-383).

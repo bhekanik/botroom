@@ -15,7 +15,6 @@ import {
   QuietSelect,
   Row,
   SectionTitle,
-  quietButton,
   type Option,
 } from '@/forms';
 import { useAction } from '@/forms';
@@ -25,6 +24,7 @@ import { InstallGroup } from './InstallGroup';
 import { AccountCallsRow, PushRows } from './PushRows';
 import { QuietHoursGroup } from './QuietHoursGroup';
 import { useNerdView } from '@/workspace-context';
+import { Button } from '@/components/ui/button';
 
 const THEMES: Option<ThemeChoice>[] = [
   { value: 'system', label: 'Follow system' },
@@ -143,14 +143,14 @@ function WorkspaceGroup() {
             {device !== (saving ?? current) && (
               <>
                 {' '}
-                <button
-                  type="button"
+                <Button
                   disabled={!!zone.pending}
                   onClick={() => saveZone(device)}
-                  className="text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground"
+                  variant="link"
+                  className="text-foreground decoration-border hover:decoration-foreground font-normal"
                 >
                   Use this device’s ({zoneLabel(device).split(' — ')[0]})
-                </button>
+                </Button>
               </>
             )}
             <LastChange setting="timezone" />
@@ -191,8 +191,7 @@ function LastChange({ setting }: { setting: string }) {
       {!superseded && (
         <>
           {' · '}
-          <button
-            type="button"
+          <Button
             disabled={!!undo.pending || !botId}
             onClick={() => {
               if (!botId) return;
@@ -206,10 +205,11 @@ function LastChange({ setting }: { setting: string }) {
                 await refresh();
               });
             }}
-            className="text-foreground underline decoration-border underline-offset-2 hover:decoration-foreground disabled:opacity-50"
+            variant="link"
+            className="text-foreground decoration-border hover:decoration-foreground font-normal"
           >
             Undo
-          </button>
+          </Button>
         </>
       )}
       {undo.error && (
@@ -229,17 +229,16 @@ function NotificationsGroup() {
       <Group title="Notifications">
         <Row label="In the app" help={status.status}>
           {status.enabled ? (
-            <button type="button" className={quietButton} onClick={() => notifications.disable()}>
+            <Button variant="outline" onClick={() => notifications.disable()}>
               Turn off
-            </button>
+            </Button>
           ) : (
-            <button
-              type="button"
-              className={quietButton}
+            <Button
+              variant="outline"
               onClick={() => void notifications.enable(state.attention?.context ?? null)}
             >
               Turn on
-            </button>
+            </Button>
           )}
         </Row>
         <Row

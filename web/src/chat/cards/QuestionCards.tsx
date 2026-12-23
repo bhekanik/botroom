@@ -20,6 +20,9 @@ import {
   useDecisionsHeld,
   type CardAction,
 } from '@/decision-cards';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 function useDraft(key: string, fallback: string): [string, (value: string) => void] {
   useSyncExternalStore(drafts.subscribe, drafts.snapshot);
@@ -44,22 +47,22 @@ function AnswerField({
       {options.length > 0 && (
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Suggested answers">
           {options.map((option) => (
-            <button
+            <Button
               key={option}
-              type="button"
               onClick={() => onChange(option)}
               aria-pressed={value === option}
-              className="min-h-8 rounded-full border border-input px-3 py-1 text-left text-sm text-foreground transition-colors duration-[120ms] hover:bg-accent aria-pressed:border-ring aria-pressed:bg-accent"
+              variant="outline"
+              className="h-auto min-h-8 rounded-full py-1 justify-start text-left font-normal whitespace-normal aria-pressed:border-ring"
             >
               {option}
-            </button>
+            </Button>
           ))}
         </div>
       )}
-      <label htmlFor={`answer-${id}`} className="sr-only">
+      <Label htmlFor={`answer-${id}`} className="sr-only">
         {question} Your answer
-      </label>
-      <textarea
+      </Label>
+      <Textarea
         id={`answer-${id}`}
         data-interaction-answer
         value={value}
@@ -79,7 +82,7 @@ function AnswerField({
           }
         }}
         placeholder={options.length ? 'Or write your own answer' : 'Your answer'}
-        className="min-h-16 resize-none rounded-[10px] border border-input bg-background px-3 py-2 text-base text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus-visible:ring-2 focus-visible:ring-ring/60"
+        className="min-h-16"
       />
     </div>
   );
@@ -269,15 +272,15 @@ export function SetupCard({ setup }: { setup: Onboarding }) {
         />
         <p className="text-xs">
           Optional. You can just chat instead.{' '}
-          <button
-            type="button"
+          <Button
             disabled={decision.busy || held}
             title={held ? HELD_REASON : undefined}
             onClick={() => void send('pause')}
-            className="text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground hover:decoration-foreground disabled:opacity-50"
+            variant="link"
+            className="text-muted-foreground decoration-border hover:decoration-foreground font-normal"
           >
             Skip setup
-          </button>
+          </Button>
         </p>
       </DecisionCard>
     );

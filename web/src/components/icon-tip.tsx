@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactElement } from 'react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Kbd } from '@/components/ui/kbd';
 
 export function IconTip({
   label,
@@ -16,7 +17,7 @@ export function IconTip({
       <TooltipTrigger render={children} />
       <TooltipContent {...place}>
         {label}
-        {keys && <kbd className="font-sans text-background/70">{keys}</kbd>}
+        {keys && <Kbd>{keys}</Kbd>}
       </TooltipContent>
     </Tooltip>
   );

@@ -1,8 +1,11 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useOnChange } from '@/lib';
 import { errorMessage, grantCapability } from '@/data';
 import { GrantSheet, TRUST_COPY, addExpiries, type ExpiryChoice, type GrantScope } from '@/trust';
-import { SelectField, fieldClass } from '@/forms';
+import { SelectField } from '@/forms';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOST =
@@ -32,7 +35,6 @@ export function AddCapability({
     setProblem(null);
     setDestination('');
   });
-  const ids = { crossing: useId(), data: useId() };
   const dataClass = crossing === 'net.read' ? readClass : 'private';
   const { expiry: defaultExpiry, expiries } = addExpiries(crossing, dataClass);
   const value = destination.trim().toLowerCase();
@@ -83,8 +85,6 @@ export function AddCapability({
       })
       .finally(() => setBusy(false));
   };
-  const choice = 'flex min-h-9 cursor-pointer items-center gap-2.5 text-sm font-sans';
-  const radio = 'size-4 accent-[var(--primary)]';
   return (
     <GrantSheet
       open={open}
@@ -103,50 +103,51 @@ export function AddCapability({
         />
       }
       crossing={
-        <div role="radiogroup" aria-label="Crossing" className="flex flex-col">
+        <RadioGroup
+          aria-label="Crossing"
+          value={crossing}
+          onValueChange={(next) => {
+            if (next === 'net.read' || next === 'net.send') setCrossing(next);
+          }}
+          className="gap-0"
+        >
           {(['net.read', 'net.send'] as const).map((option) => (
-            <label key={option} className={choice}>
-              <input
-                type="radio"
-                name={ids.crossing}
-                checked={crossing === option}
-                onChange={() => setCrossing(option)}
-                className={radio}
-              />
+            <Label key={option} className="min-h-9 gap-2.5 font-normal">
+              <RadioGroupItem value={option} />
               {option === 'net.read'
                 ? 'Read from a host (GET/HEAD)'
                 : 'Send to a recipient or host'}
-            </label>
+            </Label>
           ))}
-        </div>
+        </RadioGroup>
       }
       to={
-        <input
+        <Input
           aria-label="To"
           value={destination}
           onChange={(event) => setDestination(event.target.value)}
           autoComplete="off"
           spellCheck={false}
           placeholder={crossing === 'net.read' ? 'api.github.com' : 'sam@example.com'}
-          className={fieldClass}
         />
       }
       data={
         crossing === 'net.read' ? (
-          <div role="radiogroup" aria-label="Data" className="flex flex-col">
+          <RadioGroup
+            aria-label="Data"
+            value={readClass}
+            onValueChange={(next) => {
+              if (next === 'private' || next === 'public') setReadClass(next);
+            }}
+            className="gap-0"
+          >
             {(['private', 'public'] as const).map((option) => (
-              <label key={option} className={choice}>
-                <input
-                  type="radio"
-                  name={ids.data}
-                  checked={readClass === option}
-                  onChange={() => setReadClass(option)}
-                  className={radio}
-                />
+              <Label key={option} className="min-h-9 gap-2.5 font-normal">
+                <RadioGroupItem value={option} />
                 {TRUST_COPY.dataClass(option)}
-              </label>
+              </Label>
             ))}
-          </div>
+          </RadioGroup>
         ) : (
           TRUST_COPY.dataClass('private')
         )

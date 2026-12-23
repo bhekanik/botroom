@@ -4,6 +4,7 @@ import { AlertCircle, ChevronRight } from 'lucide-react';
 import { useWorkspace } from '@/workspace-context';
 import { age, dateInfo } from '@/data';
 import { sectionCount, type WaitingRow, type WaitingSection } from './waiting-rows';
+import { Badge } from '@/components/ui/badge';
 
 export function WaitingSections({
   sections,
@@ -22,9 +23,12 @@ export function WaitingSections({
         >
           <h2 className="flex items-center gap-1.5 px-1 text-xs font-medium tracking-[0.02em] text-amber-800 dark:text-amber-400">
             <span id={`waiting-${section.id}`}>{section.heading}</span>
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500/20 px-1 text-[10px] font-semibold tabular">
+            <Badge
+              variant="secondary"
+              className="min-w-4 bg-amber-500/20 text-[10px] font-semibold tabular"
+            >
               {sectionCount(section)}
-            </span>
+            </Badge>
           </h2>
           <ul className="flex flex-col gap-1.5">
             {section.rows.map((row) => (

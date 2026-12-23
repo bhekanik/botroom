@@ -1,17 +1,18 @@
 import { CARD_COPY, intentTitle, type CapabilityOfferView, type ShellReview } from '@/trust';
 import { deadlineWords, type PolicyCard } from '@/data';
 import { useSettingsNavigation } from '@/routes';
+import { Button } from '@/components/ui/button';
 
 export function ManageLink({ section }: { section: 'trust' | 'permissions' }) {
   const settings = useSettingsNavigation();
   return (
-    <button
-      type="button"
+    <Button
       onClick={() => settings.open('safety')}
-      className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+      variant="link"
+      className="text-sm text-muted-foreground font-normal"
     >
       {section === 'trust' ? CARD_COPY.manageTrust : CARD_COPY.manageAlways}
-    </button>
+    </Button>
   );
 }
 

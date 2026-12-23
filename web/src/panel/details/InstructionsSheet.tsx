@@ -13,9 +13,10 @@ import { ownerOnlyLine, ownsBot } from '@/sharing';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components';
 import { useWorkspace } from '@/workspace-context';
-import { PanelSheet, Problem, textareaClass } from '@/forms';
+import { PanelSheet, Problem } from '@/forms';
 import { useBusyAction as useAction } from '@/forms';
 import { useOnEntry } from './use-on-entry';
+import { Textarea } from '@/components/ui/textarea';
 
 type Opened = {
   botId: string;
@@ -213,7 +214,7 @@ export function InstructionsSheet({
             onUndo={(id) => void undoBotEdit(id)}
           />
         )}
-        <textarea
+        <Textarea
           value={value}
           onChange={(e) => {
             const next = e.target.value;
@@ -224,7 +225,7 @@ export function InstructionsSheet({
           aria-label="Instructions"
           placeholder="What this bot does"
           readOnly={!mine}
-          className={`${textareaClass} min-h-60`}
+          className="min-h-60"
         />
         <Problem>{save.problem || setup.problem}</Problem>
       </div>

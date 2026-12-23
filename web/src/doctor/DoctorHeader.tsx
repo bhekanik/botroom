@@ -15,6 +15,10 @@ import { useWorkspace } from '@/workspace-context';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { useSettingsNavigation } from '@/routes';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { FieldError } from '@/components/ui/field';
 
 export function Header({
   page,
@@ -51,7 +55,10 @@ export function Header({
           <Link
             to="/"
             aria-label="All bots"
-            className="absolute left-0 flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+            className={cn(
+              buttonVariants({ variant: 'ghost', size: 'icon-lg' }),
+              'absolute left-0 rounded-full',
+            )}
           >
             <ChevronLeft className="size-5" strokeWidth={1.75} />
           </Link>
@@ -67,15 +74,10 @@ export function Header({
           </h1>
         </div>
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => void runNow()}
-            disabled={running}
-            className="h-8 rounded-[10px] border border-border px-3 text-sm text-foreground transition-colors duration-[120ms] hover:bg-accent disabled:opacity-50"
-          >
+          <Button onClick={() => void runNow()} disabled={running} variant="outline">
             {running ? 'Checking…' : 'Run now'}
-          </button>
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          </Button>
+          <Label className="font-normal text-muted-foreground">
             <span aria-hidden>{enabled ? 'On' : 'Off'}</span>
             <Switch
               checked={enabled}
@@ -83,7 +85,7 @@ export function Header({
               aria-label="Retry failed replies automatically"
               onCheckedChange={(value) => void change(value)}
             />
-          </label>
+          </Label>
         </div>
       </div>
       <p
@@ -254,7 +256,9 @@ function NightlyLine({
       <div
         className={cn('flex flex-wrap items-center gap-x-2 gap-y-1.5', narrow && 'justify-center')}
       >
-        <label htmlFor="nightly-time">Nightly checkup</label>
+        <Label htmlFor="nightly-time" className="font-normal text-muted-foreground">
+          Nightly checkup
+        </Label>
         <Input
           id="nightly-time"
           type="time"
@@ -283,20 +287,20 @@ function NightlyLine({
       {note && narrow && <p className="pt-1.5 text-center">{note}</p>}
       {status === 'needs_timezone' && (
         <p className={cn('pt-1.5', narrow && 'text-center')}>
-          <button
-            type="button"
+          <Button
             onClick={() => settings.open('general')}
-            className="underline decoration-border underline-offset-2 hover:text-foreground hover:decoration-foreground"
+            variant="link"
+            className="decoration-border hover:decoration-foreground font-normal"
           >
             Set the workspace timezone in Settings
-          </button>{' '}
+          </Button>{' '}
           to run the nightly checkup
         </p>
       )}
       {problem && (
-        <p id="nightly-problem" role="alert" className="pt-1.5 text-destructive">
+        <FieldError id="nightly-problem" className="pt-1.5">
           {problem}
-        </p>
+        </FieldError>
       )}
     </div>
   );

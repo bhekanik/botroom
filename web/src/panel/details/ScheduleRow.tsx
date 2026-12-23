@@ -4,6 +4,8 @@ import { Switch } from '@/components/ui/switch';
 import { TextAction } from '../rows';
 import { EndingNote } from '../EndingNote';
 import { useScheduleSwitch, type ScheduleFailure } from './use-schedule-switch';
+import { Button } from '@/components/ui/button';
+import { Item } from '@/components/ui/item';
 
 function nextRunLabel(schedule: Schedule): string {
   if (!schedule.nextDue) return '';
@@ -42,18 +44,18 @@ export function ScheduleRow({
     schedule.runsAsYou && control.enabled && schedule.spec.type !== 'arrival_watch';
   return (
     <div data-schedule={schedule.id}>
-      <div className="flex min-h-11 items-center gap-3 px-3.5 py-2.5">
-        <button
-          type="button"
+      <Item>
+        <Button
           onClick={onEdit}
           aria-label={`Edit “${label}”`}
-          className="-my-1 -ml-1.5 flex min-w-0 flex-1 flex-col gap-0.5 rounded-[8px] px-1.5 py-1 text-left transition-colors duration-[120ms] hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none"
+          variant="row"
+          className="-my-1 -ml-1.5 min-w-0 flex-1 flex-col items-stretch gap-0.5 rounded-md px-1.5 py-1"
         >
           <span className="truncate text-base">
             {scheduleTitle(schedule.prompt) || 'Scheduled task'}
           </span>
           <span className="truncate text-sm text-muted-foreground">{`${scheduleDescription(schedule.spec, zone)}${scheduleStatus(schedule, control.enabled)}`}</span>
-        </button>
+        </Button>
         {schedule.runsAsYou && schedule.spec.type !== 'arrival_watch' && (
           <TextAction disabled={busy} onClick={control.runNow} aria-label={`Run “${label}” now`}>
             Run now
@@ -65,7 +67,7 @@ export function ScheduleRow({
           onCheckedChange={(value) => void control.toggle(value)}
           aria-label={`${control.enabled ? 'Pause' : 'Resume'} “${label}”`}
         />
-      </div>
+      </Item>
       {canReschedule && (
         <div className="flex flex-wrap items-center gap-3 px-3.5 pb-2 text-xs text-muted-foreground">
           <span>Snooze:</span>

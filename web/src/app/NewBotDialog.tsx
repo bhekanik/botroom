@@ -12,6 +12,11 @@ import { BotLibraryPicker, InferredRolePanel } from './BotLibraryPicker';
 import { createBotWithChat, newBotModel } from './create-bot';
 import { NewBotModelNotice } from './NewBotModelNotice';
 import { useBotDraft } from './use-bot-draft';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { FieldError } from '@/components/ui/field';
+import { Card } from '@/components/ui/card';
 
 function NewBotHeader({
   face,
@@ -31,11 +36,11 @@ function NewBotHeader({
   const cycle = usePreviewCycle(editing);
   return (
     <div className="flex items-center gap-3.5 px-5 pt-5 pb-4 sm:px-6">
-      <button
-        type="button"
+      <Button
         disabled={!canFace || busy}
         onClick={onToggleEdit}
         aria-label={editing ? 'Done customizing face' : 'Change face'}
+        variant="bare"
         className={cn(
           'shrink-0 rounded-[16px] p-1 transition-colors',
           canFace && 'hover:bg-accent/70',
@@ -47,17 +52,18 @@ function NewBotHeader({
           size={56}
           label={`${trimmedName || 'New bot'}, preview`}
         />
-      </button>
+      </Button>
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2 pr-9">
           <DialogTitle className="text-lg font-semibold">New bot</DialogTitle>
           {canFace && (
-            <button
-              type="button"
+            <Button
               disabled={busy}
               onClick={onToggleEdit}
+              variant="outline"
+              size="sm"
               className={cn(
-                'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-border px-2.5 text-xs font-medium transition-colors disabled:opacity-50',
+                'rounded-full text-xs',
                 editing
                   ? 'bg-secondary text-foreground'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -65,7 +71,7 @@ function NewBotHeader({
             >
               <SlidersHorizontal aria-hidden className="size-3" strokeWidth={1.75} />
               {editing ? 'Done' : 'Face'}
-            </button>
+            </Button>
           )}
         </div>
         <DialogDescription className="mt-0.5 pr-6 text-sm text-muted-foreground">
@@ -97,31 +103,31 @@ function DialogInstructionsArea({
 }) {
   if (show || hasDraft) {
     return (
-      <label className="flex flex-col gap-1.5">
+      <Label className="flex-col items-stretch gap-1.5">
         <span className="text-sm font-medium">
           What’s it for? <span className="font-normal text-muted-foreground">Optional</span>
         </span>
-        <textarea
+        <Textarea
           value={instructions}
           onChange={(e) => onChange(e.target.value)}
           maxLength={16000}
           rows={4}
           placeholder="Describe its remit, preferences, or boundaries…"
-          className="min-h-20 resize-y rounded-[10px] border border-input bg-transparent px-3 py-2 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
+          className="min-h-20 resize-y leading-relaxed"
         />
-      </label>
+      </Label>
     );
   }
   return (
     <div className="flex items-center justify-between gap-2 text-sm">
-      <button
-        type="button"
+      <Button
         disabled={busy}
         onClick={onOpenBrief}
-        className="text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+        variant="link"
+        className="no-underline hover:underline text-muted-foreground font-normal"
       >
         {trimmedName && !ignored ? 'Inspect or edit starting brief' : 'Add what it’s for'}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -143,22 +149,18 @@ function DialogFaceEditor({
 }) {
   if (!canFace || !editing) return null;
   return (
-    <div className="rounded-[14px] border border-border p-3.5">
+    <Card variant="outline" size="none" className="block p-3.5">
       <FaceEditor
         value={face}
         onChange={onChange}
         defaultFace={defaultFace}
         footer={
-          <button
-            type="button"
-            onClick={onDone}
-            className="h-8 rounded-[8px] px-2.5 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
-          >
+          <Button onClick={onDone} variant="ghost">
             Done
-          </button>
+          </Button>
         }
       />
-    </div>
+    </Card>
   );
 }
 
@@ -240,7 +242,7 @@ export function NewBotDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !creating.current && onOpenChange(next)}>
       <DialogContent
-        initialFocus={nameField}
+        initialFocus={() => nameField.current}
         className="max-h-[calc(100dvh-2rem)] gap-0 overflow-hidden p-0 sm:max-w-[560px]"
       >
         <form
@@ -265,9 +267,9 @@ export function NewBotDialog({
                 onChange={draft.setCustomFace}
                 onDone={() => setEditing(false)}
               />
-              <label className="flex flex-col gap-1.5">
+              <Label className="flex-col items-stretch gap-1.5">
                 <span className="text-sm font-medium">Name</span>
-                <input
+                <Input
                   ref={nameField}
                   value={draft.name}
                   onChange={(e) => draft.changeName(e.target.value)}
@@ -275,9 +277,8 @@ export function NewBotDialog({
                   required
                   autoComplete="off"
                   placeholder="Travel Planner, FinanceBot, or any name…"
-                  className="h-10 rounded-[10px] border border-input bg-transparent px-3 text-base outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
                 />
-              </label>
+              </Label>
               {draft.trimmedName ? (
                 <InferredRolePanel
                   name={draft.trimmedName}
@@ -311,11 +312,7 @@ export function NewBotDialog({
                 onOpenBrief={handleOpenBrief}
               />
               <NewBotModelNotice state={state} beforeOpen={() => onOpenChange(false)} />
-              {problem && (
-                <p role="alert" className="text-sm text-destructive">
-                  {problem}
-                </p>
-              )}
+              {problem && <FieldError>{problem}</FieldError>}
             </div>
           </div>
           <div className="flex shrink-0 justify-end gap-2 border-t border-border px-5 py-3.5 sm:px-6">

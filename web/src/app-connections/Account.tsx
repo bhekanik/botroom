@@ -10,12 +10,14 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { primaryButton } from '@/forms';
 import { AccountActions } from './AccountActions';
 import { AccountDetails } from './AccountDetails';
 import { GoogleServicePicker } from './GoogleServicePicker';
 import { isConnectableApp } from './app-catalog-meta';
 import type { App, Connection, Send } from './account-types';
+import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
+import { cn } from '@/lib';
 
 export function Account({
   app,
@@ -46,24 +48,23 @@ export function Account({
           href={link}
           target="_blank"
           rel="noopener noreferrer"
-          className={`${primaryButton} inline-flex items-center gap-1.5 self-start whitespace-nowrap`}
+          className={cn(buttonVariants(), 'self-start')}
         >
           Continue to sign-in <ExternalLink className="size-3.5 shrink-0" aria-hidden />
           <span className="sr-only"> (opens a new tab)</span>
         </a>
       )}
       {signingIn && !link && connectable && (
-        <button
-          type="button"
+        <Button
           disabled={busy || !available}
           onClick={() => {
             if (google) setChoosingGoogle((current) => !current);
             else void send({ action: 'reconnect', ...target }, true);
           }}
-          className={`${primaryButton} self-start whitespace-nowrap`}
+          className="self-start"
         >
           Restart sign-in
-        </button>
+        </Button>
       )}
       <AccountActions
         app={app}

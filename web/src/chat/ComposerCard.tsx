@@ -1,6 +1,6 @@
 import {
   useLayoutEffect,
-  type AriaAttributes,
+  useRef,
   type ClipboardEvent,
   type DragEvent,
   type KeyboardEvent,
@@ -11,14 +11,81 @@ import { ArrowUp } from 'lucide-react';
 import { cn, useMediaQuery } from '@/lib';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { DictationBar, MicButton, VoiceModeBar, VoiceModeButton, type Dictation } from '@/voice';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { TriggerMenuInput } from '@/components/ui/trigger-menu';
+import { MentionMenu } from './MentionMenu';
+import type { MentionBot } from './mention-menu';
 
-export type ComposerFieldProps = AriaAttributes;
+type FieldProps = {
+  field: RefObject<HTMLTextAreaElement | null>;
+  id: string;
+  text: string;
+  onText: (value: string) => void;
+  onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
+  onPaste?: (event: ClipboardEvent<HTMLTextAreaElement>) => void;
+  placeholder: string;
+  compact?: boolean;
+  disabled?: boolean;
+  readOnly?: boolean;
+  mentions: { bots: readonly MentionBot[]; label: string };
+};
+
+function ComposerField({
+  field,
+  id,
+  text,
+  onText,
+  onKeyDown,
+  onPaste,
+  placeholder,
+  compact,
+  disabled,
+  readOnly,
+  mentions,
+}: FieldProps) {
+  const shortPhone = useMediaQuery('(320px <= width < 640px) and (height < 768px)');
+  const mentioning = useRef(false);
+  const hint = compact && shortPhone ? 'Message' : placeholder;
+  useLayoutEffect(() => {
+    const el = field.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, Math.round(window.innerHeight * 0.4))}px`;
+  }, [field, text, hint]);
+  return (
+    <MentionMenu
+      bots={disabled || readOnly ? [] : mentions.bots}
+      label={mentions.label}
+      onOpenChange={(open) => {
+        mentioning.current = open;
+      }}
+    >
+      <TriggerMenuInput
+        render={<Textarea />}
+        id={id}
+        ref={field}
+        value={text}
+        rows={1}
+        disabled={disabled}
+        readOnly={readOnly}
+        onChange={(event) => onText(event.target.value)}
+        onKeyDown={(event) => {
+          if (!mentioning.current) onKeyDown(event);
+        }}
+        onPaste={onPaste}
+        placeholder={hint}
+        className="max-h-[40vh] min-h-[52px] rounded-none border-0 bg-transparent px-4 pt-3.5 pb-1 text-[15px] leading-6 focus-visible:ring-0 disabled:opacity-100"
+      />
+    </MentionMenu>
+  );
+}
 
 export function ComposerCard({
   above,
   compact,
-  overlay,
-  fieldProps,
+  mentions,
   notices,
   field,
   id,
@@ -42,22 +109,10 @@ export function ComposerCard({
   onDrop,
   onSubmit,
   style,
-}: {
+}: FieldProps & {
   above?: ReactNode;
-  compact?: boolean;
-  overlay?: ReactNode;
-  fieldProps?: ComposerFieldProps;
   notices?: ReactNode;
-  field: RefObject<HTMLTextAreaElement | null>;
-  id: string;
   label: string;
-  text: string;
-  onText: (value: string, caret: number) => void;
-  onKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
-  onPaste?: (event: ClipboardEvent<HTMLTextAreaElement>) => void;
-  placeholder: string;
-  disabled?: boolean;
-  readOnly?: boolean;
   dictation: Dictation;
   voiceName: string;
   tools?: ReactNode;
@@ -77,14 +132,6 @@ export function ComposerCard({
   onSubmit: () => void;
   style?: { paddingBottom: number };
 }) {
-  const shortPhone = useMediaQuery('(320px <= width < 640px) and (height < 768px)');
-  const hint = compact && shortPhone ? 'Message' : placeholder;
-  useLayoutEffect(() => {
-    const el = field.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, Math.round(window.innerHeight * 0.4))}px`;
-  }, [field, text, hint]);
   const active = send.ready && !dictation.active;
   const voiceSlot = !text.trim() && !send.busy && !disabled && !readOnly;
   return (
@@ -93,7 +140,6 @@ export function ComposerCard({
       style={style}
     >
       {notices}
-      {overlay}
       <form
         data-compact-composer={compact}
         onSubmit={(event) => {
@@ -109,24 +155,21 @@ export function ComposerCard({
         )}
       >
         {above}
-        <label htmlFor={id} className="sr-only">
+        <Label htmlFor={id} className="sr-only">
           {label}
-        </label>
-        <textarea
+        </Label>
+        <ComposerField
+          field={field}
           id={id}
-          ref={field}
-          value={text}
-          rows={1}
+          text={text}
+          onText={onText}
+          onKeyDown={onKeyDown}
+          onPaste={onPaste}
+          placeholder={placeholder}
+          compact={compact}
           disabled={disabled}
           readOnly={readOnly}
-          onChange={(event) =>
-            onText(event.target.value, event.target.selectionStart ?? event.target.value.length)
-          }
-          onKeyDown={onKeyDown}
-          {...fieldProps}
-          {...(onPaste ? { onPaste } : {})}
-          placeholder={hint}
-          className="block max-h-[40vh] min-h-[52px] w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-body pointer-coarse:text-[16px] text-foreground outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed"
+          mentions={mentions}
         />
         <VoiceModeBar botName={voiceName} />
         <DictationBar dictation={dictation} />
@@ -143,24 +186,24 @@ export function ComposerCard({
               <Tooltip>
                 <TooltipTrigger
                   render={
-                    <button
+                    <Button
                       type="submit"
                       disabled={send.disabled || dictation.active}
                       aria-label={send.label}
                       data-accent="send"
+                      variant={active ? 'default' : 'secondary'}
+                      size="icon-lg"
                       className={cn(
-                        'flex size-9 pointer-coarse:size-11 items-center justify-center rounded-full transition-[background-color,color,opacity] duration-[120ms]',
+                        'rounded-full pointer-coarse:size-11',
                         active
-                          ? send.tone === 'primary'
-                            ? 'bg-primary text-primary-foreground hover:opacity-90'
-                            : 'bg-bot-bubble text-bot-bubble-foreground hover:opacity-90'
-                          : 'bg-accent text-muted-foreground',
-                        'disabled:cursor-default',
-                        send.busy && 'opacity-60',
+                          ? send.tone !== 'primary' &&
+                              'bg-bot-bubble text-bot-bubble-foreground hover:bg-bot-bubble hover:opacity-90'
+                          : 'text-muted-foreground disabled:opacity-100',
+                        send.busy && 'opacity-60 disabled:opacity-60',
                       )}
                     >
                       <ArrowUp className="size-[18px]" strokeWidth={2} />
-                    </button>
+                    </Button>
                   }
                 />
                 <TooltipContent>Enter to send · Shift+Enter for a new line</TooltipContent>

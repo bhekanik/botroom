@@ -1,7 +1,11 @@
 import { useId, useState } from 'react';
 import { addSecret, updateSecret } from '@/data';
-import { SelectField, fieldClass, primaryButton, quietButton, type useAction } from '@/forms';
+import { SelectField, type useAction } from '@/forms';
 import type { Vault } from './secrets-data';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
 
 type Props = {
   vault: Vault;
@@ -32,17 +36,13 @@ export function StarlingAccess({ vault, action, apply }: Props) {
     return (
       <div className="flex flex-wrap gap-2">
         {saved && savedBot && (
-          <button
-            type="button"
-            className={quietButton}
-            onClick={() => setReview(saved.fingerprint)}
-          >
+          <Button variant="outline" onClick={() => setReview(saved.fingerprint)}>
             Use saved Starling key
-          </button>
+          </Button>
         )}
-        <button type="button" className={quietButton} onClick={() => setOpen(true)}>
+        <Button variant="outline" onClick={() => setOpen(true)}>
           {saved && savedBot ? 'Use a new Starling token' : 'Connect Starling'}
-        </button>
+        </Button>
       </div>
     );
   return (
@@ -76,7 +76,7 @@ function SavedStarlingReview({
     });
   };
   return (
-    <section className="flex flex-col gap-3 rounded-xl border p-4">
+    <Card variant="outline" render={<section />}>
       <h3 className="font-medium">
         {saved.approved ? 'Starling read access' : 'Use your saved Starling key?'}
       </h3>
@@ -90,25 +90,19 @@ function SavedStarlingReview({
       </p>
       <div className="flex flex-wrap justify-end gap-2">
         {!saved.approved && (
-          <button
-            type="button"
-            className={quietButton}
-            disabled={!!action.pending}
-            onClick={() => onDone()}
-          >
+          <Button variant="outline" disabled={!!action.pending} onClick={() => onDone()}>
             Cancel
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className={saved.approved ? quietButton : primaryButton}
+        <Button
+          variant={saved.approved ? 'outline' : 'default'}
           disabled={!!action.pending}
           onClick={change}
         >
           {saved.approved ? 'Revoke server access' : 'Allow read access'}
-        </button>
+        </Button>
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -117,30 +111,34 @@ function NewStarlingToken({ vault, action, apply, onDone }: Props & { onDone: ()
   const botFieldId = useId();
   const bot = vault.bots.find((item) => item.id === botId);
   return (
-    <form
-      className="flex flex-col gap-3 rounded-xl border p-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!bot || action.pending) return;
-        const form = event.currentTarget;
-        const value = String(new FormData(form).get('token') ?? '');
-        void action.run('starling', async () => {
-          await apply(
-            addSecret({
-              connector: 'starling_read',
-              name: 'starling_server_read',
-              label: 'Starling read access',
-              botIds: [bot.id],
-              values: { value },
-            }),
-          );
-          onDone();
-        });
-      }}
+    <Card
+      variant="outline"
+      render={
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!bot || action.pending) return;
+            const form = event.currentTarget;
+            const value = String(new FormData(form).get('token') ?? '');
+            void action.run('starling', async () => {
+              await apply(
+                addSecret({
+                  connector: 'starling_read',
+                  name: 'starling_server_read',
+                  label: 'Starling read access',
+                  botIds: [bot.id],
+                  values: { value },
+                }),
+              );
+              onDone();
+            });
+          }}
+        />
+      }
     >
       <h3 className="font-medium">Read Starling from Botroom</h3>
-      <div className="grid gap-1 text-sm">
-        <label htmlFor={botFieldId}>Bot</label>
+      <div className="grid gap-1.5">
+        <Label htmlFor={botFieldId}>Bot</Label>
         <SelectField
           id={botFieldId}
           required
@@ -150,18 +148,17 @@ function NewStarlingToken({ vault, action, apply, onDone }: Props & { onDone: ()
           options={vault.bots.map((item) => ({ value: item.id, label: item.name }))}
         />
       </div>
-      <label className="grid gap-1 text-sm">
+      <Label className="flex-col items-stretch gap-1.5">
         Dedicated read-only Starling token
-        <input
+        <Input
           required
-          className={fieldClass}
           type="password"
           name="token"
           autoComplete="new-password"
           maxLength={8192}
           spellCheck={false}
         />
-      </label>
+      </Label>
       <p className="text-sm text-muted-foreground">
         Use a new token separate from MacBook. Select account:read, account-list:read, balance:read
         and transaction:read. Botroom saves it as <code>starling_server_read</code> in your
@@ -172,18 +169,13 @@ function NewStarlingToken({ vault, action, apply, onDone }: Props & { onDone: ()
         transactions in private chat. You can revoke access here at any time.
       </p>
       <div className="flex flex-wrap justify-end gap-2">
-        <button
-          type="button"
-          className={quietButton}
-          onClick={() => onDone()}
-          disabled={!!action.pending}
-        >
+        <Button variant="outline" onClick={() => onDone()} disabled={!!action.pending}>
           Cancel
-        </button>
-        <button type="submit" className={primaryButton} disabled={!bot || !!action.pending}>
+        </Button>
+        <Button type="submit" disabled={!bot || !!action.pending}>
           Allow read access
-        </button>
+        </Button>
       </div>
-    </form>
+    </Card>
   );
 }

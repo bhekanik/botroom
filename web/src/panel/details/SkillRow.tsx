@@ -3,8 +3,11 @@ import { ChevronRight } from 'lucide-react';
 import type { Skills } from '../../../../contracts/generated/api-types.generated.ts';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
-import { SelectField, Disclosure, Mono, Problem, textareaClass } from '@/forms';
+import { SelectField, Disclosure, Mono, Problem } from '@/forms';
 import { TextAction } from '../rows';
+import { Textarea } from '@/components/ui/textarea';
+import { Card } from '@/components/ui/card';
+import { Item } from '@/components/ui/item';
 
 export type CatalogSkill = Skills['skills'][number];
 export type SkillChoice = { id: string; enabled: boolean; error?: string };
@@ -62,7 +65,7 @@ function SkillRowDetails({
           </Button>
         </div>
       )}
-      <textarea
+      <Textarea
         value={override}
         onChange={(e) => {
           setDraftOverride(e.target.value);
@@ -72,7 +75,6 @@ function SkillRowDetails({
         rows={3}
         aria-label={`${skill.name} owner text`}
         placeholder="Optional owner text override (untrusted: no scripts, hooks or permissions)"
-        className={textareaClass}
       />
       <div className="flex flex-wrap items-center justify-end gap-2">
         {savedOverride && (
@@ -135,12 +137,12 @@ export function SkillRow({
   const pending = choice !== null && !choice.error;
   const enabled = pending ? choice.enabled : skill.enabled;
   return (
-    <div className="rounded-[14px] bg-card">
-      <div className="flex min-h-11 items-center gap-3 px-3.5 py-2.5">
-        <button
-          type="button"
+    <Card variant="plain" size="none" className="block">
+      <Item>
+        <Button
           onClick={() => setExpanded(!expanded)}
           aria-expanded={expanded}
+          variant="bare"
           className="flex min-w-0 flex-1 items-center gap-2 text-left"
         >
           <ChevronRight
@@ -154,7 +156,7 @@ export function SkillRow({
               {where} · {skill.version}
             </span>
           </span>
-        </button>
+        </Button>
         <Switch
           checked={enabled}
           disabled={busy}
@@ -162,7 +164,7 @@ export function SkillRow({
           onCheckedChange={(enabled) => void onChange({ enabled })}
           aria-label={`${enabled ? 'Disable' : 'Enable'} ${skill.name}`}
         />
-      </div>
+      </Item>
       {choice?.error && (
         <div className="flex items-center gap-2 px-3.5 pb-2.5">
           <Problem>{choice.error}</Problem>
@@ -172,6 +174,6 @@ export function SkillRow({
         </div>
       )}
       {expanded && <SkillRowDetails skill={skill} busy={busy} onChange={onChange} />}
-    </div>
+    </Card>
   );
 }

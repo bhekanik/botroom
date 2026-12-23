@@ -1,10 +1,10 @@
-import { cn } from '@/lib';
-import { destructiveButton, useOwnerName } from '@/forms';
+import { useOwnerName } from '@/forms';
 import { keyStatus, type VoiceProvider, type VoiceSettings } from '@/voice';
 import { ProviderCredential } from './ProviderCredential';
 import { FieldsForm } from './ProviderFields';
 import { GetAKey } from './ProviderSetup';
 import type { Change } from './provider-change';
+import { Button } from '@/components/ui/button';
 
 export function ProviderSetupSection({
   provider,
@@ -54,14 +54,9 @@ export function ProviderSetupSection({
         }
       />
       {configured && provider.selfHosted && (
-        <button
-          type="button"
-          className={cn(destructiveButton, 'w-fit')}
-          disabled={busy}
-          onClick={onRemove}
-        >
+        <Button variant="destructive" className="w-fit" disabled={busy} onClick={onRemove}>
           Forget this server
-        </button>
+        </Button>
       )}
     </section>
   );

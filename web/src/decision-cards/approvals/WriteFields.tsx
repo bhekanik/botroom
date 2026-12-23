@@ -1,6 +1,7 @@
 import { ExactBlock } from '../DecisionCard';
 import { Marked } from './SendMessage';
 import { analyseTexts, legend } from './message-view';
+import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 
 const FIELDS: [
   key: string,
@@ -73,22 +74,22 @@ export function WriteFields({ args, zone }: { args: Record<string, unknown>; zon
                   </ExactBlock>
                 ) : kind === 'cells' && Array.isArray(value) ? (
                   <div className="max-h-72 overflow-auto rounded-[10px] border border-border">
-                    <table className="w-full border-collapse font-mono text-[13px]">
-                      <tbody>
+                    <Table className="border-collapse font-mono text-[13px]">
+                      <TableBody>
                         {value.map((row, r) => (
-                          <tr key={r}>
+                          <TableRow key={r}>
                             {(Array.isArray(row) ? row : [row]).map((item, c) => (
-                              <td
+                              <TableCell
                                 key={c}
                                 className="border border-border px-2 py-1 whitespace-pre-wrap"
                               >
                                 {cell(item)}
-                              </td>
+                              </TableCell>
                             ))}
-                          </tr>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                 ) : kind === 'list' && Array.isArray(value) ? (
                   <Marked text={shown(value, kind)} />

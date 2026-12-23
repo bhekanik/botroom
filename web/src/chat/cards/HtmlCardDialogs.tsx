@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { CardFrame } from './CardFrame';
 import type { FrameMessage } from './html-card-frame';
 import { useFrameMessages } from './use-frame-messages';
+import { Button } from '@/components/ui/button';
 
 export function FullScreenCard({
   open,
@@ -56,13 +57,9 @@ export function CardSource({
           <DialogTitle className="min-w-0 flex-1 truncate text-base font-semibold">
             Source · {title}
           </DialogTitle>
-          <button
-            type="button"
-            onClick={onCopy}
-            className="h-8 shrink-0 rounded-[8px] border border-input px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] hover:bg-accent"
-          >
+          <Button onClick={onCopy} variant="outline">
             Copy HTML
-          </button>
+          </Button>
         </div>
         <DialogDescription className="sr-only">The card’s HTML as plain text.</DialogDescription>
         <pre className="m-0 min-h-0 flex-1 overflow-auto p-5 font-mono text-[12.5px] leading-5 whitespace-pre-wrap text-foreground/90 [overflow-wrap:anywhere]">

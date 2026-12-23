@@ -2,6 +2,7 @@ import { Pin } from 'lucide-react';
 import type { AboutYouEntry } from '../../../contracts/generated/api-types.generated.ts';
 import { useWorkspace } from '@/workspace-context';
 import { sourceWords, whyWords } from './about-you-data';
+import { Button } from '@/components/ui/button';
 
 export function EntryLabel({ entry }: { entry: AboutYouEntry }) {
   return (
@@ -26,13 +27,13 @@ export function EntrySource({ entry, enabled }: { entry: AboutYouEntry; enabled:
   return (
     <>
       {chat && bot ? (
-        <button
-          type="button"
+        <Button
           onClick={() => openChat(bot.id, chat.id)}
-          className="underline-offset-2 hover:text-foreground hover:underline"
+          variant="link"
+          className="no-underline hover:underline font-normal"
         >
           {source}
-        </button>
+        </Button>
       ) : (
         source
       )}

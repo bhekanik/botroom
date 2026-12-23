@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import { useWorkspace } from '@/workspace-context';
 import { cn } from '@/lib';
+import { buttonVariants } from '@/components/ui/button-variants';
 
 export function SearchHeader() {
   const { narrow } = useWorkspace();
@@ -16,7 +17,10 @@ export function SearchHeader() {
         <Link
           to="/"
           aria-label="All bots"
-          className="absolute left-2 flex size-9 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          className={cn(
+            buttonVariants({ variant: 'ghost', size: 'icon-lg' }),
+            'absolute left-2 rounded-full',
+          )}
         >
           <ChevronLeft className="size-5" strokeWidth={1.75} />
         </Link>

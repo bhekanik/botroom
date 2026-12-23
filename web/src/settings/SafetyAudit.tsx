@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useNerdView, useWorkspace } from '@/workspace-context';
 import { vaultQuery } from './settings-queries';
 import { KIND_LABEL, auditEntries, type AuditKind } from './safety-audit-data';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 const DAY = 24 * 60 * 60 * 1000;
 const SHOWN = 100;
@@ -102,7 +103,7 @@ export function SafetyAudit({
         {shown.slice(0, SHOWN).map((entry) => {
           const more = entry.exact || entry.note || (nerd && entry.raw.length > 0);
           const line = (
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-left text-sm">
               <time
                 className="shrink-0 text-muted-foreground tabular"
                 dateTime={entry.at ? new Date(entry.at).toISOString() : undefined}
@@ -117,39 +118,46 @@ export function SafetyAudit({
               {entry.outcome && (
                 <span className="shrink-0 text-muted-foreground">{entry.outcome}</span>
               )}
-              {entry.undoId && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={undo.pending !== null}
-                  onClick={() =>
-                    void undo.run(entry.undoId!, async () => {
-                      await undoStandingAction(entry.undoId!);
-                      await onChanged();
-                    })
-                  }
-                >
-                  Undo
-                </Button>
-              )}
             </span>
           );
           return (
             <li key={entry.key} data-audit-row={entry.kind}>
-              {more ? (
-                <details className="px-4 py-2.5">
-                  <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                    {line}
-                  </summary>
-                  <div className="mt-2 flex flex-col gap-2 text-sm text-muted-foreground">
+              <Collapsible>
+                <div className="flex items-center">
+                  {more ? (
+                    <CollapsibleTrigger
+                      render={<Button variant="row" className="min-w-0 flex-1 px-4" />}
+                    >
+                      {line}
+                    </CollapsibleTrigger>
+                  ) : (
+                    <div className="flex min-w-0 flex-1 px-4 py-2.5">{line}</div>
+                  )}
+                  {entry.undoId && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mr-4"
+                      disabled={undo.pending !== null}
+                      onClick={() =>
+                        void undo.run(entry.undoId!, async () => {
+                          await undoStandingAction(entry.undoId!);
+                          await onChanged();
+                        })
+                      }
+                    >
+                      Undo
+                    </Button>
+                  )}
+                </div>
+                {more && (
+                  <CollapsibleContent className="flex flex-col gap-2 px-4 pb-2.5 text-sm text-muted-foreground">
                     {entry.note && <p>{entry.note}</p>}
                     {entry.exact && <Mono>{entry.exact}</Mono>}
                     {nerd && entry.raw.map((text) => <Mono key={text}>{text}</Mono>)}
-                  </div>
-                </details>
-              ) : (
-                <div className="px-4 py-2.5">{line}</div>
-              )}
+                  </CollapsibleContent>
+                )}
+              </Collapsible>
             </li>
           );
         })}

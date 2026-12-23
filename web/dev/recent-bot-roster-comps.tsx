@@ -2,7 +2,6 @@ import '../src/lib/zod-config';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BotAttentionDot, type BotAttentionKind } from '../src/components/BotAttentionDot';
-import { TooltipProvider } from '../src/components/ui/tooltip';
 import { Ellipsis, Pin, PinOff } from 'lucide-react';
 import { BotFace } from '../src/faces/BotFace';
 import { seededFace } from '../src/faces/face-spec';
@@ -279,8 +278,4 @@ function Prototype() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(
-  <TooltipProvider>
-    <Prototype />
-  </TooltipProvider>,
-);
+createRoot(document.getElementById('root')!).render(<Prototype />);

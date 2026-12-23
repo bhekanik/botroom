@@ -1,6 +1,7 @@
 import { cn } from '@/lib';
-import { Field, SelectField, inputClass } from '@/forms';
+import { Field, SelectField } from '@/forms';
 import { type VoiceProvider } from '@/voice';
+import { Input } from '@/components/ui/input';
 
 const PLACEHOLDERS = new Map([
   ['baseUrl', 'https://speech.example.com'],
@@ -31,7 +32,7 @@ export function ConfigField({
           disabled={busy}
         />
       ) : (
-        <input
+        <Input
           id={id}
           autoComplete="off"
           spellCheck={false}
@@ -41,10 +42,7 @@ export function ConfigField({
           inputMode={field.type === 'url' ? 'url' : undefined}
           placeholder={PLACEHOLDERS.get(field.name)}
           onChange={(event) => onChange(event.target.value)}
-          className={cn(
-            inputClass,
-            (field.type === 'ip' || field.type === 'url') && 'font-mono text-sm',
-          )}
+          className={cn((field.type === 'ip' || field.type === 'url') && 'font-mono text-sm')}
         />
       )}
     </Field>

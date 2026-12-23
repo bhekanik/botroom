@@ -2,6 +2,7 @@ import { viewerIsOwner } from '@/data';
 import type { WorkspaceState } from '@/data';
 import { useSettingsNavigation } from '@/routes';
 import { newBotModel, ownModelNote } from './create-bot';
+import { Button } from '@/components/ui/button';
 
 const OWN_MODELS = 'or use your own models: add an OpenRouter key or another provider.';
 
@@ -22,7 +23,6 @@ export function NewBotModelNotice({
     settings.open('models');
   };
   const text = align === 'center' ? 'text-center' : '';
-  const button = 'underline underline-offset-2';
   if (ownModel && preferred)
     return <p className={`text-sm text-muted-foreground ${text}`}>{ownModelNote(preferred)}</p>;
   if (!noModels) return null;
@@ -30,9 +30,9 @@ export function NewBotModelNotice({
     return (
       <p role="status" className={`text-sm text-muted-foreground ${text}`}>
         Connect a model provider first.{' '}
-        <button type="button" className={`${button} text-foreground`} onClick={openModels}>
+        <Button variant="link" className="font-normal text-foreground" onClick={openModels}>
           Open Settings → Models
-        </button>{' '}
+        </Button>{' '}
         to sign in to ChatGPT, add an OpenRouter key, or connect Ollama or another provider.
       </p>
     );
@@ -40,18 +40,18 @@ export function NewBotModelNotice({
     return (
       <p role="alert" className={`text-sm text-destructive ${text}`}>
         The default model for new bots isn’t available.{' '}
-        <button type="button" className={button} onClick={openModels}>
+        <Button variant="link" className="font-normal" onClick={openModels}>
           Choose another in Settings → Models
-        </button>
+        </Button>
         .
       </p>
     );
   return (
     <p role="alert" className={`text-sm text-destructive ${text}`}>
       {`The default model for new bots isn’t available. Ask the workspace owner to choose another, ${OWN_MODELS}`}{' '}
-      <button type="button" className={button} onClick={openModels}>
+      <Button variant="link" className="font-normal" onClick={openModels}>
         Open Models settings
-      </button>
+      </Button>
     </p>
   );
 }

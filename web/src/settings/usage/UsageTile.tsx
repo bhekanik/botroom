@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { comparedText, delta, type Usage } from '@/data';
-import { Card } from './UsageCard';
+import { Card } from '@/components/ui/card';
 
 export function Delta({
   current,
@@ -38,7 +38,7 @@ export function Tile({
   children?: ReactNode;
 }) {
   return (
-    <Card className="flex min-w-0 flex-col gap-1.5 p-4">
+    <Card variant="muted" size="none" className="min-w-0 gap-1.5 p-4">
       <h4 className="text-sm text-muted-foreground">{label}</h4>
       <p className="truncate text-2xl font-semibold">{value}</p>
       {children}

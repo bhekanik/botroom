@@ -17,6 +17,9 @@ import { CardRecord, DecisionCard, useDecision } from '@/decision-cards';
 import { changeLine, scheduleDescription } from './schedule-words';
 import { TimezonePicker } from './TimezonePicker';
 import { timezoneChoices } from './timezone-choices';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
+import { Card } from '@/components/ui/card';
 
 function settledSettingDetail(card: SettingCard) {
   if (card.status !== 'answered') return 'No setting changed and no reminder was prepared.';
@@ -128,7 +131,7 @@ export function ReminderCard({ request }: { request: ReminderRequest }) {
   return (
     <div id={`reminder-${request.runId}`} className="mt-3 flex gap-3 text-sm">
       <span className="w-5 shrink-0" />
-      <div className="min-w-0 flex-1 rounded-[14px] border border-border px-4 py-3 shadow-card">
+      <Card variant="outline" size="none" className="block min-w-0 flex-1 px-4 py-3 shadow-card">
         <p className="text-muted-foreground">
           <span className="font-medium text-foreground/90">
             {schedule.enabled ? `${noun} saved` : `${noun} paused`}
@@ -147,25 +150,20 @@ export function ReminderCard({ request }: { request: ReminderRequest }) {
             : `Paused. Resume it here or in ${bot?.name ?? 'this bot'}’s Schedules.`}{' '}
           {reminder && 'Messages appear in Botroom only. Reminder deliveries can’t run tools.'}
         </p>
-        {decision.problem && (
-          <p role="alert" className="mt-1 text-destructive">
-            {decision.problem}
-          </p>
-        )}
+        {decision.problem && <FieldError className="mt-1">{decision.problem}</FieldError>}
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <Button
             disabled={decision.busy}
             onClick={() => void decision.run(() => enableSchedule(schedule.id, !schedule.enabled))}
-            className="h-8 rounded-[8px] border border-input px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] hover:bg-accent disabled:opacity-50"
+            variant="outline"
           >
             {schedule.enabled
               ? `Undo / Pause ${noun.toLowerCase()}`
               : `Resume ${noun.toLowerCase()}`}
-          </button>
+          </Button>
           <ManageSchedules />
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
@@ -241,13 +239,13 @@ export function ScheduleChangeCard({ proposal }: { proposal: ScheduleChange }) {
             sameBot ? (
               <ManageSchedules />
             ) : (
-              <button
-                type="button"
+              <Button
                 onClick={() => openBot(proposal.botId)}
-                className="text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                variant="link"
+                className="text-sm text-muted-foreground font-normal"
               >
                 Open {target}
-              </button>
+              </Button>
             )
           ) : undefined
         }

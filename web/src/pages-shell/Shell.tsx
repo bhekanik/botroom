@@ -14,9 +14,8 @@ import {
   ShellError,
   type ShellData,
 } from './shell-api';
-
-const BUTTON =
-  'flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none aria-expanded:bg-accent aria-expanded:text-foreground';
+import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button-variants';
 const reload = () => navigation.reload();
 
 export function Shell() {
@@ -95,15 +94,15 @@ function Bar({ initial }: { initial: ShellData }) {
   return (
     <div className="bg-background text-foreground">
       {hidden ? (
-        <button
-          type="button"
+        <Button
           id="page-bar-show"
           aria-label="Show the page bar"
           onClick={() => setBar(false)}
+          variant="bare"
           className="absolute top-0 right-3 z-20 flex h-6 items-center rounded-b-md border border-t-0 border-border bg-card px-2.5 text-muted-foreground shadow-card transition-colors duration-[120ms] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
         >
           <ChevronDown aria-hidden className="size-3.5" strokeWidth={1.75} />
-        </button>
+        </Button>
       ) : (
         <header className="relative z-20 flex h-9 shrink-0 items-center gap-2 border-b border-border bg-card pr-1 pl-2.5 text-[13px]">
           <span className="inline-flex shrink-0">
@@ -152,9 +151,9 @@ function Bar({ initial }: { initial: ShellData }) {
             version={data.version}
             scriptsOff={data.scriptsOff}
             trigger={
-              <button type="button" id="page-bar-menu" aria-label="Page actions" className={BUTTON}>
+              <Button id="page-bar-menu" aria-label="Page actions" variant="ghost" size="icon-sm">
                 <Ellipsis aria-hidden className="size-4" strokeWidth={1.75} />
-              </button>
+              </Button>
             }
             onCopy={() =>
               void copyText(`${location.origin}${prefix}/`).then((ok) =>
@@ -178,15 +177,15 @@ function Bar({ initial }: { initial: ShellData }) {
             onKeep={setKeep}
             onAskDelete={() => setAsk('delete')}
           />
-          <button
-            type="button"
+          <Button
             id="page-bar-hide"
             aria-label="Hide the page bar"
             onClick={() => setBar(true)}
-            className={BUTTON}
+            variant="ghost"
+            size="icon-sm"
           >
             <ChevronUp aria-hidden className="size-4" strokeWidth={1.75} />
-          </button>
+          </Button>
         </header>
       )}
       {notice && !hidden && <NoticeStrip notice={notice} onDismiss={() => setNotice(null)} />}
@@ -226,7 +225,7 @@ function NoticeStrip({ notice, onDismiss }: { notice: Notice; onDismiss: () => v
             target="_blank"
             rel="noopener noreferrer"
             onClick={onDismiss}
-            className="flex h-7 shrink-0 items-center gap-1 rounded-md border border-input px-2.5 text-foreground transition-colors duration-[120ms] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
             Open
             <ExternalLink aria-hidden className="size-3.5" strokeWidth={1.75} />
@@ -243,9 +242,9 @@ function NoticeStrip({ notice, onDismiss }: { notice: Notice; onDismiss: () => v
           {notice.text}
         </span>
       )}
-      <button type="button" aria-label="Dismiss" onClick={onDismiss} className={BUTTON}>
+      <Button aria-label="Dismiss" onClick={onDismiss} variant="ghost" size="icon-sm">
         <X aria-hidden className="size-3.5" strokeWidth={1.75} />
-      </button>
+      </Button>
     </div>
   );
 }

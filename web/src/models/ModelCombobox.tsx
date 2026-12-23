@@ -4,6 +4,7 @@ import { cn } from '@/lib';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { entryTitle, type ModelEntry } from './model-entries';
 import { modelList } from './model-list-surface';
+import { Button } from '@/components/ui/button';
 
 export type ModelSpecial = { value: string; label: string; detail?: string };
 
@@ -80,17 +81,15 @@ export function ModelCombobox({
     >
       <PopoverTrigger
         render={
-          <button
-            type="button"
+          <Button
             disabled={disabled}
+            focusableWhenDisabled
             {...(anchorOnly ? { 'aria-hidden': true, tabIndex: -1 } : {})}
             {...(triggerContent ? {} : { 'aria-label': label, role: 'combobox' })}
             aria-haspopup="listbox"
             title={selected ? entryTitle(selected) : undefined}
-            className={cn(
-              'flex h-8 min-w-0 max-w-[260px] items-center gap-1.5 rounded-lg px-2 text-sm text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-50 aria-expanded:bg-accent',
-              triggerClassName,
-            )}
+            variant="ghost"
+            className={cn('min-w-0 max-w-[260px] px-2', triggerClassName)}
           >
             {triggerContent ?? (
               <>
@@ -105,7 +104,7 @@ export function ModelCombobox({
                 <ChevronDown aria-hidden className="size-3.5 shrink-0" strokeWidth={1.75} />
               </>
             )}
-          </button>
+          </Button>
         }
       />
       <PopoverContent

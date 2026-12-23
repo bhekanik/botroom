@@ -11,6 +11,7 @@ import {
 import { DELEGATION_SAFETY_STOP, type Step, type StepState } from '@/transcript';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useSettingsNavigation } from '@/routes';
+import { Button } from '@/components/ui/button';
 
 const expandedSteps = new Set<string>();
 
@@ -81,33 +82,33 @@ export function StepRow({
         {step.search?.status === 'over_cap' &&
           (step.search.reason === 'budget' || step.search.reason === 'overall') && <UsageLink />}
         {step.childChatId && (
-          <button
-            type="button"
+          <Button
             onClick={() => onOpenChat(step.childChatId!)}
-            className="ml-1 flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            variant="link"
+            className="no-underline hover:underline ml-1 flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground font-normal"
           >
             Open chat
             <ArrowUpRight aria-hidden className="size-3" strokeWidth={1.75} />
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button
           onClick={toggle}
           aria-expanded={open}
-          className="ml-auto shrink-0 rounded px-1 text-xs text-muted-foreground hover:text-foreground"
+          variant="quiet"
+          className="ml-auto shrink-0 px-1 text-xs"
         >
           {open ? 'Hide details' : 'Technical details'}
-        </button>
+        </Button>
       </div>
       {step.saved && (
-        <button
-          type="button"
+        <Button
           onClick={() => onOpenNote(step.saved!.id)}
-          className="mb-1 ml-6 flex max-w-full items-center gap-0.5 text-sm text-foreground/90 underline-offset-4 hover:underline"
+          variant="link"
+          className="no-underline hover:underline mb-1 ml-6 flex max-w-full items-center gap-0.5 text-sm text-foreground/90 font-normal"
         >
           <span className="truncate">Open “{step.saved.title || 'Untitled note'}”</span>
           <ArrowUpRight aria-hidden className="size-3 shrink-0" strokeWidth={1.75} />
-        </button>
+        </Button>
       )}
       <StepNotes step={step} />
       {open && (
@@ -154,13 +155,13 @@ function StepNotes({ step }: { step: Step }) {
 function UsageLink() {
   const nav = useSettingsNavigation();
   return (
-    <button
-      type="button"
+    <Button
       onClick={() => nav.open('usage')}
-      className="shrink-0 text-xs text-foreground underline underline-offset-3 hover:text-foreground/80"
+      variant="link"
+      className="shrink-0 text-xs text-foreground hover:text-foreground/80 font-normal"
     >
       Usage
-    </button>
+    </Button>
   );
 }
 
@@ -169,14 +170,14 @@ export function Thumbnail({ image }: { image: { data: string; mimeType: string }
   const src = `data:${image.mimeType};base64,${image.data}`;
   return (
     <>
-      <button
-        type="button"
+      <Button
         onClick={() => setOpen(true)}
         aria-label="Open screenshot"
+        variant="bare"
         className="overflow-hidden rounded-[10px] border border-border transition-opacity duration-[120ms] hover:opacity-90"
       >
         <img src={src} alt="Screenshot from a tool" className="h-auto w-[320px] max-w-full" />
-      </button>
+      </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-[min(1100px,calc(100%-2rem))] p-2 sm:max-w-[min(1100px,calc(100%-2rem))]">
           <DialogTitle className="sr-only">Screenshot</DialogTitle>

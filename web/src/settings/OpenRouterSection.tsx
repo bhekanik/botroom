@@ -9,8 +9,9 @@ import {
   type OpenRouterAction as Action,
   type OpenRouterApply as Apply,
 } from './use-openrouter';
-import { InlineError, Row, StatusDot, quietButton, type Tone } from '@/forms';
+import { InlineError, Row, StatusDot, type Tone } from '@/forms';
 import { StorageNotice, UsingHouseholdKey } from '@/forms';
+import { Button } from '@/components/ui/button';
 
 export function OpenRouterRows() {
   const { data, query, action, apply } = useOpenRouter();
@@ -23,9 +24,9 @@ export function OpenRouterRows() {
         <Row label="OpenRouter" help="Checking…" />
       ) : (
         <Row label="Couldn’t load your OpenRouter settings">
-          <button type="button" className={quietButton} onClick={() => void query.refetch()}>
+          <Button variant="outline" onClick={() => void query.refetch()}>
             Try again
-          </button>
+          </Button>
         </Row>
       )}
       <InlineError message={problem} className="px-4 pb-3" />
@@ -99,9 +100,9 @@ function KeyRows({
           label="Spend and monthly limit"
           help="Set or change the limit where all spending is managed."
         >
-          <button type="button" className={quietButton} onClick={() => nav.show('usage')}>
+          <Button variant="outline" onClick={() => nav.show('usage')}>
             Open Usage &amp; limits
-          </button>
+          </Button>
         </Row>
       )}
       <StorageNotice available={data.storage} className="px-4 py-3" />

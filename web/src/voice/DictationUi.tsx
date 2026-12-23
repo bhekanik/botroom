@@ -8,6 +8,9 @@ import { sttProviderLabel, voiceQuery } from './voice-data';
 import { NOTICE_ACTION, voiceMode } from './voice-mode-store';
 import { VoiceLevelMeter } from './VoiceWave';
 import type { Dictation } from './use-dictation';
+import { Button } from '@/components/ui/button';
+import { Alert } from '@/components/ui/alert';
+import { Card } from '@/components/ui/card';
 
 const clock = (total: number) => `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 
@@ -38,16 +41,17 @@ export function MicButton({ dictation }: { dictation: Dictation }) {
     <Tooltip>
       <TooltipTrigger
         render={
-          <button
-            type="button"
+          <Button
             onClick={() => {
               if (!busy && !voiceModeOn) dictation.toggle();
             }}
             aria-disabled={busy || voiceModeOn || undefined}
             aria-label={label}
             aria-pressed={recording}
+            variant="ghost"
+            size="icon-lg"
             className={cn(
-              'flex size-9 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-full transition-colors duration-[120ms] aria-disabled:cursor-default aria-disabled:opacity-40',
+              'pointer-coarse:size-11 rounded-full aria-disabled:cursor-default aria-disabled:opacity-40',
               recording
                 ? 'bg-destructive/15 text-destructive hover:bg-destructive/25'
                 : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -62,7 +66,7 @@ export function MicButton({ dictation }: { dictation: Dictation }) {
               )}
               strokeWidth={1.75}
             />
-          </button>
+          </Button>
         }
       />
       <TooltipContent>{tip}</TooltipContent>
@@ -87,29 +91,27 @@ export function DictationBar({ dictation }: { dictation: Dictation }) {
   if (phase === 'idle' && notice) {
     const target = notice.settings;
     return (
-      <div
-        role="alert"
-        className="mx-3 mb-1.5 flex min-h-11 items-center gap-2 rounded-[14px] border border-border bg-background py-1.5 pr-1.5 pl-3 text-sm"
-      >
+      <Alert className="mx-3 mb-1.5 flex min-h-11 w-auto items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-3">
         <span className="min-w-0 flex-1 text-foreground">{notice.message}</span>
         {target && (
-          <button
-            type="button"
+          <Button
             onClick={() => settings.open(target)}
-            className="flex h-8 pointer-coarse:h-11 shrink-0 items-center rounded-full bg-accent px-3 text-xs font-medium text-foreground hover:bg-accent/80"
+            variant="secondary"
+            className="pointer-coarse:h-11 rounded-full text-xs"
           >
             {NOTICE_ACTION[target]}
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
+        <Button
           onClick={dictation.dismiss}
           aria-label="Dismiss"
-          className="flex size-8 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
+          variant="ghost"
+          size="icon"
+          className="pointer-coarse:size-11 rounded-full"
         >
           <X className="size-3.5" strokeWidth={1.75} />
-        </button>
-      </div>
+        </Button>
+      </Alert>
     );
   }
   if (phase === 'idle') return null;
@@ -122,21 +124,23 @@ export function DictationBar({ dictation }: { dictation: Dictation }) {
       : 'Waiting for the microphone…';
 
   return (
-    <div
+    <Card
+      variant="outline"
+      size="none"
       role="region"
       aria-label="Voice dictation"
       data-dictation-bar=""
-      className="mx-3 mb-1.5 flex min-h-11 flex-wrap items-center gap-2 rounded-[14px] border border-border bg-background px-2 py-1.5 text-sm animate-rise"
+      className="flex-row mx-3 mb-1.5 min-h-11 flex-wrap items-center gap-2 bg-background px-2 py-1.5 text-sm animate-rise"
     >
-      <button
-        type="button"
+      <Button
         onClick={dictation.cancel}
         aria-label="Cancel dictation"
-        className="flex h-8 pointer-coarse:size-11 sm:pointer-coarse:w-auto sm:pointer-coarse:px-3 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-xs font-medium text-muted-foreground transition-colors duration-[120ms] hover:bg-accent hover:text-foreground"
+        variant="ghost"
+        className="pointer-coarse:size-11 sm:pointer-coarse:w-auto sm:pointer-coarse:px-3 rounded-full text-xs"
       >
         <X aria-hidden className="size-4 sm:size-3.5" strokeWidth={1.75} />
         <span className="hidden sm:inline">Cancel</span>
-      </button>
+      </Button>
 
       <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
         {recording && (
@@ -168,16 +172,16 @@ export function DictationBar({ dictation }: { dictation: Dictation }) {
       </div>
 
       {recording && (
-        <button
-          type="button"
+        <Button
           onClick={dictation.toggle}
           aria-label="Finish dictation and transcribe"
-          className="flex h-8 pointer-coarse:h-11 shrink-0 items-center gap-1 rounded-full bg-foreground px-3 text-xs font-medium text-background transition-opacity duration-[120ms] hover:opacity-90"
+          variant="inverse"
+          className="pointer-coarse:h-11 rounded-full text-xs"
         >
           <Check aria-hidden className="size-3.5" strokeWidth={2} />
           Done
-        </button>
+        </Button>
       )}
-    </div>
+    </Card>
   );
 }

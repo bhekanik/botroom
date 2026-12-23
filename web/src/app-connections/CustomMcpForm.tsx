@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import { Globe, Terminal, Trash2 } from 'lucide-react';
 import type { McpServerChange } from '../../../contracts/generated/api-types.generated.ts';
-import { primaryButton, quietButton } from '@/forms';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 type HeaderDraft = { id: number; name: string; value: string };
 
@@ -57,68 +59,63 @@ export function CustomMcpForm({
       }}
     >
       <div className="flex gap-2">
-        <button
-          type="button"
+        <Button
           onClick={() => setTransport('remote_https')}
-          className={transport === 'remote_https' ? primaryButton : quietButton}
+          variant={transport === 'remote_https' ? 'default' : 'outline'}
         >
           <span className="inline-flex items-center gap-1.5">
             <Globe aria-hidden className="size-3.5" strokeWidth={1.75} />
             <span>Remote HTTPS</span>
           </span>
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           onClick={() => setTransport('stdio')}
-          className={transport === 'stdio' ? primaryButton : quietButton}
+          variant={transport === 'stdio' ? 'default' : 'outline'}
         >
           <span className="inline-flex items-center gap-1.5">
             <Terminal aria-hidden className="size-3.5" strokeWidth={1.75} />
             <span>Command (stdio)</span>
           </span>
-        </button>
+        </Button>
       </div>
-      <label className="flex flex-col gap-1 text-sm">
+      <Label className="flex-col items-stretch gap-1.5">
         <span className="font-medium">Name</span>
-        <input
+        <Input
           type="text"
           required
           value={name}
           onChange={(event) => setName(event.currentTarget.value)}
           placeholder="e.g. Stripe MCP or Home Inventory"
-          className="h-9 rounded-[8px] border border-border bg-background px-3 text-sm"
         />
-      </label>
+      </Label>
       {transport === 'remote_https' ? (
         <>
-          <label className="flex flex-col gap-1 text-sm">
+          <Label className="flex-col items-stretch gap-1.5">
             <span className="font-medium">Server URL</span>
-            <input
+            <Input
               type="url"
               required
               value={url}
               onChange={(event) => setUrl(event.currentTarget.value)}
               placeholder="https://mcp.example.com/mcp"
-              className="h-9 rounded-[8px] border border-border bg-background px-3 text-sm"
             />
-          </label>
+          </Label>
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium">HTTP headers (encrypted)</span>
-              <button
-                type="button"
-                className={quietButton}
+              <Button
+                variant="outline"
                 onClick={() => {
                   const id = nextId.current++;
                   setHeaders((prev) => [...prev, { id, name: '', value: '' }]);
                 }}
               >
                 Add header
-              </button>
+              </Button>
             </div>
             {headers.map((header) => (
               <div key={header.id} className="flex items-center gap-2">
-                <input
+                <Input
                   type="text"
                   value={header.name}
                   onChange={(event) => {
@@ -129,9 +126,9 @@ export function CustomMcpForm({
                   }}
                   placeholder="Authorization"
                   aria-label="Header name"
-                  className="h-9 flex-1 rounded-[8px] border border-border bg-background px-2.5 text-sm"
+                  className="flex-1"
                 />
-                <input
+                <Input
                   type="password"
                   value={header.value}
                   onChange={(event) => {
@@ -142,52 +139,49 @@ export function CustomMcpForm({
                   }}
                   placeholder="Bearer …"
                   aria-label="Header value"
-                  className="h-9 flex-1 rounded-[8px] border border-border bg-background px-2.5 text-sm"
+                  className="flex-1"
                 />
-                <button
-                  type="button"
+                <Button
                   aria-label="Remove header"
-                  className={quietButton}
+                  variant="outline"
                   onClick={() => setHeaders((prev) => prev.filter((row) => row.id !== header.id))}
                 >
                   <Trash2 aria-hidden className="size-3.5" strokeWidth={1.75} />
-                </button>
+                </Button>
               </div>
             ))}
           </div>
         </>
       ) : (
         <>
-          <label className="flex flex-col gap-1 text-sm">
+          <Label className="flex-col items-stretch gap-1.5">
             <span className="font-medium">Command</span>
-            <input
+            <Input
               type="text"
               required
               value={command}
               onChange={(event) => setCommand(event.currentTarget.value)}
               placeholder="npx"
-              className="h-9 rounded-[8px] border border-border bg-background px-3 text-sm"
             />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
+          </Label>
+          <Label className="flex-col items-stretch gap-1.5">
             <span className="font-medium">Arguments</span>
-            <input
+            <Input
               type="text"
               value={argsText}
               onChange={(event) => setArgsText(event.currentTarget.value)}
               placeholder="-y @modelcontextprotocol/server-filesystem /path"
-              className="h-9 rounded-[8px] border border-border bg-background px-3 text-sm"
             />
-          </label>
+          </Label>
         </>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className={primaryButton} disabled={busy}>
+        <Button type="submit" disabled={busy}>
           {transport === 'remote_https' ? 'Test & add' : 'Add command'}
-        </button>
-        <button type="button" className={quietButton} disabled={busy} onClick={onCancel}>
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   );
