@@ -46,22 +46,40 @@ export function appleHealthStatus(data: AppleHealthSettings): ToolStatus {
 
 export function whatsappStatus(data: WhatsAppSettings): ToolStatus {
   if (data.status === 'connected') {
+    const baseHelp = data.ownerPhone
+      ? `Messages go to ${data.ownerPhone}.`
+      : 'Ready to send messages.';
     return {
       value: data.botPhone ?? 'Connected',
-      help: data.ownerPhone ? `Messages go to ${data.ownerPhone}.` : 'Ready to send messages.',
+      help: data.lastError ? `${baseHelp} ${data.lastError}` : baseHelp,
     };
   }
   if (data.status === 'pairing') {
     return { value: 'Pairing…', help: 'Scan the QR code or enter the pairing code.' };
   }
-  if (data.status === 'connecting' || data.status === 'reconnecting') {
-    return { value: 'Reconnecting…', help: 'Restoring the linked WhatsApp session.' };
+  if (data.status === 'connecting') {
+    return {
+      value: 'Connecting…',
+      help: data.lastError ?? 'Restoring the linked WhatsApp session.',
+    };
   }
-  if (data.status === 'logged_out' || data.status === 'error') {
+  if (data.status === 'reconnecting') {
+    return {
+      value: 'Reconnecting…',
+      help: data.lastError ?? 'Restoring the linked WhatsApp session.',
+    };
+  }
+  if (data.status === 'logged_out') {
+    return {
+      value: 'Logged out',
+      help: data.lastError ?? 'Link WhatsApp again to keep messaging.',
+    };
+  }
+  if (data.status === 'error') {
     return { value: 'Needs attention', help: data.lastError ?? 'Pair WhatsApp again.' };
   }
   return {
-    value: 'Not connected',
+    value: 'Not set up',
     help: 'Link a dedicated WhatsApp account so bots can message you.',
   };
 }

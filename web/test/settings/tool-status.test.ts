@@ -1,5 +1,6 @@
 import type { AppleHealthSettings } from '@/settings/apple-health';
-import { appleHealthStatus, voiceStatus } from '@/settings/tool-status';
+import type { WhatsAppSettings } from '@/settings/whatsapp';
+import { appleHealthStatus, voiceStatus, whatsappStatus } from '@/settings/tool-status';
 
 const summary = (stt: string, tts: string, call: string) =>
   voiceStatus([
@@ -49,4 +50,37 @@ test('Tools distinguishes saved Apple Health samples from active sync', () => {
   expect(appleHealthStatus({ ...active, sync: { ...active.sync, totalSamples: 2 } }).help).toBe(
     '2 samples on your server.',
   );
+});
+
+test('Tools surfaces WhatsApp status labels and connected warnings cleanly', () => {
+  const base: WhatsAppSettings = {
+    storage: true,
+    connected: false,
+    status: 'disconnected',
+    ownerPhone: '+447700900123',
+    botPhone: null,
+    defaultBotId: null,
+    qr: null,
+    pairingCode: null,
+    pairingMode: null,
+    lastError: null,
+    lastConnectedAt: null,
+    lastMessageAt: null,
+  };
+  expect(whatsappStatus(base).value).toBe('Not set up');
+  expect(whatsappStatus({ ...base, status: 'connecting' }).value).toBe('Connecting…');
+  expect(whatsappStatus({ ...base, status: 'reconnecting' }).value).toBe('Reconnecting…');
+  expect(whatsappStatus({ ...base, status: 'logged_out' }).value).toBe('Logged out');
+  expect(
+    whatsappStatus({
+      ...base,
+      connected: true,
+      status: 'connected',
+      botPhone: '+447700900456',
+      lastError: 'Some messages could not be decrypted.',
+    }),
+  ).toEqual({
+    value: '+447700900456',
+    help: 'Messages go to +447700900123. Some messages could not be decrypted.',
+  });
 });
