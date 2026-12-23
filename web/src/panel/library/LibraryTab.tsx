@@ -261,14 +261,17 @@ function ArtifactRow({
     ? { target: '_blank', rel: 'noopener noreferrer' }
     : { download: item.name };
   const Icon = item.url ? ExternalLink : FileText;
+  const detail = [
+    item.url ? item.source || 'Link' : bytesLabel(item.bytes),
+    item.group,
+    item.inputEntryId !== undefined && 'Only you',
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const label = (
     <>
-      <span className="truncate text-base">{item.name}</span>
-      <span className="truncate text-xs text-muted-foreground">
-        {item.url ? item.source || 'Link' : bytesLabel(item.bytes)}
-        {item.group && ` · ${item.group}`}
-        {item.inputEntryId !== undefined && ' · Only you'}
-      </span>
+      <span className="truncate text-base">{item.name}</span>{' '}
+      <span className="truncate text-xs text-muted-foreground">{detail}</span>
     </>
   );
   const labelClass = 'flex min-w-0 flex-1 flex-col text-left outline-none focus-visible:underline';
@@ -276,7 +279,7 @@ function ArtifactRow({
     <div className="group flex h-12 items-center gap-3 px-3.5 transition-colors duration-[120ms] hover:bg-accent/60">
       <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
       {!item.url && isPdf(item.name) ? (
-        <PdfPreview name={item.name} href={href} className={labelClass}>
+        <PdfPreview name={item.name} href={href} detail={detail} className={labelClass}>
           {label}
         </PdfPreview>
       ) : (

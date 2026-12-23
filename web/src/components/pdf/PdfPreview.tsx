@@ -13,13 +13,17 @@ type FileProps = { href: string; name: string };
 export function PdfPreview({
   name,
   href,
+  detail,
   className,
   children,
-}: FileProps & { className: string; children: ReactNode }) {
+}: FileProps & { detail?: string; className: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className={className} aria-label={`View PDF: ${name}`}>
+      <DialogTrigger
+        className={className}
+        aria-label={`View PDF: ${name}${detail ? `, ${detail}` : ''}`}
+      >
         {children}
       </DialogTrigger>
       <DialogContent
