@@ -75,6 +75,32 @@ test('Settings keeps Undo reachable and F6 focuses it', async ({ page }) => {
   await expect(dialog).toBeVisible();
 });
 
+test('A setting that saves from a dropdown keeps the keyboard focus on it', async ({ page }) => {
+  await home(page);
+  await page.goto(new URL('/?settings=phone', page.url()).href);
+  const provider = page.getByRole('combobox', { name: 'Active calling provider' });
+  await expect(provider).toHaveText('AgentPhone');
+  await page.route('**/api/v1/**', async (route) => {
+    if (route.request().method() !== 'GET') await new Promise((done) => setTimeout(done, 500));
+    await route.continue();
+  });
+  await provider.focus();
+  for (const [key, name] of [
+    ['ArrowDown', 'Vapi'],
+    ['ArrowUp', 'AgentPhone'],
+  ] as const) {
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await page.keyboard.press(key);
+    await page.keyboard.press('Enter');
+    await expect(provider).toHaveAttribute('aria-readonly', 'true');
+    await expect(provider).toBeFocused();
+    await expect(provider).not.toHaveAttribute('aria-readonly', 'true');
+    await expect(provider).toHaveText(name);
+    await expect(provider).toBeFocused();
+  }
+});
+
 for (const mode of ['normal', 'app', 'system'] as const) {
   test(`Settings dialog motion follows the ${mode} preference`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: mode === 'system' ? 'reduce' : 'no-preference' });

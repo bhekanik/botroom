@@ -199,7 +199,7 @@ export function WhatsAppDefaultBotRow({
         id={selectId}
         label="Default bot for WhatsApp messages"
         value={defaultBotId ?? ''}
-        disabled={busy}
+        saving={busy}
         onChange={(next) => onChange(next || null)}
         options={[
           { value: '', label: 'Last active bot' },

@@ -204,6 +204,7 @@ export function QuietSelect<T extends string>({
   onChange,
   label,
   disabled,
+  saving,
   placeholder,
   className,
 }: {
@@ -212,6 +213,7 @@ export function QuietSelect<T extends string>({
   onChange: (value: T) => void;
   label: string;
   disabled?: boolean;
+  saving?: boolean;
   placeholder?: string;
   className?: string;
 }) {
@@ -220,7 +222,13 @@ export function QuietSelect<T extends string>({
     if (option && option.value !== value) onChange(option.value);
   };
   return (
-    <Select items={options} value={value} onValueChange={choose} disabled={disabled ?? false}>
+    <Select
+      items={options}
+      value={value}
+      onValueChange={choose}
+      disabled={disabled ?? false}
+      readOnly={saving ?? false}
+    >
       <SelectTrigger
         aria-label={label}
         className={cn(
@@ -251,6 +259,7 @@ export function SelectField({
   label,
   placeholder,
   disabled,
+  saving,
   required,
   size = 'default',
   className,
@@ -262,6 +271,7 @@ export function SelectField({
   label?: string;
   placeholder?: string;
   disabled?: boolean;
+  saving?: boolean;
   required?: boolean;
   size?: 'sm' | 'default';
   className?: string;
@@ -272,6 +282,7 @@ export function SelectField({
       value={options.some((option) => option.value === value) ? value : null}
       onValueChange={(next) => onChange(next ?? '')}
       disabled={disabled ?? false}
+      readOnly={saving ?? false}
       required={required ?? false}
     >
       <SelectTrigger

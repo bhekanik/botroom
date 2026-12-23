@@ -230,7 +230,7 @@ function PersonRow({
           <SelectField
             id={`merge-${person.id}`}
             size="sm"
-            disabled={busy}
+            saving={busy}
             value={targetId}
             onChange={setTargetId}
             placeholder="Choose a person"

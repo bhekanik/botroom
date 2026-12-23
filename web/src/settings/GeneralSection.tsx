@@ -162,7 +162,7 @@ function WorkspaceGroup() {
           value={saving ?? current}
           options={zones}
           placeholder="Choose a timezone"
-          disabled={!!zone.pending}
+          saving={!!zone.pending}
           onChange={saveZone}
         />
       </Row>

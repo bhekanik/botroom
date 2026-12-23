@@ -219,7 +219,7 @@ function Preferences({
           label="Reading speed"
           value={String(data.speed ?? 1)}
           options={speeds}
-          disabled={busy}
+          saving={busy}
           onChange={(value) =>
             void change('speed', { kind: 'settings', body: { speed: Number(value) } })
           }
@@ -236,7 +236,7 @@ function Preferences({
           label="Dictation language"
           value={data.language || 'auto'}
           options={data.languages.map((l) => ({ value: l.value, label: l.label }))}
-          disabled={busy}
+          saving={busy}
           onChange={(value) =>
             void change('language', { kind: 'settings', body: { language: value } })
           }
