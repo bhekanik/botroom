@@ -51,6 +51,7 @@ export function wirePersonalConnectors(
     now: clock,
     onChange: onWhatsAppChange,
     onLog: (message) => store.log(null, 'whatsapp', message),
+    rehearsal: process.env.BOTROOM_REHEARSAL === '1',
     autoConnect: process.env.BOTROOM_REHEARSAL !== '1',
     ...whatsappOptions,
   });

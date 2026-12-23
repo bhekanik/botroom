@@ -16,6 +16,7 @@ export type WhatsAppInboundDeps = {
     bots(): ReadonlyArray<BotRecord>;
     db: Store['db'];
     log: Store['log'];
+    readLabels?: (rootRunId: string) => { confidentiality?: string } | null;
   };
   privacy: Pick<Privacy, 'canSeeBot' | 'ownsBot'>;
   desks: { ensure(botId: string, account: string): Promise<{ id: string }> };
@@ -41,6 +42,10 @@ export type WhatsAppInboundDeps = {
 
 const ACK_AFTER_MS = 5_000;
 const TYPING_REFRESH_MS = 10_000;
+const MAX_QUOTED_CONTEXT_CHARS = 500;
+const LONG_REPLY_LINK_THRESHOLD = 2_000;
+const MAX_AUTO_REPLY_CHARS = 12_000;
+
 export const WHATSAPP_ACK_TEXTS = [
   'Got it. I’m working on it and will reply here.',
   'On it. I’ll send the answer here when it’s ready.',
@@ -91,6 +96,47 @@ function aliasesByBot(store: Pick<Store, 'db'>): Map<string, string[]> {
     map.set(row.botId, list);
   }
   return map;
+}
+
+function withQuotedContext(text: string, quotedText?: string | null): string {
+  const quoted = quotedText?.trim();
+  if (!quoted) return text;
+  const snippet =
+    quoted.length > MAX_QUOTED_CONTEXT_CHARS
+      ? `${quoted.slice(0, MAX_QUOTED_CONTEXT_CHARS - 3).trimEnd()}...`
+      : quoted;
+  return `[Replying to WhatsApp message: "${snippet}"]\n\n${text}`;
+}
+
+function prepareAutoReply(
+  reply: string,
+  botName: string,
+  chatUrl: string | null,
+): { message: string; includeLink: boolean } {
+  if (!reply) {
+    return {
+      message: chatUrl
+        ? `Open ${botName} in Botroom to review or continue: ${chatUrl}`
+        : 'Done. Open Botroom to review.',
+      includeLink: false,
+    };
+  }
+  if (reply.length > MAX_AUTO_REPLY_CHARS) {
+    const limit = MAX_AUTO_REPLY_CHARS - 200;
+    let cut = reply.lastIndexOf('\n\n', limit);
+    if (cut < Math.floor(limit * 0.5)) cut = reply.lastIndexOf('\n', limit);
+    if (cut < Math.floor(limit * 0.5)) cut = reply.lastIndexOf(' ', limit);
+    if (cut < Math.floor(limit * 0.5)) cut = limit;
+    const excerpt = reply.slice(0, cut).trimEnd();
+    const suffix = chatUrl
+      ? `\n\n...\n\nRead the full reply in Botroom: ${chatUrl}`
+      : '\n\n...\n\nOpen Botroom to read the full reply.';
+    return { message: `${excerpt}${suffix}`, includeLink: false };
+  }
+  return {
+    message: reply,
+    includeLink: Boolean(chatUrl) && reply.length > LONG_REPLY_LINK_THRESHOLD,
+  };
 }
 
 export function routeWhatsAppBot(
@@ -152,17 +198,28 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     if (!routed) {
       await whatsapp.sendToOwner(event.account, {
         message: 'No bot is available for your account yet. Create a bot in Botroom first.',
+        priority: 'reply',
+        includeLink: false,
       });
       return;
     }
 
     const { bot, text } = routed;
     const chat = await desks.ensure(bot.id, event.account);
+    whatsapp.recordInboundRouting(event.account, event.waMessageId, bot.id, chat.id);
     const chatUrl = botOriginUrl(publicOrigin(), bot.id);
     const startedAt = now();
-    const typing = () => whatsapp.setPresence(event.account, 'composing').catch(() => {});
-    await typing();
-    const typingTimer = setInterval(() => void typing(), typingRefreshMs);
+    const reactionTarget = event.senderJid
+      ? { jid: event.senderJid, waMessageId: event.waMessageId }
+      : null;
+    const react = (emoji: string) => {
+      if (!reactionTarget) return;
+      void whatsapp.sendReaction(event.account, reactionTarget, emoji).catch(() => {});
+    };
+    react('👀');
+    const refreshTyping = () => whatsapp.setPresence(event.account, 'composing').catch(() => {});
+    await whatsapp.beginTyping(event.account).catch(() => {});
+    const typingTimer = setInterval(() => void refreshTyping(), typingRefreshMs);
     let ack: Promise<unknown> | null = null;
     const ackTimer = setTimeout(() => {
       let resolvedName: string | null = null;
@@ -174,8 +231,10 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
           message: whatsAppAckText(event.waMessageId, resolvedName),
           botId: bot.id,
           botName: bot.name,
+          priority: 'ack',
+          includeLink: false,
         })
-        .then(typing)
+        .then(refreshTyping)
         .catch(() => {});
     }, ackAfterMs);
     const settleAck = async () => {
@@ -183,37 +242,71 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
       clearInterval(typingTimer);
       await ack;
     };
-    const admitted: { runId?: string } = {};
+    const admitted: { runId?: string; rootRunId?: string } = {};
     try {
-      const accepted = await submit(chat.id, text, `wa-${event.waMessageId}`, null, {
+      const content = withQuotedContext(text, event.quotedText);
+      const accepted = await submit(chat.id, content, `wa-${event.waMessageId}`, null, {
         source: 'owner',
         words: 'person',
         account: event.account,
         onAdmitted: (native) => {
-          if (native.kind === 'run') admitted.runId = native.runId;
+          if (native.kind === 'run') {
+            admitted.runId = native.runId;
+            admitted.rootRunId = native.rootRunId;
+          }
         },
       });
       await accepted.wait(BACKGROUND_CONTEXT);
       await settleAck();
-      if (whatsapp.hasOutboundSince(event.account, chat.id, startedAt)) return;
+      const effectiveRunId = admitted.runId ?? accepted.id;
+      const rootRunId = admitted.rootRunId ?? effectiveRunId;
+      if (rootRunId && store.readLabels?.(rootRunId)?.confidentiality === 'secret') {
+        store.log(
+          chat.id,
+          'whatsapp',
+          'Blocked WhatsApp auto-reply because the run accessed secret data.',
+        );
+        await whatsapp.sendToOwner(event.account, {
+          message: chatUrl
+            ? `I finished your request, but the answer involves secret information so I cannot send it over WhatsApp. View it in Botroom: ${chatUrl}`
+            : 'I finished your request, but the answer involves secret information so I cannot send it over WhatsApp. Open Botroom to view it.',
+          botId: bot.id,
+          botName: bot.name,
+          chatId: chat.id,
+          runId: effectiveRunId,
+          priority: 'reply',
+          includeLink: false,
+        });
+        react('✅');
+        return;
+      }
+      if (
+        whatsapp.hasOutboundForRun(event.account, chat.id, effectiveRunId, startedAt) ||
+        (rootRunId !== effectiveRunId &&
+          whatsapp.hasOutboundForRun(event.account, chat.id, rootRunId))
+      ) {
+        react('✅');
+        return;
+      }
       const after = await transcript(chat.id);
-      const reply = extractReplyAfterRun(after.entries, admitted.runId ?? accepted.id).trim();
-      const body =
-        reply ||
-        (chatUrl
-          ? `Open ${bot.name} in Botroom to review or continue: ${chatUrl}`
-          : 'Done. Open Botroom to review.');
+      const reply = extractReplyAfterRun(after.entries, effectiveRunId).trim();
+      const prepared = prepareAutoReply(reply, bot.name, chatUrl);
       await whatsapp.sendToOwner(event.account, {
-        message: body,
+        message: prepared.message,
         botId: bot.id,
         botName: bot.name,
         chatId: chat.id,
         chatUrl,
+        includeLink: prepared.includeLink,
+        runId: effectiveRunId,
+        priority: 'reply',
       });
+      react('✅');
     } catch (error) {
       await settleAck();
       const reason = error instanceof Error ? error.message : String(error);
       store.log(chat.id, 'whatsapp', `Inbound WhatsApp turn failed: ${reason}`);
+      react('❌');
       await whatsapp
         .sendToOwner(event.account, {
           message: `Could not deliver your message to ${bot.name}: ${reason}`,
@@ -221,10 +314,13 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
           botName: bot.name,
           chatId: chat.id,
           chatUrl,
+          includeLink: Boolean(chatUrl),
+          runId: admitted.runId ?? null,
+          priority: 'reply',
         })
         .catch(() => {});
     } finally {
-      await whatsapp.setPresence(event.account, 'paused').catch(() => {});
+      await whatsapp.endTyping(event.account).catch(() => {});
     }
   });
 }

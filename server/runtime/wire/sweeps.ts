@@ -22,7 +22,7 @@ type Before = Pick<
     ConversationStage,
     'constraints' | 'goalRuns' | 'workControls' | 'compactions' | 'settleCompactions'
   > &
-  Pick<ProvidersStage, 'appConnections'>;
+  Pick<ProvidersStage, 'appConnections' | 'whatsapp'>;
 
 export function wireSweeps(before: Before, late: Late) {
   const {
@@ -132,6 +132,18 @@ export function wireSweeps(before: Before, late: Late) {
       return null;
     }
   };
+  const sweepWhatsAppRetention = () => {
+    try {
+      return before.whatsapp?.pruneMessages() ?? 0;
+    } catch (error) {
+      store.log(
+        null,
+        'error',
+        `WhatsApp message retention: ${String((error as Error).message).slice(0, 300)}`,
+      );
+      return null;
+    }
+  };
   const sweepRetention = () => ({
     trust: sweepTrust(),
     attention: sweepAttention(),
@@ -140,6 +152,7 @@ export function wireSweeps(before: Before, late: Late) {
     constraintProposals: sweepConstraintProposals(),
     conversationRequests: sweepConversationRequests(),
     journal: sweepJournalRetention(),
+    whatsapp: sweepWhatsAppRetention(),
   });
   const trustSweep = setInterval(sweepRetention, TRUST_RETENTION_SWEEP_MS);
   trustSweep.unref();

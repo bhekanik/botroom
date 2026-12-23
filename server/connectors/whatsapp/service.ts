@@ -8,6 +8,7 @@ import {
 } from './phone.ts';
 import { WhatsAppSessionManager } from './session-manager.ts';
 import { WhatsAppStore } from './store.ts';
+import { WhatsAppError } from './types.ts';
 import type {
   WhatsAppConnectionStatus,
   WhatsAppInboundMessage,
@@ -15,48 +16,45 @@ import type {
   WhatsAppOwnerInboundEvent,
   WhatsAppPairingMode,
   WhatsAppSendInput,
+  WhatsAppSendPriority,
   WhatsAppSendResult,
   WhatsAppSettingsView,
 } from './types.ts';
 
+export { WhatsAppError };
+
 const SALT = Buffer.from('botroom whatsapp auth', 'utf8');
 const CONTEXT = Buffer.from('botroom/whatsapp-auth/v1 aes-256-gcm', 'utf8');
 const RATE_WINDOW_MS = 60_000;
-const RATE_MAX_SENDS = 6;
+const RATE_MAX_TOOL_SENDS = 6;
+const RATE_MAX_REPLY_SENDS = 12;
 const MAX_INBOUND_AGE_MS = 15 * 60_000;
-
-export class WhatsAppError extends Error {
-  declare status: number;
-  declare code: string;
-  constructor(
-    message: string,
-    { status = 400, code = 'bad_request' }: { status?: number; code?: string } = {},
-  ) {
-    super(message);
-    this.status = status;
-    this.code = code;
-  }
-}
+const MESSAGE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
 export class WhatsAppService {
   readonly store: WhatsAppStore;
   private readonly dataKey: Buffer | null;
   private readonly sessions: WhatsAppSessionManager;
   private readonly autoConnect: boolean;
+  private readonly rehearsal: boolean;
   private readonly chunkDelayMs: number;
   private readonly reconnectWaitMs: number;
   private readonly now: () => number;
   private readonly onChange: (account: string) => void;
   private readonly onLog: (message: string) => void;
   private inboundHandler: ((event: WhatsAppOwnerInboundEvent) => Promise<void> | void) | null;
-  private readonly sendLog = new Map<string, number[]>();
+  private readonly toolSendLog = new Map<string, number[]>();
+  private readonly replySendLog = new Map<string, number[]>();
+  private readonly sendChains = new Map<string, Promise<void>>();
+  private readonly typingCounts = new Map<string, number>();
 
   constructor(options: WhatsAppOptions) {
     this.store = new WhatsAppStore(options.db);
     this.dataKey = options.secret
       ? deriveDataKey(options.secret, { salt: SALT, context: CONTEXT })
       : null;
-    this.autoConnect = options.autoConnect ?? true;
+    this.rehearsal = options.rehearsal ?? false;
+    this.autoConnect = this.rehearsal ? false : (options.autoConnect ?? true);
     this.chunkDelayMs = options.chunkDelayMs ?? 300;
     this.reconnectWaitMs = options.reconnectWaitMs ?? 8_000;
     this.now = options.now ?? Date.now;
@@ -84,7 +82,9 @@ export class WhatsAppService {
   }
 
   init(): void {
-    if (!this.autoConnect || !this.dataKey || this.sessions.isClosed) return;
+    if (this.rehearsal || this.sessions.isClosed) return;
+    this.store.resetStalePairing(this.now());
+    if (!this.autoConnect || !this.dataKey) return;
     for (const row of this.store.listAutoConnectAccounts()) {
       void this.sessions.connect(row.account, { pairing: false }).catch((error) => {
         this.onLog(
@@ -115,34 +115,32 @@ export class WhatsAppService {
     };
   }
 
-  isConnected(account: string): boolean {
-    return this.view(account).connected;
-  }
-
-  ownerPhoneOf(account: string): string | null {
-    return this.store.getConnection(account)?.ownerPhone || null;
-  }
-
-  defaultBotIdOf(account: string): string | null {
-    return this.store.getConnection(account)?.defaultBotId ?? null;
-  }
-
-  findMessage(account: string, waMessageId: string) {
-    return this.store.findMessage(account, waMessageId);
-  }
-
-  latestBotId(account: string): string | null {
-    return this.store.latestBotId(account);
-  }
-
-  hasOutboundSince(account: string, chatId: string, sinceMs: number): boolean {
-    return this.store.hasOutboundSince(account, chatId, sinceMs);
-  }
+  isConnected = (account: string): boolean => this.view(account).connected;
+  ownerPhoneOf = (account: string): string | null =>
+    this.store.getConnection(account)?.ownerPhone || null;
+  defaultBotIdOf = (account: string): string | null =>
+    this.store.getConnection(account)?.defaultBotId ?? null;
+  findMessage = (account: string, waMessageId: string) =>
+    this.store.findMessage(account, waMessageId);
+  latestBotId = (account: string): string | null => this.store.latestBotId(account);
+  hasOutboundSince = (account: string, chatId: string, sinceMs: number): boolean =>
+    this.store.hasOutboundSince(account, chatId, sinceMs);
+  hasOutboundForRun = (account: string, chatId: string, runId: string, sinceMs?: number): boolean =>
+    this.store.hasOutboundForRun(account, chatId, runId, sinceMs);
+  recordInboundRouting = (
+    account: string,
+    waMessageId: string,
+    botId: string,
+    chatId: string,
+  ): void => this.store.assignMessageRoute(account, waMessageId, botId, chatId);
+  pruneMessages = (maxAgeMs = MESSAGE_RETENTION_MS): number =>
+    this.store.pruneMessages(this.now() - maxAgeMs);
 
   async startPairing(
     account: string,
     input: { ownerPhone: string; mode?: WhatsAppPairingMode; botPhone?: string },
   ): Promise<WhatsAppSettingsView> {
+    this.assertNotRehearsal();
     if (!this.dataKey) {
       throw new WhatsAppError(
         'WhatsApp setup needs the server secret (BETTER_AUTH_SECRET) so credentials can be encrypted.',
@@ -174,6 +172,7 @@ export class WhatsAppService {
     rt.pairingMode = mode;
     rt.pairingBotPhone = botPhone;
     rt.reconnectAttempts = 0;
+    rt.restartBurst = 0;
     rt.decryptErrors = 0;
     this.emit(account);
     await this.sessions.connect(account, { pairing: true, pairingBotPhone: botPhone });
@@ -215,6 +214,10 @@ export class WhatsAppService {
       patch.lastError = null;
     }
     this.store.upsertConnection(account, patch, this.now());
+    const live = this.sessions.accounts.get(account);
+    if (live?.status === 'connected' && live.session?.warmLid) {
+      void live.session.warmLid(toWhatsAppJid(nextOwnerPhone)).catch(() => {});
+    }
     this.emit(account);
     return this.view(account);
   }
@@ -222,21 +225,53 @@ export class WhatsAppService {
   async sendTest(account: string): Promise<WhatsAppSendResult> {
     return this.sendToOwner(account, {
       message: 'Botroom is connected to WhatsApp. You can reply here or message any bot directly.',
+      priority: 'tool',
     });
   }
 
+  async beginTyping(account: string): Promise<void> {
+    const next = (this.typingCounts.get(account) ?? 0) + 1;
+    this.typingCounts.set(account, next);
+    await this.setPresence(account, 'composing');
+  }
+
+  async endTyping(account: string): Promise<void> {
+    const current = this.typingCounts.get(account) ?? 0;
+    if (current <= 1) {
+      this.typingCounts.delete(account);
+      await this.setPresence(account, 'paused');
+    } else {
+      this.typingCounts.set(account, current - 1);
+    }
+  }
+
   async setPresence(account: string, state: 'composing' | 'paused'): Promise<void> {
+    if (this.rehearsal) return;
     const row = this.store.getConnection(account);
     const live = this.sessions.accounts.get(account);
     if (!row?.ownerPhone || !live?.session || live.status !== 'connected') return;
     await live.session.sendPresence?.(toWhatsAppJid(row.ownerPhone), state);
   }
 
+  async sendReaction(
+    account: string,
+    target: { jid: string; waMessageId: string },
+    emoji: string,
+  ): Promise<void> {
+    if (this.rehearsal) return;
+    const live = this.sessions.accounts.get(account);
+    if (!live?.session || live.status !== 'connected') return;
+    await live.session.sendReaction?.(target.jid, target.waMessageId, emoji);
+  }
+
   async disconnect(
     account: string,
     options: { logout?: boolean } = {},
   ): Promise<WhatsAppSettingsView> {
-    await this.sessions.stop(account, options.logout !== false);
+    const live = this.sessions.accounts.get(account);
+    const shouldLogout = options.logout !== false && live?.status !== 'pairing';
+    await this.sessions.stop(account, shouldLogout);
+    this.typingCounts.delete(account);
     this.store.clearAuthState(account);
     if (this.store.getConnection(account)) {
       this.store.upsertConnection(
@@ -250,24 +285,46 @@ export class WhatsAppService {
   }
 
   async sendToOwner(account: string, input: WhatsAppSendInput): Promise<WhatsAppSendResult> {
-    const row = this.store.getConnection(account);
-    if (!row || !row.ownerPhone) {
-      throw new WhatsAppError(
-        'WhatsApp is not set up for this account. Open Settings → Tools → WhatsApp to link your bot number.',
-        { status: 400, code: 'not_configured' },
-      );
+    this.assertNotRehearsal();
+    return this.enqueueSend(account, () => this.sendToOwnerSerialized(account, input));
+  }
+
+  async close(): Promise<void> {
+    this.typingCounts.clear();
+    await this.sessions.closeAll();
+  }
+
+  private assertNotRehearsal(): void {
+    if (this.rehearsal) {
+      throw new WhatsAppError('WhatsApp network actions are disabled during rehearsal.', {
+        status: 503,
+        code: 'rehearsal',
+      });
     }
-    const text = typeof input.message === 'string' ? input.message.trim() : '';
-    if (!text) {
-      throw new WhatsAppError('Message text is required.', { status: 400, code: 'invalid_input' });
-    }
+  }
+
+  private enqueueSend<T>(account: string, task: () => Promise<T>): Promise<T> {
+    const prior = this.sendChains.get(account) ?? Promise.resolve();
+    const run = prior.catch(() => {}).then(task);
+    const tail = run.then(
+      () => {},
+      () => {},
+    );
+    this.sendChains.set(account, tail);
+    void tail.finally(() => {
+      if (this.sendChains.get(account) === tail) this.sendChains.delete(account);
+    });
+    return run;
+  }
+
+  private async ensureLiveSession(account: string, rowStatus: WhatsAppConnectionStatus) {
     const rt = this.sessions.accounts.get(account);
     if (!rt?.session || rt.status !== 'connected') {
       if (rt && (rt.status === 'connecting' || rt.status === 'reconnecting')) {
         await this.sessions.waitForOpen(rt, this.reconnectWaitMs);
       } else {
         throw new WhatsAppError(
-          row.status === 'logged_out'
+          rowStatus === 'logged_out'
             ? 'WhatsApp was logged out. Open Settings → Tools → WhatsApp to link it again.'
             : 'WhatsApp is not connected right now. Check Settings → Tools → WhatsApp.',
           { status: 503, code: 'not_connected' },
@@ -281,11 +338,30 @@ export class WhatsAppService {
         { status: 503, code: 'not_connected' },
       );
     }
+    return live.session;
+  }
 
-    this.checkRateLimit(account);
+  private async sendToOwnerSerialized(
+    account: string,
+    input: WhatsAppSendInput,
+  ): Promise<WhatsAppSendResult> {
+    const row = this.store.getConnection(account);
+    if (!row?.ownerPhone) {
+      throw new WhatsAppError(
+        'WhatsApp is not set up for this account. Open Settings → Tools → WhatsApp to link your bot number.',
+        { status: 400, code: 'not_configured' },
+      );
+    }
+    const text = typeof input.message === 'string' ? input.message.trim() : '';
+    if (!text) {
+      throw new WhatsAppError('Message text is required.', { status: 400, code: 'invalid_input' });
+    }
+    await this.ensureLiveSession(account, row.status);
+    this.checkRateLimit(account, input.priority ?? 'tool');
     const formatted = formatWhatsAppMessage(text, {
       botName: input.botName,
       chatUrl: input.chatUrl,
+      includeLink: input.includeLink,
     });
     const chunks = chunkWhatsAppText(formatted);
     const jid = toWhatsAppJid(row.ownerPhone);
@@ -294,13 +370,14 @@ export class WhatsAppService {
       if (index > 0 && this.chunkDelayMs > 0) {
         await new Promise((resolve) => setTimeout(resolve, this.chunkDelayMs));
       }
-      const waId = await live.session.sendText(jid, chunks[index]!);
+      const waId = await this.sendChunkWithReconnect(account, jid, chunks[index]!);
       if (waId) messageIds.push(waId);
       this.store.recordMessage({
         account,
         botId: input.botId ?? null,
         chatId: input.chatId ?? null,
         waMessageId: waId,
+        runId: input.runId ?? null,
         direction: 'outbound',
         createdAt: this.now(),
       });
@@ -310,7 +387,6 @@ export class WhatsAppService {
       { lastMessageAt: this.now(), lastError: null },
       this.now(),
     );
-    this.emit(account);
     return {
       status: 'sent',
       to: row.ownerPhone,
@@ -320,8 +396,25 @@ export class WhatsAppService {
     };
   }
 
-  async close(): Promise<void> {
-    await this.sessions.closeAll();
+  private async sendChunkWithReconnect(
+    account: string,
+    jid: string,
+    text: string,
+  ): Promise<string | null> {
+    const session = await this.ensureLiveSession(account, 'disconnected');
+    try {
+      return await session.sendText(jid, text);
+    } catch (error) {
+      const current = this.sessions.accounts.get(account);
+      if (current && (current.status === 'connecting' || current.status === 'reconnecting')) {
+        await this.sessions.waitForOpen(current, this.reconnectWaitMs);
+        const recovered = this.sessions.accounts.get(account);
+        if (recovered?.session && recovered.status === 'connected') {
+          return await recovered.session.sendText(jid, text);
+        }
+      }
+      throw error;
+    }
   }
 
   private handleInbound(account: string, message: WhatsAppInboundMessage): void {
@@ -329,7 +422,8 @@ export class WhatsAppService {
     if (!row?.ownerPhone || !message.senderPhone) return;
     if (message.senderPhone !== row.ownerPhone) return;
     const text = message.text.trim();
-    if (!text) return;
+    const media = message.media ?? null;
+    if (!text && !media) return;
     const now = this.now();
     if (message.timestampMs !== null && now - message.timestampMs > MAX_INBOUND_AGE_MS) return;
     if (this.store.hasMessage(account, message.waMessageId)) return;
@@ -346,7 +440,6 @@ export class WhatsAppService {
       createdAt: now,
     });
     this.store.upsertConnection(account, { lastMessageAt: now }, now);
-    this.emit(account);
     void this.sessions.accounts
       .get(account)
       ?.session?.markRead?.(message.senderJid, message.waMessageId)
@@ -357,9 +450,12 @@ export class WhatsAppService {
       this.inboundHandler({
         account,
         waMessageId: message.waMessageId,
+        senderJid: message.senderJid,
         senderPhone: message.senderPhone,
         text,
         quotedMessageId: message.quotedMessageId,
+        quotedText: message.quotedText ?? null,
+        media,
       }),
     ).catch((error) => {
       this.onLog(
@@ -368,17 +464,20 @@ export class WhatsAppService {
     });
   }
 
-  private checkRateLimit(account: string): void {
+  private checkRateLimit(account: string, priority: WhatsAppSendPriority): void {
+    if (priority === 'ack') return;
     const now = this.now();
-    const recent = (this.sendLog.get(account) ?? []).filter((ts) => now - ts < RATE_WINDOW_MS);
-    if (recent.length >= RATE_MAX_SENDS) {
+    const bucket = priority === 'reply' ? this.replySendLog : this.toolSendLog;
+    const limit = priority === 'reply' ? RATE_MAX_REPLY_SENDS : RATE_MAX_TOOL_SENDS;
+    const recent = (bucket.get(account) ?? []).filter((ts) => now - ts < RATE_WINDOW_MS);
+    if (recent.length >= limit) {
       throw new WhatsAppError(
-        'WhatsApp rate limit reached (6 messages per minute). Wait a moment before sending another message.',
+        `WhatsApp rate limit reached (${limit} messages per minute). Wait a moment before sending another message.`,
         { status: 429, code: 'rate_limited' },
       );
     }
     recent.push(now);
-    this.sendLog.set(account, recent);
+    bucket.set(account, recent);
   }
 
   private emit(account: string): void {
