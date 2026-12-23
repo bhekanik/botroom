@@ -144,16 +144,25 @@ test('a shell or native job without a valid bot id fails closed before any proce
 });
 
 test("a bot's ssh reads only its own ~/.ssh, and a signed-in CLI runs with the person's HOME", async (t) => {
+  withEnv(t, {
+    XDG_STATE_HOME: '/person/.local/state',
+    XDG_RUNTIME_DIR: '/run/user/1000',
+    DBUS_SESSION_BUS_ADDRESS: 'unix:path=/run/user/1000/bus',
+  });
   const { agent, dir, state } = worker(t);
   const fakeSsh = join(dir, 'ssh');
   writeFileSync(fakeSsh, '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o700 });
   const fakeGh = join(dir, 'gh');
   writeFileSync(
     fakeGh,
-    '#!/bin/sh\necho "HOME=$HOME"\necho "XDG=${XDG_CONFIG_HOME-unset}"\necho "PATH=$PATH"\n',
+    '#!/bin/sh\necho "HOME=$HOME"\necho "XDG=${XDG_CONFIG_HOME-unset}"\necho "XDG_STATE_HOME=${XDG_STATE_HOME-unset}"\necho "XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR-unset}"\necho "DBUS_SESSION_BUS_ADDRESS=${DBUS_SESSION_BUS_ADDRESS-unset}"\necho "PATH=$PATH"\n',
     { mode: 0o700 },
   );
   agent.installedBinary = async (name) => ({ ssh: fakeSsh, gh: fakeGh })[name] || false;
+  await agent.execute(shell('plain', 'env'), 1);
+  const plain = envOf(agent, 'plain');
+  assert.equal(plain.XDG_RUNTIME_DIR, undefined);
+  assert.equal(plain.DBUS_SESSION_BUS_ADDRESS, undefined);
   await agent.execute(shell('ssh', 'ssh git@example.com'), 1);
   const argv = JSON.parse(agent.row('ssh')!.result!).output.trim().split('\n');
   const home = join(state, 'bot-homes', 'bot-a');
@@ -168,6 +177,9 @@ test("a bot's ssh reads only its own ~/.ssh, and a signed-in CLI runs with the p
   await agent.execute(shell('gh', 'gh auth status'), 1);
   const gh = envOf(agent, 'gh');
   assert.equal(gh.HOME, homedir(), "a signed-in CLI keeps the person's own sign-in");
+  assert.equal(gh.XDG_STATE_HOME, '/person/.local/state');
+  assert.equal(gh.XDG_RUNTIME_DIR, '/run/user/1000');
+  assert.equal(gh.DBUS_SESSION_BUS_ADDRESS, 'unix:path=/run/user/1000/bus');
   assert.equal(gh.PATH, '/usr/bin:/bin', 'and does not see bot-bin');
 });
 
