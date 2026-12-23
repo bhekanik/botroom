@@ -361,7 +361,7 @@ export function createRunTracking<Scheduled extends ScheduledTask>(
         if (!sliceEnd && !publicResearch.get(id))
           void deps.requestEnd?.ended(id, run, { resultRecorded: missingOutcome });
         const resultDelivery =
-          /^(?:native-result-|action-result-|helper-result-|delegate-(?:task|slice|result)-|slice-)/.test(
+          /^(?:native-result-|action-result-|helper-result-|delegate-|slice-)/.test(
             String(run.requestId),
           ) || String(run.requestId).endsWith(RESULT_SUFFIX);
         if (

@@ -89,6 +89,14 @@ export function isWaitingOnPerson(item: VoiceWorkItemLike, personRefs: PersonRef
   return item.authority === 'ask' || item.status === 'blocked';
 }
 
+function trimOnBoundary(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  const slice = text.slice(0, maxChars);
+  const floor = Math.floor(maxChars * 0.6);
+  const cut = Math.max(slice.lastIndexOf('\n'), slice.lastIndexOf(' '));
+  return (cut >= floor ? slice.slice(0, cut) : slice).trimEnd();
+}
+
 export function resolveScheduledOpening(
   call:
     | {
@@ -103,7 +111,7 @@ export function resolveScheduledOpening(
   chatId: string,
   botId: string,
   latestAssistantText: string | null | undefined,
-  maxChars = 2_000,
+  maxChars = 4_000,
 ): string | undefined {
   if (
     !call ||
@@ -117,11 +125,11 @@ export function resolveScheduledOpening(
   const stored = call.reason?.trim() || '';
   const recent = latestAssistantText?.trim() || '';
   if (call.trigger === 'schedule' && recent) {
-    if (!stored) return recent.slice(0, maxChars);
+    if (!stored) return trimOnBoundary(recent, maxChars);
     const prefix = stored.slice(0, Math.min(80, stored.length));
     if (recent.length > stored.length && recent.startsWith(prefix)) {
-      return recent.slice(0, maxChars);
+      return trimOnBoundary(recent, maxChars);
     }
   }
-  return stored ? stored.slice(0, maxChars) : undefined;
+  return stored ? trimOnBoundary(stored, maxChars) : undefined;
 }
