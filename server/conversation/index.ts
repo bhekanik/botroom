@@ -54,6 +54,7 @@ export type { ChatTreeRemovalDeps } from './remove-chat-tree.ts';
 export { unneededQuestions } from './question-metrics.ts';
 export type { QuestionMetricsOptions } from './question-metrics.ts';
 export { ResultLinks, annotateLinks, createResultLinkCheck } from './result-links.ts';
+export { selectTurnReply } from './record/reply-text.ts';
 export type {
   LinkCheckOptions,
   ResultLinkCheckDeps,
