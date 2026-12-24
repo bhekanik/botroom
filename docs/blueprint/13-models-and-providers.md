@@ -64,7 +64,7 @@ Six rules, each with the reason it exists:
 2. **An API key never stands in for a subscription.** The reverse swap is equally forbidden: an OpenRouter request needs the requester's own `sk-or-` key, and the OpenRouter path throws if it is handed anything else.
 3. **A pay-per-use model runs when a person chose it, and a bot never chooses one on its own (D-530, D-803).** A model the person set as the bot's default, a schedule's model or a mandate's model counts as chosen, so a scheduled, delegated or automatic turn may use it. A bot may pick a pay-per-use model only when the person asked for it in their own message. The spend limit bounds the money, and the refusal names the subscription models that would work instead.
 4. **An expired sign-in is not an upgrade.** An expired ChatGPT token retries the requester's other routes, then asks them to sign in again (D-245). It is never resolved by paying.
-5. **A local run costs nothing on the meter, and that is a claim about the meter.** Local turns record `amountMicros: 0`, `pricing: 'free'`, `source: 'local_model'`, and add no cost line to the conversation. Electricity is not in Botroom's ledger and the copy never implies it is (D-249).
+5. **A local run costs nothing on the meter, and that is a claim about the meter.** Local turns record their tokens with `pricing: 'free'`, `source: 'custom_model'` and no `amountMicros`, and add no cost line to the conversation. Electricity is not in Botroom's ledger and the copy never implies it is (D-249).
 6. **Missing usage is unknown, not zero.** A provider report that is absent, all-zero-where-it-should-not-be, or a local adapter exception never settles as a free call (D-250).
 
 There is no managed access: every call is paid by a person's own subscription or key (D-991).
@@ -85,6 +85,8 @@ One account per person per provider (D-356). The owner keeps the Pi store the ap
 | Telling the page | Each flow change, expiry, refresh and sign-out publishes `settings.changed {key: 'subscription'}` to that account only; Settings → Models does not poll (D-614) |
 
 An expired sign-in latches per account and provider, and `subscription_expiry` holds the latch so a restart does not lose it.
+A refused renewal latches it wherever Botroom meets it: in a model call, in the hourly model check, or at start. The latch raises one Needs-you request for the account, and a new sign-in settles it (D-1260).
+A renewal that fails for any other reason latches nothing and keeps the models, so a short network fault does not remove ChatGPT.
 Refresh keeps the expiry until a renewed sign-in succeeds, because a refresh that outlives a newer login must not restore stale entitlement.
 A model the viewer has not signed in for still appears in pickers, disabled, with "Sign in to your own ChatGPT in Settings › Models to use this model".
 Disabled with a reason beats hidden: the person learns that the model exists and that the fix is theirs.
@@ -196,7 +198,7 @@ Identity is evidence, never a lookalike name. A model's canonical id is `<lab>/<
 
 Anything else is unknown, and unknown or ambiguous means no other route. Moving aliases (`~openai/gpt-luna-latest`, `*-latest`) and variants (`:batch`, `:free`) are excluded, because each provider may point them at a different snapshot.
 
-**Route order for the same model:** the requester's subscription first, then their local server, then their pay-per-use key, each group in the order given. A provider that offers two candidates for one model is ambiguous and offers nothing.
+**Route order for the same model:** the requester's subscription first, then their OpenRouter key, each group in the order given. A provider that offers two candidates for one model is ambiguous and offers nothing.
 
 **Route names** are the words people use: `ChatGPT`, `ChatGPT (Codex)`, `OpenRouter`, `Ollama`, and an OpenAI-compatible provider's own name; an id Botroom does not know is shown as given. The answer line reads "GPT-6 Luna via OpenRouter answered".
 
@@ -263,7 +265,7 @@ The order, in one turn:
 | `unknown` | no | "The model returned an error" |
 
 Classification is first match wins over the provider's terminal message, ordered so the more specific reading of an ambiguous error wins: a 429 that says `insufficient_quota` is out of credits, not a rate limit; a 400 that says the model is not in the plan is `not_entitled`, not an invalid request.
-Botroom's own `cap`, `overall_cap` and `offline` messages are retryable on purpose: a different model can answer with the same account's authority, and that is the whole point of the list.
+Botroom's own `cap` and `overall_cap` messages are retryable on purpose: a different model can answer with the same account's authority, and that is the whole point of the list.
 A Stop is never a model failure and leaves no attempt row.
 
 **After the first output token, nothing is retried.** The partial reply stays, marked failed, with its usage. Retrying into a stream that already rendered duplicates text and can duplicate a paid dispatch. **Events are held until the first token**, so a retry before any output is invisible to the person watching.
@@ -392,8 +394,6 @@ The room is calm and the bots are the colleagues; settings are the corner where 
 **What the eye lands on first** is who pays. One list, "Your providers", one line per provider, label left and a quiet control right: `ChatGPT`, `OpenRouter` and each provider the person added, Ollama among them.
 Each row says in one glance whose it is and whether it works: "Your subscription · connected", "Your key · connected", "Your server · reachable", or a plain fault.
 The eye should be able to leave after reading three lines and know whether any model will work today.
-A fourth row, "Managed access", appears only when an operator grant exists; without one it is absent rather than greyed, because a funding source nobody has is not a setting (D-241).
-
 **What recedes.** Every technical number: the model list, its prices, the limiter, the fallback list.
 They are one scroll down and each is a normal row group, not a dashboard.
 There is no gateway console, no second navigation and no new vocabulary; this is a section inside the Settings modal that was already there, after Account and About you and before Voice (D-395, [05](05-workspace.md)).

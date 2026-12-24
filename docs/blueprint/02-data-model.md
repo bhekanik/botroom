@@ -90,7 +90,7 @@ The invitation is one-use, bound to the invited email and expires in 24 hours (D
 | Table | Key fields | Indexes/uniqueness | Written by |
 |---|---|---|---|
 | `bots` | `id` PK, `name` (NOCASE unique), `instructions`, `provider`, `model`, `created` | unique name | `store.ts`, `server/bots/bot-admin.ts` |
-| `bot_roster_preferences` (target, D-774) | `(account,botId)` PK, `pinned`, `pinOrder` nullable, `revision`, `updatedAt` | account-leading PK, allocate pin order in one transaction | `bot-roster.ts` target, only the signed-in viewer changes its own row |
+| `bot_roster_preferences` (D-774) | `(account,botId)` PK, `pinned`, `pinOrder` nullable, `revision`, `updatedAt` | account-leading PK, allocate pin order in one transaction | `bot-roster.ts`, only the signed-in viewer changes its own row |
 | `bot_faces` | `botId` PK, `face` (JSON), `updated` | PK | `store.ts` (validated by `faces.ts`) |
 | `bot_aliases` | `name` (NOCASE) PK, `botId`, `since` | PK | `server/bots/bot-names.ts` |
 | `bot_onboarding` | `botId` PK, `introChatId`, `editorChatId`, `status`, `step`, `revision`, `baseRevision`, `base`, `answers`, `questions` | PK | `interactions.ts` |
@@ -144,7 +144,6 @@ A face is JSON beside the bot row, never a column, so a release without faces st
 | `action_continuations` | `id` PK, `kind`, `referenceId`, `chatId`, `rootRunId`, `deadline`, `status`, `content` | PK | `continuations.ts` |
 | `todo_operations` | `id` PK, `requestKey` unique, `chatId`, `botId`, `input`, `rootRunId`, `deadline`, `status`, `waitingJob`, `result`, `principals` | unique request key | `todo-operations.ts` |
 | `activity` | `id` PK, `chatId`, `kind`, `text`, `created` | PK | `store.ts` |
-| `memories` | `(botId,key)` PK, `value` — legacy keys only | PK | `store.ts` |
 | `journal_fts` | FTS5 index over the text of searchable `journal_entries` (D-388; schema in [10](10-memory.md)); it is not external-content: the text is stored in the index | derived, written by `journalAppend`, rebuilt at boot | `store.ts` |
 | `records_fts` | FTS5 over work items, artifacts, constraints and proposals: `kind`, `ref`, `bot_id`, `account`, `chat_id`, `at`, `title`, `body` | derived, kept current by triggers on its source tables and rebuilt at boot | `search.ts` |
 | `search_events` | `id`, `account`, `session`, `event` (`opened` or `result_opened`), `kind`, `elapsedMs`, `at`; unique `(account,session,event)`; no query text | `(account,session,event)` | `search.ts` |
@@ -201,18 +200,18 @@ These four tables are the reason a dropped response is recoverable. The identity
 | `heartbeat_dedupe` | `botId`, `dedupeKey`, `cooldownUntil`, `lastSentAt`, `tainted` — 24-hour delivery duplicate suppression independent of prompt visibility (D-1235, D-1245) | PK `(botId,dedupeKey)` | `server/work/heartbeat/heartbeat-history.ts` |
 | `heartbeat_outcomes` | `runId` PK, `verdict`, `summary`, `dedupeKey`, `cooldownMinutes`, `nextIntervalMinutes`, `nextBeatAt`, `reason`, `tainted`, `created` — structured outcome record required before a daily plan posts to chat (D-1235, D-1245) | PK | `server/work/heartbeat/heartbeat-history.ts` |
 
-Work items are the ledger and `run_outcomes` is how a run advances it; both are bot-scoped and readable only in the bot owner's private chat ([07](07-work-and-autonomy.md)). `wake_runs`' unique `(workItemId,dueAt)` is the whole replay guarantee: one wake per due time, ever. A schedule's occurrence id is derived from the due instant, so a crash after submit reconciles instead of firing twice (D-169). `delivery_receipts` is the target table that makes "delivered once, with a typed failure if it failed" checkable rather than inferred from a journal entry (D-404). Its key is `(source, sourceId)`: `sourceId` is the idempotency key of the delivering run, and `chatId` with `targetEntryId` name the target (D-506).
+Work items are the ledger and `run_outcomes` is how a run advances it; both are bot-scoped and readable only in the bot owner's private chat ([07](07-work-and-autonomy.md)). `wake_runs`' unique `(workItemId,dueAt)` is the whole replay guarantee: one wake per due time, ever. A schedule's occurrence id is derived from the due instant, so a crash after submit reconciles instead of firing twice (D-169). `delivery_receipts` is the table that makes "delivered once, with a typed failure if it failed" checkable rather than inferred from a journal entry (D-404). Its key is `(source, sourceId)`: `sourceId` is the idempotency key of the delivering run, and `chatId` with `targetEntryId` name the target (D-506).
 
 ### Memory, knowledge, constraints, proposals and dream
 
 | Table | Key fields | Indexes/uniqueness | Written by |
 |---|---|---|---|
 | `knowledge_index` | `id` PK, `botId`, `revision`, `record` (JSON) | PK | `knowledge.mjs` |
-| `knowledge_staging` | `id` PK, `botId`, `noteIds`, `copyPath`, `copyHash`, `verification`, `status`, `createdAt`, `expiresAt` (target, D-389; the staged path is specified in [11](11-dream.md)) | `(botId,status)` | target |
+| `dream_staging`, `dream_receipts`, `dream_rollbacks` | the staged copy of one dream pass by `jobId`, one row for each note it published with the file hash, and where the previous copies are until `expiresAt` (D-389, [11](11-dream.md)) | `jobId` PK; `(jobId,noteId)` PK; `jobId` PK | `dream.ts` |
 | `knowledge_fts` | FTS5 over `id`, `bot_id`, `title`, `tags`, `body` with `bm25` weights 0/0/8/4/1 (D-388; schema in [10](10-memory.md)); active notes only | derived, rebuilt at boot and with each publish | `knowledge.mjs` |
 | `about_you` | `id` PK, `account`, `text`, `category`, `pinned`, `origin`, `botId`, `chatId`, `entryId`, `created`, `confirmed`, `removedAt`, `revision`, `quote`, `forgottenAt`, `noteId`, `noteRevision` (D-1163) | `(account)` | `about-you.ts` |
 | `about_you` (target columns) | `claimType`, `confidenceBasis`, `sensitivityClass`, `quote`, `scope`, `status`, `lastUsedAt`, `lastUsedBy`, `erasedAt` (target, [10](10-memory.md)) | `(account)` | target |
-| `about_you_history` | `entryId`, `revision`, `text`, `category`, `class`, `quote`, `changedAt`, `actor` (target, [10](10-memory.md)) | 100 revisions kept per entry | target |
+| `about_you_history` | `(entryId,revision)` PK, `account`, `text`, `category`, `changedAt` ([10](10-memory.md)) | PK | `about-you-corrections.ts` |
 | `about_you_settings` | `account` PK, `enabled` | PK | `about-you.mjs` |
 | `about_you_actions` | `(account, actionId)` PK, `fingerprint`, `result` | PK | `about-you.mjs` |
 | `constraints` | `id` PK, `botId`, `account`, `text`, `kind`, `source`, `status`, `revision`, `created`, `updated`, `targetKind`, `targetId` | `(botId,account,status,updated)`; ≤20 active | `constraints.ts` |
@@ -232,7 +231,7 @@ Work items are the ledger and `run_outcomes` is how a run advances it; both are 
 | `dream_all_items` | `(runId,position)` PK, `botId`, `status`, `jobId`, `reason` | PK | `dream-all.mjs` |
 | `dream_all_previews` | `id` PK, `spec`, `bots`, `expires` | PK | `dream-all.mjs` |
 
-The canonical note is a Markdown file, not a row; the record shape lives in [10](10-memory.md) and carries `revision`, `history[≤100]`, `blockedSources[≤1,000]`, `sources[≤100]` and `scope: private|shared` (D-206). `knowledge_staging` is the target mechanism behind dream's staged copy: a pass writes a copy, verifies it against the journal and work ledger, then swaps it; one-step rollback is the previous `copyPath` (D-389). `knowledge_fts` and `journal_fts` are FTS5 tables with no embeddings and no vector store until an eval shows lexical misses (D-388). `memory_proposals` replaces the five fragmented pending states that shipped: one row per pending memory change, expired at 14 days, with surfaces that stay quiet per kind (D-217).
+The canonical note is a Markdown file, not a row; the record shape lives in [10](10-memory.md) and carries `revision`, `history[≤100]`, `blockedSources[≤1,000]`, `sources[≤100]` and `scope: private|shared` (D-206). `dream_staging` holds dream's staged copy: a pass writes a copy, verifies it against the journal and work ledger, then swaps it; `dream_rollbacks` says where the previous copy is, for a one-step undo (D-389). `knowledge_fts` and `journal_fts` are FTS5 tables with no embeddings and no vector store until an eval shows lexical misses (D-388). `memory_proposals` replaces the five fragmented pending states that shipped: one row per pending memory change, expired at 14 days, with surfaces that stay quiet per kind (D-217).
 
 ### Skills
 
@@ -285,8 +284,9 @@ Each bot's backing thread is a `threads` row of kind `group`, hidden from the si
 | `openrouter_settings` | `account` PK, `monthlyCapMicros` | PK | `openrouter.ts` |
 | `openrouter_picker_choices` | `(account,model)` PK, `enabled`, `updated` | PK | `openrouter.ts` |
 | `subscription_accounts` | `account` PK, `created` | PK | `subscriptions.ts` |
-| `subscription_expiry` | `(account,provider)` PK | PK | `subscriptions.ts` |
+| `subscription_expiry` | `(account,provider)` PK | PK | `subscription-expiry.ts` |
 | `subscription_audit` | `id` PK, `account`, `action`, `at` | PK | `subscriptions.ts` |
+| `subscription_reconnect_requests` | `id` PK, `account`, `connectionId` (the account), `chatId`, `title`, `status`, `created`, `settled` | PK, one pending per `connectionId` | `reconnect-requests.ts` |
 | `subscription_installation` | `id=1`, `deviceId` | single row | `subscriptions.ts` |
 | `account_job_models` | `(account,job)` PK, `provider`, `model` | PK | `background-models.ts` |
 | `provider_sessions` | `sessionId` PK, `chatId` | PK | `metered-models.ts` |
@@ -297,7 +297,7 @@ Each bot's backing thread is a `threads` row of kind `group`, hidden from the si
 | `voice_settings` | `account` PK, `sttProvider`, `ttsEngine`, `voice`, `speed`, `autoRead`, `updated` | PK | `voice.ts` |
 | `voice_provider_config` | `(account,provider)` PK, `config`, `updated` | PK | `voice.ts` |
 | `connector_defaults` | `(account,provider)` PK, `email` | PK | `connectors.ts` |
-| `connector_checks` | `(account,workerId,provider)` PK, `route`, `status` (`ok` or `failed`), `code` (from the connector failure list in [14](14-tools-and-connectors.md)), `checkedAt`, `failingSince` — target, the result of the nightly real read through each connector on each computer; never what the read returned (D-667, [27](27-doctor-observability-and-evals.md)). Paired-computer `gog` failures stay in computer diagnostics and do not raise attention items when a ready App connection already covers that Google account and service (D-920) | PK | target |
+| `connector_checks` | `(account,workerId,email,service)` PK, `computer`, `code` (from the connector failure list in [14](14-tools-and-connectors.md)), `message`, `fix`, `link`, `checked`, `failingSince`, `dismissedCode` — the result of the nightly real read through each connector on each computer; never what the read returned (D-667, [27](27-doctor-observability-and-evals.md)). Paired-computer `gog` failures stay in computer diagnostics and do not raise attention items when a ready App connection already covers that Google account and service (D-920) | PK | `connector-checks.ts` |
 
 `cost_events` is append-only by trigger, because a cost row that can be edited cannot be reconciled against a provider invoice ([26](26-cost-model.md)). A free local route may be *known-unmetered by Botroom*, never "zero cost" as a claim about hardware. `run_model_attempts` keeps the actual provider and model per attempt so the reply can say which route answered (D-245).
 
@@ -341,7 +341,7 @@ Each bot's backing thread is a `threads` row of kind `group`, hidden from the si
 |---|---|---|---|
 | `run_labels` | `rootRunId` PK, `integrity`, `confidentiality`, `sources` (JSON `{kind,id,name,at,url?}`, deduped by `kind\0id`; `url` is kept only when it is `https:` and at most 2,048 characters, D-476), `markedAt` | `(markedAt)` | `store.ts` (`markLabels`) |
 | `standing_tainted` | `kind` (`agenda`, `reason`, `labels`, `work`, `note`), `id`, `markedAt`, `confidentiality` (`public`, `private`, or `secret`, default `'private'`) — tracks standing text, work items, and notes written by untrusted runs alongside the writer's confidentiality so later reads restore the writer's confidentiality instead of forcing `'private'` (D-1241, D-1247) | PK `(kind,id)` | `server/trust/standing-taint.ts` |
-| `run_given_addresses` | `(rootRunId,kind,value)` PK, `kind` (`address` or `host`), `value` (the exact address, ≤2,048 characters, or a registrable host that the owner named or pointed at), `source` (`typed`, `tab`, `search` or `link`), `readAt` (set when a typed read used the address), `createdAt` — target, the given-address set of a request. The runtime writes it from its own parse, never from a tool result or the model (D-677, [18](18-trust-and-egress.md)) | PK; `(rootRunId,source)` | target |
+| `run_given_addresses` | `(rootRunId,kind,value,origin)` PK, `kind` (`address` or `host`), `value` (the exact address, ≤2,048 characters, or a registrable host that the owner named or pointed at), `origin` (`typed`, `tab`, `search` or `link`), `created` — the given-address set of a request. The runtime writes it from its own parse, never from a tool result or the model (D-677, [18](18-trust-and-egress.md)) | PK; `(created)` | `given-addresses.ts` |
 | `capabilities` | `id` PK (`cap_<uuid>`), `account`, `botId` (a bot id, or `'*'` for every bot of `account`, D-475), `sink`, `scope` (JSON, closed keys), `dataClass`, `createdAt`, `expiresAt`, `revokedAt`, `createdBy`, `lastUsedAt` | `(account,botId,sink,revokedAt,expiresAt)` | `policy.ts` |
 | `capability_usage` | `id` PK, `capabilityId`, `jobId`, `host`, `method`, `bytes`, `decision`, `createdAt` | `(capabilityId,createdAt)`, `(jobId)`; dedupe per capability+job+decision | `policy.ts` |
 | `egress_audit` | `id` PK, `createdAt`, `jobId`, `workerId`, `botId`, `chatId`, `host` (≤253), `method`, `bytes`, `decision`, `capabilityId`, `reason` (≤80) | `(createdAt)`, `(botId,createdAt)` | `policy.ts` |
@@ -364,7 +364,7 @@ Labels are written only by the coordinator from its own record of what the run t
 | `policy_settings` | `id=1`, `autoReview` | single row | `policy.ts` |
 | `preference_audit` | `id` PK, `setting`, `beforeValue`, `afterValue`, `actor`, `created` | `(setting,id)` | `store.ts`, called by `preferences.ts` |
 | `workspace_settings` | `id=1`, `timezone` | single row | `store.ts`, `preferences.ts` |
-| `view_settings` | `account` PK, `nerdView` (0 or 1; no row means off), `updated` — target, the Nerd view switch of one account. It changes what the conversation shows and nothing else (D-673, [05](05-workspace.md)) | PK | target |
+| `view_settings` | `account` PK, `nerdView` (0 or 1; no row means off), `updated` — the Nerd view switch of one account. It changes what the conversation shows and nothing else (D-673, [05](05-workspace.md)) | PK | `view-settings.ts` |
 
 A card's fingerprint is `sha256(JSON.stringify({chatId,payload,deadline}))`: the same request key with a different fingerprint throws "Changed action requires a fresh review" instead of applying a stale decision (D-342). Any mutation of rules, auto-review, access or a capability (a revocation) invalidates pending and approved cards (D-333, D-523). `preference_audit` doubles as the revision source for schedules and settings, which is why it has a `(setting,id)` index.
 
@@ -391,10 +391,10 @@ A value never leaves the vault into a transcript, a card payload or a model prom
 | `push_vapid` | `id=1`, `version`, `publicKey`, encrypted private half (`iv`, `ciphertext`, `tag`), `created` | single row | `push.ts` |
 | `push_subscriptions` | `endpoint` PK, `account`, `sessionContext`, `p256dh`, `auth`, `label`, `created`, `lastSuccess`, `legacyUntil` | PK; `(account)`; `(sessionContext)`; ≤10 per account | `push.ts` |
 | `push_sent` | `key` PK, `created` | PK; kept 30 days | `push.ts` |
-| `push_devices` | `id` PK, `account`, `token`, `environment` (`sandbox` or `production`), `platform` (`ios`), `bundleId`, `createdAt`, `lastSeenAt` (target, D-109; routes in [25](25-ios-app.md)) | unique `(account, token)` | target |
-| `push_muted_bots` | `(account, botId)` PK, `createdAt` (target, [25](25-ios-app.md)) | PK | target |
+| `push_devices` | `id` PK, `account`, `sessionContext`, `token`, `voipToken`, `environment` (`sandbox` or `production`), `platform` (`ios` or `macos`), `bundleId`, `appBuild`, `label`, `createdAt`, `lastSeenAt`, `lastSuccessAt` (D-109; routes in [the APNs guide](../native-apps/apns-server.md)) | unique `token`, unique `voipToken` | `devices.ts` |
+| `push_muted_bots` | `(account, botId)` PK, `createdAt` | PK | `bot-notifications.ts` |
 
-Attention rows are presentation metadata: they never rewrite a transcript, run or authority row (D-056). Push carries `{v:1, kind, botName ≤60, url, tag}` and nothing else (`kind` is `input`, `escalation`, `result` or `test`, D-511, D-693). It is encrypted per device, because a lock screen is the least private surface in the product (D-185).
+Attention rows are presentation metadata: they never rewrite a transcript, run or authority row (D-056). Push carries the bot's name, the message and a link (D-1221); [24](24-attention-and-notifications.md) has the payload. On the web `kind` is `needs-you`, `escalation`, `result` or `test`, and APNs says `input` for `needs-you` (D-511, D-693). It is encrypted per device, because a lock screen is the least private surface in the product (D-185).
 
 ### Doctor
 
@@ -417,7 +417,7 @@ The page and API never expose a case id, only `ref`, so a link cannot be walked 
 | `library_links` | `id` PK, `account`, `botId`, `chatId`, `entryId`, `url`, `name`, `source`, `created`, `removed`; unique `(account,botId,url)` | unique triple | `library-links.ts` |
 | `library_hidden` | `(account,artifactId)` PK, `created` | PK | `library-links.ts` |
 | `artifact_saves` | `artifactId` PK, `botId`, `chatId`, `entryId`, `account`, `key` unique | unique key | `saved-files.ts` |
-| `created_items` | `id` PK, `rootRunId`, `botId`, `account`, `chatId`, `tool`, `itemRef` (the item's id at its provider, never its content), `createdAt`, `deletedAt` — target, one row for each item a `creates: own-private` tool made. The runtime reads it to tell a write to an item this request created from a write to an item that existed before, and the Library reads it for Delete and "Delete everything this request made" (D-678, D-680, D-690, [14](14-tools-and-connectors.md)) | `(rootRunId)`, `(account,botId,createdAt)` | target |
+| `created_items` | `id` PK, `rootRunId`, `botId`, `account`, `chatId`, `tool`, `itemRef` (the item's id at its provider, never its content), `createdAt`, `deletedAt` — one row for each item a `creates: own-private` tool made. The runtime reads it to tell a write to an item this request created from a write to an item that existed before, and the Library reads it for Delete and "Delete everything this request made" (D-678, D-680, D-690, [14](14-tools-and-connectors.md)) | `(rootRunId)`, `(account,botId,createdAt)` | `connector-reads.ts` |
 
 | `pages` | `id` PK (128 random bits), `botId`, `account`, `chatId`, `title`, `visibility` (`owner`, `household`, `network`, `public`), `currentVersion`, `keep`, `expiresAt`, `created`, `updated`, `removed`, `removedReason` (`deleted`, `expired`), `fromCall` (the `show_html` call a person made it from) — built except `public` (rung 3c); the row of a removed page stays so its link answers (D-582, D-583, [14](14-tools-and-connectors.md)) | `(account,botId,updated)` | `pages.ts` |
 | `page_versions` | `(pageId, version)` PK, `entryId` (unset today), `runId`, `marked`, `scriptsOnBy`, `scriptsOnAt`, `files`, `bytes`, `hash`, `created` — the bytes are files under `DATA_DIR/pages/<id>/<version>/`, in every backup (`ops/release/activate.sh`) and removed by the reset script (D-584) | PK | `pages.ts` |
@@ -502,8 +502,8 @@ Retention is published per layer and nothing expires silently (D-205). Each row 
 | Schedule occurrences | newest unsent kept; older than 24 h `missed` | 2 s scheduler tick |
 | `run_labels` | deleted with the run | run end (target) |
 | `run_given_addresses`, `run_done_when` | deleted with the run, as `run_labels` is | run end (target) |
-| `created_items` | until its bot is deleted or the workspace is reset | bot deletion and reset (target) |
-| `connector_checks` | the latest result for each connector and computer; replaced by the next check | nightly check (target) |
+| `created_items` | until its bot is deleted or the workspace is reset | bot deletion and reset |
+| `connector_checks` | the latest result for each connector and computer; replaced by the next check | nightly check |
 | Revoked capabilities | tombstoned (`revokedAt`); deleted only with their bot or by a workspace reset | revocation |
 | `capability_usage`, `egress_audit` | 90 days | hourly sweep (`trust-retention.ts`) |
 | `computer_audit` | 90 days (target) | nightly sweep (target) |
@@ -518,7 +518,7 @@ Retention is published per layer and nothing expires silently (D-205). Each row 
 | `vault_retired` | 15 minutes after replace/delete | purge on next vault write |
 | Operation receipts | terminal receipts at least 30 days; unknown and unsettled receipts longer; compacted replay markers for the life of the deployment (target, Q19, [23](23-application-contract.md)) | sweep (target) |
 | Worker journal | newest 256 acknowledged; markers forever | `JournalRetention` |
-| Backups | 30 days (D-205) | backup rotation |
+| Release backups | the newest 10, and one a day for 14 days; a backup a person made stays (D-650) | release pipeline |
 | `cost_events` | kept; deleted only with the workspace | append-only |
 
 Pruning the journal is the one retention that touches the record. The sweep drops entries older than the window, never the newest entry of a chat, and never edits an entry in place. It writes no cold export: a removed entry leaves a tombstone of its id, its chat and the day it went (D-1057). A citation into a range that a cut covered opens the original entry, because a cut removes nothing from the journal (D-670). A citation into a pruned range says it was removed and when. Compactions and checkpoints stay for the life of the conversation ([06](06-the-conversation.md), [10](10-memory.md)). [06](06-the-conversation.md) still says the journal lives as long as the conversation; D-205's published window outranks that sentence for entries, and "never rewritten" still holds because pruning is deletion under a stated window, not an edit.

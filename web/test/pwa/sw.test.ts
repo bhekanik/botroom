@@ -9,7 +9,7 @@ const TEMPLATE = readFileSync(join(import.meta.dirname, '..', '..', 'pwa', 'sw.j
 
 type Listener = (event: FakeEvent) => void;
 type FakeEvent = {
-  request?: { method: string; url: string; mode: string };
+  request?: { method: string; url: string; mode: string; destination?: string };
   data?: unknown;
   notification?: { data: unknown; close(): void };
   responded?: Promise<Response>;
@@ -141,13 +141,14 @@ function load(
   };
   const request = async (
     path: string,
-    init: { method?: string; mode?: string; origin?: string } = {},
+    init: { method?: string; mode?: string; origin?: string; destination?: string } = {},
   ) => {
     const e = event({
       request: {
         method: init.method ?? 'GET',
         url: (init.origin ?? ORIGIN) + path,
         mode: init.mode ?? 'no-cors',
+        ...(init.destination ? { destination: init.destination } : {}),
       },
     });
     listeners.get('fetch')!(e);
@@ -241,6 +242,7 @@ describe('what the worker intercepts', () => {
       await sw.request('/', { mode: 'navigate', origin: 'https://elsewhere.example' }),
     ).toBeNull();
     expect(await sw.request('/b/x')).toBeNull();
+    expect(await sw.request('/b/x', { mode: 'navigate', destination: 'iframe' })).toBeNull();
     expect(sw.network).toEqual([]);
     expect(sw.caches.opened).toEqual([]);
   });
@@ -251,7 +253,9 @@ describe('page loads', () => {
     let signedIn = true;
     const sw = load({ reply: () => new Response(signedIn ? 'bots and chats' : 'sign in') });
     await sw.lifecycle('install');
-    expect(await (await sw.request('/', { mode: 'navigate' }))!.text()).toBe('bots and chats');
+    expect(
+      await (await sw.request('/', { mode: 'navigate', destination: 'document' }))!.text(),
+    ).toBe('bots and chats');
     signedIn = false;
     expect(await (await sw.request('/', { mode: 'navigate' }))!.text()).toBe('sign in');
   });

@@ -650,7 +650,7 @@ export {
   failureWords,
   NEEDS_KINDS,
   needsKind,
-  opensAppConnections,
+  settingsPlace,
   waitingWords,
 } from './display/waiting-words.ts';
 export {

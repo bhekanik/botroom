@@ -1,6 +1,6 @@
 # Configure a connection profile
 
-Choose the transport for your own deployment without embedding a personal hostname or machine list in the app. **Settings > Account** shows these settings, and the workspace owner can request a change there. The [React contract](blueprint/05-workspace.md) owns that screen.
+Choose the transport for your own deployment without embedding a personal hostname or machine list in the app. **Settings > Account** shows these settings. The host's environment sets them. The [React contract](blueprint/05-workspace.md) owns that screen.
 
 ## Configure the effective deployment
 
@@ -29,7 +29,7 @@ For an HTTPS deployment, set the mode and your origin in the host's protected en
 
 `BOTROOM_PUBLIC_ORIGIN` is the primary browser address. Add `BOTROOM_EXTRA_ORIGINS` when the same server is also reached by another name, for example a home domain and a private tailnet name. Accounts, sessions and passkeys are one set shared by every address. What differs per address:
 
-- **Passkeys.** Each address has its own relying party (its hostname), so a passkey made on one address works only there. Account settings lists each passkey with its address and offers "Add a passkey for this address" when the current one has none.
+- **Passkeys.** Each address has its own relying party (its hostname), so a passkey made on one address works only there. Account settings lists each passkey with its address and offers "Add a passkey for" that address when the current one has none.
 - **Cookies.** They stay host-only and Secure, so a browser never sends one address's cookie to another.
 - **Host and Origin.** With extra origins set, the request's `Host` header must be one of the addresses, or sign-in, passkey and session routes answer 403 (a signed-in API call answers 401). A browser `Origin` must be exactly one of the addresses (no case, trailing-slash or port variant, and never `null`) and must also be the address the request was sent to. Your proxy must pass the original `Host` through. With no extra origins the server behaves exactly as before and does not read `Host` for authentication.
 - **Absolute URLs** the server builds, such as invitation links, use the address the owner is on.
@@ -54,7 +54,7 @@ Signed-in users open **Settings → Account → Connection** (`web/src/settings/
 
 ## Read how the workspace is reached
 
-`GET /api/v1/settings/connection` with a normal account session returns the mode in force and the addresses. It is read-only: the host's environment (`BOTROOM_CONNECTION_MODE` and the origins above) sets all of it, and Settings → Advanced shows it.
+`GET /api/v1/settings/connection` with a normal account session returns the mode in force and the addresses. It is read-only: the host's environment (`BOTROOM_CONNECTION_MODE` and the origins above) sets all of it, and Settings → Account → Connection shows it.
 
 ```json
 {

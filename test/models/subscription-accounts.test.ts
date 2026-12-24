@@ -460,5 +460,9 @@ for (const failure of ['authentication', 'outage'])
     assert.equal((await h.owner.get('/api/v1/providers/subscription')).expired, false);
     const attempts = h.runtime.modelFallback.attempts(h.runtime.store.latestRun(chat.id)!.id);
     assert.equal(attempts[0]!.failure, failure);
+    assert.deepEqual(
+      h.runtime.attention.pending().map((item) => [item.chatId, item.target.split('-')[0]]),
+      failure === 'authentication' ? [[chat.id, 'chatgpt']] : [],
+    );
     assert.doesNotMatch(JSON.stringify(await h.runtime.monitor(chat.id)), /SECRET_PROVIDER_BODY/);
   });

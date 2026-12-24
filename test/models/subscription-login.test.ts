@@ -169,7 +169,7 @@ test('subscription model discovery rejects API resolutions and Claude tokens out
         ['openai', 'openai-codex'].includes(provider as string),
         'Must not inspect Claude credentials, including arbitrary provider aliases.',
       );
-      if (expired && provider === 'openai') throw new Error('Refresh failed');
+      if (expired && provider === 'openai') throw new Error('invalid_grant');
       return {
         source: provider === 'openai-codex' ? 'OPENAI_API_KEY' : 'OAuth',
         auth: { apiKey: 'SENTINEL' },

@@ -25,9 +25,11 @@ export type Connection = {
   label: string;
   state: string;
 };
+export type ReconnectSubject = { id: string; owner: string; title: string };
 export type ReconnectPlace = (account: string, chatId: string | null) => string | null;
 type Options = {
   db: DatabaseSync;
+  table: 'app_reconnect_requests' | 'subscription_reconnect_requests';
   place?: ReconnectPlace | undefined;
   changed?: (() => void) | undefined;
   now: () => number;
@@ -37,10 +39,11 @@ export class ReconnectRequests {
   private readonly options: Options;
   constructor(options: Options) {
     this.options = options;
+    const { table } = options;
     options.db.exec(`
-      CREATE TABLE IF NOT EXISTS app_reconnect_requests (id TEXT PRIMARY KEY, account TEXT NOT NULL, connectionId TEXT NOT NULL,
+      CREATE TABLE IF NOT EXISTS ${table} (id TEXT PRIMARY KEY, account TEXT NOT NULL, connectionId TEXT NOT NULL,
         chatId TEXT NOT NULL, title TEXT NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL, settled INTEGER);
-      CREATE UNIQUE INDEX IF NOT EXISTS app_reconnect_requests_open ON app_reconnect_requests(connectionId) WHERE status='pending';
+      CREATE UNIQUE INDEX IF NOT EXISTS ${table}_open ON ${table}(connectionId) WHERE status='pending';
     `);
   }
   follow(row: Connection, next: string, chatId: string | null) {
@@ -58,29 +61,30 @@ export class ReconnectRequests {
     for (const row of rows) if (row.state === 'needs_reconnect') this.raise(row, null);
   }
   raise(row: Omit<Connection, 'state'>, chatId: string | null): boolean {
-    const { db, place } = this.options;
+    return this.ask(
+      {
+        id: row.id,
+        owner: row.owner,
+        title: `Sign in again to ${findApp(row.toolkit)?.name ?? 'an app'}${row.label ? ` (${row.label})` : ''}`,
+      },
+      chatId,
+    );
+  }
+  ask(subject: ReconnectSubject, chatId: string | null): boolean {
+    const { db, table, place } = this.options;
     if (
-      db
-        .prepare("SELECT 1 FROM app_reconnect_requests WHERE connectionId=? AND status='pending'")
-        .get(row.id)
+      db.prepare(`SELECT 1 FROM ${table} WHERE connectionId=? AND status='pending'`).get(subject.id)
     )
       return false;
-    const where = place?.(row.owner, chatId) ?? null;
+    const where = place?.(subject.owner, chatId) ?? null;
     if (!where) return false;
-    const name = findApp(row.toolkit)?.name ?? 'an app';
     const raised =
       db
         .prepare(
-          "INSERT OR IGNORE INTO app_reconnect_requests (id,account,connectionId,chatId,title,status,created) VALUES (?,?,?,?,?,'pending',?)",
+          `INSERT OR IGNORE INTO ${table} (id,account,connectionId,chatId,title,status,created) VALUES (?,?,?,?,?,'pending',?)`,
         )
-        .run(
-          randomUUID(),
-          row.owner,
-          row.id,
-          where,
-          `Sign in again to ${name}${row.label ? ` (${row.label})` : ''}`,
-          this.options.now(),
-        ).changes === 1;
+        .run(randomUUID(), subject.owner, subject.id, where, subject.title, this.options.now())
+        .changes === 1;
     if (raised) this.changed();
     return raised;
   }
@@ -88,7 +92,7 @@ export class ReconnectRequests {
     const settled =
       this.options.db
         .prepare(
-          "UPDATE app_reconnect_requests SET status=?,settled=? WHERE connectionId=? AND status='pending'",
+          `UPDATE ${this.options.table} SET status=?,settled=? WHERE connectionId=? AND status='pending'`,
         )
         .run(RECONNECT_REQUEST_EDGES.pending[event], this.options.now(), connectionId).changes > 0;
     if (settled) this.changed();
@@ -96,9 +100,7 @@ export class ReconnectRequests {
   }
   open(): ReconnectRequest[] {
     return this.options.db
-      .prepare(
-        "SELECT * FROM app_reconnect_requests WHERE status='pending' ORDER BY created, rowid",
-      )
+      .prepare(`SELECT * FROM ${this.options.table} WHERE status='pending' ORDER BY created, rowid`)
       .all() as ReconnectRequest[];
   }
   private changed() {

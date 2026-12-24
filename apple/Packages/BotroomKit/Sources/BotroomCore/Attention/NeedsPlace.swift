@@ -3,6 +3,7 @@ import Foundation
 public enum NeedsPlace: Equatable, Sendable {
   case conversation(ConversationAnchor)
   case appConnections
+  case models
 
   public static let words: [String: String] = [
     "approval": "Needs your approval", "policy": "Needs your approval", "intent": "Needs your answer",
@@ -10,6 +11,7 @@ public enum NeedsPlace: Equatable, Sendable {
     "skill": "Needs you to review a skill", "constraint": "Needs you to decide a rule",
     "schedule": "Needs you to confirm a schedule", "setup": "Needs you to finish setting up",
     "reconnect": "Needs you to sign in to an app again",
+    "chatgpt": "Needs you to sign in to ChatGPT again",
   ]
 
   private static let places: [String: @Sendable (String) -> NeedsPlace?] = [
@@ -17,6 +19,7 @@ public enum NeedsPlace: Equatable, Sendable {
     "skill": card, "constraint": card, "schedule": card,
     "setup": { _ in .conversation(.card(SetupAsk.cardId)) },
     "reconnect": { _ in .appConnections },
+    "chatgpt": { _ in .models },
   ]
 
   public static var kinds: [String] { words.keys.sorted() }

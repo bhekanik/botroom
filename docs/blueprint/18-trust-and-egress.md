@@ -389,7 +389,7 @@ Shipped code used to set a card-granted read to the reviewed job's deadline, so 
 | `net.send` | opaque shell payload | No grant at all, Run once or Don't run | Never |
 | `net.send` | a Home Assistant call outside `light`, `switch`, `fan`, `climate`, `media_player` | No grant at all, Run once or Don't run (D-566) | Never |
 
-A card's **Grant** opens the grant sheet with the default for its sink selected. The job deadline is never an expiry: D-329 is the decision and D-376 is binding on it, so no path may implement a job-scoped expiry. The set is closed (D-482): a read offers 30 days, 90 days or, for a public read only, no expiry; a send offers 30 or 90 days and always expires. The server refuses any other choice and an omitted one, and a grant made directly in Settings lasts at most 90 days.
+A card's **Grant** opens the grant sheet with the default for its sink selected. The job deadline is never an expiry: D-329 is the decision and D-376 is binding on it, so no path may implement a job-scoped expiry. The set is closed (D-482): a read and a send both offer 30 days, 90 days or no expiry ("Until you revoke it", D-1207). A read starts at 90 days and a send at 30. The server refuses any other choice and an omitted one.
 
 ### Who grants, who sees, who revokes
 

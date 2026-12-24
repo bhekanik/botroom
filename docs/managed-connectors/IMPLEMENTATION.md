@@ -28,7 +28,7 @@ When you connect a Google address, Botroom stops using the older sign-ins for th
 
 Any of the person's own bots, only in that person's own private conversation. Another person's bot, a shared conversation and a group chat are refused before Composio is called. There are no per-bot grants.
 
-Bots can read your own accounts (`ownAccount: true`) without a card or grant (D-912). The [write policy](../../server/policy/connection-writes.ts) lets listed changes run directly unless the bot started the work on its own initiative or the run carries secrets. Scheduled runs can use this rule. It covers Gmail drafts, Docs, Sheets, GitHub issues, Notion pages, Todoist tasks and calendar creates or updates with no attendees in the request. Email qualifies only if every recipient address belongs to you.
+Bots can read your own accounts (`ownAccount: true`) without a card or grant (D-912). The [write policy](../../server/policy/connection-writes.ts) lets listed changes run directly unless the bot started the work on its own initiative or the run carries secrets. The daily planning check is the exception: it may make the reversible changes in `HEARTBEAT_OWN_ACCOUNT_WRITES`. Scheduled runs can use this rule. It covers Gmail drafts, Docs, Sheets, GitHub issues, Notion pages, Todoist tasks and calendar creates or updates with no attendees in the request. Email qualifies only if every recipient address belongs to you.
 
 Even if you are the only attendee, listing your address in a calendar change rules out direct approval. For changes that need your approval, use the bot's own conversation. An unattended run refuses an external send without opening a card.
 
@@ -92,4 +92,4 @@ Botroom counts each Composio tool call before it runs. It warns in Settings from
 - Google blocked a Calendar-only sign-in after the service picker went live. The live link and its requested permissions passed the pre-consent check. A private Gmail test succeeded with Botroom’s Google client.
 
 - Live proof is partial. On 2026-11-18 every Composio tool's arguments matched its published schema, and eight accounts had connected. No bot read or approved change had run through a live account. Ledger row 72 is that walk.
-- No drafts, replies in a thread, attachments, event updates or deletes, and no Sheets append: each is a new catalog entry when needed.
+- No replies in a thread and no attachments: each is a new catalog entry when needed.

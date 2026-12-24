@@ -35,6 +35,7 @@ export { connectorTools } from './tools.ts';
 export { APP_WRITE_EDGES, AppConnections, CONNECTION_EDGES } from './managed/app-connections.ts';
 export { COMPOSIO_HOST, CONNECTION_READS, WRITE_TOOLS, writeTool } from './managed/catalog.ts';
 export { ComposioClient } from './managed/composio.ts';
+export { ReconnectRequests } from './managed/reconnect-requests.ts';
 export {
   COMPOSIO_TRIGGER_CATALOG,
   availableComposioTriggers,

@@ -78,6 +78,8 @@ export const CLEARED = Object.freeze({
   setting_card_aliases: 'Aliases of those cards.',
   app_reconnect_requests:
     'Requests to sign in to an app again that the cleared conversation showed; while the account stays broken, the next bot that meets it or the next start asks again.',
+  subscription_reconnect_requests:
+    'Requests to sign in to ChatGPT again that the cleared conversation showed; while the sign-in stays expired, the next start asks again.',
   skill_proposals: 'Skill drafts proposed in the cleared conversation.',
   memory_proposals:
     'About you lines dreaming proposed from the cleared conversation, which hold the person’s words as their quote; a decided row holds no words and no chat.',

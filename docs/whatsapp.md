@@ -12,7 +12,7 @@ CAUTION: Use a number you can afford to lose. Botroom connects as a linked devic
 2. In `Your WhatsApp number`, enter your own number with its country code, for example `+447700900123`.
 3. Choose `Scan QR code` or `Link with 8-character code`. For the code, also enter the number your bots will use.
 4. Select `Connect WhatsApp`.
-5. On the phone with the bots' number, open WhatsApp. Go to `Settings > Linked Devices > Link a Device`, then scan the QR code. To use the code, tap `Link with phone number instead` and enter the 8-character code.
+5. On the phone with the bots' number, open WhatsApp. Go to `Settings > Linked Devices > Link a Device`, then scan the QR code. To use the code, tap `Link with phone number instead`.
 
 You can switch between QR code and 8-character code while pairing without retyping your own number.
 
@@ -32,51 +32,55 @@ Send a message that starts with the bot's name:
 
 Without a name, Botroom uses the first match in this list:
 
-1. The bot whose message you swipe-replied to in WhatsApp (quoted text is forwarded to the bot).
-2. `Default bot for messages`, if you set one in `Settings > Tools > WhatsApp` or via `/default <bot>`.
+1. The bot whose message you replied to in WhatsApp (quoted text is forwarded to the bot).
+2. `Default bot for messages`, if you set one in `Settings > Tools > WhatsApp` or via `/default`.
 3. The last bot that used this WhatsApp chat.
 4. The first bot you own.
 
-Botroom reacts with `👀` when it starts working, shows `typing…` while the bot runs, and marks your message `✅` when done (or `❌` if it failed). If a turn takes more than five seconds, it sends a short note such as `On it, Alex. I’ll send the answer here when it’s ready.` Multi-step turns wait until all steps finish, format Markdown cleanly for mobile, and include a link to Botroom when a reply is long or needs review.
+Botroom reacts with `👀` while it works, shows `typing…`, and marks your message `✅` when done (or `❌` if it failed). If a turn needs more than five seconds, it first sends a short note, such as `On it, Alex. I’ll send the answer here when it’s ready.` The name comes from your Botroom account, or from **About you** if you told Botroom what you like to be called. The answer starts with the bot's name. A long answer also links to the bot's chat in Botroom, where the whole conversation is saved.
 
-## Send voice notes, photos, and documents
+You can also send one of these commands:
 
-- **Voice notes:** Botroom downloads and transcribes voice notes using your configured server speech-to-text provider in `Settings > Voice`, then sends the transcript to your bot. If no server STT provider is configured, Botroom replies with setup instructions.
-- **Photos and documents:** Botroom uploads inbound images and files as chat attachments (respecting the bot's attachment policy and size limits) so the bot can inspect them even without a caption.
-- **Other media:** Stickers, contacts, and unsupported media receive a clear reply instead of being silently dropped.
+| Command | What it does |
+| --- | --- |
+| `/help` | Shows the shortcuts |
+| `/bots` | Lists your bots and marks the default |
+| `/default Scout` | Makes Scout the default bot. `/default auto` goes back to the last bot you used |
+| `/pending` | Shows the approvals and questions that wait for you |
+| `/stop` | Stops the default bot's work. `/stop Scout` stops Scout |
+| `/status` | Shows the connection, the default bot and how many requests wait |
 
-## Answer approvals and questions on WhatsApp
+## Answer an approval or a question
 
-When a bot pauses for approval (policy action, computer command, or schedule confirmation) or asks a structured question, Botroom forwards the ask to WhatsApp:
+If a bot you own needs a decision while it answers you on WhatsApp, the request arrives in the same chat. Reply to it there:
 
-- Reply `approve` or `deny` (or swipe-reply to the ask message) to decide an approval or schedule.
-- Reply with an option number (`1`, `2`, ...), `cancel`, or swipe-reply with text to answer a question.
-- After you approve or answer, Botroom resumes the task and sends the finished result back to WhatsApp.
-- Credential requests, setting changes, and app reconnects link you directly to Botroom so secrets stay off WhatsApp.
+- **Approval:** reply `approve` or `deny`.
+- **Question:** reply with the number of an option, swipe-reply with your own answer, or reply `cancel`.
 
-## Quick commands
+If more than one approval waits, swipe-reply to the one you mean.
 
-- `/bots` lists your bots and aliases.
-- `/default <bot>` sets your default WhatsApp bot (`/default auto` returns to the latest bot).
-- `/pending` lists open approvals and questions across your bots.
-- `/stop` (or `/stop <bot>`) stops active work in that bot's chat.
-- `/status` reports connection status, default bot, and pending ask count.
-- `/help` shows this command summary.
+Some requests must be finished in Botroom, and WhatsApp sends you a link: a password or key, a settings change, and a sign-in to ChatGPT or a connected app.
+
+CAUTION: Anyone who can send messages from your WhatsApp number can approve a bot's action. Lock WhatsApp on your phone and unlink devices you do not use.
 
 ## Know what gets through
 
-- Botroom accepts messages only from the number in `Your WhatsApp number` (including messages queued while offline within 15 minutes). It ignores other people and group chats.
+- Botroom accepts messages only from the number in `Your WhatsApp number`. It ignores other people and group chats.
 - Bots can send only to that same number. They cannot use WhatsApp to contact anyone else.
-- Secret-tainted replies are blocked from echoing to WhatsApp; Botroom sends a safe link to view them in Botroom instead.
-- Tool sends (`whatsapp_send`) allow up to 6 messages per minute per account, separate from automatic replies (up to 12 per minute) and holding notes.
+- Bots receive text, photos and documents, with their captions. A photo in PNG or JPEG can be up to 4 MB, a plain text file up to 256 KB, and any other file up to 25 MB.
+- Bots receive the transcript of a voice note. This needs a speech-to-text provider in `Settings > Tools > Voice`, and that provider receives the audio.
+- Botroom does not accept videos, stickers, contacts or locations. It replies that the type is not supported.
+- If an answer used a saved secret, WhatsApp gets a short notice instead. Read the answer in Botroom.
+- Botroom ignores a message that reaches it more than 15 minutes after you sent it. If the server was offline, send the message again.
+- For each account, Botroom sends at most 12 replies a minute, and at most six messages a minute that a bot sends with its WhatsApp tool.
 
-The link's credentials are encrypted with AES-256-GCM in the server's database. Routing metadata is pruned automatically after 90 days.
+The link's credentials are encrypted in the server's database. Botroom keeps message IDs for routing (pruned automatically after 90 days), and the message text goes into the bot's normal chat.
 
 ## Fix a connection
 
 | What you see | What to do |
 | --- | --- |
-| `WhatsApp setup needs the server secret` | Set `BETTER_AUTH_SECRET` on the server and restart Botroom |
+| `Botroom can’t save the WhatsApp session yet` | Set `BETTER_AUTH_SECRET` on the server and restart Botroom |
 | `Logged out` | Link the number again from step 1 |
 | `Reconnecting…` for several minutes | Check that the server can reach the internet, then disconnect and link again |
 | `WhatsApp rate limit reached` | Wait a minute |

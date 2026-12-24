@@ -43,7 +43,7 @@ export const FAILURE_CLASSES: readonly [FailureClass, ...FailureClass[]] = Objec
   {
     kind: 'authentication',
     reason: 'sign-in expired or invalid',
-    test: /(?<![a-z0-9])401(?![a-z0-9])|token_expired|refresh_token_(?:invalidated|expired)|Sign in to your own ChatGPT|invalid_grant|invalid_api_key|incorrect api key|invalid (?:authentication|api key|access token)|(?:authentication|access|auth) token (?:is |has )?(?:expired|invalid)|authentication (?:failed|required)|unauthori[sz]ed/i,
+    test: /(?<![a-z0-9])401(?![a-z0-9])|token_expired|refresh_token_(?:invalidated|expired)|Sign in to your own ChatGPT|reconnect ChatGPT|OAuth token request failed \(400\)|invalid_grant|invalid_api_key|incorrect api key|invalid (?:authentication|api key|access token)|(?:authentication|access|auth) token (?:is |has )?(?:expired|invalid)|authentication (?:failed|required)|unauthori[sz]ed/i,
   },
   {
     kind: 'credits',

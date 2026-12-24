@@ -37,15 +37,15 @@ Expected response: HTTP `404` with `{"error":"Webhook endpoint not found."}`.
 | Tool | Actions | Sink and class | Scope |
 | --- | --- | --- | --- |
 | `apple_health` | `today`, `sleep`, `trends`, `workouts`, `pillars`, `status` | `local_read`, private | Private 1:1 chats and scheduled morning briefings (in `CORE_TOOLS` and the initiative read-only allow-list) |
-| `apple_health_checkin` | Subjective 1-5 ratings (`stress`, `soreness`, `energy`, `mood`, `illnessFlag`, `notes`) | `state.change`, private | Private 1:1 chats only (excluded from initiative runs) |
+| `apple_health_checkin` | Ratings from 1 to 5 (`stress`, `soreness`, `energy`, `mood`), `workoutRpe` from 1 to 10 with `workoutStartAt`, and `notes` | `state.change`, private | Private 1:1 chats only (excluded from initiative runs) |
 
 Both tools enforce account-scoped privacy (`assertPrivate`) and are refused in shared or group chats. Every calculation runs deterministically in `server/connectors/apple-health/` before the model sees the result:
 
 - Sleep staging uses an 18:00 D-1 to 18:00 D local window with winner-takes-night source selection and nap-safe efficiency (`server/connectors/apple-health/sleep.ts`).
-- Overnight HRV filters readings to the sleep window, keeps `rmssd` and `sdnn` in separate rolling baselines, computes `ln(HRV)` 7-day versus 60-day smallest worthwhile change (SWC), and excludes flagged illness and 28-night median/MAD body-strain nights (`server/connectors/apple-health/vitals.ts`).
+- Overnight HRV filters readings to the sleep window, keeps `rmssd` and `sdnn` in separate rolling baselines, computes `ln(HRV)` 7-day versus 60-day smallest worthwhile change (SWC), and excludes nights that the 28-night median/MAD check flags as body strain (`server/connectors/apple-health/vitals.ts`).
 - Training load computes Edwards TRIMP (Z1 `0.3`), CTL/ATL/TSB/ACWR, a 10-day layoff guard before peaking, and conservative missing-wear bounds (`server/connectors/apple-health/training-load.ts`).
 - Readiness re-normalises over present signals, withholds a score when primary sleep and vital signals are absent, and feeds a 12-rule daily session selector (`server/connectors/apple-health/readiness.ts`, `server/connectors/apple-health/session-suggestion.ts`).
-- The bundled `health-coaching@1.0.0` skill (`server/skills/native-pack.ts`) tells bots how to present the `apple_health` packet concisely in morning briefings.
+- The bundled `health-coaching@1.1.0` skill (`server/skills/native-pack.ts`) tells bots how to present the `apple_health` packet concisely in morning briefings.
 
 ## Deduplicating Fitbit Air and Apple Watch wear
 

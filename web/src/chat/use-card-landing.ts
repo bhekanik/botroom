@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { askQueue, ledgerRequests, loadAround, type Row } from '@/transcript';
 import { useToast } from '@/components';
 import type { WorkspaceValue } from '@/workspace-context';
-import { opensAppConnections } from '../../../contracts/display/waiting-words.ts';
+import { settingsPlace } from '../../../contracts/display/waiting-words.ts';
 import { deepLinkRow } from './deep-link-row';
 import { holdInView } from './hold-in-view';
 import { STILL_WAITING, stillWaiting } from './needs-place';
@@ -148,7 +148,7 @@ export function useCardLanding({
     const card = linkedCard;
     if (!card) landedCard.current = null;
     if (!card || loadingChat || !settled || !chatId || anchorPending || !scroller.current) return;
-    if (opensAppConnections(card)) return;
+    if (settingsPlace(card)) return;
     const landing = JSON.stringify([grantTarget ? grantVisit : null, chatId, card]);
     if (landedCard.current === landing) return;
     begin();

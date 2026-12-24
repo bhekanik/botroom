@@ -21,7 +21,7 @@ The model extracts the search words from a resume itself. The tool accepts title
 
 ## Household use
 
-A household member with no Firecrawl key of their own searches on the owner's key (D-824). Their own key wins once they add one. The owner can turn this off under **Settings → Tools → Job search**. Only `job_search` can use the lent key: a member's bots cannot list it or use it anywhere else.
+A household member with no Firecrawl key of their own searches on the owner's key (D-824). Their own key wins once they add one. The owner can turn this off under **Settings → Account → Shared with your household**. Only `job_search` can use the lent key: a member's bots cannot list it or use it anywhere else.
 
 ## Set it up
 
@@ -40,7 +40,7 @@ If the key is missing, scoped to another bot, cannot be decrypted, or Firecrawl 
 
 - **Declared crossing.** `JOB_SEARCH_SINK` declares `net.read` (POST) to `api.firecrawl.dev` with data class `private` and its effect in words. The result repeats the sink and data class. Filters can carry the candidate's targets and answers can carry a work email, so the declaration is private, never public.
 - **Policy.** The tool is the existing `web_read` effect with `resource: firecrawl`. A Deny rule for `web_read` / `firecrawl` stops it for that bot. There is no blanket allow and no per-call approval card: a card per search would be noise, as with `web_search`.
-- **Household access (D-820, D-824).** Household members can use `job_search` with their own Firecrawl key or on the workspace owner's shared key when household sharing is enabled under **Settings → Tools → Job search**.
+- **Household access (D-820, D-824).** Household members can use `job_search` with their own Firecrawl key or on the workspace owner's shared key when the owner shares it under **Settings → Account → Shared with your household**.
 - **The key.** A vault secret named `firecrawl_api_key`, scoped to the bot that asked, with `api.firecrawl.dev` declared. Botroom decrypts it for one request, puts it only in the `Authorization` header, and never returns it. `list_secrets` shows the name and declared use, never the value.
 - **Untrusted output.** Every result is fenced `untrusted` by the tool and again by the request envelope, and a call marks the turn as outside content, so a later command that could send data gets the usual review. A summary from the provider is the provider's text, not Botroom's.
 - **Cost.** Firecrawl charges credits per returned record. The tool caps a page at 10 results (default 5) so a single call cannot run away. It does not meter a Botroom monthly budget; the account limit is on Firecrawl's side.

@@ -89,10 +89,10 @@ function summary(bots: readonly WorldBot[], needs: number): string {
 }
 
 export function Home({ compact = false, className }: { compact?: boolean; className?: string }) {
-  const { state, openBot } = useWorkspace();
+  const { openBot } = useWorkspace();
   const { status, offline } = useLive();
   const bots = useWorldBots();
-  const { sky, day, clock } = useDaylight(state.settings.timezone);
+  const { sky, day, clock } = useDaylight();
   const [selectedRoom, setSelectedRoom] = useState<string | null>(() => readStoredRoom());
   const [lightsOverride, setLightsOverride] = useState<boolean | null>(null);
 

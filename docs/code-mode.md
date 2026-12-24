@@ -82,7 +82,7 @@ If an inner tool returns `needs_owner_approval` or `blocked`, the runner aborts 
 
 ## HTTP API
 
-All four routes live under `/api/v1` (`server/http/routine-script-routes.ts`, `server/application/routine-scripts.ts`, `contracts/schemas/routine-scripts.ts`). Reads accept a signed-in session or a `read` token scoped to the bot; writes require a signed-in session (`403` for tokens). Unknown bots or bots the account cannot see return `404`.
+All four routes live under `/api/v1` (`server/http/routine-script-routes.ts`, `server/application/routine-scripts.ts`, `contracts/schemas/routine-scripts.ts`). All four need a signed-in session (`403` for tokens). Unknown bots or bots the account cannot see return `404`.
 
 | Method and path | Operation | Purpose |
 |---|---|---|

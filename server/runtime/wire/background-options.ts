@@ -30,7 +30,13 @@ export type BackgroundInput = Pick<
   Pick<ComputersStage, 'cloud' | 'connectors' | 'scheduleRuns'> &
   Pick<
     ProvidersStage,
-    'appConnections' | 'costs' | 'vault' | 'credentialRequests' | 'modelFallback' | 'webSearch'
+    | 'appConnections'
+    | 'subscriptionReconnects'
+    | 'costs'
+    | 'vault'
+    | 'credentialRequests'
+    | 'modelFallback'
+    | 'webSearch'
   > &
   Pick<
     UtilityModelsStage,

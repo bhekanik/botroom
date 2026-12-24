@@ -226,7 +226,8 @@ export function createRequestListener<Runtime extends ListenerRuntime>({
         const topLevelDocument =
           (req.method === 'GET' || req.method === 'HEAD') &&
           req.headers['sec-fetch-mode'] === 'navigate' &&
-          req.headers['sec-fetch-dest'] === 'document';
+          (req.headers['sec-fetch-dest'] === 'document' ||
+            req.headers['sec-fetch-dest'] === 'empty');
         if (
           topLevelDocument &&
           serveWebEnabled &&

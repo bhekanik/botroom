@@ -38,7 +38,8 @@ import type { SubscriptionRuntime } from '../../models/index.ts';
 import type { Supplied, OpenedSubscription, RuntimeOptions } from './options.ts';
 import type { StoresStage } from './stores.ts';
 import type { ComputersStage } from './computers.ts';
-import { reconnectPlace } from './reconnect-place.ts';
+import { arrivalTools, reconnectPlace } from './reconnect-place.ts';
+import { wireSubscriptionReconnects } from './subscription-reconnects.ts';
 import { createMailFallback, mxrWorkerAddresses } from './mail-fallback.ts';
 
 type Before = Pick<
@@ -107,8 +108,9 @@ export async function wireProviders(before: Before, late: Late) {
     return {
       models: raw,
       guarded: subscriptionModels(raw),
-      choices: async () =>
+      choices: async (onRejected) =>
         subscriptionChoices(raw, {
+          ...(onRejected ? { onRejected } : {}),
           fetch: liveSubscriptionFetch,
           cached: () => subscriptions.cachedLiveModels('openai'),
           onLive: (live) => subscriptions.rememberLiveModels(live),
@@ -133,6 +135,7 @@ export async function wireProviders(before: Before, late: Late) {
           }),
         }));
   late.tell = () => {};
+  const subscriptionReconnects = wireSubscriptionReconnects(before, late, () => subscriptions);
   const subscriptions = new SubscriptionAccounts({
     db: store.db,
     owner: WORKSPACE_OWNER,
@@ -143,7 +146,10 @@ export async function wireProviders(before: Before, late: Late) {
     onChange: () => {
       late.choices = subscriptions.catalog();
     },
-    onStatus: (account) => late.tell('settings.changed', { key: 'subscription' }, [account]),
+    onStatus: (account) => {
+      late.tell('settings.changed', { key: 'subscription' }, [account]);
+      subscriptionReconnects.follow(account);
+    },
     onSignedIn: (account, provider) => modelFallback.clearLimit(account, provider),
     shared:
       suppliedModels && !suppliedSubscriptionAccount
@@ -314,15 +320,11 @@ export async function wireProviders(before: Before, late: Late) {
     place: reconnectPlace(store.db, privacy),
     changed: () => late.live?.touch(),
     onReconnected: (connection) => {
-      const tools =
-        connection.toolkit === 'googlesuper'
-          ? ['mail_search', 'calendar_read']
-          : connection.toolkit === 'gmail'
-            ? ['mail_search']
-            : connection.toolkit === 'googlecalendar'
-              ? ['calendar_read']
-              : undefined;
-      const resumed = late.arrivals?.sources.resumeForAccount(connection.owner, tools) ?? 0;
+      const resumed =
+        late.arrivals?.sources.resumeForAccount(
+          connection.owner,
+          arrivalTools(connection.toolkit),
+        ) ?? 0;
       late.live?.touch();
       if (resumed > 0 && !late.closing) void late.arrivals?.runner.tick().catch(() => {});
     },
@@ -453,6 +455,7 @@ export async function wireProviders(before: Before, late: Late) {
   });
   return {
     subscriptions,
+    subscriptionReconnects,
     guardedModels,
     models,
     costs,

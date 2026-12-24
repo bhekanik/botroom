@@ -167,16 +167,16 @@ The fallback operations (`/api/v1/model-fallback*`, see [Providers, models and b
 | `GET /api/v1/heartbeats/runs` (`heartbeat.runs`) | `?botId=` (optional) | `{runs,bots,workspaceQuietHours}` listing recent daily plan runs and current daily plan states across owned bots, optionally filtered to one owned `botId`. |
 | `GET /api/v1/settings/quiet-hours` (`quiet_hours.read`) | none | `{account,windows,revision,updated}` for the caller's shared workspace quiet hours enforced across daily plans and unattended work wakes. |
 | `POST /api/v1/settings/quiet-hours` (`quiet_hours.update`) | `{windows,expectedRevision?}` | Replaces the caller's shared workspace quiet hours (`daily` or `weekly` HH:MM ranges, at most 16) with optimistic revision checking, re-shifting active bots' `nextBeatAt` outside quiet windows. Session only. |
-| `GET /api/v1/bots/:botId/routine-scripts` (`routine_scripts.list`) | none | `{botId,scripts}` listing one visible bot's saved `code_mode` routine scripts for the acting account (version, run counters, last status, duration, and timestamps). Accepts a signed-in session or a `read` token scoped to the bot (`404` for an invisible bot). See [code mode](code-mode.md). |
+| `GET /api/v1/bots/:botId/routine-scripts` (`routine_scripts.list`) | none | `{botId,scripts}` listing one visible bot's saved `code_mode` routine scripts for the acting account (version, run counters, last status, duration, and timestamps). Session only (`403` for tokens, `404` for an invisible bot). See [code mode](code-mode.md). |
 | `GET /api/v1/bots/:botId/routine-scripts/:name` (`routine_scripts.read`) | none | `{botId,script}` returning one saved routine script's source code, `sha256`, `inputExample`, persisted `state` cursor, and run history. Same auth as `routine_scripts.list`; invalid names return `400` and missing scripts return `404`. |
 | `POST /api/v1/bots/:botId/routine-scripts/:name/reset-state` (`routine_scripts.reset_state`) | `{}` | Clears one saved routine script's persisted `state` cursor and returns `{botId,script}`. Session only (`403` for tokens). |
 | `POST /api/v1/bots/:botId/routine-scripts/:name/delete` (`routine_scripts.delete`) | `{}` | Deletes one saved routine script for the acting account and returns `{botId,name,deleted}`. Session only (`403` for tokens). |
 
-Owner APIs are not model tools. The offered model tools cannot create enrollment codes, grant bot access, approve schedule proposals or mint checkpoint approvals. This separation requires keeping owner credentials outside trusted-host job access; an arbitrary same-account command is not an isolation boundary. Origin/Fetch-Metadata checks reject cross-site browser requests. Most validation errors return `400`; missing owner authentication returns `401`, cross-origin requests `403`, unknown routes/artifacts `404` (a browser asking for an unknown HTML page instead gets the app shell with status `404`, [deployment](deployment.md#the-web-interface-is-a-static-build-in-every-release)), unsupported request media `415` and enrollment throttling `429`.
+Owner APIs are not model tools. The offered model tools cannot create enrollment codes, grant bot access, approve schedule proposals or mint checkpoint approvals. This separation requires keeping owner credentials outside trusted-host job access; an arbitrary same-account command is not an isolation boundary. Origin and Fetch-Metadata checks reject cross-site API, asset, `iframe`, `cors`/`no-cors`, and write requests with `403`, while allowing cross-site `GET` and `HEAD` `Sec-Fetch-Mode: navigate` requests with `Sec-Fetch-Dest` of `document` or `empty` (service-worker-forwarded navigations) to SPA routes so email deep links open directly (`server/http/request-listener.ts`, `web/pwa/sw.js`). Most validation errors return `400`; missing owner authentication returns `401`, cross-origin requests `403`, unknown routes/artifacts `404` (a browser asking for an unknown HTML page instead gets the app shell with status `404`), unsupported request media `415` and enrollment throttling `429`.
 
 Keep subscription requests and responses out of proxy body/query logging and client telemetry. The manual callback contains a one-use authorization code and state. Pending login flow status exists only in coordinator memory; restart interrupts the attempt. Pi stores the owner’s completed credentials at `PI_AUTH_PATH` or its default auth location and other accounts’ credentials under `data/subscriptions/<account hash>/auth.json`, not in Botroom transcripts or worker job records. Never expose that store to an agent workspace.
 
-`GET /api/v1/providers/subscription` includes `expired: boolean` for the caller’s own rejected ChatGPT sign-in. A `401` authentication failure records only its account/provider in `subscription_expiry`; other accounts stay unchanged. `connected` reports whether another subscription route remains usable. Refresh keeps rejected credentials unavailable. Saved renewed OpenAI credentials clear that provider’s prior expiry before loading models; if that model refresh fails, a later Refresh can finish reconnecting without retaining the old rejection. Fallback attempt metadata uses `failure: "authentication"`, with no raw provider body or credential.
+`GET /api/v1/providers/subscription` includes `expired: boolean` for the caller’s own rejected ChatGPT sign-in. A `401` authentication failure, or a renewal that OpenAI refuses at start or in the hourly model check, records only its account/provider in `subscription_expiry`; other accounts stay unchanged. It also raises one `chatgpt-<id>` attention item for the account (D-1260). A renewal that could not be checked records nothing and keeps the models. `connected` reports whether another subscription route remains usable. Refresh keeps rejected credentials unavailable. Saved renewed OpenAI credentials clear that provider’s prior expiry before loading models; if that model refresh fails, a later Refresh can finish reconnecting without retaining the old rejection. Fallback attempt metadata uses `failure: "authentication"`, with no raw provider body or credential.
 
 ### Transcript windows
 
@@ -205,7 +205,7 @@ The transcript is the whole conversation back to the first entry, in time order 
 | `journal=<journalEntryId>` | The window around the row a journal entry anchors at: the person's message or a delivered result by its run (as `around`), a bot's reply by its Pi entry (as `entry`). Used alone with `chat`. The transcript holds every entry, so the row is always there. `404 {error}` when no message or result of this chat has that id; `error` is one sentence |
 | `entry=<entryId>` | That entry with some context before it |
 
-Entries are appended in order and their ids are the stored entry ids, so an id stays a valid cursor across requests and restarts. Positions do not: when Pi compacts a long chat it replaces the compacted prefix with a head entry, and every position shifts (a real run went from 123 entries to 42). An unknown `before`, `after` or `entry` id is `409` (fetch the snapshot again). A client places each page by `window.start` and merges as a union, but first checks that an `after` page starts right after the last entry it holds and a `before` page ends where its run starts; if not, it discards the run and takes a full snapshot.
+Entries are appended in order and their ids are the stored entry ids, so an id stays a valid cursor across requests and restarts. Positions are stable too, because a compaction leaves the earlier entries in the transcript (D-670). An unknown `before`, `after` or `entry` id is `409` (fetch the snapshot again). A client places each page by `window.start` and merges as a union, but first checks that an `after` page starts right after the last entry it holds and a `before` page ends where its run starts; if not, it discards the run and takes a full snapshot.
 
 `GET /api/v1/events` carries them unchanged. `transcript.appended` and `transcript.live` still carry only `{chatId}` and keep their audience rules; a client reacts by asking for `after=<last entry it holds>`.
 
@@ -315,7 +315,7 @@ Rung 2d slice 7c moved the web app's snapshot, groups, the Library and pages ont
 
 ## Attention and push operations
 
-Rung 2d moved attention receipts and web push onto `/api/v1` (D-745). The legacy routes `POST /api/attention/read`, `/api/attention/read-through`, `/api/attention/seen`, `/api/attention/present`, `POST /api/since-away/seen`, `GET /api/push/public-key` and `POST /api/push/subscribe`, `/api/push/unsubscribe` and `/api/push/test` are gone. `POST /api/v1/attention/since-away/seen` (`attention.sinceAwaySeen`) is gone too, with the summary it marked (D-1164). `workspace.read` still carries `attention` for the app. The APNs device operations (`devices.register` and the rest) come with rung 19b.
+Rung 2d moved attention receipts and web push onto `/api/v1` (D-745). The legacy routes `POST /api/attention/read`, `/api/attention/read-through`, `/api/attention/seen`, `/api/attention/present`, `POST /api/since-away/seen`, `GET /api/push/public-key` and `POST /api/push/subscribe`, `/api/push/unsubscribe` and `/api/push/test` are gone. `POST /api/v1/attention/since-away/seen` (`attention.sinceAwaySeen`) is gone too, with the summary it marked (D-1164). `workspace.read` still carries `attention` for the app. The APNs device operations (`devices.register` and the rest) are in [the APNs guide](native-apps/apns-server.md).
 
 A `read` token calls `attention.read`, and a token narrowed to bots gets only those bots' rows (`404` for the chat of another bot). Every other operation here is for a signed-in session, because a receipt says what a person has on screen and a device is a setting of the account: a token's `403` is the same whatever its scopes. Each body is strict (`400` for a field the contract does not name) and carries the `context` that `attention.read` returned. A `context` that is not the caller's session's is `409`: reload and send again. A chat the caller may not see is `404 Chat not found.`.
 
@@ -490,7 +490,7 @@ These routes are additive. A client ignores a field or an event type it does not
 | `jobs.changed` | `{chatId, jobId}` | A worker job changes status or records an event |
 | `workers.changed` | `{}` | A worker connects, disconnects, goes online or offline, or is revoked |
 | `dream.changed` | `{botId}` or `{botId,runId}` or `{runId}` | A bot's dream job starts, changes status or finishes; a dream-all run starts, moves to the next bot or ends (`runId`, with `botId` when it concerns one bot) |
-| `settings.changed` | `{key}` | `timezone` changes, or `names` when a bot is created, renamed or releases a former name |
+| `settings.changed` | `{key}` or `{key,botId}` | A setting changes. `key` names it: for example `timezone`, `names` (a bot is created, renamed or releases a former name), `subscription`, `whatsapp`, `household`, `calls`, `view`, `doctor`, `notifications` or `voice`. The last two, and some `calls` events, carry `botId`. Ignore a key you do not know |
 | `group.updated` | `{groupId}` | A group's messages, members, settings, bot status or closing change. Sent only to the group's people |
 | `reset` | `{}` | The `Last-Event-ID` you reconnected with is older than the buffer, from before a restart, or unreadable. Refetch everything |
 
@@ -506,7 +506,7 @@ Reconnecting with `Last-Event-ID` replays missed events from an in-memory buffer
 
 The face is set with `face.set`, and a bot is made with its face by `bot.create` ([bot operations](#bot-operations)).
 
-Each face change is audited as preference `face:<botId>` and appears in the bot's preference audit, so `POST /api/v1/preferences/undo` with that row's id restores the previous face, including the seeded one. Faces are stored in the `bot_faces` table; resetting deletes the row. Models cannot change faces; `change_preference` has no face setting.
+Each face change is audited as preference `face:<botId>` and appears in the bot's preference audit, so `POST /api/v1/preferences/undo` with that row's id restores the previous face, including the seeded one. Faces are stored in the `bot_faces` table; resetting deletes the row. Models cannot change faces; `change_setting` has no face setting.
 
 ### Bot names
 
@@ -542,7 +542,7 @@ Use configured names and workspace IDs, not arbitrary executable paths:
 {"kind":"file","action":"read","path":"report.txt","workspaceId":"scratch"}
 ```
 
-Commands/agents may include a `workerId` override, which cannot bypass eligibility. Command, agent and file jobs may include `dependsOn: ["<job-id>"]` with at most eight existing jobs in the same bot/chat. Dependencies wait for successful completion, not merely approval; unsuccessful prerequisites cancel dependent work without dispatch. Agents may specify a verified `model`; follow-ups inherit a previously explicit model when omitted. Model changes need a new chat or owner-confirmed fresh context. Exact native session IDs are selected by the coordinator, not accepted from this endpoint. File jobs support `read`, `list` and owner-granted `write`; writes include canonical base64 `data`. All transfers are bounded to 32 KiB. See [worker trust and limits](workers.md).
+Commands/agents may include a `workerId` override, which cannot bypass eligibility. Command, agent and file jobs may include `dependsOn: ["<job-id>"]` with at most eight existing jobs in the same bot/chat. Dependencies wait for successful completion, not merely approval; unsuccessful prerequisites cancel dependent work without dispatch. Agents may specify a verified `model`; follow-ups inherit a previously explicit model when omitted. Model changes need a new chat or owner-confirmed fresh context. Exact native session IDs are selected by the coordinator, not accepted from this endpoint. File jobs support `read`, `list` and owner-granted `write`; writes include canonical base64 `data`. All transfers are bounded to 256 KiB. See [worker trust and limits](workers.md).
 
 ### Schedule shapes
 
@@ -626,7 +626,7 @@ Rung 2d, slice 6 (D-748). The legacy `/api/openrouter*`, `/api/ollama*`, `/api/p
 | `POST /api/v1/providers/custom/:providerId/models/enabled` (`custom_provider.model.enable`) | `{model,enabled}` | Shows or hides one model in the account's pickers. |
 | `POST /api/v1/providers/custom/:providerId/models` (`custom_provider.model.add`) | `{model}` | Adds a model by hand. It must match the filter. |
 | `POST /api/v1/providers/custom/:providerId/remove` (`custom_provider.remove`) | `{}` | Removes the provider, its models and its key; answers the providers left. A provider that is not the account's is `400`. |
-| `GET /api/v1/providers/subscription` (`subscription.read`) | none | The account's own ChatGPT connection (`connected`), rejected-sign-in state (`expired`) and pending sign-in `flow`. Every account signs in to its own ChatGPT; nobody's requests use another account's sign-in (D-UI-350). May include an authorization URL and manual callback prompt id, never tokens. |
+| `GET /api/v1/providers/subscription` (`subscription.read`) | none | The account's own ChatGPT connection (`connected`), rejected-sign-in state (`expired`) and pending sign-in `flow`. A member with no sign-in of their own uses the owner's while the owner shares it (D-646). May include an authorization URL and manual callback prompt id, never tokens. |
 | `POST /api/v1/providers/subscription/flows` (`subscription.start`) | `{}` | Starts one five-minute OpenAI OAuth attempt for the account; repeated calls join the pending attempt. Only one person signs in at a time (Pi's callback listens on one local port); a second person gets `400` until it settles. `202`. |
 | `POST /api/v1/providers/subscription/flows/:flowId/respond` (`subscription.respond`) | `{promptId,value}` | Submits the full final loopback callback URL to the matching active prompt. Provider verifies PKCE/state. Never submit a password or API key. |
 | `POST /api/v1/providers/subscription/flows/:flowId/cancel` (`subscription.cancel`) | `{}` | Aborts a pending sign-in without removing existing credentials. |
@@ -641,7 +641,7 @@ Rung 2d, slice 6 (D-748). The legacy `/api/openrouter*`, `/api/ollama*`, `/api/p
 | `POST /api/v1/model-fallback/same-model` (`model_fallback.same_model`) | `{sameModel,expectedRevision}` | Turns "Try the same model through my other providers first" on or off for the account (on by default; D-UI-202). `expectedRevision` is `modelFallback.sameModel.revision`. Answers the shape of `model_fallback.set`. |
 | `POST /api/v1/household/sharing` (`household.share`) | `{service,enabled}` | Owner only: the per-service switch for letting the household use their key (`openrouter`, `chatgpt`, `tavily`, a speech credential or a custom provider's `id`; D-646). A member gets `403`, and a service that cannot fall back is `400`. Answers `{service,enabled}`. |
 
-`openrouter.read`, `subscription.read` and the web search and voice views say `usingHouseholdKey` (`usingHouseholdSignIn` for ChatGPT) for a member on the owner's key, and `householdCanUse` for the owner. `workspace.read` has `viewer.ownerName`, and adds that account's shown Ollama models to `models` with `local: true`, `payPerUse: false`, `tools`, `parameterSize` and, while its server isn't answering, `offline: true` with `offlineReason`. It also adds the shown models of every provider the account may use with `custom: true` and `group` (the provider's name), and the account's shown OpenRouter models with `payPerUse: true`, `lab`, `tier`, `price` and the curated-list flags (`curated`, `visible`, `older`); other accounts never see them. A run on a custom provider's model is a `custom_model` cost event with its tokens and no `amountMicros`. `runCosts[].local` is true when every cost event in the run was a free local model. A run on an Ollama model uses the requester's own server and fails before sending anything when that account has no server, doesn't show the model, or the server is offline. Each turn is a `local_model` cost event priced `free` at `amountMicros: 0`, with its tokens.
+`openrouter.read`, `subscription.read` and the web search and voice views say `usingHouseholdKey` (`usingHouseholdSignIn` for ChatGPT) for a member on the owner's key, and `householdCanUse` for the owner. `workspace.read` has `viewer.ownerName`. It also adds the shown models of every provider the account may use, Ollama included, with `custom: true` and `group` (the provider's name), and the account's shown OpenRouter models with `payPerUse: true`, `lab`, `tier`, `price` and the curated-list flags (`curated`, `visible`, `older`); other accounts never see them. A run on a custom provider's model is a `custom_model` cost event with its tokens and no `amountMicros`.
 
 ## Usage and costs
 
@@ -702,7 +702,7 @@ Setup is configuration, not a suspended task: pausing/skipping does not complete
 Model tool `ask_user` has the existing `inspect` effect, resource `ask_user`; unknown tools still fail closed. Example validated arguments:
 
 ```json
-{"questions":[{"question":"Which subject should I investigate?","options":["History of maps","Navigation technology"]}]}
+{"questions":[{"question":"Which subject should I investigate?","options":["History of maps","Navigation technology"]}],"kind":"decision","tried":["Read the project notes"]}
 ```
 
 Use `ask_user` only after completing all independent authorized work, for ambiguous irreversible actions, direct memory contradictions, or blocking missing secrets. Never ask clarifying trivia before researching; use sensible reversible defaults instead. Closely related details can stay together when they are easy to understand. Required permission scope and consequences must not be shortened away.
@@ -718,6 +718,18 @@ In direct private 1:1 chats started by the person (including continuation runs),
 ```json
 {"id":"<card-id>","chatId":"<original-chat-id>","fingerprint":"<card-fingerprint>","expectedRevision":0,"action":"answer","answer":"History of maps"}
 ```
+
+Send it to `POST /api/v1/chats/:chatId/questions/:questionId/answer` with the normal authenticated same-origin JSON session. Actions are `answer`, `back` and `cancel`; answer length is 1–1,000 characters. Final answers are immutable; duplicate/stale/conflicting submissions reject with 400 and cannot duplicate effects. Worker credentials, missing authentication and cross-origin calls are rejected before mutation. `owner`, consent, bot/worker IDs, grant selectors and extra fields are unsupported.
+
+### Continuation and invalidation
+
+Question creation and its `action_continuations` identity commit together. The final answer updates the same durable row; the continuation worker releases it once with key `action-result-intent-<id>`, original root tool budget and original deadline. Submission provenance is `internal`, not owner/reminder consent. The existing chat supplies the original request context; no fresh task authority is minted.
+
+Stop/cancel, expiry, changed lineage, policy Deny or any responsibility revision invalidate release. Checks run again after asynchronous busy/admission seams. Saved answers remain inspectable, but invalidated/expired answers cannot restart effects. A coordinator restart retries only the stable continuation identity. Current policy, worker grants, exact reviews and remaining tool budget still govern all subsequent actions. The UI retains unsent composer/answer text across polling; unsaved partial drafts are in-memory and do not survive a full page reload.
+
+### Persistence and rollback
+
+Additive tables: `bot_onboarding`, `intent_questions`; continuation kind `intent` reuses `action_continuations`. Inserts name their columns. Worker protocol remains version 1; no host configuration, account, native history or credential migration is required. Older clients can ignore the additive state and continue chat, but cannot display/answer the new controls.
 
 ## Inbound webhooks and app triggers
 
@@ -741,22 +753,10 @@ All routes below scope to the bot owner's private chat and return the generated 
 - `POST /api/v1/webhooks/{triggerId}/rotate-secret` (`webhooks.rotateSecret`): rotates a generic webhook's signing secret and returns the new value once.
 - `POST /api/v1/webhooks/{triggerId}/test-capture` (`webhooks.testCapture`): arms or cancels test-event capture mode (up to 900 s) so incoming deliveries record without waking the bot.
 - `GET /api/v1/webhooks/{triggerId}/deliveries` (`webhooks.deliveries`): lists recent delivery records (up to 200 stored per trigger, headers redacted).
-- `POST /api/v1/webhooks/{triggerId}/deliveries/{deliveryId}/replay` (`webhooks.replay`): re-queues a stored delivery through the runner.
+- `POST /api/v1/webhook-deliveries/{deliveryId}/replay` (`webhooks.replay`): re-queues a stored delivery through the runner.
 
 Verify both surfaces offline with:
 
 ```sh
 node --test test/work/webhooks.test.ts test/work/composio-triggers.test.ts
 ```
-
-Send it to `POST /api/v1/chats/:chatId/questions/:questionId/answer` with the normal authenticated same-origin JSON session. Actions are `answer`, `back` and `cancel`; answer length is 1–1,000 characters. Final answers are immutable; duplicate/stale/conflicting submissions reject with 400 and cannot duplicate effects. Worker credentials, missing authentication and cross-origin calls are rejected before mutation. `owner`, consent, bot/worker IDs, grant selectors and extra fields are unsupported.
-
-### Continuation and invalidation
-
-Question creation and its `action_continuations` identity commit together. The final answer updates the same durable row; the continuation worker releases it once with key `action-result-intent-<id>`, original root tool budget and original deadline. Submission provenance is `internal`, not owner/reminder consent. The existing chat supplies the original request context; no fresh task authority is minted.
-
-Stop/cancel, expiry, changed lineage, policy Deny or any responsibility revision invalidate release. Checks run again after asynchronous busy/admission seams. Saved answers remain inspectable, but invalidated/expired answers cannot restart effects. A coordinator restart retries only the stable continuation identity. Current policy, worker grants, exact reviews and remaining tool budget still govern all subsequent actions. The UI retains unsent composer/answer text across polling; unsaved partial drafts are in-memory and do not survive a full page reload.
-
-### Persistence and rollback
-
-Additive tables: `bot_onboarding`, `intent_questions`; continuation kind `intent` reuses `action_continuations`. Inserts name their columns. Worker protocol remains version 1; no host configuration, account, native history or credential migration is required. Older clients can ignore the additive state and continue chat, but cannot display/answer the new controls.

@@ -4,7 +4,7 @@ import type { WorkspaceState } from '@/data';
 import { useToast } from '@/components';
 import type { WorkspaceSearch } from '@/routes';
 import { saveLast } from '@/workspace-context';
-import { opensAppConnections } from '../../../contracts/display/waiting-words.ts';
+import { settingsPlace } from '../../../contracts/display/waiting-words.ts';
 import { chatGoneRoute, lostRoute, type LostRoute } from './lost-route';
 import type { WorkspaceRoute } from './workspace-route';
 
@@ -52,13 +52,14 @@ export function useRouteGuards({
   }, [routeBot, routeChat]);
 }
 
-export function useAppConnectionsCard(card: WorkspaceSearch['card']) {
+export function useSettingsCard(card: WorkspaceSearch['card']) {
   const navigate = useNavigate();
   useEffect(() => {
-    if (!card || !opensAppConnections(card)) return;
+    const settings = card ? settingsPlace(card) : null;
+    if (!settings) return;
     void navigate({
       to: '.',
-      search: (prev) => ({ ...prev, card: undefined, settings: 'app-connections' }),
+      search: (prev) => ({ ...prev, card: undefined, settings }),
       replace: true,
     });
   }, [card, navigate]);

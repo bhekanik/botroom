@@ -82,6 +82,7 @@ IDs are three digits, grouped by theme in reserved blocks so a decision's number
 - **Principle (BK):** "there should be no per household use of keys, each person must setup their own keys"
 
 ### D-005: Non-goals stay excluded until BK asks for them by name: multi-tenant hosting, billing, a plugin marketplace, Telegram, arbitrary model-vendor coverage, live agent-session migration, filesystem or browser-state merging, a homegrown website password manager and indefinite background desktops. (BK)
+- **Amended by:** D-1252 (WhatsApp, at BK’s request).
 - **Merges:** MVP:78
 - **Options rejected:** (a) adding a surface because a neighbouring product has it — Grok Bot's Voice, Connect Apps, Vault, Usage and groups were all outside this redesign until BK asked for each one himself; (b) reviving the rejected first design (`archive/design-v1`).
 - **Why:** each item is a second product surface for a solo maintainer, and several of them contradict the trust boundary. Building from BK's own asks is what keeps the list honest.
@@ -146,6 +147,7 @@ IDs are three digits, grouped by theme in reserved blocks so a decision's number
 - **Principle (BK):** "stop asking me, i give you permission"
 
 ### D-016: A live release changes only through the guarded channel: a manifest generated from the clean tested commit, the shared release lock, a coherent stopped backup of all three databases plus knowledge, attachments and retained files, a migration rehearsal on a copy, a symlink switch, a two-origin smoke and a named rollback — and a restart or routine backup outside a release settles jobs and sign-in first and backs up the same three databases. (Taken from docs/release-process.md)
+- **Amended by:** D-551. The release pipeline activates a merged commit; a person does it by hand only when the pipeline cannot run.
 - **Merges:** OPS:D-01, OPS:D-05, OPS:D-06, OPS:D-07, OPS:D-08, OPS:D-09, OPS:D-10, OPS:D-11, OPS:D-14, OPS:D-22, OPS:D-24, LEDGER:59, LEDGER:267-273, LEDGER:543
 - **Options rejected:** (a) `git push` as deployment — a push is backup, and activation is manual; (b) a release without the lock, or removing another owner's lock; (c) a guard that encodes a remembered expected live digest — the 2026-11-06 `activate2.sh`→`activate3.sh` fork is the cautionary case; (d) pruning a shared `node_modules` release that a live or rollback link still uses; (e) copying the previous manifest's git fields instead of the recorded commit's; (f) restarting the coordinator with jobs or sign-in mid-flight, or copying databases live instead of through SQLite's backup API.
 - **Why:** two people releasing at once, or a switch against a base that moved, is how a personal workspace loses a day of work. Every step exists because one of them went wrong once.
@@ -241,6 +243,7 @@ IDs are three digits, grouped by theme in reserved blocks so a decision's number
 - **Principle (BK):** "please build and ship all of them"
 
 ### D-033: The stack is fixed: Node 24 ES modules and SQLite on a pinned Pi Durable behind one coordinator, a React 19 + Vite + TypeScript single-page app on shadcn's Base UI with TanStack Router and Query, TypeScript 7 without `baseUrl`, and no Kubernetes, Redis, hosted queue, SSR framework or Next.js/TanStack Start server; the one planned server move is the HTTP boundary to maintained middleware (Hono). (BK)
+- **Amended by:** D-1256. UI SDK replaces Base UI under the shadcn components.
 - **Merges:** MVP:72, `D-UI-018`, `D-UI-024`
 - **Options rejected:** (a) Next.js or TanStack Start — each replaces the server with a much larger surface, and the UI is a static SPA that needs no SSR; (b) Kubernetes, Redis or a hosted queue; (c) a framework rewrite during the React build — deferred to U13, which is now the Hono boundary; (d) a newer Hono release inside the seven-day release-age window.
 - **Why:** a solo maintainer can carry a small server and a static build. He asked for maintained middleware precisely because he cannot keep up with security fixes as fast as the people who maintain a framework.
@@ -301,6 +304,7 @@ IDs are three digits, grouped by theme in reserved blocks so a decision's number
 - **Principle (BK):** "i want one and two, do you understan dwaht i ant, before we work tell me what you understand"
 
 ### D-043: The HTTP layer is Hono on Node 24, adopted incrementally behind a transport-independent facade, with pins chosen by the repo's dependency rules. (BK proposed; agreed)
+- **Amended by:** D-1257 (the age rule for one Hono version) and D-1258 (Pi 1.10).
 - **Merges:** `D-RS-004`, `D-RS-022`, U13-1, U13-4
 - **Options rejected:** (a) Bun, a new runtime, or a wholesale `.mjs` to TypeScript conversion; (b) a "no framework" server; (c) the proposed `hono@4.13.16` and `@hono/node-server@2.1.6`, both younger than the seven-day release rule; (d) taking a historical version as an approved pin without rechecking advisories.
 - **Why:** Hono is a web adapter, not an authorisation layer, so it handles protocol mechanics only. The installed pins are `hono@4.13.28` and `@hono/node-server@2.1.13` on Node `>=24`, with `zod@4.6.7`; strict TypeScript and ES modules apply to `http/`, `application/` and `contracts/`, while `server.mjs` stays ES-module JavaScript. The dependency check is repeated at implementation time because eligibility depends on current advisories, Node compatibility, a seven-day minimum release age and the install-script policy. An updater (Dependabot or Renovate) must enforce the age rule with no auto-merge, no install scripts and no auto-deploy; the tool choice is still open.
@@ -951,6 +955,7 @@ IDs are three digits, grouped by theme in reserved blocks so a decision's number
 - **Why:** an unexplained suppression is indistinguishable from a bug. Targeting is explicit and auditable: the schedule id must belong to that bot, the scheduler marks the occurrence `suppressed` with the reason before either a time occurrence or an event-schedule run, and forgetting the constraint lets it run again. Constraints are 1–300 characters, at most 20 active per bot, with the `<constraints>` block capped at 3,000 characters; when it is too large the bot is asked which one to forget rather than shown the list. A constraint may only be written from the person's own message in that private conversation, never from a scheduled, delegated or automatic turn.
 
 ### D-172: Only the person a schedule runs as may change or resume it; its bot's owner may delete it; anyone who can see it may pause it. (Claude)
+- **Amended by:** D-1254. A schedule the person asks for is saved without a second approval.
 - **Merges:** `D-UI-205`, `D-UI-206`, `D-UI-384`
 - **Options rejected:** any viewer editing a schedule; a bot changing another bot's schedule without a card; the earlier `D-UI-205` rule that let a bot change its own schedules at once even after outside content, narrowed by `D-UI-384`.
 - **Why:** editing decides where money and a computer go; pausing is the safe action and stays open. After a reply read outside content, even the bot's own schedule change is an approval card, and `propose_schedule` already needs the person's words or a card.
@@ -1098,6 +1103,7 @@ IDs are three digits, grouped by theme in reserved blocks so a decision's number
 - **Revisit only if:** a personal corpus needs true deletion of derived text, not only of the active store.
 
 ### D-205: Retention is published per layer, and nothing expires silently. (Claude, delegated by BK)
+- **Amended by:** D-650, for release backups.
 - **Merges:** MEM:memory-system-blueprint.md:150-175 (default retention column); MEM:memory-system-blueprint.md:841-850
 - **Options rejected:** (a) keep every row forever, which is what shipped; (b) one global TTL for memory; (c) deleting rows without telling the person which layer lost them.
 - **Why:** "How long do you keep this?" is the first question a private memory store has to answer. Defaults: profile until changed or forgotten; constraints until completed or expired; knowledge until superseded, with tombstones counting against the 500; journal configurable between 90 days and 2 years, default 1 year; proposals 14 days then `expired`; backups 30 days; the index disposable. Notifications are doc 24's retention, not memory's. Each figure is a stated default, changeable per account, and shown next to the store it applies to.
@@ -2125,6 +2131,7 @@ These resolve conflicts the ledgers found, or adopt what the research and the wr
 - **Corrected by:** D-549. There is no switch left: PR #260 deleted the flag and the flag-off path together, and `trust_settings` now only marks a database as cut over.
 
 ### D-376: Grant expiry follows the decision, never the job deadline. (Claude, delegated by BK)
+- **Amended by:** D-1207 (reliability invariants). Every read and send grant offers no expiry.
 - **Merges:** `D-TRUST-029`
 - **Replaces:** the shipped behaviour that expires a grant at the job deadline, which contradicts `D-TRUST-018`'s zero repeat asks.
 - **Why:** a grant should outlive the job that prompted it. Default expiry is 90 days for `net.read` and 30 days for a private `net.send`, and there is no persistent grant for `secret`. "No expiry" is allowed only for a `public` read chosen in the grant sheet.
@@ -2549,6 +2556,7 @@ A review read the consolidated blueprint against the archive, against the code a
 - **Amended by:** D-830. No `mxr` send takes a capability: the installed `mxr` sends a draft by its ID, so the line names no recipient.
 
 ### D-482: A grant's expiry comes from a closed set, and the server refuses anything else. (Claude, delegated by BK)
+- **Amended by:** D-1207 (reliability invariants). Every read and send grant offers no expiry.
 - **Carries:** `D-TRUST-029`, which D-376 restated without its limits.
 - **Rule:** `net.read` offers 30 days, 90 days (the default) or no expiry, and no expiry only for a `public` read (D-376, Q68). `net.send` offers 30 days (the default) or 90 days and always expires. The server refuses a choice outside the set. A grant made directly in Settings lasts at most 90 days. An omitted expiry is refused and is never read as "none".
 - **Current code:** `GRANT_EXPIRIES` in `policy.mjs` is keyed by sink and data class, `grantExpiry` takes the data class, and `grantCapability` refuses no expiry for anything but a public read, and anything past 90 days. `decideCard` refuses a card grant with no expiry choice as `expiry_required`, and Add capability in Settings offers no expiry only for a public read (`addExpiries` in `web/src/trust/data.ts`).
@@ -2881,6 +2889,7 @@ Current implementation: Settle and the inbox-review action were removed. Work Pa
 - **Why:** a name is how every person and bot finds a colleague, so only the person who owns the bot may change it, in words.
 
 ### D-537: A person's explicit, ordinary reminder request is the decision to create it. (Taken from mvp-spec)
+- **Amended by:** D-1254. The server reads the intent from the person’s own words.
 - **Carries:** MVP:9.
 - **Rule:** a signed-in person's own "remind me …" message schedules the reminder without a second approval. Botroom confirms the exact time and time zone and offers pause and Undo. The exception holds only for a request the server recognised from the person's own message, never for a bot's suggestion or a bot's report of consent, and only for delivery that notifies and does nothing else. Other automation and every change of authority keep their approval.
 - **Why:** asking the person to approve the reminder they just asked for is the same question twice.
@@ -3004,7 +3013,7 @@ Current implementation: Settle and the inbox-review action were removed. Work Pa
 - **Why:** on 10 November the PA desk's list stood at 20 items with 7 open near-duplicates, and it showed as a live plan under a chat that had finished hours before. The bot could neither drop nor reword an open step, and routine runs in the same chat kept adding to it.
 - **Options rejected:** (a) deleting the stale rows, which an agent did in production that evening; it only hides the case, which comes back the next time a request ends with open steps. (b) Clearing the list when a request ends, which silently drops unfinished work (D-188). (c) Letting the bot drop open steps, the same loss with a step skipped.
 - **Migration:** additive. `conversation_goals` keeps its columns and only steps the previous release can parse; the whole list, with cancelled steps and the writing request, sits in `conversation_goal_extras` and counts only while its revision matches. A rollback reads and writes the list as before, and a list written without extras reads as ended.
-- **See:** [07](07-work-and-autonomy.md#goals-fold-into-work-items).
+- **See:** [07](07-work-and-autonomy.md#work-items).
 
 ### D-557: A route's usage limit outlives the turn that met it. (Claude, delegated by BK, 2026-11-11)
 - **Extends:** D-245, whose order and per-turn bounds stand.
@@ -3040,7 +3049,7 @@ Current implementation: Settle and the inbox-review action were removed. Work Pa
 - **Rule:** when a request writes a list that a request which has since ended last wrote, open steps it leaves out are kept on the list as cancelled with the reason "Not carried over: the work that opened it had ended". Done steps the new list sent make room first under the 20-item cap. Within one request, leaving out an open step is still refused.
 - **Why:** on 11 November, after D-556 went live, PA's noon routine was told its list was earlier work and still re-sent all 7 stale near-duplicate steps. A rule that depends on the model choosing to cancel left the clutter in place; keeping the record is Botroom's job, choosing the work is the bot's.
 - **Also:** calls that fail together while a usage-limit hold is fresh count as one strike, so two runs that started at the same moment hold the route for an hour, not two (D-557).
-- **See:** [07](07-work-and-autonomy.md#goals-fold-into-work-items).
+- **See:** [07](07-work-and-autonomy.md#work-items).
 
 ### D-562: The release pipeline never deletes a backup; it warns on low disk and refuses to activate on very low disk. (Claude, delegated by BK, 2026-11-11)
 - **Amends:** D-551, whose record step pruned old backups beyond a configured count (`keepBackups: 10`). Releases are still pruned; backups are not.
@@ -3070,7 +3079,7 @@ Current implementation: Settle and the inbox-review action were removed. Work Pa
 - **Rule:** while a request prepares, a checklist that an ended request last wrote reaches the bot as `{done: [...], notFinished: [...]}` texts with the line "not a list to copy", instead of as the list's items. The bot starts its own list; open steps it leaves out are kept as not carried over (D-561). Once the request writes, it sees its own list as items again.
 - **Why:** after D-561 went live, PA's 14:00 routine on 11 November still re-sent all 7 stale steps. It was shown the old list as items, and a model copies a list it is shown. A record it can read but not copy removes the cue.
 - **Options rejected:** clearing the old list at the end of a request, which drops the record D-188 protects; hiding the old list entirely, which loses work a person asks to continue ("carry on").
-- **See:** [07](07-work-and-autonomy.md#goals-fold-into-work-items).
+- **See:** [07](07-work-and-autonomy.md#work-items).
 
 ### D-566: Home Assistant is a typed tool, and a send grant can be narrowed to one path, so lights can be granted and locks never. (Claude, delegated by BK, 2026-11-11)
 - **Applies:** D-332 ("Prefer typed tools"). **Extends:** D-328's capability shape: a `net.send` scope may now carry `pathPrefix`, as a `net.read` scope already could.
@@ -3099,7 +3108,7 @@ Current implementation: Settle and the inbox-review action were removed. Work Pa
 - **See:** [16](16-bot-computers.md#hosts), [30](30-roadmap.md#rung-11-the-one-door-to-my-network-is-opened-on-purpose), `workers/computer-guard.mjs`.
 
 ### D-569: A stopped bot computer from before the egress proxy is recreated on its egress network, with its home kept. (Claude, delegated by BK, 2026-11-11)
-- **Amends:** the resume clause of [16](16-bot-computers.md#network-private-by-default-and-an-allowlist-per-bot)'s "Fail closed, always" (D-010) for one case. Every other mismatch is still refused.
+- **Amends:** the resume clause of [16](16-bot-computers.md#network-home-service-ports-and-public-https-open-metadata-and-router-gateways-blocked)'s "Fail closed, always" (D-010) for one case. Every other mismatch is still refused.
 - **Rule:** on resume, a stopped primary bot computer with a home volume whose network or proxy setting does not match its egress route is started again as a new container on that route. It keeps the same labels and the same home volume, and it uses the configured image. Its limits are checked as on any start. The old container is removed only after the new one passes. The coordinator records the new ID. A running computer, a frozen one and a computer without a home are still refused.
 - **Options rejected:** (a) keep refusing: every bot computer from before the switch stayed stopped for good, so turning the proxy on broke them; (b) recreate a copy as well: its files live only in the container; (c) remove the old container first: a crash between the two steps leaves the coordinator naming a container that is gone, and that computer waits for review for good.
 - **Why:** Podman cannot change the network or the environment of an existing container. The home volume holds everything a bot keeps, so a new container on the route loses nothing the design promises to keep.
@@ -3194,7 +3203,7 @@ BK, 2026-11-11: "at the moment i have to keep prompting the bot to act, it doesn
 - **Options rejected:** (a) IPv6 ranges: a home LAN and the tailnet's CGNAT block are IPv4, and IPv6 can come when a real use needs it; (b) any port: the proxy's 443-only rule stays the same for every destination; (c) private names: they would have to pass the allowlist grammar, which refuses private names on purpose; (d) no end: the promise is that the door closes by itself.
 - **Host guard:** the host's nftables guard drops private destinations for the whole hosting account, including the proxy's own connection. A range therefore works on a host only after its owner adds the same range to the guard, accepting TCP 443 before the drops. Do that only on a host whose egress proxy is on: there, only the proxy and the forwarder have a route out, and the proxy limits the range to one bot.
 - **Revisit only if:** a real use needs another port, a name or IPv6.
-- **See:** `computers/private-ranges.mjs`, `normalizePrivateRange` in `computers/egress.mjs`, [16](16-bot-computers.md#network-private-by-default-and-an-allowlist-per-bot).
+- **See:** `computers/private-ranges.mjs`, `normalizePrivateRange` in `computers/egress.mjs`, [16](16-bot-computers.md#network-home-service-ports-and-public-https-open-metadata-and-router-gateways-blocked).
 
 ### D-581: A connector crossing is decided by sink: a read at its tool call, with no query, and a write on its job, with its one card. A redirect hop is decided like the first request. (Claude, delegated by BK, 2026-11-11)
 - **Builds on:** D-327, D-339 and D-267. Closes the connector item that PR #250 left open.
@@ -3204,7 +3213,7 @@ BK, 2026-11-11: "at the moment i have to keep prompting the bot to act, it doesn
 - **Rule (redirect):** each `web_read` redirect hop goes through the effect rules and `decideTrust` with the request's labels and grants, before it is requested. Any answer but allow stops the read with a plain reason and raises no card. On an ask, the bot is told to call `web_read` with that address, and that call asks the person. The hop cap stays at 3 (14, Web read). `web_search` and `job_search` POST to a fixed provider and never follow a redirect. `weather`, `convert_currency` and `home_assistant` already did not.
 - **Options rejected:** (a) decide a connector read on its job: its card would be a job card with no preview, which the connector card in `web/src/decision-cards/connector-write/data.ts` does not render, and the bot would not be told to call again; (b) a `tool` card for a write: two cards for one change; (c) keep the query rule for connector reads: no grant could ever cover them (see above); (d) raise a card for a redirect hop: the call that asked is already running, so a later answer could not resume it.
 - **Why:** containment before approval. The sink table already declared these rows. Until now nothing read them, so a calendar event could steer an unattended run into a Sheets write card that nobody was there to see, and a redirect could carry a marked reply's query to a host that was never decided.
-- **See:** [14](14-tools-and-connectors.md#connectors-one-typed-tool-several-routes-a-cli-first), [18](18-trust-and-egress.md#the-full-mapping), `tool-sinks.mjs`, `policy.mjs` (`decideToolCall`, `decideToolHop`, `authorizeJob`), `test/trust/trust-connectors.test.mjs`.
+- **See:** [14](14-tools-and-connectors.md#connectors-one-typed-tool-several-routes), [18](18-trust-and-egress.md#the-full-mapping), `tool-sinks.mjs`, `policy.mjs` (`decideToolCall`, `decideToolHop`, `authorizeJob`), `test/trust/trust-connectors.test.mjs`.
 
 ## Block: Pages a bot publishes (D-582–D-586)
 
@@ -3355,7 +3364,7 @@ BK, 2026-11-11, after reading what each macOS permission gives: "include calenda
 - **See:** [30](30-roadmap.md), [32](32-open-questions.md), [27](27-doctor-observability-and-evals.md).
 
 ### D-603: The egress proxy runs from an image the host builds from a pinned Node base, and its files go in and out through Podman. (Claude, delegated by BK, 2026-11-11)
-- **Amends:** the proxy container in [16](16-bot-computers.md#network-private-by-default-and-an-allowlist-per-bot) ("the worker's Node binary mounted read-only, `/egress` read-only") and the default of `computerHost.egress.image`. Closes the issue that kept the proxy off on the Mac.
+- **Amends:** the proxy container in [16](16-bot-computers.md#network-home-service-ports-and-public-https-open-metadata-and-router-gateways-blocked) ("the worker's Node binary mounted read-only, `/egress` read-only") and the default of `computerHost.egress.image`. Closes the issue that kept the proxy off on the Mac.
 - **Rule (image):** the proxy and the forwarder run from `localhost/botroom-egress:<hash>`. The worker builds it with `podman build --pull=never` from `computerHost.egress.image`, which must be a Node 24 base pinned by digest. The default is `docker.io/library/node:24-alpine@sha256:a34ab6d7…`, the multi-arch index, so an arm64 Mac and an amd64 Linux host build from the same pin. The image holds the proxy, forwarder and control scripts, and its tag is a hash of all of them with the base, so new scripts make a new image. The worker builds it at start, before it offers `computer:host`; a host without the base does not host. The worker owner pulls the base; a worker never fetches an image itself.
 - **Rule (files):** no host path is mounted into either container. The proxy's allowlist, token hashes, refusal log and crossing log live in a per-home named volume, `botroom-egress-state-<workspace>-<home>`. The worker writes the allowlist and the tokens with `podman exec --interactive` into the proxy, on stdin, and each file is replaced by rename with mode 0600. It reads and clears the logs with `podman exec`: the log is renamed away before it is read, so a line the proxy writes meanwhile waits for the next read, and the parts are deleted only after they are printed, so a read cut off before that loses nothing. The forwarder's browser door map lives in a 1 MiB tmpfs inside the forwarder, so a raw browser token is on no disk. `removeHome` deletes the volume; a worker restart keeps it, so lines not yet read are reported with the next call.
 - **Options rejected:** (a) mount the worker's Node: on the Mac it is a macOS binary, and the Podman VM has no host mounts; (b) `podman cp` for the allowlist: it writes in place, so the proxy's one-second poll can read half a file, drop every token and close every open tunnel; (c) the bot computer image: it has no Node; (d) a separate `npm run build:egress-image` step: an image built by hand drifts from the worker's scripts; (e) keep the mount for Linux hosts: no host has run it in production, so there is nothing to roll back to, and two paths would need two sets of tests.
@@ -8838,6 +8847,7 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 
 ### D-1251. Live voice call filler gating, 90-second tool handoff, briefing scope, and atomic settlement of superseded schedule delivery slices (BK, 2026-12-18)
 
+- **Amended by:** D-1253.
 - **Why:** Live iPhone calls on Fish Audio `realtime-1-mini` exposed two stacked voice defects plus a multi-slice release rehearsal blocker: Fish Realtime emitted up to four canned holding lines back to back while `botroom_act` ran (ignoring both the system prompt and `fish.no_backchannel: true`), slow multi-tool text-chat runs exceeded Fish Realtime's 120-second tool timeout and left the caller in silence until hang-up, broad voice briefing requests narrowed to calendar-only lookups or repeated pending items across wrap-up cues, and scheduled runs that split across slices left slice 1 in `schedule_deliveries.status = 'running'` so offline rehearsal boot recovery mutated that row and held releases.
 - **Rules:**
   1. **Single-wait-line relay gate and failure surfacing (`server/voice/realtime/tool-wait-gate.ts`, `openai-realtime.ts`, `openai-session.ts`).** On `fish-realtime`, `createToolWaitGate` tracks active non-hangup tool calls, permits at most one waiting utterance per active tool wait, drops subsequent provider-injected audio and transcript deltas without leaking mid-stream tails, keeps phase on `thinking` while a tool runs, resets on caller barge-in (`speech_started` or `bargeIn()`), and forwards `response.done` `status: 'failed'` errors via `onError`.
@@ -8857,6 +8867,7 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 
 ### D-1253. Scheduled calls deliver the full brief, voice pending items name only human waits, and an empty length stop is a failure (BK, 2026-12-21)
 
+- **Amended by:** D-1255, for rule 2.
 - **Amends:** D-1251.
 - **Why:** On 21 December 2026 a scheduled noon call from the PA opened with "Thanks for the update" and dropped most of the brief. It then listed an internal bot-ops audit as waiting on the caller and explained it in ledger jargon. It also skipped saving the caller's "that's sorted", and spent 95 seconds on public web searches and computer shells to decode the audit's wording. After that, the background answer never reached chat. The primary model was out of quota and the gateway was out of credits. The last fallback model then returned `stopReason: "length"` with no content at about 215,000 input tokens. The automatic result request did the same, and both runs closed as `completed`.
 - **Rules:**
@@ -8933,3 +8944,19 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Why:** A bot saved a reminder and answered "I'll remind you here today at 4pm to call the bank." Botroom read the opening "I'll" as a plan with no result. It then asked the bot for the result again, which cost one more model call and could send a second message. The replay of AU-18 passed only when the run closed before that question started, so it could stop a release at random.
 - **Rule:** `resultOwed` (`server/conversation/record/quiet-replies.ts`) accepts a reply that reads like a plan when a tool result before it in the same request has the status `scheduled`. A reminder that waits for approval, or that was never saved, is still only a promise.
 - **Verification:** `test/conversation/quiet-replies.test.ts` and the AU-18 replay.
+
+### D-1260. Botroom asks a person to sign in to ChatGPT again when the sign-in can no longer renew (BK, 2026-12-23)
+
+- **Why:** A ChatGPT sign-in stopped renewing, and nothing told the person for almost five hours. The bots moved to a fallback model. Only a refused model call set the expiry latch. The hourly model check and the start dropped the ChatGPT models without a record. The check then never ran again, because it skips an account that has no models. So a short network fault could also remove ChatGPT until the next start.
+- **Rule, detect:** `subscriptionChoices` (`server/models/subscription-runtime.ts`) sorts a failed sign-in check. A refusal (`classifyModelFailure` says `authentication`) sets the expiry latch. Every 400 from OpenAI's token address is a refusal, because its codes differ (`invalid_grant`, `invalid_client`) and only a new sign-in helps. Any other failure keeps the provider's models, and the next model call tries the sign-in again.
+- **Rule, ask:** an account with an expired sign-in and no working ChatGPT models gets one attention item of kind `input` with target `chatgpt-<id>`. It follows D-1146 for the place, the single push, the settling and the check at start. It uses the same ledger class with its own table, `subscription_reconnect_requests`.
+- **Rule, link:** the item opens Settings → Models on the web, the iPhone and the Mac.
+- **Rule, not in the bot's ledger:** `user_requests` leaves it out. No bot can act on it. The ledger is also part of the prompt that Botroom compares before each provider call, so a new row during a run stopped the fallback model from answering.
+- **Rejected:** a banner over the app, because the Needs-you list, its push and its count already do this job; and a message from a bot, because a report does not push (D-462).
+- **Verification:** `test/models/subscription-reconnect.test.ts` and the refused-renewal case in `test/models/subscription-accounts.test.ts`.
+
+### D-1261. The room's daylight and daily room follow the device that shows them (BK, 2026-12-23)
+
+- **Amends:** D-088 ("daylight follows the workspace clock").
+- **Why:** the person opens Botroom on devices in different places. The room must show the time of day where they are now, not the time in the saved workspace timezone.
+- **Rule:** the web Home room (`web/src/world/use-daylight.ts`) reads the browser's timezone each minute and when the tab becomes visible. The iPhone and Mac room (`apple/Packages/BotroomKit/Sources/BotroomFeatures/RoomScreens.swift`) uses `TimeZone.autoupdatingCurrent`. The sky, the lamps, the wall clock and the daily room choice all use that zone. Timestamps, schedules and spend limits still use the saved workspace timezone.

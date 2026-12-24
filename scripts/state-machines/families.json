@@ -667,7 +667,7 @@
     "domain": "Providers and connected accounts have recovery rules",
     "mark": "P",
     "outcome": "table",
-    "owner": "server/models/subscriptions.ts#authFailureVerdict",
+    "owner": "server/models/subscription-expiry.ts#authFailureVerdict",
     "evidence": [
       "test/models/subscription-login.test.ts",
       "test/models/subscription-expiry.test.ts"
@@ -736,9 +736,10 @@
     "owner": "server/connectors/managed/app-connection-state.ts#CONNECTION_EDGES",
     "evidence": [
       "test/connectors/app-connections.test.ts",
-      "test/connectors/reconnect-requests.test.ts"
+      "test/connectors/reconnect-requests.test.ts",
+      "test/models/subscription-reconnect.test.ts"
     ],
-    "why": "The audited accounts.ts is now app-connections.ts. CONNECTION_EDGES enumerates the connection states (pending, ready, needs_reconnect, superseded, removing, gone), and one move function applies an event only while the stored state still permits it. APP_WRITE_EDGES enumerates the app_writes ledger (sending -> done | failed | needs_review), and settle updates only while status is sending. RECONNECT_REQUEST_EDGES enumerates the app_reconnect_requests ledger (pending -> answered | withdrawn); move raises a request on the way into needs_reconnect and settles it on the way out, and a unique index keeps one pending request per connection (D-1146)."
+    "why": "The audited accounts.ts is now app-connections.ts. CONNECTION_EDGES enumerates the connection states (pending, ready, needs_reconnect, superseded, removing, gone), and one move function applies an event only while the stored state still permits it. APP_WRITE_EDGES enumerates the app_writes ledger (sending -> done | failed | needs_review), and settle updates only while status is sending. RECONNECT_REQUEST_EDGES enumerates the app_reconnect_requests ledger (pending -> answered | withdrawn); move raises a request on the way into needs_reconnect and settles it on the way out, and a unique index keeps one pending request per connection (D-1146). The same edges drive subscription_reconnect_requests, one pending request per account whose ChatGPT sign-in expired (D-1260)."
   },
   {
     "id": "SM-075",

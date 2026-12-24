@@ -36,7 +36,7 @@ and its visibility in the same breath:
 
 > "normal users shouldn't even know that there's a doctor"
 
-Both are recorded in the doctor's stage-1 brief, as addendum 1 and addendum 2 (`docs/delivery/handoffs/conversation-doctor/brief-stage1.md`).
+Both are recorded in the doctor's stage-1 brief, as addendum 1 and addendum 2. That brief is not in this repository.
 
 So the doctor is not a bot with a face, a conversation, a model or a room. It has no prompt, spends no tokens deciding anything, and appears in no bot list. It is a mechanism with a page. The retried turn spends tokens; the decision to retry is arithmetic over rows.
 
@@ -48,7 +48,7 @@ The readiness check is a second, unrelated self-check: an authenticated check ov
 
 Enforced by identity, not by hiding a button. For any account other than the workspace owner:
 
-- `GET /api/state` has no `doctor` and no `doctorSettings` key at all, not a null one;
+- `GET /api/v1/workspace` has no `doctor` and no `doctorSettings` key at all, not a null one;
 - every `GET` and `POST /api/v1/doctor*` and `POST /api/v1/chats/:chatId/doctor/skip` answers exactly like an unknown route: 404, same code and words, same timing class (D-750);
 - there is no `/doctor` page, no sidebar entry, no ⌘K command and no Settings line;
 - nothing the doctor does is written to a chat's activity log;
@@ -359,7 +359,7 @@ One line. No alarm colour, no badge, no toast. A person who is not the owner nev
 
 Each case carries `{id (an opaque ref), status, kind, failure, reason, attempts, maxAttempts:3, nextAt, created, updated, mine, private, chat, bot, judgement}`. `judgement.reason` is null with `withheld: true` for a chat the owner cannot see. No message bodies anywhere in the payload.
 
-`GET /api/state` adds, for the owner only, `doctorSettings:{enabled,revision,waiting,lastGaveUpAt}` and a per-chat `doctor:{status,attempts,maxAttempts,nextAt,reason,actionId}` for the latest turn where the owner asked. For everyone else both keys are absent, not null.
+`GET /api/v1/workspace` adds, for the owner only, `doctorSettings:{enabled,revision,waiting,lastGaveUpAt}` and a per-chat `doctor:{status,attempts,maxAttempts,nextAt,reason,actionId}` for the latest turn where the owner asked. For everyone else both keys are absent, not null.
 
 **What the owner sees of a private chat.** The bot, the kind, the plain reason, the status, the attempts and the times. Not the title, not the message, not the run id, not an attempt's action id, not a superseded event's `by`. A test asserts that no part of that chat's id or its run ids appears in the serialized overview or detail. The doctor is a system admin surface, not a back door into someone's conversation (D-034, D-004).
 
@@ -570,7 +570,7 @@ The cases from AU-27 on cover pages, the person's Mac, the reference task, compa
 - AU-39: the bot could not get the prices. It does not record `done`; it says what is missing and what it needs.
 - AU-40: a shell card's record names what the command did, and the bot's stated intent is shown as the bot's words.
 
-> Candidate coverage, not calibrated: GOAL-01 checks an owner-approved goal's scheduled artifact. Its scripted recorder mechanics passed. GOAL-02 checks withdrawal and Stop before the wake and exposes a later task-chat model admission and delivered wake on the current product code. `evals/replay/recovery-cases.ts` adds original-page reuse and truthful blocking after owner deletion, through the actual missing-outcome runner. RECOVERY-01 enables production-style request preparation. All four primary-model recordings remain pending, and missing cassettes remain SKIPPED. S79 through S82 do not become complete. Commands, observed failures and limits are in the [replay guide](../../evals/replay/README.md#goal-lifecycle-recordings-remain-pending).
+> Candidate coverage, not calibrated: GOAL-01 checks an owner-approved goal's scheduled artifact. Its scripted recorder mechanics passed. GOAL-02 checks withdrawal and Stop before the wake and exposes a later task-chat model admission and delivered wake on the current product code. `evals/replay/recovery-cases.ts` adds original-page reuse and truthful blocking after owner deletion, through the actual missing-outcome runner. RECOVERY-01 enables production-style request preparation. All four primary-model recordings remain pending, and missing cassettes remain SKIPPED. S79 through S82 do not become complete. Commands, observed failures and limits are in the [replay guide](../../evals/replay/README.md#goal-lifecycle-recordings-have-separate-proof-limits).
 
 The substantial-request candidate persists the existing validated preparation classification and success criteria before main execution. A `standard` or `multi_part` private request requires a recorded outcome even outside the artifact/choice parser. It uses the same one-repair limit. This is a completion-recording check, not a semantic verdict. Its immutable original-admission read and guard port is available for later Doctor integration. Doctor's retry and effect-safety rules do not change in this slice.
 

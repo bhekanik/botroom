@@ -379,7 +379,7 @@ Every route is account-scoped, refuses unknown fields, and never echoes a body. 
 | `POST /api/vault/bindings` | `{name, hosts, methods, header, location, mode, scheme?, username?, field?, bodyField?}` | the binding view |
 | `POST /api/vault/bindings/revoke` | `{id}` | `{ok: true}` |
 
-The last two are new with D-378. `GET /api/state` carries the request view and the vault's `available` flag so a card can render without a second call.
+The last two are new with D-378. `GET /api/v1/workspace` carries the request view and the vault's `available` flag so a card can render without a second call.
 
 ## Data model
 

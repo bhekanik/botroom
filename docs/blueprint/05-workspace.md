@@ -213,12 +213,11 @@ An open row menu, an active pointer gesture or a mouse that aims at the list (D-
 Use at most the existing 180 ms quiet movement. Reduced motion applies the final order without travel.
 Do not animate the whole roster on first load, cached hydration or reconnect.
 
-> Verified baseline: `origin/main` at `ec1f3bf9`. `rosterBots` filters access but preserves input order. `Sidebar.tsx` explicitly keeps creation order.
-> `state.read` exposes a bot reply preview but no roster recency or personal-pin metadata. This amendment is a target, not shipped behavior.
+> Shipped. `web/src/app/bot-pins.ts` orders the list and `server/bots/bot-roster.ts` stores each person's pins.
 
 ## The room at home
 
-Open Home at `/`. Select a bot to open its conversation. On desktop, the header offers four rooms and a lamp switch. [Home](../../web/src/world/Home.tsx) stores the room in `sessionStorage` under `botroom.home.room`. The light override lasts only while Home stays mounted. The daily room and automatic lighting use the workspace time zone.
+Open Home at `/`. Select a bot to open its conversation. On desktop, the header offers four rooms and a lamp switch. [Home](../../web/src/world/Home.tsx) stores the room in `sessionStorage` under `botroom.home.room`. The light override lasts only while Home stays mounted. The daily room and automatic lighting use the time zone of the device that shows them (D-1261).
 
 On phone web, the room occupies `40dvh` above the list. If there are more than ten bots, [Home chooses ten](../../web/src/world/home-bots.ts) by priority. Requests for you come first, then failures, busy bots, waiting bots, completed work, dreaming, idle and offline bots. The selected bots keep their roster order. The count reads `+N more below`.
 
