@@ -12,11 +12,13 @@ import type {
 } from '../../server/voice/realtime/protocol.ts';
 import type { CreateRealtimeDriver } from '../../server/voice/realtime/relay.ts';
 import {
+  DEFAULT_TOOL_CALL_TIMEOUT_MS,
   buildVoiceSystemPrompt,
   extractReplyAfterRun,
   liveTextFromDoc,
   resolveScheduledOpening,
 } from '../../server/voice/realtime/call-context.ts';
+import { buildOpenAiCompatibleSessionUpdate } from '../../server/voice/realtime/openai-session.ts';
 import {
   extractPersonRefs,
   isWaitingOnPerson,
@@ -1887,7 +1889,7 @@ test('buildVoiceSystemPrompt lists live computers and apps and forbids denying c
   assert.match(prompt, /Never claim you lack a computer, browser, tool, or way to connect/);
   assert.match(prompt, /Pending items waiting on BK/);
   assert.match(prompt, /Reply to HMRC penalty notice \(waiting on BK confirmation\)/);
-  assert.match(prompt, /By the way, before you go/);
+  assert.doesNotMatch(prompt, /By the way, before you go/);
   assert.match(
     prompt,
     /If the person has said they want to stop, leave it there, or are done, do not bring up pending items/,
@@ -2613,7 +2615,18 @@ test('voice pending and teammate summaries filter out internal audits, monitors,
   assert.match(prompt, /never just say "I'll drop it" without calling botroom_act/i);
   assert.match(prompt, /let me look that up/i);
   assert.match(prompt, /that's everything/i);
-  assert.match(prompt, /Never bring up a pending item or ask a question in the same turn/i);
+  assert.match(
+    prompt,
+    /Never bring up a pending item or ask a question unasked when wrapping up or in the same turn/i,
+  );
+  assert.match(
+    prompt,
+    /Only call botroom_act to dismiss, close, defer, or mute an item when the caller explicitly named or confirmed that exact item in THIS call/i,
+  );
+  assert.match(
+    prompt,
+    /keep the botroom_act request focused on that exact question instead of turning it into a full multi-day sweep/i,
+  );
   assert.match(prompt, /plain, everyday words/i);
 });
 
@@ -2674,10 +2687,92 @@ test('voice prompts cover dismissal persistence, stop phrases, opening tone, and
   assert.match(rules, /stop reminding me/i);
   assert.match(rules, /that's everything/i);
   assert.match(rules, /confirm in a few words/i);
+  assert.match(
+    rules,
+    /Never call botroom_act to dismiss or close an item the caller did not explicitly name or confirm in this call/i,
+  );
 
   assert.match(BOTROOM_ACT_TOOL.description, /stop reminding me/i);
   assert.match(BOTROOM_ACT_TOOL.description, /let me look that up/i);
+  assert.match(
+    BOTROOM_ACT_TOOL.description,
+    /never infer a dismissal from recent chat context, garbled speech, or a cut-off sentence/i,
+  );
+  assert.match(
+    BOTROOM_ACT_TOOL.description,
+    /keep the request focused on that exact question instead of turning it into a full multi-day sweep/i,
+  );
   assert.match(END_CALL_TOOL.description, /never raise a new pending item or question/i);
+  assert.equal(DEFAULT_TOOL_CALL_TIMEOUT_MS, 45_000);
+
+  const autoFishUpdate = buildOpenAiCompatibleSessionUpdate(
+    'fish-realtime',
+    {
+      engine: 'fish-realtime',
+      model: 'realtime-1-mini',
+      voice: '1c8ce946e6c847e6a3b32a88cce2a1e4',
+      botName: 'Assistant',
+      personName: 'Alex',
+      systemPrompt: 'Base.',
+      language: 'auto',
+      apiKey: 'k',
+      providerConfig: {},
+    },
+    'realtime-1-mini',
+  ) as {
+    session: {
+      audio: { input: { transcription: { language: string } } };
+      fish: { language: string };
+    };
+  };
+  assert.equal(autoFishUpdate.session.audio.input.transcription.language, 'en');
+  assert.equal(autoFishUpdate.session.fish.language, 'en');
+
+  const emptyFishUpdate = buildOpenAiCompatibleSessionUpdate(
+    'fish-realtime',
+    {
+      engine: 'fish-realtime',
+      model: 'realtime-1-mini',
+      voice: '1c8ce946e6c847e6a3b32a88cce2a1e4',
+      botName: 'Assistant',
+      personName: 'Alex',
+      systemPrompt: 'Base.',
+      language: '',
+      apiKey: 'k',
+      providerConfig: {},
+    },
+    'realtime-1-mini',
+  ) as {
+    session: {
+      audio: { input: { transcription: { language: string } } };
+      fish: { language: string };
+    };
+  };
+  assert.equal(emptyFishUpdate.session.audio.input.transcription.language, 'en');
+  assert.equal(emptyFishUpdate.session.fish.language, 'en');
+
+  const frenchFishUpdate = buildOpenAiCompatibleSessionUpdate(
+    'fish-realtime',
+    {
+      engine: 'fish-realtime',
+      model: 'realtime-1-mini',
+      voice: '1c8ce946e6c847e6a3b32a88cce2a1e4',
+      botName: 'Assistant',
+      personName: 'Alex',
+      systemPrompt: 'Base.',
+      language: 'fr-FR',
+      apiKey: 'k',
+      providerConfig: {},
+    },
+    'realtime-1-mini',
+  ) as {
+    session: {
+      audio: { input: { transcription: { language: string } } };
+      fish: { language: string };
+    };
+  };
+  assert.equal(frenchFishUpdate.session.audio.input.transcription.language, 'fr');
+  assert.equal(frenchFishUpdate.session.fish.language, 'fr-FR');
 
   const db = new DatabaseSync(':memory:');
   db.exec('CREATE TABLE runs (id TEXT PRIMARY KEY, requestId TEXT NOT NULL)');
@@ -2703,6 +2798,10 @@ test('voice prompts cover dismissal persistence, stop phrases, opening tone, and
 
   const withSection = withVoiceCallSection([{ role: 'system', sections: {} }], true);
   const voiceBlock = String(withSection[0]?.sections?.voice_call ?? '');
+  assert.match(voiceBlock, /at most 2 tool rounds/);
+  assert.match(voiceBlock, /Never call result_read to paginate/);
+  assert.match(voiceBlock, /read today and tomorrow only/);
+  assert.match(voiceBlock, /4 to 6 short, spoken-ready plain sentences/);
   assert.match(voiceBlock, /usage_cap/);
   assert.match(voiceBlock, /cloud_acquire/);
   assert.match(voiceBlock, /sequential --help/);

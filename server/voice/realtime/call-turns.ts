@@ -60,7 +60,7 @@ function assistantTexts(entries: TranscriptEntryLike[], onlyFinal: boolean): str
   return parts.join('\n').trim();
 }
 
-export const DEFAULT_TOOL_CALL_TIMEOUT_MS = 90_000;
+export const DEFAULT_TOOL_CALL_TIMEOUT_MS = 45_000;
 export const TOOL_TIMEOUT_HANDOFF =
   'This lookup is still running in the background because it needs more time than a live call allows. Tell the caller you are finishing it in the background and will post the full answer in chat shortly, and ask if they need anything else in the meantime.';
 
