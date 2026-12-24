@@ -23,7 +23,7 @@ On iPhone and Mac, `LiveCallScreen` takes over the conversation view with the bo
 
 `LiveCallScreen` streams both your words and the bot's reply below the face as you talk. Select **Transcript** to hide or reopen the live transcript without ending the call. Speaking over the bot finalises its interrupted line and opens a fresh turn in place. Select **Chat** to peek at the conversation thread while the call stays active, and tap the top banner to return.
 
-While the bot runs a live lookup, it says at most one short waiting line and stays quiet until the answer returns (unless you speak again). Lookups during a call aim for a short spoken summary. If a deeper lookup takes longer than 90 seconds, the bot tells you it is finishing in the background and posts the full answer in chat once it completes.
+While the bot runs a live lookup, it says at most one short waiting line and stays quiet until the answer returns (unless you speak again). Lookups during a call aim for a short spoken summary. If a deeper lookup takes longer than 45 seconds, the bot tells you it is finishing in the background and posts the full answer in chat once it completes.
 
 During a call, the bot only lists items that are waiting on you. Botroom leaves out the bot's own checks, scheduled follow-ups and items that wait only on a company or another bot. The bot's call instructions also cover two more cases:
 

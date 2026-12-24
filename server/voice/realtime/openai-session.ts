@@ -83,7 +83,9 @@ export function buildOpenAiCompatibleSessionUpdate(
     const rawVoice = (config.providerConfig.voiceId || config.voice || '').trim().toLowerCase();
     const fishVoice = FISH_REALTIME_VOICE_RE.test(rawVoice) ? rawVoice : '';
     const rawLang = (config.language || '').trim();
-    const baseLang = rawLang.toLowerCase().split('-')[0] || '';
+    const isAuto = !rawLang || rawLang.toLowerCase() === 'auto';
+    const effectiveLang = isAuto ? 'en' : rawLang;
+    const baseLang = effectiveLang.toLowerCase().split('-')[0] || 'en';
     return {
       type: 'session.update',
       session: {
@@ -101,7 +103,7 @@ export function buildOpenAiCompatibleSessionUpdate(
               create_response: true,
               interrupt_response: true,
             },
-            transcription: baseLang ? { language: baseLang } : {},
+            transcription: { language: baseLang },
           },
           output: {
             format: { type: 'audio/pcm', rate: CLIENT_OUTPUT_RATE },
@@ -109,7 +111,7 @@ export function buildOpenAiCompatibleSessionUpdate(
           },
         },
         fish: {
-          language: rawLang || 'auto',
+          language: effectiveLang,
           clock: 'wall',
           thinking: true,
           include_reasoning: false,
