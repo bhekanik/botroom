@@ -299,6 +299,24 @@ export function clearRows(db: DatabaseSync, { rootId }: { rootId: string }): Cle
   }
 }
 
+const KEPT_TASK_FIELDS = [
+  'id',
+  'conversationId',
+  'kind',
+  'version',
+  'owner',
+  'startedAt',
+  'endedAt',
+]
+  .map((field) => `'${field}', json_extract(record,'$.${field}')`)
+  .join(', ');
+const ERASED_TASK = JSON.stringify({
+  input: {},
+  background: false,
+  abortRequested: false,
+  state: { status: 'terminal', outcome: { status: 'completed', result: {} } },
+});
+
 export async function clearPiConversation(
   database: PiDatabase,
   rootId: string,
@@ -330,10 +348,27 @@ export async function clearPiConversation(
           grew = true;
         }
     }
+    const ancestors = new Set<string>();
+    let owners = (
+      await tx.all(
+        `SELECT owner_task_id AS id FROM conversations WHERE owner_task_id IS NOT NULL AND id IN ${ids([...listed])}`,
+        ...listed,
+      )
+    ).map((row) => String(row.id));
+    while ((owners = owners.filter((id) => tasks.has(id) && !ancestors.has(id))).length) {
+      for (const id of owners) ancestors.add(id);
+      owners = (
+        await tx.all(
+          `SELECT json_extract(record,'$.owner') AS id FROM tasks WHERE json_extract(record,'$.owner') IS NOT NULL AND id IN ${ids(owners)}`,
+          ...owners,
+        )
+      ).map((row) => String(row.id));
+    }
+    const kept = [...ancestors];
     const all = [...conversations],
       taskIds = [...tasks],
       unlisted = all.filter((id) => !listed.has(id));
-    const owners = [
+    const scopes = [
       ...(unlisted.length
         ? [{ where: `scope_kind='conversation' AND owner_id IN ${ids(unlisted)}`, args: unlisted }]
         : []),
@@ -341,11 +376,11 @@ export async function clearPiConversation(
         ? [{ where: `scope_kind='task' AND owner_id IN ${ids(taskIds)}`, args: taskIds }]
         : []),
     ];
-    const documents = owners.length
+    const documents = scopes.length
       ? (
           await tx.all(
-            `SELECT id FROM documents WHERE ${owners.map((owner) => `(${owner.where})`).join(' OR ')}`,
-            ...owners.flatMap((owner) => owner.args),
+            `SELECT id FROM documents WHERE ${scopes.map((scope) => `(${scope.where})`).join(' OR ')}`,
+            ...scopes.flatMap((scope) => scope.args),
           )
         ).map((row) => String(row.id))
       : [];
@@ -376,11 +411,27 @@ export async function clearPiConversation(
       ...all,
       ...markers,
     );
-    for (const table of ['tasks', 'submissions'])
-      await tx.run(`DELETE FROM ${table} WHERE conversation_id IN ${ids(all)}`, ...all);
+    if (kept.length)
+      await tx.run(
+        `UPDATE tasks SET abort_requested=0, record=json_patch(?, json_object(${KEPT_TASK_FIELDS})) WHERE id IN ${ids(kept)}`,
+        ERASED_TASK,
+        ...kept,
+      );
+    await tx.run(
+      `DELETE FROM tasks WHERE conversation_id IN ${ids(all)} AND id NOT IN ${ids(kept)}`,
+      ...all,
+      ...kept,
+    );
+    await tx.run(`DELETE FROM submissions WHERE conversation_id IN ${ids(all)}`, ...all);
     if (unlisted.length)
       await tx.run(`DELETE FROM conversations WHERE id IN ${ids(unlisted)}`, ...unlisted);
-    const records = [...unlisted, ...taskIds, ...documents, ...entries, ...submissions];
+    const records = [
+      ...unlisted,
+      ...taskIds.filter((id) => !ancestors.has(id)),
+      ...documents,
+      ...entries,
+      ...submissions,
+    ];
     for (let i = 0; i < records.length; i += 500) {
       const batch = records.slice(i, i + 500);
       await tx.run(`DELETE FROM record_ids WHERE id IN ${ids(batch)}`, ...batch);
