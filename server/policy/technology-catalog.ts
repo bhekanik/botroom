@@ -70,7 +70,7 @@ export const TECHNOLOGIES: readonly Technology[] = Object.freeze([
     '1.7.30',
     'MIT',
   ),
-  npm('root', 'hono', 'Serves the Botroom API.', 'server', 'https://hono.dev', '4.13.28', 'MIT'),
+  npm('root', 'hono', 'Serves the Botroom API.', 'server', 'https://hono.dev', '5.0.3', 'MIT'),
   npm(
     'root',
     'xstate',
