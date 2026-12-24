@@ -20,6 +20,10 @@ import {
   type ConnectionState,
 } from './app-connection-state.ts';
 import { resolveAppIdentity } from './connection-identity.ts';
+import {
+  ensureEmailInlineImageSchema,
+  readEmailInlineImage as readStoredEmailInlineImage,
+} from './gmail-inline-images.ts';
 import { ReconnectRequests, type Connection } from './reconnect-requests.ts';
 export class ConnectionAccounts {
   protected readonly options: Options;
@@ -54,6 +58,7 @@ export class ConnectionAccounts {
       CREATE TABLE IF NOT EXISTS app_writes (cardId TEXT PRIMARY KEY, owner TEXT NOT NULL, connectionId TEXT NOT NULL, tool TEXT NOT NULL,
         status TEXT NOT NULL, result TEXT, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, chatId TEXT);
     `);
+    ensureEmailInlineImageSchema(options.db);
     if (
       !options.db
         .prepare('PRAGMA table_info(app_writes)')
@@ -82,6 +87,9 @@ export class ConnectionAccounts {
   }
   get available() {
     return !!this.options.broker && !!this.options.key;
+  }
+  readEmailInlineImage(token: string): Buffer | null {
+    return readStoredEmailInlineImage(this.options.db, token, this.now());
   }
   protected spend(owner: string) {
     if (!this.usage.reserve(owner)) throw failure('usage_cap', AT_CAP);

@@ -124,7 +124,7 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
     app: 'gmail',
     slug: 'GMAIL_SEND_EMAIL',
     words: 'send an email from your connected Gmail',
-    description: `Send one plain-text email, with no attachments, from a connected Gmail account. Set isHtml to true when sending formatted HTML email. At most 20 recipients in all, a subject of 200 characters and a body of 32 KiB. ${writeShared}`,
+    description: `Send one plain-text email, with no attachments, from a connected Gmail account. Set isHtml to true when sending formatted HTML email, and optionally pass inlineImages (svg or pngBase64, up to 6) referenced in HTML as <img src="cid:NAME">. At most 20 recipients in all, a subject of 200 characters and a body of 32 KiB. ${writeShared}`,
     input: gmailSendInput(Account),
     change: (v) =>
       defined({
@@ -134,6 +134,7 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
         subject: v.subject,
         body: v.body,
         isHtml: v.isHtml,
+        inlineImages: v.inlineImages,
       }),
     args: (c, from) =>
       defined({
@@ -158,7 +159,7 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
     app: 'gmail',
     slug: 'GMAIL_CREATE_EMAIL_DRAFT',
     words: 'save a draft email in your connected Gmail',
-    description: `Create a plain-text draft in a connected Gmail account without sending it. Set isHtml to true for formatted HTML drafts. ${writeShared}`,
+    description: `Create a plain-text draft in a connected Gmail account without sending it. Set isHtml to true for formatted HTML drafts, and optionally pass inlineImages (svg or pngBase64, up to 6) referenced in HTML as <img src="cid:NAME">. ${writeShared}`,
     input: gmailSendInput(Account),
     change: (v) =>
       defined({
@@ -168,6 +169,7 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
         subject: v.subject,
         body: v.body,
         isHtml: v.isHtml,
+        inlineImages: v.inlineImages,
       }),
     args: (c) =>
       defined({

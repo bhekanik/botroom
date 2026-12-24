@@ -1,5 +1,6 @@
 import { GOOGLE_ACCOUNT } from './google-account.ts';
-import type { GoogleAccess } from './app-connection-state.ts';
+import type { AppBroker } from './composio.ts';
+import { failure, type GoogleAccess } from './app-connection-state.ts';
 
 export type ComposioTriggerConfigField = {
   key: string;
@@ -188,4 +189,30 @@ export function resolveComposioTriggerConnection(
     throw new Error('This connected account does not grant access to that trigger.');
   }
   return { row, template };
+}
+
+export async function upsertComposioTrigger(
+  broker: AppBroker,
+  rows: readonly ConnectionRowLike[],
+  userId: string,
+  connectionId: string,
+  slug: string,
+  config?: Record<string, unknown>,
+) {
+  if (!broker.upsertTrigger)
+    throw failure('not_configured', 'App triggers are not supported by this connection broker.');
+  const { row } = resolveComposioTriggerConnection(rows, connectionId, slug);
+  const created = await broker.upsertTrigger({
+    slug,
+    connectedAccountId: row.remote,
+    userId,
+    triggerConfig: config,
+  });
+  return {
+    triggerId: created.triggerId,
+    status: created.status,
+    remoteAccountId: row.remote,
+    identity: row.identity,
+    toolkit: row.toolkit,
+  };
 }

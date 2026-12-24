@@ -7,6 +7,7 @@ import type { AppBroker } from './composio.ts';
 import type { Connection, ReconnectPlace } from './reconnect-requests.ts';
 
 import { GoogleAccessList } from './google-account.ts';
+import type { ResolvedInlineImage } from './gmail-inline-images.ts';
 export type Context = {
   botIds: string[];
   chatId: string;
@@ -47,7 +48,7 @@ export type MailSendFallback = {
     target: MailFallbackAccount,
     change: Record<string, unknown>,
     context: WriteContext,
-    options: { cardId: string; draft: boolean },
+    options: { cardId: string; draft: boolean; inlineImages?: readonly ResolvedInlineImage[] },
   ) => Promise<unknown>;
 };
 export type Options = {
