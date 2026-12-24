@@ -296,7 +296,7 @@ Each new commit goes through the validation a person used to run, and never more
 - A commit that only changes `docs/` or unshipped files stops after the suite as `verified`: no switch, no restart (D-563).
 - No auto-merge and no install scripts.
 
-A held, failed or rolled-back release notifies the owner's devices. See [the pipeline](../../ops/release/README.md).
+A held, failed or rolled-back release notifies the owner's devices, and so does a server that cannot fetch `main` for 15 minutes (D-1263). See [the pipeline](../../ops/release/README.md).
 
 ## Dependency updates
 

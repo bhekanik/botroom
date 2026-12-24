@@ -37,5 +37,10 @@ export function createOwnerStore(db: DatabaseSync, configuredLogin: string) {
     },
     isOwner: (candidate: string | null | undefined) =>
       Boolean(email) && String(candidate ?? '').toLowerCase() === email,
+    accountKeyOf(row: { id: string; email: string }): string {
+      return this.isOwner(row.email) ? 'owner' : `account:${row.id}`;
+    },
   };
 }
+
+export type OwnerStore = ReturnType<typeof createOwnerStore>;

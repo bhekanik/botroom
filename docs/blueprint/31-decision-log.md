@@ -2968,6 +2968,7 @@ Current implementation: Settle and the inbox-review action were removed. Work Pa
 - **Why:** a revocation only narrows authority. A pending ask is still an ask after it, so retiring it adds no safety. A rule change is different: it can widen, which is why it still bumps the revision.
 - **Current code:** `revokeCapability` in `policy.mjs` (branch `fix/targeted-revocation`). [18](18-trust-and-egress.md#revocation-semantics) already stated the targeted rule.
 ### D-551: Every merge to `main` is released by a pipeline on the VPS, through the same gates a person ran. (BK)
+- **Amended by:** D-1263. Release notices also go to the iPhone and Mac apps, and a server that cannot fetch `main` sends one.
 - **Replaces:** the "no deploy step" line of the CI target in [28](28-delivery-and-operations.md) and the manual activation in `docs/release-process.md`. D-025 and D-019 stand: a manifest pairs deployed bytes with the tested commit, and the suite is counted on the exact SHA. D-544 stands: the full suite runs on the VPS for every release, here before the rehearsal.
 - **Rule:** a systemd timer on the VPS fetches `main` with a read-only deploy key and takes each new commit through checks, stage, the full suite, a two-start rehearsal, an idle wait, activation, smoke and a five-minute health window (`ops/release/`). Nothing runs on a hosted runner and no deploy secret leaves the VPS (Q129, D-480).
 - **Holds for a person:** a rehearsal that removes or rewrites existing state, until `botroom-release approve <sha>`; and a failed check after a schema change, which is a forward fix because an older reader can misread newer state.
@@ -8973,3 +8974,15 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
   5. **Boundary-safe 4,000-character call reasons (`server/notifications/call-store.ts`, `calls.ts`, `server/voice/realtime/voice-work-filter.ts`, `call-context.ts`).** `CALL_REASON_MAX` and `resolveScheduledOpening` default to 4,000 characters and trim on a line or word boundary rather than cutting mid-word.
   6. **No false scheduled-outcome errors on inline delegations (`server/conversation/turn/run-tracking.ts`).** `resultDelivery` matches all `delegate-` request IDs so inline `message_bot` runs never log "Scheduled run ended without run_outcome".
 - **Verification:** `test/voice/realtime-voice.test.ts`, `test/notifications/calls.test.ts`, `test/conversation/activity-log.test.ts`, `npm run check`, and `npm run evals:replay`.
+
+### D-1263. Release notices reach every signed-in device, and a server that cannot fetch says so (BK, 2026-12-24)
+
+- **Amends:** D-551.
+- **Why:** On 23 December 2026 the server's deploy key was missing from GitHub. Each tick failed at `git fetch`, before a run existed, so nothing sent a notice. No release could start for almost three hours. The notices for held and failed releases also reached no device. A browser subscription belongs to a sign-in, and the notifier ran without the check for a live sign-in. Without that check, `Push.signedIn` sends nothing. The notifier never sent to the iPhone or Mac app.
+- **Rule, sign-ins:** `ops/release/notify.ts` reads `access.sqlite` and uses the server's own `sessionActive` (`server/access/sessions.ts`). If it cannot read the sign-ins, it fails and removes no device.
+- **Rule, devices:** a notice goes to the owner's browsers and to the iPhone and Mac apps. The APNs kind is `release`. Installed apps show a kind that they do not know as a banner that opens Home. The notice does not change the badge.
+- **Rule, words:** the text is fixed. `RELEASE_TEXT` holds it for Apple devices and `web/pwa/sw.js` for browsers. A test keeps them the same.
+- **Rule, fetch:** `fetch-outage.json` keeps the time of the first failed fetch. After 15 minutes the owner gets one `fetch-failed` notice. A notice that reached no device is sent again on the next tick. A good fetch removes the file. `botroom-release status` prints the outage first.
+- **Rule, a fetch that hangs:** SSH gives up after 20 seconds without a connection, or after four missed replies 15 seconds apart. Before, a silent connection could hold a tick for up to four hours.
+- **Not covered:** a timer that is off, or a server that is down. Something outside the server must watch for those. A rollback by hand to a release from before this decision also sends nothing, because the notifier uses the live release's sign-in check. The run's log then says `notifier exit 1`.
+- **Verification:** `test/ops/release-notify.test.ts` and `test/ops/release-pipeline.test.ts`.

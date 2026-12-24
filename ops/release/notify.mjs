@@ -9,6 +9,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     appDir,
     dataDir: process.env.DATA_DIR,
     secret: process.env.BETTER_AUTH_SECRET,
+    ownerLogin: process.env.BOTROOM_OWNER_LOGIN,
     state,
     sha,
   })

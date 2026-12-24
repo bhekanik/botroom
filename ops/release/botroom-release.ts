@@ -53,6 +53,11 @@ switch (command) {
     break;
   }
   case 'status': {
+    const outage = createHost(config).fetchOutage();
+    if (outage)
+      console.log(
+        `Cannot fetch ${config.branch} since ${outage.since}, so no new release can start: ${outage.message.split('\n')[0]}`,
+      );
     const run = currentRun();
     if (!run) {
       console.log('No run yet.');

@@ -41,7 +41,7 @@ import type { ReleaseConfig } from './config.ts';
 import type { ExecResult } from './exec.ts';
 import type { Manifest } from './manifest.ts';
 import type { RehearsalChanges } from './rehearsal.ts';
-import type { ReplayRecord, Run, StepName } from './run.ts';
+import type { FetchOutage, ReplayRecord, Run, StepName } from './run.ts';
 
 const HERE = dirname(realpathSync(fileURLToPath(import.meta.url)));
 const RAM_DISK = '/dev/shm';
@@ -63,6 +63,7 @@ export function createHost(
     journeySleep?: (ms: number) => Promise<unknown>;
   } = {},
 ) {
+  const outageFile = join(config.stateDir, 'fetch-outage.json');
   const runDir = (sha: string) => join(config.stateDir, 'runs', short(sha));
   const logFile = (sha: string) => join(runDir(sha), 'log.txt');
   const workDir = (sha: string) => join(config.ciRoot, 'work', short(sha));
@@ -83,7 +84,7 @@ export function createHost(
       logFile: sha ? logFile(sha) : undefined,
       env: {
         ...process.env,
-        GIT_SSH_COMMAND: `ssh -i ${join(config.configDir, 'deploy_key')} -o IdentitiesOnly=yes -o UserKnownHostsFile=${join(config.configDir, 'known_hosts')} -o StrictHostKeyChecking=yes -o BatchMode=yes`,
+        GIT_SSH_COMMAND: `ssh -i ${join(config.configDir, 'deploy_key')} -o IdentitiesOnly=yes -o UserKnownHostsFile=${join(config.configDir, 'known_hosts')} -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4`,
       },
     });
   const must = async (step: StepName, promise: Promise<ExecResult>, what: string) => {
@@ -198,6 +199,18 @@ export function createHost(
       return (await git(['rev-parse', `refs/remotes/origin/${config.branch}`])).out.trim();
     },
 
+    fetchOutage(): FetchOutage | null {
+      try {
+        return JSON.parse(readFileSync(outageFile, 'utf8')) as FetchOutage;
+      } catch {
+        return null;
+      }
+    },
+    saveFetchOutage(outage: FetchOutage | null) {
+      if (outage) writeFileSync(outageFile, JSON.stringify(outage, null, 2));
+      else rmSync(outageFile, { force: true });
+    },
+
     liveCommit() {
       try {
         return (
@@ -278,12 +291,13 @@ export function createHost(
       return result.code === 0 ? result.out.split('\0').filter(Boolean) : null;
     },
 
-    async notify(state: string, sha: string): Promise<void> {
+    async notify(state: string, sha: string): Promise<number> {
+      mkdirSync(runDir(sha), { recursive: true });
       const result = await exec(
         'bash',
         [
           '-c',
-          `set -a; . "$1"; set +a; exec env -i DATA_DIR="$DATA_DIR" BETTER_AUTH_SECRET="$BETTER_AUTH_SECRET" setpriv --reuid=botroom --regid=botroom --init-groups -- "$2" "$3" "$4" "$5" "$6"`,
+          `set -a; . "$1"; set +a; exec env -i DATA_DIR="$DATA_DIR" BETTER_AUTH_SECRET="$BETTER_AUTH_SECRET" BOTROOM_OWNER_LOGIN="$BOTROOM_OWNER_LOGIN" BOTROOM_APNS_KEY_ID="$BOTROOM_APNS_KEY_ID" BOTROOM_APNS_TEAM_ID="$BOTROOM_APNS_TEAM_ID" BOTROOM_APNS_KEY_FILE="$BOTROOM_APNS_KEY_FILE" BOTROOM_APNS_TOPIC="$BOTROOM_APNS_TOPIC" setpriv --reuid=botroom --regid=botroom --init-groups -- "$2" "$3" "$4" "$5" "$6"`,
           'notify',
           config.envFile,
           node,
@@ -299,6 +313,7 @@ export function createHost(
         sha,
         `told the owner the release is ${state} (notifier exit ${result.code}${delivered ? `, ${delivered} devices` : ''})`,
       );
+      return Number(delivered ?? 0);
     },
 
     async source(run: Run) {

@@ -294,6 +294,8 @@ function describePush(raw) {
     failed: 'failed; the live release is unchanged',
     'rolled-back': 'rolled back to the previous release',
     'low-disk': 'is live, but the server disk is low; free space before the next release',
+    'fetch-failed':
+      'is live, but the server cannot get new code from GitHub; new releases cannot start',
   };
   if (
     data &&
