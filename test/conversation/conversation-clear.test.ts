@@ -1413,6 +1413,18 @@ test('a delegated chat that was emptied is used again by the next delegation and
     .find((chat) => chat.rootId === chatId && chat.id !== chatId)!;
   assert.ok((await h.texts(delegated.id)).some((text) => text.includes('Plan dinner')));
   assert.equal((await h.clear(bot.id)).status, 200);
+  const owned = (extra: string) =>
+    h
+      .pi()
+      .prepare(`SELECT COUNT(*) AS n FROM conversations WHERE owner_task_id IS NOT NULL${extra}`)
+      .get()!.n;
+  assert.ok(Number(owned('')) > 0);
+  assert.equal(owned(' AND owner_task_id NOT IN (SELECT id FROM tasks)'), 0);
+  assert.equal(
+    h.pi().prepare("SELECT COUNT(*) AS n FROM tasks WHERE record LIKE '%dinner%'").get()!.n,
+    0,
+    'the tasks that stay hold none of the cleared request',
+  );
   const before = h.contexts.length;
   h.plan.current = (call) =>
     call.input.includes('Ask Helper') && call.step === 0
