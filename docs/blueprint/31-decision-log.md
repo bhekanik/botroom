@@ -307,7 +307,7 @@ IDs are three digits, grouped by theme in reserved blocks so a decision's number
 - **Amended by:** D-1257 (the age rule for one Hono version) and D-1258 (Pi 1.10).
 - **Merges:** `D-RS-004`, `D-RS-022`, U13-1, U13-4
 - **Options rejected:** (a) Bun, a new runtime, or a wholesale `.mjs` to TypeScript conversion; (b) a "no framework" server; (c) the proposed `hono@4.13.16` and `@hono/node-server@2.1.6`, both younger than the seven-day release rule; (d) taking a historical version as an approved pin without rechecking advisories.
-- **Why:** Hono is a web adapter, not an authorisation layer, so it handles protocol mechanics only. The installed pins are `hono@4.13.28` and `@hono/node-server@2.1.13` on Node `>=24`, with `zod@4.6.7`; strict TypeScript and ES modules apply to `http/`, `application/` and `contracts/`, while `server.mjs` stays ES-module JavaScript. The dependency check is repeated at implementation time because eligibility depends on current advisories, Node compatibility, a seven-day minimum release age and the install-script policy. An updater (Dependabot or Renovate) must enforce the age rule with no auto-merge, no install scripts and no auto-deploy; the tool choice is still open.
+- **Why:** Hono is a web adapter, not an authorisation layer, so it handles protocol mechanics only. The installed pins are `hono@5.0.3` (D-1264) and `@hono/node-server@2.1.13` on Node `>=24`, with `zod@4.6.7`; strict TypeScript and ES modules apply to `http/`, `application/` and `contracts/`, while `server.mjs` stays ES-module JavaScript. The dependency check is repeated at implementation time because eligibility depends on current advisories, Node compatibility, a seven-day minimum release age and the install-script policy. An updater (Dependabot or Renovate) must enforce the age rule with no auto-merge, no install scripts and no auto-deploy; the tool choice is still open.
 - **Principle (BK):** "i think we should build a hono server, what do you think."
 - **Revisit only if:** a pin fails the advisory, age or install-script check; the pin moves, the direction does not.
 
@@ -8986,3 +8986,12 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Rule, a fetch that hangs:** SSH gives up after 20 seconds without a connection, or after four missed replies 15 seconds apart. Before, a silent connection could hold a tick for up to four hours.
 - **Not covered:** a timer that is off, or a server that is down. Something outside the server must watch for those. A rollback by hand to a release from before this decision also sends nothing, because the notifier uses the live release's sign-in check. The run's log then says `notifier exit 1`.
 - **Verification:** `test/ops/release-notify.test.ts` and `test/ops/release-pipeline.test.ts`.
+
+### D-1264. The server runs on Hono 5, and TypeBox moves only with Pi (BK, 2026-12-24)
+
+- **Amends:** D-043.
+- **Rule, Hono:** the pin is `hono@5.0.3`, with `@hono/node-server@2.1.13`, which accepts Hono 5. No route code changed. The version 5 migration guide was checked against `server/http/`: each JSON reply is an object, the only wildcard route is `*`, and nothing uses signed cookies, `hono/<runtime>` adapters, `app.mount()` or the other removed functions.
+- **Changed behaviour:** a value that is thrown but is not an `Error` now goes to `app.onError`, so the caller gets the normal `500 internal` reply.
+- **Rule, TypeBox:** `typebox` stays on the version that Pi pins, now `1.3.27`. Tool schemas are built with our copy and read by Pi. A newer copy of our own would put two versions behind the same schemas. Dependabot does not propose version updates for it. Raise it in the change that raises Pi.
+- **Option rejected:** the Dependabot group update, which raised `typebox` to `1.4.9` with Hono.
+- **Verification:** the server suite and the browser journeys. 24 raw requests went through `server/http/node-listener.ts` on 4.13.28 and on 5.0.3: paths, queries, body limits, chunked and invalid bodies, errors and SSE. 23 replies were identical. The other was the thrown value above, which had an empty body before.
