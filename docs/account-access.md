@@ -32,7 +32,7 @@ This workspace permits two accounts in total. Each account's bots and one-to-one
 
 ## Keep app access separate from ChatGPT
 
-Botroom sign-in protects the workspace. **Settings > Models > Sign in with ChatGPT** separately connects the coordinator's reasoning subscription; only the workspace owner can start, answer, cancel or refresh it. Rules and skills that apply to every bot, or to a bot the second account doesn't own, are also the owner's (D-UI-100). Codex and Claude Code keep their own installed-worker sign-ins. A passkey or password does not grant new worker, cloud or vault capabilities.
+Botroom sign-in protects the workspace. **Settings > Models > Sign in with ChatGPT** separately connects a ChatGPT subscription. Each account starts, cancels and signs out of its own; a member without one uses the owner's while the owner shares it (D-646). Rules and skills that apply to every bot, or to a bot the second account doesn't own, are also the owner's (D-UI-100). Codex and Claude Code keep their own installed-worker sign-ins. A passkey or password does not grant new worker, cloud or vault capabilities.
 
 ## Operate and recover access
 

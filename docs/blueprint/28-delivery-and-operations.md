@@ -76,13 +76,13 @@ The build is a static SPA served by the coordinator process from an exact-name a
 
 A release without `web/dist` answers the app's pages with `503` and a build command. That is a deliberate dead end for the operator, never for the person: it exists so a forgotten build cannot look like an empty product.
 
-Live updates need an unbuffered proxy. `GET /api/events` is one `text/event-stream` with a 15-second ping; the coordinator sends `X-Accel-Buffering: no` and flushes headers. A proxy that buffers or times out under 15 s breaks faces and attention without breaking the page, because the client refetches when events are late (D-055, D-534, and the recovery rules in [23](23-application-contract.md)).
+Live updates need an unbuffered proxy. `GET /api/v1/events` is one `text/event-stream` with a 15-second ping; the coordinator sends `X-Accel-Buffering: no` and flushes headers. A proxy that buffers or times out under 15 s breaks faces and attention without breaking the page, because the client refetches when events are late (D-055, D-534, and the recovery rules in [23](23-application-contract.md)).
 
 CSP and security headers are part of the release identity, not a setting (D-064). A release that needs `unsafe-inline` or a new host in `connect-src` is a named decision, not a build tweak.
 
 ## The release channel
 
-A push backs up source; it does not deploy. Production activation is manual, by one release owner, under one lock (D-016, D-025).
+A push to a branch backs up source; it does not deploy. A merge to `main` that changes shipped files is released by the pipeline (D-551). The steps below are what it does, and what a person does by hand when the pipeline cannot run. Both work under one lock (D-016, D-025).
 
 **Before the switch.**
 
@@ -107,7 +107,7 @@ A push backs up source; it does not deploy. Production activation is manual, by 
 13. **Walk the changed journey signed in**, or record `NOT_EXECUTED` with the reason. A release whose journey is unwalked is deployed, not accepted. From rung 2c the curl conversation (`scripts/examples/conversation.sh`) also runs here on every release, whatever the release changed (D-703).
 14. **Record, tag, unlock.** Write the release record and evidence file, tag only the accepted commit, then `rm -rf /var/lock/botroom-release`. Never tag a staged candidate.
 
-Every release runs the whole suite on the VPS, in parallel with the rehearsal, because the VPS is the only place the real environment is tested (D-544). The merge gate already ran it on the same tree, so a failure on the VPS is an environment finding. A release the owner dreads is a release he batches, and a batch is what destroys "one rung, one demo".
+Every release runs the whole suite on the VPS, before the rehearsal, because the VPS is the only place the real environment is tested (D-544). The merge gate already ran it on the same tree, so a failure on the VPS is an environment finding. A release the owner dreads is a release he batches, and a batch is what destroys "one rung, one demo".
 
 ## Commits and branches
 
@@ -193,7 +193,7 @@ Counting rules, because a number without its source is not evidence (D-019):
 - Read the totals line and gate on a parsed `fail == 0`. Never pipe the suite through `tail`; that is how a failure line disappears.
 - No `vite build` in the same tree while the root suite runs.
 - A count belongs to the recorded source. Later `main`-only work cannot inherit it, and a test-only commit cannot inherit a release's deployment claim.
-- `npm test` and the release pipeline's suite run each file with `--test-force-exit`. A test that times out keeps running, and a server it opens after its after-hooks would hold the process open forever; the flag ends that file instead. A new test binds its server to `t.signal` so it closes however the test ends.
+- `npm test` and the release pipeline's suite run all files in one process, with `--test-isolation=none` and `--test-force-exit`. A test that times out keeps running, and a server it opens after its after-hooks would hold the process open forever; the flag ends the process instead. A new test binds its server to `t.signal` so it closes however the test ends.
 - `npm test` is deterministic local checks; the separate-process worker smoke is a different command; neither allocates cloud resources or calls a model. Do not describe one as the other.
 - Agent runs in `npm test` replay recorded model calls (`test/workers/agent-replay.test.ts`, [replayed agent runs](../../evals/replay/README.md)): a real runtime and real tools, with no model and no network. A replay that no longer matches its recording fails and names the re-record command, `npm run evals:record -- <case>`; that command is the only eval step that spends tokens.
 - A live eval failure is a finding, not a reason to rewrite the expectation (D-021).
@@ -208,11 +208,7 @@ The two honest statuses the product has carried, and must keep being able to car
 
 ## What a release record contains
 
-The record is the proof, so its shape is fixed. The newest release is a paragraph at the top of `docs/delivery/README.md`; earlier ones stay below it, superseded but never rewritten.
-
-- **`docs/delivery/README.md`** — the chain, newest first, each note naming release digest, source commit, what it does, the suite counts, the rehearsal result, the manifest size, the backup name, the smoke result, the worker state and the journey status.
-- **`docs/delivery/<slug>-<YYYYMMDD>.md`** — the release note: what the person can now do, the exact checks, and what remains unverified.
-- **`evidence/releases/<slug>-<YYYYMMDD>.json`** — the machine record, with these fields:
+The record is the proof, so its shape is fixed. The pipeline's `record` step (`ops/release/host.ts`) writes it on the VPS as `release-evidence.json` beside the release, and adds one line to `history.jsonl`. Read the list with `sudo botroom-release history`. The record has these fields:
 
 ```
 status                     DEPLOYED_AND_SMOKED, or the honest lesser state
@@ -239,8 +235,7 @@ Every recorded case replays on every release, with no model and no network (D-99
 
 The curl conversation (D-703) runs after the switch and the health window, as the household test account, with a one-hour token and a throwaway bot. `conversationJourney` holds `passed`, `failed` with the script's last line, or `NOT EXECUTED` with the reason. It never rolls a release back or stops one, because it runs after the switch (D-738). Records written before this step have no `conversationJourney`.
 
-- **`docs/delivery/verification/*.json`** — slice proofs (staging, migration, review gate, activation, live HTTP, post-deploy, storage rehearsal), each with `export-index.json` recording SHA-256 and any redaction. They belong to their recorded source.
-- **`docs/changelog/`** — the plain-language history. "Shipped" means live on the production addresses with its journey exercised **or the unverified part named**. An entry has three groups, New, Improved and Fixed, and one sentence for each change (D-730). The sentence says what the person can now do or see, in the words on the screen. A fix also says what happened before: "A task that fails ends with a message that says why, instead of going quiet." No module, table or decision id is in a sentence.
+The repository has no changelog folder. When a changelog is written, D-730 sets its form: the groups New, Improved and Fixed, one sentence for each change, in the words on the screen.
 
 Retained local artifacts have a hard budget of 128 MiB, and it is nearly spent; remeasure before adding fixture banks or release allocation.
 
@@ -286,15 +281,15 @@ Rules: secrets never enter Git, a release archive, an evidence file, a chat, a l
 
 ## CI is the release pipeline on the VPS
 
-Every merge to `main` is released by `ops/release/` on the VPS (D-551). No deployment secret lives outside the VPS: a systemd timer fetches `main` with a read-only deploy key every five minutes (Q129, D-480). `.github/workflows/ci.yml` and `.github/workflows/computer-image.yml` run pull-request and `main` verification checks on GitHub Actions alongside the pull request template, issue templates, and `.github/dependabot.yml`.
+Every merge to `main` is released by `ops/release/` on the VPS (D-551). No deployment secret lives outside the VPS: a systemd timer fetches `main` with a read-only deploy key every five minutes (Q129, D-480). `.github/workflows/ci.yml` runs the pull-request and `main` checks on GitHub Actions, and `.github/workflows/computer-image.yml` publishes the base image for bot computers. They sit alongside the pull request template, issue templates, and `.github/dependabot.yml`.
 
 Each new commit goes through the validation a person used to run, and never more:
 
 - Node 24, `npm ci --ignore-scripts` in root and `web/`, from the committed lockfile, as a `botroom-ci` user that cannot read live state.
-- `format:check`, `typecheck`, `check:runtime-catalog`, `check:tool-governance`, `check:agent-reliability`, `check:docs-truth`, `check:comments`, `check:layers`, `check:state-machines`, `lint:typed`, `doctor:web`, the web typecheck and build, and web unit tests.
+- `format:check`, `typecheck`, `check:runtime-catalog`, `check:tool-governance`, `check:agent-reliability`, `check:docs-truth`, `check:comments`, `check:layers`, `lint:typed`, `doctor:web`, the web typecheck and build, and web unit tests.
 - The release payload and its manifest, re-verified in both directions after staging.
 - The replay gate (`scripts/eval/replay-gate.ts`, D-995) over recorded conversations in `evals/cassettes/`, with no model calls or network traffic.
-- The full root suite on the staged bytes in two shards (one per core), each shard running in one process with `--test-isolation=none` and `--test-force-exit`; `fail == 0` and `cancelled == 0` from the totals (D-019).
+- The full root suite on the staged bytes in two shards, which run at the same time on a host with more than two CPUs and one after the other on a smaller one. Each shard is running in one process with `--test-isolation=none` and `--test-force-exit`; `fail == 0` and `cancelled == 0` from the totals (D-019).
 - A two-start rehearsal on a copy of live state with no network. Additive changes pass; removing or rewriting existing state holds the release for `botroom-release approve`.
 - Activation follows the idle gate; then smoke on both origins and a five-minute health window. The [release runbook](../../ops/release/README.md) lists the checks. In source, the health check looks for process faults rather than any mention of a warning or failure (D-816). Idle and rehearsal policy have not changed.
 - The Playwright journeys (`npm run e2e`: every journey once in `desktop-dark`, and the `@phone` journeys in `phone-dark`, D-627, D-1194) on Workbox (formerly Workbox), asked for at the start and awaited before the switch (D-563, D-734, `ops/journeys/`).
@@ -340,7 +335,6 @@ Kept here, not in a footnote, because the delivery record's value is that it nam
 
 - **Off-machine restore** has never been drilled. Local restore only; the encrypted copy on a paired home host is not built (Q5).
 - **Tailscale Serve's SSE flushing** was never measured end to end. Spike S11 is closed as answered by shipping, and no measurement is owed (D-505).
-- **The release tooling is not reproducible from the repository.** The activation scripts live in the release directory on the VPS with fixed host and path guards; `docs/delivery/operations/*.py` are historical helpers that must not be used as a generic installer. Target: the scripts that perform steps 4–13 live in the repo, guarded, and the repo's copy is what the VPS runs (D-467).
 - **The signed-in journey is routinely `NOT EXECUTED`** because it needs the owner's passkey. Until a release walks it, that release's acceptance is open.
 - **Every host that hosts bot computers loads the guard** since 2026-11-10, with BuildHost and LinuxBox moved to a dedicated hosting account and a cgroup-matched rule. What is unproven is the regression: a host whose hosting account moves must fail its assertion loudly rather than pass silently (S28 in [32](32-open-questions.md)).
 - **The microVM boundary (D-383), the credential-carrier proxy (D-378) and the authenticated viewer (D-381)** are design, not delivery. Until they ship, the container's flags and the guard are the whole boundary.

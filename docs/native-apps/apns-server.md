@@ -6,10 +6,10 @@ Set these variables in the coordinator environment before restarting it:
 BOTROOM_APNS_KEY_ID=<APNs key ID>
 BOTROOM_APNS_TEAM_ID=TEAMID1234
 BOTROOM_APNS_TOPIC=xyz.planetaryescape.Botroom
-BOTROOM_APNS_KEY_FILE=/etc/botroom/apns/AuthKey_<KEYID>.p8
+BOTROOM_APNS_KEY_FILE=/etc/botroom-apns/AuthKey_<KEYID>.p8
 ```
 
-Keep the key outside the repository and release archive. The service account must be able to read it. Use mode `0600`.
+Keep the key outside the repository and release archive. The service account must be able to read it.
 If any variable is missing, APNs stays off and logs one configuration message at startup.
 The device operations disappear from `capabilities` and return `503 unavailable`.
 

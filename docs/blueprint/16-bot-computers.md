@@ -393,7 +393,7 @@ Deleting a bot deletes its computers and homes on **every** host (D-399, D-127).
 
 E2B is a kept adapter, not a plan (D-398). It was never allocated live, no paid call has been made, and worker-hosted computers are the production path. It is never a fallback when worker hosts are busy: a computer that cannot be placed waits (D-314).
 
-If it is ever enabled, the existing rules apply unchanged: `BOTROOM_CLOUD_ENABLED=true`, `BOTROOM_CLOUD_PROVIDER=e2b`, a positive resource-minute budget, an account allowlist, the lease and checkpoint rules, and an independent spending limit set in the E2B account, because the adapter cannot verify that limit, the plan's pricing, snapshot storage charges or capacity. Metered at `46` micro-dollars a second (about $0.17/h for 2 vCPU and 4 GiB, an estimate that errs high), and pinned to `@e2b/desktop@2.5.0` and `e2b@2.56.0`. A revisit needs a budget decision, not an engineering one.
+If it is ever enabled, the existing rules apply unchanged: `BOTROOM_CLOUD_ENABLED=true`, `BOTROOM_CLOUD_PROVIDER=e2b`, a positive resource-minute budget, an account allowlist, the lease and checkpoint rules, and an independent spending limit set in the E2B account, because the adapter cannot verify that limit, the plan's pricing, snapshot storage charges or capacity. Metered at `46` micro-dollars a second (about $0.17/h for 2 vCPU and 4 GiB, an estimate that errs high), and pinned to `@e2b/desktop@2.5.1` and `e2b@2.68.0`. A revisit needs a budget decision, not an engineering one.
 
 ## The Computer tab: a machine you can look at, not a control panel
 

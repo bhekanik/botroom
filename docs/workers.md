@@ -339,7 +339,7 @@ Retention limits are fixed in this initial implementation:
 | --- | --- |
 | Captured process stdout and stderr | 128 KiB each locally |
 | Complete result, including escaped output | 60 KiB serialized JSON; output truncates to fit |
-| File transfer | 32 KiB raw; input base64 at most 44 KiB |
+| File transfer | 256 KiB raw; input base64 at most 350 KiB |
 | Native JSON line | 256 KiB |
 | Event payload | 4 KiB (oversized payloads become bounded text) |
 | Retained events | 128 per job, 4,096 total |
@@ -360,6 +360,6 @@ Authentication/revocation close codes (`1008`, `4001`, `4003`, `4401`, `4403`) a
 node --test test/workers/worker-agent.test.ts test/workers/bot-home.test.ts test/workers/worker-coordinator-liveness.test.ts test/workers/tailnet-lookup.test.ts
 ```
 
-These four files run from an installed worker release with nothing beyond its own `ws` package ([check a worker update](deployment.md#check-a-worker-update-without-model-cost)). The first launches disposable subprocess CLIs and a loopback coordinator. It checks receipt-before-spawn, duplicate/reordered dispatch, generation fencing, process-tree deadline enforcement, crash ambiguity, file grants/transfer limits/path guards, workspace symlinks, environment sanitation, capped output/events, cached auth probes, Claude structured streaming/resume, Codex handshake/model checks/approval denial/interrupt, and socket-loss replay/ack persistence. The fourth verifies `*.ts.net` tailnet-IP filtering, MagicDNS fallback, and deduplicated reconnect error and recovery logging. None contacts a model, real account, or remote service.
+These four files run from an installed worker release with nothing beyond its own `ws` package. The first launches disposable subprocess CLIs and a loopback coordinator. It checks receipt-before-spawn, duplicate/reordered dispatch, generation fencing, process-tree deadline enforcement, crash ambiguity, file grants/transfer limits/path guards, workspace symlinks, environment sanitation, capped output/events, cached auth probes, Claude structured streaming/resume, Codex handshake/model checks/approval denial/interrupt, and socket-loss replay/ack persistence. The fourth verifies `*.ts.net` tailnet-IP filtering, MagicDNS fallback, and deduplicated reconnect error and recovery logging. None contacts a model, real account, or remote service.
 
 This worker slice does not own an artifact registry, skill discovery or protected credentials. Cloud desktops run here only with `computerHost` opted in. Approval forwarding is opt-in and coordinated with the owner UI; it does not provide host isolation. The coordinator can collect bounded file reads as artifacts. Configured commands can provide other selected local operations, but do not substitute that authority for missing isolation features.

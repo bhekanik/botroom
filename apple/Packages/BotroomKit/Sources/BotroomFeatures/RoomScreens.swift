@@ -51,7 +51,7 @@ struct RoomScreen: View {
               .foregroundStyle(Palette.muted)
               .padding(.horizontal, 20)
               .accessibilityIdentifier("room.summary")
-            RoomView(bots: picked.shown, timeZone: room.timeZone, paused: !room.isStreaming, hidden: picked.hidden, chrome: RoomBots.chrome,
+            RoomView(bots: picked.shown, timeZone: .autoupdatingCurrent, paused: !room.isStreaming, hidden: picked.hidden, chrome: RoomBots.chrome,
                      instant: RoomBots.fixedInstant) { botId in
               Haptics.play(.tap)
               open(botId)
@@ -151,7 +151,7 @@ private struct MacRoomStage: View {
     let lastBot = bots.first { $0.id == lastBotId }
     VStack(spacing: 0) {
       ConnectionLine(store: account, room: room)
-      RoomView(bots: bots, timeZone: room.timeZone, paused: !room.isStreaming || background,
+      RoomView(bots: bots, timeZone: .autoupdatingCurrent, paused: !room.isStreaming || background,
                header: RoomHeader(title: nil, summary: RoomHeader.summary(bots, needs: room.attentionCount ?? 0)),
                chrome: RoomBots.chrome, instant: RoomBots.fixedInstant) { botId in
         Haptics.play(.tap)

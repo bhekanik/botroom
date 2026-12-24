@@ -88,13 +88,13 @@ On Mac, Penny shows how much of your £500 budget went on the train, hotel and d
 
 ## Use Botroom from the terminal
 
-Setup installs the [Botroom CLI](docs/cli.md) without pairing your computer. To read examples offline, run the guide.
+A standalone or source install includes the [Botroom CLI](docs/cli.md) and does not pair your computer. To read examples offline, run the guide.
 
 ```sh
 ~/.local/bin/botroom guide
 ```
 
-To install only the CLI, open `Settings > Computers > Terminal` in the web app. Run the command shown there.
+If you installed with Docker, or want the CLI on another computer, open `Settings > Computers > Terminal` in the web app. Run the command shown there.
 
 ## Try it locally or develop
 
