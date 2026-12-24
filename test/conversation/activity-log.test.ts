@@ -18,7 +18,7 @@ import type { Runtime } from '../../server/runtime/compose.ts';
 
 const B = 'account:b-account';
 
-function delegatingModels() {
+function delegatingModels(seenSystemPrompts?: Array<{ child: boolean; systemPrompt: string }>) {
   const models = createModels();
   models.setProvider(openaiProvider());
   models.streamSimple = (model, context) => {
@@ -26,6 +26,12 @@ function delegatingModels() {
       JSON.stringify(context.messages.findLast((m) => m.role === 'user')?.content),
     );
     const child = user.includes('Request from bot');
+    const systemMessage = context.messages.find((m) => (m as { role: string }).role === 'system');
+    const systemText = [
+      typeof context.systemPrompt === 'string' ? context.systemPrompt : '',
+      systemMessage ? JSON.stringify(systemMessage) : '',
+    ].join('\n');
+    seenSystemPrompts?.push({ child, systemPrompt: systemText });
     const asked = /Ask (\S+)/.exec(user)?.[1];
     const call = !child && asked && !context.messages.some((m) => m.role === 'toolResult');
     const message: AssistantMessage & { stopReason: 'toolUse' | 'stop' } = {
@@ -170,5 +176,55 @@ test(
       ['Lead → message_bot → Aide'],
       'a former name of a bot B sees',
     );
+    const falseScheduledErrors = runtime.store
+      .activity()
+      .filter(
+        (row) =>
+          row.kind === 'error' && row.text.includes('Scheduled run ended without run_outcome'),
+      );
+    assert.deepEqual(falseScheduledErrors, []);
+  },
+);
+
+test(
+  'inline message_bot during a voice call receives live_voice_call and logs no scheduled outcome error',
+  { timeout: 20000 },
+  async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), 'voice-delegate-'));
+    const seen: Array<{ child: boolean; systemPrompt: string }> = [];
+    const runtime = await createRuntime(dir, {
+      models: delegatingModels(seen),
+      modelChoices: [{ provider: 'openai', id: 'gpt-4.1', name: 'Fixture' }],
+    });
+    t.after(async () => {
+      await runtime.close();
+      await rm(dir, { recursive: true, force: true });
+    });
+    const lead = runtime.createBot({ name: 'Lead' });
+    const aide = runtime.createBot({ name: 'Aide' });
+    const chat = await runtime.createChat(lead.id, 'Voice', null, 'owner');
+    await (
+      await runtime.submit(
+        chat.id,
+        'Ask Aide to check the numbers.',
+        `voice_${randomUUID()}`,
+        null,
+        {
+          source: 'owner',
+          words: 'person',
+          account: 'owner',
+        },
+      )
+    ).wait(ctx);
+    const childPrompts = seen.filter((entry) => entry.child).map((entry) => entry.systemPrompt);
+    assert.ok(childPrompts.length >= 1);
+    assert.match(childPrompts[0]!, /<live_voice_call>/);
+    const falseScheduledErrors = runtime.store
+      .activity()
+      .filter(
+        (row) =>
+          row.kind === 'error' && row.text.includes('Scheduled run ended without run_outcome'),
+      );
+    assert.deepEqual(falseScheduledErrors, []);
   },
 );

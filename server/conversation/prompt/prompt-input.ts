@@ -11,7 +11,7 @@ import {
 import { inputEnrichment } from './input-enrichment.ts';
 import { withTemporalContext } from './temporal-context.ts';
 import { inPromptOrder } from './section-order.ts';
-import { withVoiceCallSection } from './voice-call-context.ts';
+import { isVoiceCallRun, withVoiceCallSection } from './voice-call-context.ts';
 import { withWhatsAppChannelSection } from './whatsapp-channel-context.ts';
 import { beatStartsTaintConfidentiality, withToolEnvelopes } from '../../trust/index.ts';
 import { PUBLIC_RESEARCH_SYSTEM } from '../../tools/index.ts';
@@ -307,7 +307,7 @@ export function createPromptInput(deps: PromptInputDeps) {
       }
     };
     let handoff: RequestMessage[] = messages;
-    const isVoiceTurn = Boolean(run?.requestId.startsWith('voice_'));
+    const isVoiceTurn = isVoiceCallRun(run, store.db);
     if (
       run &&
       account &&

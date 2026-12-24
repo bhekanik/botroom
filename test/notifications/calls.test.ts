@@ -600,4 +600,39 @@ test('scheduled call reasons keep full briefing text beyond 240 chars up to CALL
   assert.equal(res.ringed, true);
   assert.equal(res.call?.reason, longBrief);
   assert.match(res.call?.reason ?? '', /Item 3: Partner requested a 08:00 video call tomorrow\./);
+  w.calls.end('owner', res.call!.id, 'completed');
+
+  const overTwoThousand = [
+    'Midday briefing.',
+    `Section A: ${'detail '.repeat(300)}end of section A.`,
+    'Final bullet: one question still sitting with you.',
+  ].join('\n');
+  assert.ok(overTwoThousand.length > 2_000 && overTwoThousand.length < 4_000);
+  const res2 = await w.calls.ringCall({
+    account: 'owner',
+    botId: 'assistant',
+    botName: 'Assistant',
+    chatId: 'chat-brief-2',
+    trigger: 'schedule',
+    target: 'sched-long-brief-2',
+    reason: overTwoThousand,
+  });
+  assert.equal(res2.ringed, true);
+  assert.equal(res2.call?.reason, overTwoThousand);
+  w.calls.end('owner', res2.call!.id, 'completed');
+
+  const hugeBrief = `${'alpha '.repeat(700)}trailingword`;
+  assert.ok(hugeBrief.length > 4_000);
+  const res3 = await w.calls.ringCall({
+    account: 'owner',
+    botId: 'assistant',
+    botName: 'Assistant',
+    chatId: 'chat-brief-3',
+    trigger: 'schedule',
+    target: 'sched-long-brief-3',
+    reason: hugeBrief,
+  });
+  assert.equal(res3.ringed, true);
+  assert.ok((res3.call?.reason?.length ?? 0) <= 4_000);
+  assert.equal(res3.call?.reason?.endsWith('alpha'), true);
 });

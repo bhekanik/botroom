@@ -259,7 +259,17 @@ export function recentRingCount(db: DatabaseSync, account: string, since: number
   return row.count;
 }
 
-export const CALL_REASON_MAX = 2_000;
+export const CALL_REASON_MAX = 4_000;
+
+export function trimCallReason(reason: string | null | undefined): string | null {
+  const trimmed = reason?.trim();
+  if (!trimmed) return null;
+  if (trimmed.length <= CALL_REASON_MAX) return trimmed;
+  const slice = trimmed.slice(0, CALL_REASON_MAX);
+  const floor = Math.floor(CALL_REASON_MAX * 0.6);
+  const cut = Math.max(slice.lastIndexOf('\n'), slice.lastIndexOf(' '));
+  return (cut >= floor ? slice.slice(0, cut) : slice).trimEnd();
+}
 
 export function insertQueuedCall(
   db: DatabaseSync,
@@ -286,7 +296,7 @@ export function insertQueuedCall(
     input.chatId,
     input.trigger,
     input.target,
-    input.reason?.trim().slice(0, CALL_REASON_MAX) ?? null,
+    trimCallReason(input.reason),
     input.createdAt,
   );
 }

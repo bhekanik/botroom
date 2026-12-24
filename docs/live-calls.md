@@ -68,7 +68,7 @@ with a general briefing. Include what needs my attention today.
 
 Botroom saves the schedule straight away and shows it in the chat. Check the days, time zone and **call me** delivery there. If the bot had to read mail or a web page first, it shows a card for you to approve instead. On the web, open the bot’s **Work > Schedules** to review or pause the schedule.
 
-At noon the PA starts work. Once the reply reaches chat, Botroom tries to ring. When you answer, the bot greets you and asks if you have a few minutes. If you say yes, it goes through the items that need you one at a time, most urgent first, and waits for your answer after each one. It skips items that need nothing from you unless you ask what else there is. If you are busy, it offers to leave the brief in chat or call back. If you say you want to stop, it says goodbye without raising more items. The full brief stays in chat.
+At noon the PA starts work. Once the reply reaches chat, Botroom tries to ring. When you answer, the bot greets you and asks if you have a few minutes. If you say yes, it goes through the items that need you one at a time, most urgent first, and waits for your answer after each one. Any decision, deferral, or "stop reminding me" instruction is saved back to the bot or teammate that owns the item. It skips items that need nothing from you unless you ask what else there is. If you are busy, it offers to leave the brief in chat or call back. If you say you want to stop or say "that's everything", it says goodbye without raising more items. The full brief stays in chat.
 
 With the **Fish Audio Live** and **Streaming Cascade** engines, the bot still checks in first, but it may cover several items in one turn.
 

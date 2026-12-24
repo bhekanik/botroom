@@ -23,11 +23,16 @@ import {
 } from '../../server/voice/realtime/voice-work-filter.ts';
 import {
   BOTROOM_ACT_TOOL,
+  END_CALL_TOOL,
   briefingCheckIn,
   callSystemPrompt,
   openingPrompt,
   spokenOpening,
 } from '../../server/voice/realtime/protocol.ts';
+import {
+  isVoiceCallRun,
+  withVoiceCallSection,
+} from '../../server/conversation/prompt/voice-call-context.ts';
 import {
   createStreamingTtsPlayer,
   pickStreamingTtsBackend,
@@ -2604,5 +2609,102 @@ test('voice pending and teammate summaries filter out internal audits, monitors,
   assert.match(prompt, /- OpsBot: Send monthly invoice/);
   assert.doesNotMatch(prompt, /Quarterly rate monitor/);
   assert.match(prompt, /already sorted, handled, paid, or dismissed/i);
+  assert.match(prompt, /stop reminding them/i);
+  assert.match(prompt, /never just say "I'll drop it" without calling botroom_act/i);
+  assert.match(prompt, /let me look that up/i);
+  assert.match(prompt, /that's everything/i);
+  assert.match(prompt, /Never bring up a pending item or ask a question in the same turn/i);
   assert.match(prompt, /plain, everyday words/i);
+});
+
+test('voice prompts cover dismissal persistence, stop phrases, opening tone, and live voice propagation', () => {
+  const brief =
+    'Noon brief.\n' +
+    'Item 1: ' +
+    'details '.repeat(320) +
+    'Final bullet about a pending delivery question.';
+  assert.ok(brief.length > 2_500);
+  const resolved = resolveScheduledOpening(
+    {
+      status: 'answered',
+      chatId: 'chat-1',
+      botId: 'bot-1',
+      trigger: 'schedule',
+      reason: brief.slice(0, 120),
+    },
+    'chat-1',
+    'bot-1',
+    brief,
+  );
+  assert.equal(resolved, brief);
+
+  const bounded = resolveScheduledOpening(
+    {
+      status: 'answered',
+      chatId: 'chat-1',
+      botId: 'bot-1',
+      trigger: 'schedule',
+      reason: 'Start ' + 'word '.repeat(20) + 'finalword',
+    },
+    'chat-1',
+    'bot-1',
+    null,
+    30,
+  );
+  assert.ok(bounded && bounded.length <= 30);
+  assert.equal(bounded?.endsWith('wor'), false);
+
+  const opening = openingPrompt({
+    engine: 'fish-realtime',
+    model: 'realtime-1-mini',
+    voice: 'reese',
+    botName: 'Assistant',
+    personName: 'Alex',
+    systemPrompt: '',
+    opening: brief,
+    openingKind: 'briefing',
+    language: 'en',
+    apiKey: null,
+    providerConfig: {},
+  });
+  assert.match(opening, /never say awkward meta lines/i);
+  assert.match(opening, /Hi Alex, got a few minutes for your briefing\?/);
+
+  const rules = callSystemPrompt('Base.', brief, 'briefing');
+  assert.match(rules, /stop reminding me/i);
+  assert.match(rules, /that's everything/i);
+  assert.match(rules, /confirm in a few words/i);
+
+  assert.match(BOTROOM_ACT_TOOL.description, /stop reminding me/i);
+  assert.match(BOTROOM_ACT_TOOL.description, /let me look that up/i);
+  assert.match(END_CALL_TOOL.description, /never raise a new pending item or question/i);
+
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE runs (id TEXT PRIMARY KEY, requestId TEXT NOT NULL)');
+  db.prepare('INSERT INTO runs VALUES (?, ?)').run('run-voice', 'voice_abc');
+  db.prepare('INSERT INTO runs VALUES (?, ?)').run('run-chat', 'req-123');
+
+  assert.equal(
+    isVoiceCallRun({ id: 'run-voice', rootRunId: 'run-voice', requestId: 'voice_abc' }, db),
+    true,
+  );
+  assert.equal(
+    isVoiceCallRun({ id: 'run-child', rootRunId: 'run-voice', requestId: 'delegate-42' }, db),
+    true,
+  );
+  assert.equal(
+    isVoiceCallRun({ id: 'run-bg', rootRunId: 'run-voice', requestId: 'delegate-task-42' }, db),
+    false,
+  );
+  assert.equal(
+    isVoiceCallRun({ id: 'run-other', rootRunId: 'run-chat', requestId: 'delegate-43' }, db),
+    false,
+  );
+
+  const withSection = withVoiceCallSection([{ role: 'system', sections: {} }], true);
+  const voiceBlock = String(withSection[0]?.sections?.voice_call ?? '');
+  assert.match(voiceBlock, /usage_cap/);
+  assert.match(voiceBlock, /cloud_acquire/);
+  assert.match(voiceBlock, /sequential --help/);
+  assert.match(voiceBlock, /stop reminding them/);
 });

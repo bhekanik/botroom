@@ -27,6 +27,7 @@ import {
   recentRingCount,
   saveCallTranscriptRow,
   toCallRecord,
+  trimCallReason,
 } from './call-store.ts';
 import type { CallRow, SaveCallTranscriptInput } from './call-store.ts';
 import type { EventBus } from './events.ts';
@@ -207,12 +208,7 @@ export class Calls {
       .prepare(
         "UPDATE calls SET ringSecret=?,reason=COALESCE(?,reason) WHERE id=? AND account=? AND status='queued'",
       )
-      .run(
-        ringSecret,
-        input.reason?.trim().slice(0, CALL_REASON_MAX) || null,
-        callRow.id,
-        input.account,
-      );
+      .run(ringSecret, trimCallReason(input.reason), callRow.id, input.account);
     const result = await this.apns.sendVoip(input.account, {
       callId: callRow.id,
       botName: callRow.botName,
