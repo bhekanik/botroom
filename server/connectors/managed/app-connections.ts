@@ -437,6 +437,7 @@ export class AppConnections extends ConnectionAccounts {
         const sendChange = gmailInline.prepareComposioInlineEmail({
           db: this.options.db,
           owner,
+          chatId: context.chatId,
           change: approvedChange,
           images: effectiveImages,
           publicOrigin: this.options.publicOrigin,

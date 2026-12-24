@@ -164,17 +164,27 @@ export function ensureEmailInlineImageSchema(db: DatabaseSync): void {
     CREATE TABLE IF NOT EXISTS email_inline_images (
       token TEXT PRIMARY KEY,
       owner TEXT NOT NULL,
+      chatId TEXT,
       png BLOB NOT NULL,
       createdAt INTEGER NOT NULL,
       expiresAt INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS email_inline_images_expires ON email_inline_images(expiresAt);
   `);
+  if (
+    !db
+      .prepare('PRAGMA table_info(email_inline_images)')
+      .all()
+      .some((column) => column.name === 'chatId')
+  ) {
+    db.exec('ALTER TABLE email_inline_images ADD COLUMN chatId TEXT');
+  }
 }
 
 export function saveEmailInlineImages(
   db: DatabaseSync,
   owner: string,
+  chatId: string | null,
   images: readonly ResolvedInlineImage[],
   publicOrigin: string,
   now: number,
@@ -182,12 +192,12 @@ export function saveEmailInlineImages(
   db.prepare('DELETE FROM email_inline_images WHERE expiresAt <= ?').run(now);
   const urls = new Map<string, string>();
   const insert = db.prepare(
-    'INSERT INTO email_inline_images (token, owner, png, createdAt, expiresAt) VALUES (?, ?, ?, ?, ?)',
+    'INSERT INTO email_inline_images (token, owner, chatId, png, createdAt, expiresAt) VALUES (?, ?, ?, ?, ?, ?)',
   );
   const expiresAt = now + INLINE_IMAGE_TTL_MS;
   for (const image of images) {
     const token = randomBytes(32).toString('hex');
-    insert.run(token, owner, image.png, now, expiresAt);
+    insert.run(token, owner, chatId, image.png, now, expiresAt);
     urls.set(image.cid, `${publicOrigin}/m/${token}.png`);
   }
   const countRow = db.prepare('SELECT COUNT(*) AS n FROM email_inline_images').get() as {
@@ -268,6 +278,7 @@ export function resolveApprovedGmailChange(options: {
 export function prepareComposioInlineEmail(options: {
   db: DatabaseSync;
   owner: string;
+  chatId?: string | null;
   change: Record<string, unknown>;
   images: readonly ResolvedInlineImage[];
   publicOrigin: string | null | undefined;
@@ -295,6 +306,7 @@ export function prepareComposioInlineEmail(options: {
   const urlsByCid = saveEmailInlineImages(
     options.db,
     options.owner,
+    options.chatId ?? null,
     options.images,
     publicOrigin,
     options.now,
