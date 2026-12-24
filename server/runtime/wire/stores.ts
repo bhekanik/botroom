@@ -1,4 +1,5 @@
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
+import { repairDanglingPiOwners } from './pi-owner-repair.ts';
 import { Store } from '../../store/index.ts';
 import { Knowledge, AboutYou, MemoryProposals, PeopleStore } from '../../memory/index.ts';
 import { ViewSettings, Preferences } from '../../identity/index.ts';
@@ -131,9 +132,16 @@ export async function wireStores(before: Before, late: Late) {
   botNames.owns = (account, botId) => privacy.ownsBot(account, botId);
   const attachments = new Attachments(store, join(directory, 'attachments'));
   await attachments.open();
-  const piStorage = (await openNodeSqliteStorage(
-    join(directory, 'pi.sqlite'),
-  )) as unknown as PiStorage;
+  const piDbPath = join(directory, 'pi.sqlite');
+  const repairedPiOwners = repairDanglingPiOwners(piDbPath);
+  if (repairedPiOwners.conversations > 0 || repairedPiOwners.tasks > 0) {
+    store.log(
+      null,
+      'pi',
+      `Cleared dangling owner references before startup (${repairedPiOwners.conversations} conversations, ${repairedPiOwners.tasks} tasks).`,
+    );
+  }
+  const piStorage = (await openNodeSqliteStorage(piDbPath)) as unknown as PiStorage;
   const attachmentCleanup = setInterval(() => {
     void attachments
       .cleanup()
