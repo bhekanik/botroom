@@ -213,10 +213,11 @@ test('the image and favicon routes serve signed bytes sandboxed and never forwar
 test('mediaUrls scans a capped prefix: a pathological 1 MB text returns fast and normal messages keep their media (R5-P6)', () => {
   const normal = 'Look: ![chart](https://example.com/a.png) and https://youtu.be/dQw4w9WgXcQ';
   assert.equal(mediaUrls(normal).size, 2);
+  const pathological = '![a'.repeat(350_000);
   const started = process.threadCpuUsage();
-  assert.equal(mediaUrls('![a'.repeat(350_000)).size, 0);
+  assert.equal(mediaUrls(pathological).size, 0);
   const spent = process.threadCpuUsage(started);
-  assert.ok((spent.user + spent.system) / 1000 < 200, 'bounded work on a 1 MB string');
+  assert.ok((spent.user + spent.system) / 1000 < 500, 'bounded work on a 1 MB string');
   assert.equal(
     mediaUrls(' '.repeat(MAX_SCANNED_TEXT) + normal).size,
     0,

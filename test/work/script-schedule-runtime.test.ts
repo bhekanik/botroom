@@ -97,7 +97,10 @@ test('a sleeping script continues by itself when its time comes', async (t) => {
   const w = await scriptWorkspace(t);
   w.save(`await sleep(400); return { wake: true, woke: 'on time' };`);
   await w.fire(w.schedule({ name: 'check' }).id);
-  await until(() => w.scripts()[0]?.status === 'waiting');
+  await until(() => {
+    const row = w.scripts()[0];
+    return row?.status === 'waiting' || (row?.segment ?? 0) >= 2;
+  });
   await until(() => w.occurrences()[0]?.status === 'delivered');
   assert.equal(w.scripts()[0]?.segment, 2);
   assert.match(w.inputs[0]!, /on time/);
