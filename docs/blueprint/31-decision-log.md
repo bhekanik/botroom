@@ -8859,6 +8859,7 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 
 ### D-1252. Per-account two-way WhatsApp connector via embedded Baileys Linked Devices (BK, 2026-12-21)
 
+- **Amended by:** D-1268 (LID JID rejection, voice notes, inbound and outbound media, approvals, quick commands, and native iOS phone-field input).
 - **Amends:** D-005 (revisited at BK's explicit request for a dedicated-number WhatsApp connector).
 - **Why:** Users who want to exchange messages with their bots on WhatsApp using a dedicated phone number need an account-scoped connector with zero public webhook setup, no 24-hour template restrictions (which break proactive bot messages on Meta's Business Cloud API), and no personal coupling in the repository.
 - **Rules:**
@@ -9031,3 +9032,14 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Groups** already opened at the latest message. They have no first-unread boundary, so they have no pill.
 - **Where:** `web/src/chat/use-transcript-scroll.ts`, `web/src/chat/use-earlier-unread.ts`. The apps follow in D-NAT-226.
 - **Verification:** `web/test/chat/unread-landing.test.tsx` and `web/e2e/unread-landing.spec.ts`.
+
+### D-1268. WhatsApp connector hardening, two-way media, quick commands, and native iOS phone-field input (BK, 2026-12-24)
+
+- **Amends:** D-1252.
+- **Why:** After shipping v1 WhatsApp linking (PR 67, PR 80, PR 84, PR 86), auditing the live channel across protocol reliability, inbound and outbound UX, and iOS 26 hardware uncovered LID allowlist gaps, missing media and approval support, rehearsal reconnect risks, and a physical iOS 26 main-thread freeze when typing `+` into `.phonePad` / `.telephoneNumber` text fields.
+- **Rules:**
+  1. **Strict phone-JID allowlist and session safety (`server/connectors/whatsapp/phone.ts`, `auth-store.ts`, `session-manager.ts`, `store.ts`, `service.ts`).** `jidToPhone` rejects `@lid` and `@hosted.lid` identifiers so LIDs resolve only via verified phone mappings (`remoteJidAlt` / `senderPn`), self-pairing (`botPhone === ownerPhone`) is rejected, nested SQLite auth key writes use `SAVEPOINT`, `whatsapp_messages` routing rows prune after 90 days while keeping the latest bot route, rate limits separate ack, reply (12/min), and tool (6/min) traffic, and rehearsal mode fails closed on every network action.
+  2. **Two-way media, approvals, multi-slice replies, and quick commands (`server/runtime/wire/whatsapp-inbound.ts`, `server/connectors/whatsapp/format.ts`, `baileys-message.ts`).** Inbound owner turns transcribe voice notes through the account's speech-to-text provider, attach photos (up to 4 MB PNG/JPEG), plain text (up to 256 KB), and other documents (up to 25 MB), reply cleanly on unsupported media, support `/help`, `/bots`, `/default`, `/pending`, `/stop`, and `/status`, surface approval and question replies inline, wait across multi-slice turns, and convert Markdown prose and tables to WhatsApp-safe formatting while balancing split fenced code blocks.
+  3. **Outbound media with scoped resolution and vault scanning (`server/connectors/whatsapp/delivery.ts`, `media-mime.ts`, `tools.ts`, `baileys-transport.ts`, `server/runtime/wire/whatsapp-outbound-media.ts`).** `whatsapp_send` sends images (up to 16 MB as photos, up to 25 MB as documents), PDFs, audio, and other files up to 25 MB from a single scoped `artifactId`, `attachmentId`, or bot computer `path` + `jobId`, sniffing MIME from hints, filenames, and magic bytes, scanning inspectable text files up to 256 KB against vault secrets, and splitting audio captions or captions over 1,024 characters into follow-up messages.
+  4. **Native iOS 26 phone input (`apple/Packages/BotroomKit/Sources/BotroomFeatures/Tools/WhatsAppSettingsView.swift`, `apple/Packages/BotroomKit/Sources/BotroomFeatures/Services/ServiceKeyForm.swift`).** International phone fields use `.keyboardType(.numbersAndPunctuation)` with `.textContentType(nil)` so typing `+` never hangs iOS 26.
+- **Verification:** `test/connectors/whatsapp.test.ts`, `test/connectors/whatsapp-reliability.test.ts`, `test/connectors/whatsapp-experience.test.ts`, `test/connectors/whatsapp-outbound-media.test.ts`, `npm run check`, `npm run evals:replay`, Hume Swift tests and Xcode builds, physical iOS 26 `+` verification (PR 146), and live VPS release `c7be5f457397` plus TestFlight build `202612240206`.
