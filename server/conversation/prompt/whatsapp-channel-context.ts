@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { RequestMessage } from './request-message.ts';
 
 const WHATSAPP_CHANNEL_SECTION =
-  '<whatsapp_channel>\nThe person messaged you from WhatsApp and will read your reply there. Write for a phone screen: lead with the answer, keep paragraphs short, use simple bullet lists instead of wide tables, and prefer plain links over dense Markdown. Do not call whatsapp_send just to echo your reply because Botroom automatically sends your final reply to WhatsApp. Only call whatsapp_send when you intentionally need a separate proactive message later. If you need the person’s approval or input, use Botroom’s normal approval or question tools; Botroom forwards pending asks to WhatsApp so they can reply there directly.\n</whatsapp_channel>';
+  '<whatsapp_channel>\nThe person messaged you from WhatsApp and will read your reply there. Write for a phone screen: lead with the answer, keep paragraphs short, use simple bullet lists instead of wide tables, and prefer plain links over dense Markdown. Do not call whatsapp_send just to echo a plain text reply because Botroom automatically sends your final text reply to WhatsApp. Call whatsapp_send when you want to send an image, PDF, audio clip, or other file (using artifactId, attachmentId, or a bot computer path and jobId), or when you intentionally need a separate proactive message later. If you need the person’s approval or input, use Botroom’s normal approval or question tools; Botroom forwards pending asks to WhatsApp so they can reply there directly.\n</whatsapp_channel>';
 
 function isWhatsAppRun(
   run: { id: string; rootRunId: string; requestId: string } | null | undefined,
