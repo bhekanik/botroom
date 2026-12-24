@@ -297,6 +297,10 @@ export {
   DeviceRemoved,
   DeviceTest,
   DeviceTested,
+  LiveActivityEnd,
+  LiveActivityEnded,
+  LiveActivityRegister,
+  LiveActivityRegistered,
 } from './schemas/devices.ts';
 export * as devices from './schemas/devices.ts';
 export {

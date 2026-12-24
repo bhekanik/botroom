@@ -259,3 +259,30 @@ test('device routes enforce authentication, strict input and per-account ownersh
     'sign-out hook removes devices immediately',
   );
 });
+
+test('Live Activity routes keep one account out of another account’s conversation', async (t) => {
+  const h = await household(t);
+  const bot = h.runtime.createBot({ name: 'Butler' });
+  const desk = await h.call('/api/v1/desks', { json: { botId: bot.id }, auth: h.owner });
+  assert.equal(desk.status < 300, true, JSON.stringify(desk.body));
+  const chats = h.runtime.store.chats().filter((chat) => chat.botId === bot.id);
+  const input = {
+    activityId: 'activity-1',
+    token: 'ab'.repeat(40),
+    environment: 'production',
+    botId: bot.id,
+    chatId: chats[0]!.id,
+    startedAt: Date.now(),
+  };
+  const register = (json: unknown, auth: Headers) =>
+    h.call('/api/v1/live-activities', { json, auth });
+  const saved = await register(input, h.owner);
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.equal((await register(input, {})).status, 401);
+  assert.equal((await register(input, h.other)).status, 404);
+  assert.equal((await register({ ...input, token: 'not-hex' }, h.owner)).status, 400);
+  const end = (auth: Headers) =>
+    h.call('/api/v1/live-activities/end', { json: { activityId: 'activity-1' }, auth });
+  assert.deepEqual((await end(h.other)).body.data, { ended: false });
+  assert.deepEqual((await end(h.owner)).body.data, { ended: true });
+});

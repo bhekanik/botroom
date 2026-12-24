@@ -25,7 +25,7 @@ The main log records this blueprint as D-718. It replaces D-107 (Expo), the "no 
 | 12 | [Testing and release](12-testing-and-release.md) | Test layers, fixtures, the TestFlight release, what "done" means |
 | 13 | [Reuse map](13-reuse-map.md) | What to port from the web, and the companion app's calling code to read, with line counts and SHAs |
 | 14 | [Roadmap](14-roadmap.md) | Phase 0, the foundation turn F1, and the rungs N1 to N13 with N12b and N12c for calls |
-| 15 | [Decision log](15-decision-log.md) | Every decision, D-NAT-001 to D-NAT-226 (058 and 059 unused; 111 is the app icon's, on its branch), with the options rejected |
+| 15 | [Decision log](15-decision-log.md) | Every decision, D-NAT-001 to D-NAT-227 (058 and 059 unused; 111 is the app icon's, on its branch), with the options rejected |
 | 16 | [Open questions](16-open-questions.md) | Spikes S500–S524 (`S516` and `S517` unused), the results of S515 and S518, and questions Q539–Q545 |
 
 The research notes behind these decisions are not in this repository. The [decision log](15-decision-log.md) keeps the decisions they led to.

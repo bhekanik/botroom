@@ -23,13 +23,13 @@ struct BotWorkLiveActivity: Widget {
             .font(.headline)
             .foregroundStyle(.white)
             .lineLimit(1)
-          Text(context.state.statusText)
+          Text(statusText(for: context))
             .font(.subheadline)
             .foregroundStyle(.white.opacity(0.82))
             .lineLimit(2)
         }
         Spacer(minLength: 8)
-        if context.state.phase == .working {
+        if context.state.phase == .working, !context.isStale {
           Text(timerInterval: context.state.startedAt...Date.distantFuture, countsDown: false)
             .font(.subheadline.weight(.semibold))
             .monospacedDigit()
@@ -54,7 +54,7 @@ struct BotWorkLiveActivity: Widget {
               .font(.headline)
               .foregroundStyle(.white)
               .lineLimit(1)
-            Text(context.state.statusText)
+            Text(statusText(for: context))
               .font(.caption)
               .foregroundStyle(.white.opacity(0.76))
               .lineLimit(2)
@@ -62,7 +62,7 @@ struct BotWorkLiveActivity: Widget {
           .frame(maxWidth: .infinity, alignment: .leading)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          if context.state.phase == .working {
+          if context.state.phase == .working, !context.isStale {
             Text(timerInterval: context.state.startedAt...Date.distantFuture, countsDown: false)
               .font(.subheadline.weight(.semibold))
               .monospacedDigit()
@@ -75,7 +75,7 @@ struct BotWorkLiveActivity: Widget {
           .font(.system(size: 12, weight: .semibold))
           .foregroundStyle(tint(for: context.state.phase))
       } compactTrailing: {
-        if context.state.phase == .working {
+        if context.state.phase == .working, !context.isStale {
           Text(timerInterval: context.state.startedAt...Date.distantFuture, countsDown: false)
             .font(.caption2.weight(.semibold))
             .monospacedDigit()
@@ -94,6 +94,10 @@ struct BotWorkLiveActivity: Widget {
       .widgetURL(deepLink(for: context.attributes))
       .keylineTint(tint(for: context.state.phase))
     }
+  }
+
+  private func statusText(for context: ActivityViewContext<BotWorkActivityAttributes>) -> String {
+    context.isStale && context.state.phase == .working ? "Not updated for a while" : context.state.statusText
   }
 
   private func deepLink(for attributes: BotWorkActivityAttributes) -> URL? {

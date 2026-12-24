@@ -30,6 +30,8 @@ export type {
   TranscriptMessage,
   TranscriptView,
 } from './attention.ts';
+export { LiveActivities } from './live-activities.ts';
+export type { LiveActivityRegistration, LiveActivityRow } from './live-activities.ts';
 export { EventBus } from './events.ts';
 export type { BusEvent, EventData, EventScope, EventType } from './events.ts';
 export { LiveUpdates } from './live.ts';

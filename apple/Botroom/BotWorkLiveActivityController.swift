@@ -5,78 +5,129 @@ import ActivityKit
 
 @MainActor
 final class BotWorkLiveActivityController {
-  private var activeBotId: String?
-  private var activeChatId: String?
+  private var following: FollowedWork?
   private var activityID: String?
   private var lastState: BotWorkActivityAttributes.ContentState?
+  private var watcher: Task<Void, Never>?
+
+  var onToken: (@MainActor (_ activityID: String, _ token: String, _ work: FollowedWork) async -> Void)?
+  var onEnd: (@MainActor (_ activityID: String) async -> Void)?
 
   func sync(bots: [RosterBot], chatIds: [String: String]) {
+    adoptRunningActivity()
+    let plan = BotWorkPlan.next(following: following, bots: bots, chatIds: chatIds)
+    if let ending = plan.ending { finish(ending) }
+    guard let work = plan.following, let statusText = plan.statusText else { return }
+    let state = BotWorkActivityAttributes.ContentState(phase: .working, statusText: statusText, startedAt: work.startedAt)
+    if let id = activityID {
+      guard lastState != state else { return }
+      lastState = state
+      Task { await Self.updateActivity(id: id, state: state, staleDate: Self.staleDate) }
+    } else {
+      start(work, state: state)
+    }
+  }
+
+  func endAll() {
+    clear()
+    for activity in Activity<BotWorkActivityAttributes>.activities {
+      let id = activity.id
+      Task { await Self.endActivity(id: id, finalState: nil, policy: .immediate) }
+    }
+  }
+
+  private static var staleDate: Date { Date().addingTimeInterval(15 * 60) }
+
+  private func start(_ work: FollowedWork, state: BotWorkActivityAttributes.ContentState) {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-    let busyStates: Set<String> = ["thinking", "working", "writing"]
-    if let busy = bots.first(where: { bot in
-      guard let state = bot.activity?.state else { return false }
-      return busyStates.contains(state)
-    }) {
-      let chatId = busy.activity?.chatId ?? chatIds[busy.id] ?? ""
-      guard !chatId.isEmpty else { return }
-      let status = busy.activity?.label?.trimmingCharacters(in: .whitespacesAndNewlines)
-      let statusText = (status?.isEmpty == false ? status : nil) ?? "Working on your request"
-      let startedAt = busy.activity?.since ?? Date()
-      let nextState = BotWorkActivityAttributes.ContentState(
-        phase: .working,
-        statusText: statusText,
-        startedAt: startedAt
-      )
-      if activeBotId == busy.id, activeChatId == chatId, let id = activityID {
-        guard lastState != nextState else { return }
-        lastState = nextState
-        Task { await Self.updateActivity(id: id, state: nextState, staleDate: Date().addingTimeInterval(300)) }
+    let attributes = BotWorkActivityAttributes(botId: work.botId, botName: work.botName, chatId: work.chatId)
+    let content = ActivityContent(state: state, staleDate: Self.staleDate)
+    guard let created = try? Activity.request(attributes: attributes, content: content, pushType: .token) else { return }
+    follow(created, work: work, state: state)
+  }
+
+  private func adoptRunningActivity() {
+    guard activityID == nil else { return }
+    for activity in Activity<BotWorkActivityAttributes>.activities
+    where activity.activityState == .active || activity.activityState == .stale {
+      if activityID == nil {
+        let attributes = activity.attributes
+        let state = activity.content.state
+        follow(activity, work: FollowedWork(botId: attributes.botId, botName: attributes.botName, chatId: attributes.chatId,
+                                            startedAt: state.startedAt), state: state)
       } else {
-        if let old = activityID {
-          Task { await Self.endActivity(id: old, finalState: nil, policy: .immediate) }
+        let id = activity.id
+        Task { await Self.endActivity(id: id, finalState: nil, policy: .immediate) }
+      }
+    }
+  }
+
+  private func follow(_ activity: Activity<BotWorkActivityAttributes>, work: FollowedWork, state: BotWorkActivityAttributes.ContentState) {
+    let id = activity.id
+    following = work
+    activityID = id
+    lastState = state
+    watcher?.cancel()
+    let onToken = onToken
+    watcher = Task { [weak self] in
+      await withTaskGroup(of: Void.self) { group in
+        group.addTask {
+          await Self.watchToken(id: id) { token in await onToken?(id, token, work) }
         }
-        let attributes = BotWorkActivityAttributes(botId: busy.id, botName: busy.name, chatId: chatId)
-        let content = ActivityContent(state: nextState, staleDate: Date().addingTimeInterval(300))
-        if let created = try? Activity.request(attributes: attributes, content: content, pushType: nil) {
-          activeBotId = busy.id
-          activeChatId = chatId
-          activityID = created.id
-          lastState = nextState
+        group.addTask { [weak self] in
+          if await Self.waitForEnd(id: id) { await self?.endedElsewhere(id) }
         }
       }
-      return
     }
+  }
 
-    guard let currentBotId = activeBotId, let id = activityID else { return }
-    let bot = bots.first(where: { $0.id == currentBotId })
-    let finalPhase: BotWorkActivityAttributes.ContentState.Phase
-    let finalText: String
-    if bot?.needsYou == true {
-      finalPhase = .needsYou
-      finalText = bot?.activity?.label ?? "Needs your input"
-    } else if bot?.activity?.state == "failed" {
-      finalPhase = .failed
-      finalText = "Task did not finish"
-    } else {
-      finalPhase = .done
-      finalText = "Reply ready"
+  private func endedElsewhere(_ id: String) {
+    guard activityID == id, !Task.isCancelled else { return }
+    clear()
+  }
+
+  private func finish(_ ending: BotWorkPlan.Ending) {
+    guard let id = activityID else { return clear() }
+    let phase: BotWorkActivityAttributes.ContentState.Phase
+    let text: String
+    let visible: TimeInterval
+    switch ending {
+    case .needsYou(let label): (phase, text, visible) = (.needsYou, label, 120)
+    case .failed: (phase, text, visible) = (.failed, "Task did not finish", 120)
+    case .done: (phase, text, visible) = (.done, "Reply ready", 15)
     }
-    let finalState = BotWorkActivityAttributes.ContentState(
-      phase: finalPhase,
-      statusText: finalText,
-      startedAt: lastState?.startedAt ?? Date()
-    )
-    activeBotId = nil
-    activeChatId = nil
+    let state = BotWorkActivityAttributes.ContentState(phase: phase, statusText: text, startedAt: lastState?.startedAt ?? Date())
+    clear()
+    Task {
+      await Self.endActivity(id: id, finalState: state, policy: .after(Date().addingTimeInterval(visible)))
+      await onEnd?(id)
+    }
+  }
+
+  private func clear() {
+    watcher?.cancel()
+    watcher = nil
+    following = nil
     activityID = nil
     lastState = nil
-    Task {
-      await Self.endActivity(
-        id: id,
-        finalState: finalState,
-        policy: .after(Date().addingTimeInterval(finalPhase == .needsYou ? 120 : 15))
-      )
+  }
+
+  @concurrent
+  private static func watchToken(id: String, _ receive: @Sendable (String) async -> Void) async {
+    guard let activity = Activity<BotWorkActivityAttributes>.activities.first(where: { $0.id == id }) else { return }
+    var registered = activity.pushToken
+    if let registered { await receive(PushRegistrar.hex(registered)) }
+    for await token in activity.pushTokenUpdates where token != registered {
+      registered = token
+      await receive(PushRegistrar.hex(token))
     }
+  }
+
+  @concurrent
+  private static func waitForEnd(id: String) async -> Bool {
+    guard let activity = Activity<BotWorkActivityAttributes>.activities.first(where: { $0.id == id }) else { return false }
+    for await state in activity.activityStateUpdates where state == .ended { return true }
+    return false
   }
 
   @concurrent

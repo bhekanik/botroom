@@ -298,67 +298,17 @@ push_muted_bots(
   PRIMARY KEY (account, botId)
 )
 
--- app.sqlite, owner: live-activities.mjs (N10). Content of a run, never kept beyond it.
-live_activity_tokens(
-  id          TEXT PRIMARY KEY,              -- uuid
-  account     TEXT NOT NULL,
-  deviceId    TEXT NOT NULL,                 -- push_devices.id
-  kind        TEXT NOT NULL CHECK (kind IN ('start','update')),
-  token       TEXT NOT NULL UNIQUE,          -- ActivityKit push token, lowercase hex
-  environment TEXT NOT NULL CHECK (environment IN ('sandbox','production')),
-  botId       TEXT,                          -- set for 'update'; null for a device's push-to-start token
-  runId       TEXT,                          -- set for 'update'
-  activityId  TEXT,                          -- ActivityKit's id, set for 'update'
-  createdAt   INTEGER NOT NULL,
-  endedAt     INTEGER,                       -- set when the run ends or live-activities.end arrives
-  expiresAt   INTEGER NOT NULL               -- 'update': createdAt + 8 h; 'start': lastSeen + 30 days
-)
-INDEX live_activity_tokens_run ON live_activity_tokens(account, botId, runId)
-INDEX live_activity_tokens_device ON live_activity_tokens(deviceId)
-
--- app.sqlite, owner: calls.mjs (N12b). Content: it names a bot and a request, so bot deletion removes it.
-calls(
-  id            TEXT PRIMARY KEY,            -- uuid; the VoIP payload's callId and the source of CallKit's v5 UUID
-  account       TEXT NOT NULL,
-  botId         TEXT NOT NULL,
-  chatId        TEXT NOT NULL,
-  trigger       TEXT NOT NULL CHECK (trigger IN ('request_done','request_needs_you','bot_needs_you','schedule')),
-  target        TEXT NOT NULL,               -- the request id, the card id, or the schedule occurrence (N12c)
-  status        TEXT NOT NULL CHECK (status IN ('queued','ringing','answered','ended')),
-  endReason     TEXT CHECK (endReason IN ('declined','no_answer','push_undelivered','answered_elsewhere','completed','failed','server_restart','calls_off','fuse')),
-  answeredDevice TEXT,                       -- push_devices.id of the first device to answer
-  createdAt     INTEGER NOT NULL,            -- call_me or the item that armed it
-  ringingAt     INTEGER,
-  answeredAt    INTEGER,
-  endedAt       INTEGER,
-  UNIQUE (account, trigger, target)          -- one call per request and per item (D-NAT-100)
-)
-INDEX calls_account_status ON calls(account, status)
-
--- app.sqlite, owner: calls.mjs (N12b). Configuration: a row means the account turned Calls on (D-NAT-093).
-call_accounts(
-  account   TEXT PRIMARY KEY,
-  createdAt INTEGER NOT NULL
-)
-
--- app.sqlite, owner: calls.mjs (N12b). Content: it names a bot. A row means "Call me when {bot} needs me" is on (D-NAT-092).
-call_bots(
-  account   TEXT NOT NULL,
-  botId     TEXT NOT NULL,
-  createdAt INTEGER NOT NULL,
-  PRIMARY KEY (account, botId)
-)
-
--- access.sqlite, owner: access.mjs (N9), beside passkey_origin and household_invite.
-app_exchange_codes(
-  codeHash        TEXT PRIMARY KEY,          -- sha256 hex of the code; the code itself is never stored
-  userId          TEXT NOT NULL,             -- Better Auth user.id
-  challenge       TEXT NOT NULL,             -- base64url SHA-256 of the app's verifier (D-NAT-045)
-  state           TEXT NOT NULL,             -- the app's nonce, echoed in the callback
-  issuingSession  TEXT NOT NULL,             -- the sheet's own session id, ended at redemption (D-NAT-045)
-  createdAt       INTEGER NOT NULL,
-  expiresAt       INTEGER NOT NULL,          -- createdAt + 60 000
-  usedAt          INTEGER                    -- set once; a second use is refused
+-- app.sqlite, owner: server/notifications/live-activities.ts (N10). Kept only while the activity shows.
+live_activities(
+  activityId     TEXT PRIMARY KEY,           -- ActivityKit's id
+  token          TEXT NOT NULL,              -- the activity's own push token, hex
+  account        TEXT NOT NULL,
+  sessionContext TEXT NOT NULL,              -- its end dismisses the activity
+  environment    TEXT NOT NULL,              -- 'sandbox' | 'production'
+  botId          TEXT NOT NULL,
+  chatId         TEXT NOT NULL,
+  startedAt      INTEGER NOT NULL,
+  createdAt      INTEGER NOT NULL            -- the row goes 8 hours later at the latest
 )
 ```
 
@@ -368,7 +318,7 @@ Each table answers the five questions the main model asks of a new table ([02](.
 |---|---|---|---|---|---|
 | `push_devices` | `apns.ts` | Configuration | none | `token` (a re-register updates the row) | Until `devices.remove`, sign-out, its session ending, or APNs answering 410 or `BadDeviceToken` |
 | `push_muted_bots` | `apns.ts` | Content | `botId` | `(account, botId)` | Until unmuted or the bot is deleted |
-| `live_activity_tokens` | `live-activities.mjs` | Content | `botId` | `token` | `update` rows: deleted 5 min after `endedAt`, or at `expiresAt`. `start` rows: deleted with their device, or 30 days after last seen |
+| `live_activities` | `live-activities.ts` | Configuration, so the ending push still goes after a content reset | none | `activityId` (a new token updates the row) | Until the activity ends, its session ends, APNs refuses the token, or 8 hours |
 | `app_exchange_codes` | `access.mjs` | Configuration (auth) | none | `codeHash` | Deleted at redemption or expiry. A sweep at each issue removes rows older than 10 minutes |
 | `calls` | `calls.mjs` | Content | `botId` | `(account, trigger, target)` | Ended rows are deleted after 30 days, the receipt window ([23](../../blueprint/23-application-contract.md)). At startup every `queued` or `ringing` row ends as `server_restart` and never rings |
 | `call_accounts` | `calls.mjs` | Configuration | none | `account` | Until the account turns Calls off |

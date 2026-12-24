@@ -1461,3 +1461,13 @@ This amends D-NAT-179 and D-NAT-202, and follows D-1267. Opening a bot that has 
 - **Going up:** the pill calls `showFirstUnread()` and then `revealUnread(_:)`, which loads the page when it is above the window. The pill then stays away for that visit.
 - **Receipts after the jump:** `ConversationReceiptViewport` tracks every live cell of a message. It kept one per message before, so a recycled cell that went away could take the registration of the cell on screen, and the reply stayed unread after the jump.
 - **Watch:** its Talk view already shows the last turn and has no unread landing.
+
+### D-NAT-227. The server ends a Live Activity, because the iPhone app cannot (2026-12-24)
+
+BK asked a bot something, and the Lock Screen still said **Working** 71 minutes later, after the bot had answered. The app started the activity without a push token and ended it itself. iOS suspends the app soon after the phone locks, so the ending never ran. After a relaunch the app also forgot which activity it had started.
+
+- **Server:** the app registers each activity's push token, and the server updates and ends the activity ([11](11-server-changes.md#7-live-activities-n10)). This builds that part of N10. Face poses, **Follow** and push-to-start are still open.
+- **No device needed:** registration does not need a `push_devices` row, so the activity also ends for a person who turned notifications off.
+- **App:** `BotWorkLiveActivityController` picks up an activity that an earlier launch started, and sign-out removes them all. `BotWorkPlan` decides what to show. A bot that waits for a computer is still working, not finished.
+- **How long an ending stays:** 15 seconds for **Reply ready** and 2 minutes for the other two, as the app already did. The 5 minutes in B4 never shipped.
+- **When pushes cannot arrive:** after 15 minutes without an update the clock stops, and the line reads "Not updated for a while".

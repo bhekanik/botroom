@@ -7,12 +7,14 @@ import { liveHasText, transcriptMark } from './live-view.ts';
 import type { ConversationView, LiveSources, ViewValue, WatchedView } from './live-view.ts';
 import { LiveStatusTracker, liveThinkingHeading } from './live-status.ts';
 import { buildLiveWorld } from './live-world.ts';
+import type { LiveActivityWorld } from './live-activities.ts';
 
 export type { ConversationView, LiveSources } from './live-view.ts';
 
 export const LIVE_THROTTLE_MS = 50;
 const TERMINAL_JOBS = new Set(['completed', 'failed', 'cancelled', 'needs_review']);
 
+type Follower = { readonly active: boolean; observe(world: LiveActivityWorld): void };
 type Activity = ReturnType<typeof botActivity>;
 type World = ReturnType<LiveUpdates['world']>;
 type AccountWorld = Omit<World, 'seen' | 'modelAvailable'> & {
@@ -58,6 +60,7 @@ export class LiveUpdates {
   declare unindexed: Set<string>;
   declare interval: NodeJS.Timeout;
   declare readChat: ChatRowReader | null;
+  declare follower: Follower | null;
   constructor(
     bus: EventBus,
     sources: () => LiveSources,
@@ -88,8 +91,9 @@ export class LiveUpdates {
     this.statusTracker = new LiveStatusTracker();
     this.unindexed = new Set();
     this.readChat = null;
+    this.follower = null;
     this.interval = setInterval(() => {
-      if (this.bus.clients || this.unindexed.size) this.reconcile();
+      if (this.bus.clients || this.unindexed.size || this.follower?.active) this.reconcile();
     }, intervalMs);
     this.interval.unref();
   }
@@ -111,6 +115,9 @@ export class LiveUpdates {
   botAudience(botId: string): Iterable<string> | null {
     const privacy = this.sources().privacy;
     return privacy ? privacy.botAudience(botId) : null;
+  }
+  follow(follower: Follower): void {
+    this.follower = follower;
   }
   describeChats(reader: ChatRowReader | null): void {
     this.readChat = reader;
@@ -283,6 +290,11 @@ export class LiveUpdates {
       }
       this.activity.set(account, activity);
     }
+    this.follower?.observe({
+      activity: this.activity,
+      running: world.running,
+      latestRun: world.latestRun,
+    });
 
     let attention = false;
     const attentionAudience = new Set<string>();

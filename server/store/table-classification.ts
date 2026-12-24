@@ -123,6 +123,8 @@ export const KEEP = Object.freeze({
   push_vapid: "The server's encrypted notification signing key; devices stay subscribed to it.",
   push_devices:
     'Native app registrations belong to accounts and sessions, so content resets keep them.',
+  live_activities:
+    'Lock-screen activities a phone is showing now; each row goes when its activity ends, and the ending push needs it.',
   call_accounts:
     "Each account's Calls on/off preference; belongs to the account, not to a bot or chat.",
   outbound_phone_settings:
@@ -424,6 +426,8 @@ export const KEPT = Object.freeze({
   computer_audit: 'Security audit of commands run on computers.',
   egress_audit: 'Security audit of network access.',
   computer_action_log: 'Audit of what a bot did on a computer; it holds no content.',
+  live_activities:
+    'A phone still shows the activity after its conversation is cleared; the row goes with the push that ends it.',
   push_active:
     'Alerts still showing on the person’s devices stay, so the stale sweep can withdraw them and then drop the row; a row holds ids and a tag, never message text.',
   vault_audit: 'Security audit of secret use; it holds no values.',

@@ -24,7 +24,7 @@ Every new route gets a catalog row (D-045), passes `npm run check:runtime-catalo
 | 4 | `devices.register`, `devices.remove`, `devices.test` | N5 | N5, which is main rung 19b |
 | 5 | APNs sender with `@parse/node-apn`, the `result` push and `?presence=background` on the event stream (D-NAT-071) | N5 | N5 |
 | 6 | `bot.notifications.update` and `push_muted_bots` | N5 (operation and table, for the row's swipe and context menu); N8 moves the switch into the bot profile | N5 |
-| 7 | `live-activities.register`, `.end`, `.start-token` and liveactivity pushes | N10 | N10 |
+| 7 | `live-activities.register`, `.end` and liveactivity pushes (built, D-NAT-227); `.start-token` | N10 | N10 |
 | 8 | `/api/auth/app-handoff`, `/api/auth/app-exchange`, `botroom://signed-in` | N9 | Built (D-NAT-181) |
 | 9 | `session.list`, `session.revoke` and the web's Devices list | N9 | Built (D-NAT-181) |
 | 10 | Voice operations on v1 | N6 (dictation), N12 (voice mode) | Rung 2d, last slice |
@@ -262,31 +262,22 @@ Tests: mute stops APNs and web push for that bot and that account only. Bot dele
 
 ## 7. Live Activities (N10)
 
-A Live Activity shows a working bot's pose, name, one-line status and elapsed time on the Lock Screen and in the Dynamic Island (B4). It never shows text from the conversation.
+A Live Activity shows a working bot's name, one-line status and elapsed time on the Lock Screen and in the Dynamic Island (B4). It never shows text from the conversation. The iPhone suspends the app soon after it locks, so only the server can end the activity (D-NAT-227).
 
-```ts
-export const LiveActivityRegister = z.strictObject({
-  deviceId: z.uuid(), botId: z.string().min(1), runId: z.string().min(1),
-  activityId: z.string().min(1).max(200), token: z.string().regex(/^[0-9a-f]{32,400}$/),
-});
-export const LiveActivityEnd = z.strictObject({ activityId: z.string().min(1).max(200) });
-export const LiveActivityStartToken = z.strictObject({ deviceId: z.uuid(), token: z.string().regex(/^[0-9a-f]{32,400}$/) });
-```
+| Operation | Route | Input | Response `data` |
+|---|---|---|---|
+| `live-activities.register` | `POST /api/v1/live-activities` | `{activityId, token, environment, botId, chatId, startedAt}` | `{id}` |
+| `live-activities.end` | `POST /api/v1/live-activities/end` | `{activityId}` | `{ended: boolean}` |
 
-| Operation | Route | Response `data` |
-|---|---|---|
-| `live-activities.register` | `POST /api/v1/live-activities` | `{id}` |
-| `live-activities.end` | `POST /api/v1/live-activities/end` | `{ended: boolean}` |
-| `live-activities.start-token` | `POST /api/v1/live-activities/start-token` | `{saved: true}` |
+- Both are session-only. `register` answers `404` for a bot or conversation the caller cannot see. It needs no registered device, because iOS gives a Live Activity its own push token even when notifications are off.
+- The server sends `apns-push-type: liveactivity` to topic `xyz.planetaryescape.Botroom.push-type.liveactivity`. The content state is `{phase, statusText, startedAt}`, the shape of `BotWorkActivityAttributes.ContentState`. `startedAt` counts seconds from 1 January 2001, because ActivityKit decodes dates that way.
+- An update goes with `apns-priority: 5` when the status line changes, and every 10 minutes while nothing changes. It carries a `stale-date` 15 minutes ahead.
+- The ending goes with `apns-priority: 10` and `event: end`. The work must have stopped for 5 seconds, because one request can run in several parts with a short gap between them. **Reply ready** stays for 15 seconds. **Needs you** and **Did not finish** stay for 2 minutes.
+- An ending that APNs does not accept is sent again, at most a minute apart. A dead token removes the row.
+- A session that ends dismisses its activities at once. A row is removed after 8 hours, the system's own limit.
+- While a row exists, the server checks once a second, also with no app or browser connected.
 
-- Session-only, and the `deviceId` must be one of the caller's own devices.
-- `register` refuses a run the caller cannot see with `404`.
-- The server sends `apns-push-type: liveactivity` to topic `xyz.planetaryescape.Botroom.push-type.liveactivity`. The content state is `{state, label, since, needsYou}` from the bot's derived activity, the same fixed words as item 2.
-- Updates go on each `bot.activity` change for that account and bot while the run is live, with `apns-priority: 5`. The final state (done, needs you, failed) goes with `apns-priority: 10`, `event: end` and a dismissal date 5 minutes later. A `stale-date` 15 minutes ahead rides on every update. Nothing outlives 8 hours (B4).
-- A push to an ended activity is never sent. The row is deleted 5 minutes after `endedAt`.
-- Push-to-start (iOS 17.2 and later) uses the device's start token when BK taps **Follow** on another device.
-
-Tests: the content state carries no text beyond the fixed label. An ended activity gets no update. Another account's run is refused. Rows expire.
+`server/notifications/live-activities.ts` owns this, and `test/notifications/live-activities.test.ts` checks it. Push-to-start and its `start-token` operation wait for **Follow**.
 
 ## 8. Passkey sign-in through the web sheet (N9)
 

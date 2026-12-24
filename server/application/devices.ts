@@ -6,6 +6,10 @@ import {
   DeviceRemoved,
   DeviceTested,
   DeviceRegistered,
+  LiveActivityEnd,
+  LiveActivityEnded,
+  LiveActivityRegister,
+  LiveActivityRegistered,
 } from '../../contracts/index.ts';
 import type { Principal } from '../access/index.ts';
 import { ApplicationFailure } from '../access/index.ts';
@@ -22,6 +26,13 @@ export type DeviceDependencies = {
   list: (principal: Principal) => unknown;
   remove: (principal: Principal, id: string) => unknown;
   test: (principal: Principal, id: string) => Promise<unknown>;
+  canSeeChat: (account: string, chatId: string) => boolean;
+  canSeeBot: (account: string, botId: string) => boolean;
+  registerLiveActivity: (
+    principal: Principal,
+    input: z.infer<typeof LiveActivityRegister>,
+  ) => boolean;
+  endLiveActivity: (principal: Principal, activityId: string) => boolean;
 };
 
 export function createDeviceApplication(deps: DeviceDependencies) {
@@ -72,6 +83,23 @@ export function createDeviceApplication(deps: DeviceDependencies) {
       const result = await deps.test(principal, parse(DeviceTest, input).id);
       await deps.assertPrincipal(principal);
       return DeviceTested.parse(result);
+    },
+    async registerLiveActivity(principal: Principal, input: unknown) {
+      await session(principal);
+      const change = parse(LiveActivityRegister, input);
+      if (
+        !deps.canSeeBot(principal.account, change.botId) ||
+        !deps.canSeeChat(principal.account, change.chatId) ||
+        !deps.registerLiveActivity(principal, change)
+      )
+        throw new ApplicationFailure('not_found', 'Conversation not found.');
+      return LiveActivityRegistered.parse({ id: change.activityId });
+    },
+    async endLiveActivity(principal: Principal, input: unknown) {
+      await session(principal);
+      return LiveActivityEnded.parse({
+        ended: deps.endLiveActivity(principal, parse(LiveActivityEnd, input).activityId),
+      });
     },
   };
 }

@@ -87,7 +87,9 @@ export function registerAttentionRoutes(app: Hono<Environment>, ctx: HttpRouteCo
       !application.readDevices ||
       !application.registerDevice ||
       !application.removeDevice ||
-      !application.testDevice
+      !application.testDevice ||
+      !application.registerLiveActivity ||
+      !application.endLiveActivity
     )
       throw new ApplicationFailure('unavailable', 'Notifications are not set up on this Botroom.');
     return application as Application & Required<DeviceApplication>;
@@ -108,6 +110,20 @@ export function registerAttentionRoutes(app: Hono<Environment>, ctx: HttpRouteCo
   app.post('/api/v1/devices/test', bodyLimit({ maxSize: 4096 }), async (c) => {
     noQuery(c.req.url);
     return reply(c, await deviceOps().testDevice(principal(c.env.principal), await jsonBody(c)));
+  });
+  app.post('/api/v1/live-activities', bodyLimit({ maxSize: 4096 }), async (c) => {
+    noQuery(c.req.url);
+    return reply(
+      c,
+      await deviceOps().registerLiveActivity(principal(c.env.principal), await jsonBody(c)),
+    );
+  });
+  app.post('/api/v1/live-activities/end', bodyLimit({ maxSize: 4096 }), async (c) => {
+    noQuery(c.req.url);
+    return reply(
+      c,
+      await deviceOps().endLiveActivity(principal(c.env.principal), await jsonBody(c)),
+    );
   });
   const push = () => {
     const { readPush, subscribePush, unsubscribePush, testPush } = application;

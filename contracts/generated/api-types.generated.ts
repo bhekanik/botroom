@@ -564,6 +564,20 @@ export interface DeviceTested {
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "LiveActivityRegistered".
+ */
+export interface LiveActivityRegistered {
+  id: string;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "LiveActivityEnded".
+ */
+export interface LiveActivityEnded {
+  ended: boolean;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
  * via the `definition` "CallRecord".
  */
 export interface CallRecord {
@@ -732,6 +746,32 @@ export interface DeviceRemovedEnvelope {
  */
 export interface DeviceTestedEnvelope {
   data: DeviceTested;
+  meta: {
+    requestId: string;
+    contractVersion: "1";
+    epoch?: string;
+    cursor?: string;
+  };
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "LiveActivityRegisteredEnvelope".
+ */
+export interface LiveActivityRegisteredEnvelope {
+  data: LiveActivityRegistered;
+  meta: {
+    requestId: string;
+    contractVersion: "1";
+    epoch?: string;
+    cursor?: string;
+  };
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "LiveActivityEndedEnvelope".
+ */
+export interface LiveActivityEndedEnvelope {
+  data: LiveActivityEnded;
   meta: {
     requestId: string;
     contractVersion: "1";
@@ -1182,6 +1222,8 @@ export interface CapabilitiesEnvelope {
       | "devices.register"
       | "devices.remove"
       | "devices.test"
+      | "live-activities.register"
+      | "live-activities.end"
       | "calls.active"
       | "calls.read"
       | "calls.start"
@@ -13047,6 +13089,25 @@ export interface DeviceRemove {
  */
 export interface DeviceTest {
   id: string;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "LiveActivityRegister".
+ */
+export interface LiveActivityRegister {
+  activityId: string;
+  token: string;
+  environment: "sandbox" | "production";
+  botId: string;
+  chatId: string;
+  startedAt: number;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "LiveActivityEnd".
+ */
+export interface LiveActivityEnd {
+  activityId: string;
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema

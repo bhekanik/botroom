@@ -318,10 +318,10 @@ N2 remains open until the TestFlight journey and design gate pass on both device
 
 **New unknowns:** S511, plus S506's server path reused.
 
-**Demo:** send a long task from the phone and lock it. The Dynamic Island shows the working pose and the elapsed time. The run ends; the final state stays for 5 minutes, then goes.
+**Demo:** send a long task from the phone and lock it. The Dynamic Island shows the working pose and the elapsed time. The run ends; **Reply ready** stays for 15 seconds, then goes (D-NAT-227).
 
 **Done when:**
-- It never outlives the run by more than 5 minutes, never shows text, and never comes back after it ends.
+- It never outlives the run by more than 2 minutes and a few seconds, never shows text, and never comes back after it ends.
 - The design gate passes for all three layouts.
 
 ## Rung N11: I see the room

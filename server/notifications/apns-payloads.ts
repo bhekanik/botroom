@@ -37,6 +37,17 @@ export type VoipInput = {
   ringReceipt?: string;
 };
 
+export type LiveActivityPhase = 'working' | 'needsYou' | 'done' | 'failed';
+export type LiveActivityContent = {
+  phase: LiveActivityPhase;
+  statusText: string;
+  startedAt: number;
+  staleAt?: number;
+  dismissAt?: number;
+};
+
+const APPLE_EPOCH_SECONDS = 978_307_200;
+
 type ApnsNotification = Notification & {
   category: string;
   interruptionLevel: string;
@@ -209,6 +220,33 @@ export function voipNotification(input: VoipInput, { topic }: { topic: string })
     botName: String(input.botName ?? '').slice(0, 60),
     expiresAt: Math.trunc(input.expiresAt),
     ...(input.ringReceipt ? { ringReceipt: input.ringReceipt } : {}),
+  };
+  return notification;
+}
+
+export function liveActivityNotification(
+  content: LiveActivityContent,
+  { topic, now = Date.now() }: { topic: string; now?: number },
+): Notification {
+  const seconds = (at: number) => Math.floor(at / 1000);
+  const ended = content.phase !== 'working';
+  const notification = new apn.Notification();
+  notification.topic = `${topic}.push-type.liveactivity`;
+  notification.pushType = 'liveactivity';
+  notification.priority = ended ? 10 : 5;
+  notification.expiry = seconds(now) + 3600;
+  notification.rawPayload = {
+    aps: {
+      timestamp: seconds(now),
+      event: ended ? 'end' : 'update',
+      'content-state': {
+        phase: content.phase,
+        statusText: content.statusText.slice(0, 120),
+        startedAt: content.startedAt / 1000 - APPLE_EPOCH_SECONDS,
+      },
+      ...(content.staleAt === undefined ? {} : { 'stale-date': seconds(content.staleAt) }),
+      ...(content.dismissAt === undefined ? {} : { 'dismissal-date': seconds(content.dismissAt) }),
+    },
   };
   return notification;
 }

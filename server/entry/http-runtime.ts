@@ -61,6 +61,7 @@ export type ServerRuntime = Pick<
   | 'deleteBot'
   | 'desks'
   | 'devices'
+  | 'liveActivities'
   | 'dream'
   | 'dreamAll'
   | 'events'
