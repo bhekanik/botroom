@@ -81,7 +81,7 @@ Worker-local guidance remains separate from the bundled and owner-approved skill
 | `run_outcome` | End a scheduled or delegated run with one typed outcome | `state.change` · private |
 | `helper_run` | Hand a job to a helper on a chosen model and get one report and its trail (D-1150) | `state.change` · private |
 | `helper_report` | The helper's only exit | `local_read` · private |
-| `code_mode` | Run multi-step read/filter/diff/compute JavaScript and saved parameterized routine scripts in an isolated Node `--permission` child process over IPC; inner `tools.*` calls stay gated by `codeModeCallable` (`server/policy/code-mode-callers.ts`, D-1248) | `local` · private |
+| `code_mode` | Run multi-step read/filter/diff/compute JavaScript and saved parameterized routine scripts in an isolated Node `--permission` child process over IPC; inner `tools.*` calls stay gated by `codeModeCallable` (`server/policy/code-mode-callers.ts`, D-1248). A schedule can run a saved script first, with waits that survive a restart (D-1266) | `local` · private |
 
 The shapes here belong to [07](07-work-and-autonomy.md) and [08](08-helpers-and-delegation.md). Their sinks matter because an initiative run's boundary is enforced by the tool set, not by prompt advice (D-792, amending D-387): a wake, watch or heartbeat keeps local reads, own-account reads (D-912), own-work tools, the bot's own computer (`ownComputer`, D-763), `message_bot` and any granted capabilities, while excluding personal paired-computer jobs, connected-app writes and ungranted external sends. Any act that needs new authority goes through normal policy and queues a review card in the attention list where permitted (D-793).
 

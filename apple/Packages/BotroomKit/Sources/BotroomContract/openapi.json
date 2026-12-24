@@ -5513,6 +5513,25 @@
                                   "delivery": {
                                     "type": "string"
                                   },
+                                  "script": {
+                                    "additionalProperties": {},
+                                    "properties": {
+                                      "input": {
+                                        "additionalProperties": {},
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "type": {
                                     "const": "once",
                                     "type": "string"
@@ -5544,6 +5563,25 @@
                                   "minutes": {
                                     "type": "number"
                                   },
+                                  "script": {
+                                    "additionalProperties": {},
+                                    "properties": {
+                                      "input": {
+                                        "additionalProperties": {},
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "start": {
                                     "type": "string"
                                   },
@@ -5566,6 +5604,25 @@
                                 "properties": {
                                   "delivery": {
                                     "type": "string"
+                                  },
+                                  "script": {
+                                    "additionalProperties": {},
+                                    "properties": {
+                                      "input": {
+                                        "additionalProperties": {},
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name"
+                                    ],
+                                    "type": "object"
                                   },
                                   "time": {
                                     "type": "string"
@@ -5598,6 +5655,25 @@
                                   },
                                   "delivery": {
                                     "type": "string"
+                                  },
+                                  "script": {
+                                    "additionalProperties": {},
+                                    "properties": {
+                                      "input": {
+                                        "additionalProperties": {},
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name"
+                                    ],
+                                    "type": "object"
                                   },
                                   "time": {
                                     "type": "string"
@@ -5636,6 +5712,25 @@
                                   },
                                   "delivery": {
                                     "type": "string"
+                                  },
+                                  "script": {
+                                    "additionalProperties": {},
+                                    "properties": {
+                                      "input": {
+                                        "additionalProperties": {},
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name"
+                                    ],
+                                    "type": "object"
                                   },
                                   "time": {
                                     "type": "string"
@@ -5740,6 +5835,25 @@
                                   "delivery": {
                                     "type": "string"
                                   },
+                                  "script": {
+                                    "additionalProperties": {},
+                                    "properties": {
+                                      "input": {
+                                        "additionalProperties": {},
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "type": {
                                     "const": "once",
                                     "type": "string"
@@ -5771,6 +5885,25 @@
                                   "minutes": {
                                     "type": "number"
                                   },
+                                  "script": {
+                                    "additionalProperties": {},
+                                    "properties": {
+                                      "input": {
+                                        "additionalProperties": {},
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "start": {
                                     "type": "string"
                                   },
@@ -5793,6 +5926,25 @@
                                 "properties": {
                                   "delivery": {
                                     "type": "string"
+                                  },
+                                  "script": {
+                                    "additionalProperties": {},
+                                    "properties": {
+                                      "input": {
+                                        "additionalProperties": {},
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name"
+                                    ],
+                                    "type": "object"
                                   },
                                   "time": {
                                     "type": "string"
@@ -5825,6 +5977,25 @@
                                   },
                                   "delivery": {
                                     "type": "string"
+                                  },
+                                  "script": {
+                                    "additionalProperties": {},
+                                    "properties": {
+                                      "input": {
+                                        "additionalProperties": {},
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name"
+                                    ],
+                                    "type": "object"
                                   },
                                   "time": {
                                     "type": "string"
@@ -5863,6 +6034,25 @@
                                   },
                                   "delivery": {
                                     "type": "string"
+                                  },
+                                  "script": {
+                                    "additionalProperties": {},
+                                    "properties": {
+                                      "input": {
+                                        "additionalProperties": {},
+                                        "propertyNames": {
+                                          "type": "string"
+                                        },
+                                        "type": "object"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "name"
+                                    ],
+                                    "type": "object"
                                   },
                                   "time": {
                                     "type": "string"
@@ -6054,6 +6244,25 @@
                         "delivery": {
                           "type": "string"
                         },
+                        "script": {
+                          "additionalProperties": {},
+                          "properties": {
+                            "input": {
+                              "additionalProperties": {},
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "type": "object"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name"
+                          ],
+                          "type": "object"
+                        },
                         "type": {
                           "const": "once",
                           "type": "string"
@@ -6085,6 +6294,25 @@
                         "minutes": {
                           "type": "number"
                         },
+                        "script": {
+                          "additionalProperties": {},
+                          "properties": {
+                            "input": {
+                              "additionalProperties": {},
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "type": "object"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name"
+                          ],
+                          "type": "object"
+                        },
                         "start": {
                           "type": "string"
                         },
@@ -6107,6 +6335,25 @@
                       "properties": {
                         "delivery": {
                           "type": "string"
+                        },
+                        "script": {
+                          "additionalProperties": {},
+                          "properties": {
+                            "input": {
+                              "additionalProperties": {},
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "type": "object"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name"
+                          ],
+                          "type": "object"
                         },
                         "time": {
                           "type": "string"
@@ -6139,6 +6386,25 @@
                         },
                         "delivery": {
                           "type": "string"
+                        },
+                        "script": {
+                          "additionalProperties": {},
+                          "properties": {
+                            "input": {
+                              "additionalProperties": {},
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "type": "object"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name"
+                          ],
+                          "type": "object"
                         },
                         "time": {
                           "type": "string"
@@ -6177,6 +6443,25 @@
                         },
                         "delivery": {
                           "type": "string"
+                        },
+                        "script": {
+                          "additionalProperties": {},
+                          "properties": {
+                            "input": {
+                              "additionalProperties": {},
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "type": "object"
+                            },
+                            "name": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name"
+                          ],
+                          "type": "object"
                         },
                         "time": {
                           "type": "string"
@@ -26546,6 +26831,36 @@
             ],
             "type": "string"
           },
+          "live": {
+            "additionalProperties": false,
+            "properties": {
+              "startedAt": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "waitingFor": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "wakeAt": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "status",
+              "startedAt",
+              "waitingFor"
+            ],
+            "type": "object"
+          },
           "name": {
             "type": "string"
           },
@@ -26663,6 +26978,36 @@
               "blocked"
             ],
             "type": "string"
+          },
+          "live": {
+            "additionalProperties": false,
+            "properties": {
+              "startedAt": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "waitingFor": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "wakeAt": {
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "status",
+              "startedAt",
+              "waitingFor"
+            ],
+            "type": "object"
           },
           "name": {
             "type": "string"
@@ -27065,6 +27410,25 @@
                   "delivery": {
                     "type": "string"
                   },
+                  "script": {
+                    "additionalProperties": {},
+                    "properties": {
+                      "input": {
+                        "additionalProperties": {},
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "type": "object"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "type": "object"
+                  },
                   "type": {
                     "const": "once",
                     "type": "string"
@@ -27096,6 +27460,25 @@
                   "minutes": {
                     "type": "number"
                   },
+                  "script": {
+                    "additionalProperties": {},
+                    "properties": {
+                      "input": {
+                        "additionalProperties": {},
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "type": "object"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "type": "object"
+                  },
                   "start": {
                     "type": "string"
                   },
@@ -27118,6 +27501,25 @@
                 "properties": {
                   "delivery": {
                     "type": "string"
+                  },
+                  "script": {
+                    "additionalProperties": {},
+                    "properties": {
+                      "input": {
+                        "additionalProperties": {},
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "type": "object"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "type": "object"
                   },
                   "time": {
                     "type": "string"
@@ -27150,6 +27552,25 @@
                   },
                   "delivery": {
                     "type": "string"
+                  },
+                  "script": {
+                    "additionalProperties": {},
+                    "properties": {
+                      "input": {
+                        "additionalProperties": {},
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "type": "object"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "type": "object"
                   },
                   "time": {
                     "type": "string"
@@ -27188,6 +27609,25 @@
                   },
                   "delivery": {
                     "type": "string"
+                  },
+                  "script": {
+                    "additionalProperties": {},
+                    "properties": {
+                      "input": {
+                        "additionalProperties": {},
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "type": "object"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name"
+                    ],
+                    "type": "object"
                   },
                   "time": {
                     "type": "string"
@@ -27334,6 +27774,25 @@
                             "delivery": {
                               "type": "string"
                             },
+                            "script": {
+                              "additionalProperties": {},
+                              "properties": {
+                                "input": {
+                                  "additionalProperties": {},
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "type": "object"
+                            },
                             "type": {
                               "const": "once",
                               "type": "string"
@@ -27365,6 +27824,25 @@
                             "minutes": {
                               "type": "number"
                             },
+                            "script": {
+                              "additionalProperties": {},
+                              "properties": {
+                                "input": {
+                                  "additionalProperties": {},
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "type": "object"
+                            },
                             "start": {
                               "type": "string"
                             },
@@ -27387,6 +27865,25 @@
                           "properties": {
                             "delivery": {
                               "type": "string"
+                            },
+                            "script": {
+                              "additionalProperties": {},
+                              "properties": {
+                                "input": {
+                                  "additionalProperties": {},
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "type": "object"
                             },
                             "time": {
                               "type": "string"
@@ -27419,6 +27916,25 @@
                             },
                             "delivery": {
                               "type": "string"
+                            },
+                            "script": {
+                              "additionalProperties": {},
+                              "properties": {
+                                "input": {
+                                  "additionalProperties": {},
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "type": "object"
                             },
                             "time": {
                               "type": "string"
@@ -27457,6 +27973,25 @@
                             },
                             "delivery": {
                               "type": "string"
+                            },
+                            "script": {
+                              "additionalProperties": {},
+                              "properties": {
+                                "input": {
+                                  "additionalProperties": {},
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "type": "object"
                             },
                             "time": {
                               "type": "string"
@@ -27561,6 +28096,25 @@
                             "delivery": {
                               "type": "string"
                             },
+                            "script": {
+                              "additionalProperties": {},
+                              "properties": {
+                                "input": {
+                                  "additionalProperties": {},
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "type": "object"
+                            },
                             "type": {
                               "const": "once",
                               "type": "string"
@@ -27592,6 +28146,25 @@
                             "minutes": {
                               "type": "number"
                             },
+                            "script": {
+                              "additionalProperties": {},
+                              "properties": {
+                                "input": {
+                                  "additionalProperties": {},
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "type": "object"
+                            },
                             "start": {
                               "type": "string"
                             },
@@ -27614,6 +28187,25 @@
                           "properties": {
                             "delivery": {
                               "type": "string"
+                            },
+                            "script": {
+                              "additionalProperties": {},
+                              "properties": {
+                                "input": {
+                                  "additionalProperties": {},
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "type": "object"
                             },
                             "time": {
                               "type": "string"
@@ -27646,6 +28238,25 @@
                             },
                             "delivery": {
                               "type": "string"
+                            },
+                            "script": {
+                              "additionalProperties": {},
+                              "properties": {
+                                "input": {
+                                  "additionalProperties": {},
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "type": "object"
                             },
                             "time": {
                               "type": "string"
@@ -27684,6 +28295,25 @@
                             },
                             "delivery": {
                               "type": "string"
+                            },
+                            "script": {
+                              "additionalProperties": {},
+                              "properties": {
+                                "input": {
+                                  "additionalProperties": {},
+                                  "propertyNames": {
+                                    "type": "string"
+                                  },
+                                  "type": "object"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "name"
+                              ],
+                              "type": "object"
                             },
                             "time": {
                               "type": "string"

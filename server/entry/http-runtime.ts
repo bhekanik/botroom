@@ -90,6 +90,7 @@ export type ServerRuntime = Pick<
   | 'requesters'
   | 'resultLinks'
   | 'routineScripts'
+  | 'scriptRuns'
   | 'search'
   | 'setPeople'
   | 'skillProposals'

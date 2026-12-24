@@ -18,7 +18,12 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 
-function statusBadge(status: RoutineScriptSummary['lastStatus']) {
+function statusBadge({ live, lastStatus: status }: RoutineScriptSummary) {
+  if (live)
+    return {
+      label: live.status === 'waiting' ? 'Waiting' : 'Running',
+      className: 'bg-sky-500/12 text-sky-700 dark:text-sky-300',
+    };
   if (status === 'ok')
     return {
       label: 'OK',
@@ -38,6 +43,20 @@ function statusBadge(status: RoutineScriptSummary['lastStatus']) {
     label: 'Not run',
     className: 'bg-muted text-muted-foreground',
   };
+}
+
+function waitText({ live }: RoutineScriptSummary): string | null {
+  if (live?.status !== 'waiting') return null;
+  const until =
+    live.wakeAt === null
+      ? null
+      : new Date(live.wakeAt).toLocaleString(undefined, {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        });
+  if (live.waitingFor.length)
+    return `Waits for ${live.waitingFor.map((event) => `“${event}”`).join(', ')}${until ? `, until ${until} at the latest` : ''}`;
+  return until && `Continues ${until}`;
 }
 
 function runSummary(script: RoutineScriptSummary): string {
@@ -185,7 +204,7 @@ export function RoutineScriptsSheet({
       open={open}
       onOpenChange={onOpenChange}
       title="Routine scripts"
-      description={`Repeatable code-mode scripts saved for ${bot.name}. Fixed read and filter steps run in a sandboxed script; writes and approvals stay direct.`}
+      description={`Repeatable code-mode scripts saved for ${bot.name}. Fixed read and filter steps run in a sandboxed script, on request or first at a scheduled time. Writes and approvals stay direct.`}
     >
       {query.isLoading ? (
         <p className="text-sm text-muted-foreground">Loading routine scripts…</p>
@@ -207,7 +226,8 @@ export function RoutineScriptsSheet({
         <div className="flex flex-col gap-2.5">
           {query.data.scripts.map((script) => {
             const isOpen = expanded === script.name;
-            const badge = statusBadge(script.lastStatus);
+            const badge = statusBadge(script);
+            const waiting = waitText(script);
             return (
               <Card
                 variant="outline"
@@ -250,6 +270,11 @@ export function RoutineScriptsSheet({
                     <span className="text-[11px] tabular text-muted-foreground/85">
                       {runSummary(script)}
                     </span>
+                    {waiting && (
+                      <span className="text-[11px] tabular text-muted-foreground/85">
+                        {waiting}
+                      </span>
+                    )}
                   </span>
                 </Button>
                 {isOpen && (

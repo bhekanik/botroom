@@ -334,6 +334,7 @@ export function wireToolGroups(before: ToolsInput, late: Late) {
       },
       privateOwner,
       contextScope,
+      hasRoutineScript: (botId, account, name) => !!before.routineScripts.get(botId, account, name),
       get automation() {
         return late.automation;
       },

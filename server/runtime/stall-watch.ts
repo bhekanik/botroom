@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { MAIN_BOT_TOOLS } from '../work/index.ts';
+import { isScriptRequest, MAIN_BOT_TOOLS } from '../work/index.ts';
 import type { Context } from '@earendil-works/chord/context';
 import type { BotRow, ChatRow, RunRow, Store } from '../store/index.ts';
 import type { Helpers, Stuck, TrailStep } from '../work/index.ts';
@@ -128,7 +128,7 @@ export function createStallWatch({
     return async (args, api, context) => {
       const chat = store.chat(api.conversationId);
       const run = store.run(chat.id);
-      if (!run) return execute(args, api, context);
+      if (!run || isScriptRequest(run.requestId)) return execute(args, api, context);
       const helper = store.thread(chat.id)?.kind === 'helper';
       const watch = watchFor(keyOf(chat.id, run.rootRunId));
       const call = callKey(name, args);

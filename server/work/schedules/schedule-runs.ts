@@ -336,18 +336,20 @@ export class ScheduleRuns {
         now: Date.now(),
       });
   }
-  cancelChat(chatId: string): void {
-    this.cancel('chatId', chatId);
+  cancelChat(chatId: string, keep: readonly string[] = []): void {
+    this.cancel('chatId', chatId, keep);
   }
   cancelSchedule(scheduleId: string): void {
     this.cancel('scheduleId', scheduleId);
   }
-  cancel(column: 'chatId' | 'scheduleId', id: string): void {
+  cancel(column: 'chatId' | 'scheduleId', id: string, keep: readonly string[] = []): void {
+    const kept = JSON.stringify(keep);
+    const scope = `${column}=? AND requestId NOT IN (SELECT value FROM json_each(?))`;
     const open = this.db
       .prepare(
-        `SELECT requestId,deliveryChatId FROM schedule_runs WHERE ${column}=? AND status IN ('prepared','running','awaiting_outcome')`,
+        `SELECT requestId,deliveryChatId FROM schedule_runs WHERE ${scope} AND status IN ('prepared','running','awaiting_outcome')`,
       )
-      .all(id) as { requestId: string; deliveryChatId: string }[];
+      .all(id, kept) as { requestId: string; deliveryChatId: string }[];
     for (const { requestId, deliveryChatId } of open)
       writeDeliveryReceipt(this.db, {
         source: 'schedule',
@@ -360,9 +362,9 @@ export class ScheduleRuns {
       'schedule_deliveries',
       'cancel',
       'cancelled',
-      `requestId IN (SELECT requestId FROM schedule_runs WHERE ${column}=?)`,
-      [id],
+      `requestId IN (SELECT requestId FROM schedule_runs WHERE ${scope})`,
+      [id, kept],
     );
-    this.move('schedule_runs', 'cancel', 'cancelled', `${column}=?`, [id]);
+    this.move('schedule_runs', 'cancel', 'cancelled', scope, [id, kept]);
   }
 }

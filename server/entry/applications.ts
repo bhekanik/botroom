@@ -161,6 +161,7 @@ export function composeApplication({
           runtime: {
             store: runtime.store,
             routineScripts: runtime.routineScripts,
+            scriptRuns: runtime.scriptRuns,
             live: runtime.live,
           },
           privacy,

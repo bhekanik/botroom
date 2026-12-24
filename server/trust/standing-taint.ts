@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { CONFIDENTIALITY } from './trust-labels.ts';
 import type { Confidentiality } from './trust-types.ts';
 
-export type StandingTaintKind = 'agenda' | 'reason' | 'labels' | 'work' | 'note';
+export type StandingTaintKind = 'agenda' | 'reason' | 'labels' | 'work' | 'note' | 'routine_state';
 
 const STANDING_KINDS: readonly StandingTaintKind[] = ['agenda', 'reason', 'labels'];
 

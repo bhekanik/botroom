@@ -15,6 +15,7 @@ export type SpecLike = {
   label?: string | null;
   workItemId?: string | null;
   delivery?: 'message' | 'call' | null;
+  script?: { name: string } | null;
 };
 
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
@@ -73,23 +74,23 @@ export function describeArrival(spec: SpecLike): string {
 
 export function describeSchedule(spec: SpecLike, workspaceZone: string | null = null): string {
   const zone = spec.timezone && spec.timezone !== workspaceZone ? ` · ${spec.timezone}` : '';
-  const callSuffix = spec.delivery === 'call' ? ' · call me' : '';
+  const suffix = `${spec.script ? ` · runs ${spec.script.name} first` : ''}${spec.delivery === 'call' ? ' · call me' : ''}`;
   if (spec.type === 'arrival_watch')
     return `Watch · ${describeArrival(spec)} · ${everyWords(spec.everyMinutes).toLowerCase()}`;
-  if (spec.type === 'daily') return `Daily at ${spec.time ?? '?'}${zone}${callSuffix}`;
+  if (spec.type === 'daily') return `Daily at ${spec.time ?? '?'}${zone}${suffix}`;
   if (spec.type === 'weekly')
-    return `${describeDays(spec.days ?? [])} at ${spec.time ?? '?'}${zone}${callSuffix}`;
+    return `${describeDays(spec.days ?? [])} at ${spec.time ?? '?'}${zone}${suffix}`;
   if (spec.type === 'monthly')
-    return `Monthly on the ${spec.day === 'last' ? 'last day' : typeof spec.day === 'number' ? ordinal(spec.day) : '?'} at ${spec.time ?? '?'}${zone}${callSuffix}`;
+    return `Monthly on the ${spec.day === 'last' ? 'last day' : typeof spec.day === 'number' ? ordinal(spec.day) : '?'} at ${spec.time ?? '?'}${zone}${suffix}`;
   if (spec.type === 'interval') {
     if (spec.days && spec.start && spec.end)
-      return `${everyWords(spec.minutes)} · ${describeDays(spec.days)} ${spec.start}–${spec.end}${zone}${callSuffix}`;
-    return `${everyWords(spec.minutes)}${callSuffix}`;
+      return `${everyWords(spec.minutes)} · ${describeDays(spec.days)} ${spec.start}–${spec.end}${zone}${suffix}`;
+    return `${everyWords(spec.minutes)}${suffix}`;
   }
   const at = typeof spec.at === 'string' || typeof spec.at === 'number' ? new Date(spec.at) : null;
   return at && Number.isFinite(at.getTime())
-    ? `Once · ${at.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}${callSuffix}`
-    : `Once${callSuffix}`;
+    ? `Once · ${at.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}${suffix}`
+    : `Once${suffix}`;
 }
 
 export function specZone(spec: SpecLike): string | undefined {

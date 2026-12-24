@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { nextOccurrence } from '../../server/work/schedules/automation.ts';
-import { normalizeSpec } from '../../server/work/schedules/schedule-spec.ts';
+import {
+  describeSpec,
+  keepScript,
+  normalizeSpec,
+} from '../../server/work/schedules/schedule-spec.ts';
 
 const iso = (ms: number) => new Date(ms).toISOString();
 const next = (spec: unknown, at: string) =>
@@ -184,4 +188,31 @@ test('specs are rebuilt from their own known fields: extra keys, prototype names
     NEW_YORK,
   );
   assert.throws(() => normalizeSpec({ type: 'monthly', day: 'last', time: '09:00' }), /timezone/);
+});
+
+test('a time-based schedule carries a script, and an edit that does not name it keeps it', () => {
+  const daily = { type: 'daily', time: '09:00', timezone: LONDON };
+  const script = { name: 'inbox-check', input: { limit: 5 } };
+  const saved = normalizeSpec({ ...daily, script });
+  assert.deepEqual(saved, { ...daily, script });
+  assert.match(describeSpec(saved), /runs script inbox-check first/);
+
+  assert.deepEqual(normalizeSpec(keepScript({ ...daily, time: '10:00' }, saved)), {
+    ...daily,
+    time: '10:00',
+    script,
+  });
+  assert.deepEqual(normalizeSpec(keepScript({ ...daily, script: null }, saved)), daily);
+  assert.deepEqual(normalizeSpec(keepScript({ ...daily, script: { name: 'other' } }, saved)), {
+    ...daily,
+    script: { name: 'other' },
+  });
+
+  assert.throws(() => normalizeSpec({ ...daily, script: 'inbox-check' }), /\{name, input\}/);
+  assert.throws(() => normalizeSpec({ ...daily, script: { name: 'Bad Name' } }), /lowercase/);
+  assert.throws(() => normalizeSpec({ ...daily, script: { name: 'a', input: [] } }), /an object/);
+  assert.throws(
+    () => normalizeSpec({ ...daily, script: { name: 'a', input: { x: 'y'.repeat(17_000) } } }),
+    /limit/,
+  );
 });

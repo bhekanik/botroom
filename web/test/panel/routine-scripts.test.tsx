@@ -28,6 +28,12 @@ test('Routine scripts row opens sheet to inspect source, reset cursor, and delet
       lastDurationMs: 92,
       hasState: true,
       updatedAt: Date.now() - 60_000,
+      live: {
+        status: 'waiting' as const,
+        startedAt: Date.now() - 60_000,
+        wakeAt: Date.now() + 3_600_000,
+        waitingFor: ['reply'],
+      },
     },
   ];
   let state: unknown = { cursor: 'evt-9' };
@@ -83,6 +89,10 @@ test('Routine scripts row opens sheet to inspect source, reset cursor, and delet
 
   const sheet = await screen.findByRole('dialog');
   const scriptButton = await within(sheet).findByRole('button', { name: /morning-brief/i });
+  expect(within(scriptButton).getByText('Waiting')).toBeTruthy();
+  expect(
+    within(scriptButton).getByText(/^Waits for “reply”, until .+ at the latest$/),
+  ).toBeTruthy();
   fireEvent.click(scriptButton);
 
   expect(await screen.findByText(/return \{ ok: true, nextState/)).toBeTruthy();

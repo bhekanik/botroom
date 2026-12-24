@@ -1,20 +1,22 @@
 import { describeSource, normalizeArrivalSpec } from '../arrivals/arrival-source.ts';
 import type { ArrivalWatchSpec } from '../arrivals/arrival-source.ts';
 import type { Minutes, Timestamp } from '../units.ts';
+import { ROUTINE_SCRIPT_LIMITS, validateRoutineScriptName } from '../../tools/index.ts';
 
 export type { ArrivalWatchSpec };
 
 type ClockTime = string;
 type Weekday = number;
 export type ScheduleDelivery = 'message' | 'call';
-export type OnceSpec = {
+export type ScheduleScript = { name: string; input?: Record<string, unknown> };
+type ScheduleOptions = { delivery?: ScheduleDelivery; script?: ScheduleScript };
+export type OnceSpec = ScheduleOptions & {
   type: 'once';
   at: string;
   time?: undefined;
   timezone?: undefined;
-  delivery?: ScheduleDelivery;
 };
-export type PlainIntervalSpec = {
+export type PlainIntervalSpec = ScheduleOptions & {
   type: 'interval';
   minutes: Minutes;
   days?: undefined;
@@ -22,9 +24,8 @@ export type PlainIntervalSpec = {
   end?: undefined;
   time?: undefined;
   timezone?: undefined;
-  delivery?: ScheduleDelivery;
 };
-export type WindowedIntervalSpec = {
+export type WindowedIntervalSpec = ScheduleOptions & {
   type: 'interval';
   minutes: Minutes;
   days: Weekday[];
@@ -32,27 +33,23 @@ export type WindowedIntervalSpec = {
   end: ClockTime;
   time?: undefined;
   timezone: string;
-  delivery?: ScheduleDelivery;
 };
-export type DailySpec = {
+export type DailySpec = ScheduleOptions & {
   type: 'daily';
   time: ClockTime;
   timezone: string | null;
-  delivery?: ScheduleDelivery;
 };
-export type WeeklySpec = {
+export type WeeklySpec = ScheduleOptions & {
   type: 'weekly';
   days: Weekday[];
   time: ClockTime;
   timezone: string;
-  delivery?: ScheduleDelivery;
 };
-export type MonthlySpec = {
+export type MonthlySpec = ScheduleOptions & {
   type: 'monthly';
   day: number | 'last';
   time: ClockTime;
   timezone: string;
-  delivery?: ScheduleDelivery;
 };
 export type ExtendedSpec = WeeklySpec | MonthlySpec | WindowedIntervalSpec;
 export type EventSpec = ArrivalWatchSpec;
@@ -88,6 +85,33 @@ function days(value: unknown): Weekday[] {
   )
     throw new Error('Choose one or more days of the week (0 = Sunday to 6 = Saturday).');
   return [...new Set(value)].sort((a, b) => a - b);
+}
+
+function scriptOf(value: unknown): ScheduleScript | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'object' || Array.isArray(value))
+    throw new Error('Choose a script as {name, input}.');
+  const name = validateRoutineScriptName(own(value, 'name') as string);
+  const input = own(value, 'input');
+  if (input === undefined || input === null) return { name };
+  if (typeof input !== 'object' || Array.isArray(input))
+    throw new Error('Script input must be an object.');
+  if (Buffer.byteLength(JSON.stringify(input), 'utf8') > ROUTINE_SCRIPT_LIMITS.maxInputExampleBytes)
+    throw new Error(
+      `Script input exceeds the ${ROUTINE_SCRIPT_LIMITS.maxInputExampleBytes}-byte limit.`,
+    );
+  return { name, input: input as Record<string, unknown> };
+}
+
+export function keepScript<T>(input: T, current: ScheduleSpec): T {
+  const script = 'script' in current ? current.script : undefined;
+  return script &&
+    input &&
+    typeof input === 'object' &&
+    own(input, 'script') === undefined &&
+    own(input, 'type') !== 'arrival_watch'
+    ? { ...input, script }
+    : input;
 }
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -135,12 +159,16 @@ export function normalizeSpec(
   const rawDelivery = own(input, 'delivery');
   if (rawDelivery !== undefined && rawDelivery !== 'message' && rawDelivery !== 'call')
     throw new Error('Choose delivery "message" or "call".');
-  const delivery = rawDelivery === 'call' ? ({ delivery: 'call' } as const) : {};
-  if (type === 'once') return { type, at: own(input, 'at') as string, ...delivery };
+  const script = scriptOf(own(input, 'script'));
+  const options: ScheduleOptions = {
+    ...(rawDelivery === 'call' ? { delivery: 'call' } : {}),
+    ...(script ? { script } : {}),
+  };
+  if (type === 'once') return { type, at: own(input, 'at') as string, ...options };
   if (type === 'interval') {
     const minutes = own(input, 'minutes') as Minutes;
     const windowed = ['days', 'start', 'end'].some((key) => own(input, key) !== undefined);
-    if (!windowed) return { type, minutes, ...delivery };
+    if (!windowed) return { type, minutes, ...options };
     const start = time(own(input, 'start'), 'when the window starts'),
       end = time(own(input, 'end'), 'when the window ends');
     if (start === end) throw new Error('Choose a window end different from its start.');
@@ -151,7 +179,7 @@ export function normalizeSpec(
       start,
       end,
       timezone: zone(),
-      ...delivery,
+      ...options,
     };
   }
   if (type === 'daily')
@@ -159,7 +187,7 @@ export function normalizeSpec(
       type,
       time: own(input, 'time') as ClockTime,
       timezone: (own(input, 'timezone') ?? timezone) as string | null,
-      ...delivery,
+      ...options,
     };
   if (type === 'weekly')
     return {
@@ -167,7 +195,7 @@ export function normalizeSpec(
       days: days(own(input, 'days')),
       time: time(own(input, 'time'), 'a time'),
       timezone: zone(),
-      ...delivery,
+      ...options,
     };
   const day = own(input, 'day') as MonthlySpec['day'];
   if (day !== 'last' && (!Number.isInteger(day) || day < 1 || day > 31))
@@ -177,7 +205,7 @@ export function normalizeSpec(
     day,
     time: time(own(input, 'time'), 'a time'),
     timezone: zone(),
-    ...delivery,
+    ...options,
   } as MonthlySpec;
 }
 
@@ -280,7 +308,7 @@ export function describeDays(list: Weekday[]): string {
 export function describeSpec(spec: ScheduleSpec): string {
   if (spec.type === 'arrival_watch')
     return `Watch · ${describeSource(spec.source, spec.label)} · every ${spec.everyMinutes} minutes`;
-  const suffix = spec.delivery === 'call' ? ' · call me' : '';
+  const suffix = `${spec.script ? ` · runs script ${spec.script.name} first` : ''}${spec.delivery === 'call' ? ' · call me' : ''}`;
   if (spec.type === 'once') return `Once at ${spec.at}${suffix}`;
   if (spec.type === 'daily') return `Daily at ${spec.time} (${spec.timezone})${suffix}`;
   if (spec.type === 'weekly')

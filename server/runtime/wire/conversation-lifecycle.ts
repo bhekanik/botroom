@@ -136,6 +136,9 @@ export function wireConversationLifecycle(before: ConversationInput, late: Late,
     interactions,
     credentialRequests,
     scheduleRuns,
+    get scriptRuns() {
+      return late.scriptRuns;
+    },
     scheduleAuthorityChanged,
     inspectHarness,
     conversation,

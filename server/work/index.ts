@@ -146,6 +146,9 @@ export type { ItemExecution } from './item-executions.ts';
 export { Automation, dayAt, nextOccurrence } from './schedules/automation.ts';
 export { deliveredMessage, deliverySource } from './schedules/delivery-source.ts';
 export { createScheduleRunner } from './schedules/schedule-runner.ts';
+export { createScriptRuns, isScriptRequest } from './scripts/script-runs.ts';
+export type { ScriptRuns } from './scripts/script-runs.ts';
+export { ScriptRunStore, scriptRunTransitions } from './scripts/script-run-store.ts';
 export { ScheduleRuns } from './schedules/schedule-runs.ts';
 export type { Clock, Milliseconds, Minutes, TaskKey, Timestamp } from './units.ts';
 export type {
@@ -252,4 +255,5 @@ export type {
   WeeklySpec,
   WindowedIntervalSpec,
 } from './schedules/schedule-spec.ts';
+export { keepScript } from './schedules/schedule-spec.ts';
 export { DescendantWorkHolds } from './descendant-work-holds.ts';

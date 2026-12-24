@@ -29,6 +29,17 @@ function setup(t: TestContext) {
           ],
         },
         routineScripts,
+        scriptRuns: {
+          live: () => [
+            {
+              name: 'inbox-digest',
+              status: 'waiting',
+              startedAt: 5,
+              wakeAt: 9,
+              waitingFor: ['reply'],
+            },
+          ],
+        },
         live: {
           touch(reason?: string) {
             touches.push(reason ?? '');
@@ -85,6 +96,13 @@ test('routine script HTTP routes list, inspect, reset state, delete, and enforce
   assert.equal(listJson.data.scripts.length, 1);
   assert.equal(listJson.data.scripts[0]!.name, 'inbox-digest');
   assert.equal(listJson.data.scripts[0]!.hasState, true);
+
+  assert.deepEqual((listJson.data.scripts[0] as { live?: unknown }).live, {
+    status: 'waiting',
+    startedAt: 5,
+    wakeAt: 9,
+    waitingFor: ['reply'],
+  });
 
   const readRes = await request('/api/v1/bots/bot-a/routine-scripts/inbox-digest');
   assert.equal(readRes.status, 200);

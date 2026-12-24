@@ -89,6 +89,9 @@ export const CLEARED = Object.freeze({
   todo_operations: 'To-do operations of cleared runs.',
   schedule_runs:
     'Each scheduled run delivered into the cleared conversation, with its prompt and result.',
+  script_runs: 'Script runs of scheduled tasks delivered into the cleared conversation.',
+  script_calls: 'What those script runs read, kept only while they were open.',
+  script_events: 'Events sent to those script runs that they had not read yet.',
   schedule_deliveries: 'The result each scheduled run delivered into the conversation.',
   helper_reports: 'Reports of helpers that worked inside the cleared conversation.',
   helper_runs: 'The record of each helper run of a cleared request, with its typed report.',

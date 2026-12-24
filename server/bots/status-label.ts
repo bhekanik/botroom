@@ -176,6 +176,8 @@ export function formatToolStatus(
         return script ? `Reading routine script “${script}”` : 'Reading a routine script';
       if (action === 'delete')
         return script ? `Removing routine script “${script}”` : 'Removing a routine script';
+      if (action === 'signal')
+        return script ? `Answering routine script “${script}”` : 'Answering a routine script';
       if (action === 'list') return 'Checking saved routine scripts';
       if (action === 'tools') return 'Checking code-mode tools';
       return script ? `Running routine script “${script}”` : 'Running a code-mode script';

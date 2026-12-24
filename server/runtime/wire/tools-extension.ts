@@ -271,6 +271,8 @@ export function wireToolExtension(before: ToolsInput, late: Late, extra: Extra) 
             accountOf,
             humanTurn,
             trustOfRoot,
+            markLabels: (rootRunId, labels) => store.markLabels(rootRunId, labels),
+            scriptRuns: late.scriptRuns,
             callableTool: (name, args) => codeModeCallable(name, args),
             directOnlyReason: (name) => codeModeDirectOnlyReason(name),
             hiddenTools: (chat) => new Set(appConnections.hiddenTools(accountOf(chat))),

@@ -64,6 +64,8 @@ export function wireClose(before: SurfaceInput, late: Late) {
         clearTimeout(firstPagesSweep);
         wake.close();
         late.webhookRunner?.close();
+        await late.scriptRuns.close();
+        trace.mark('script runs');
         late.closing = true;
         await groupRunner.close();
         trace.mark('group runner');

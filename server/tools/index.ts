@@ -44,7 +44,17 @@ export type {
   CodeModeTrailEntry,
 } from './code-mode-runner.ts';
 export { codeModeTools } from './code-mode-tool.ts';
-export type { CodeModeToolDeps } from './code-mode-tool.ts';
+export type { CodeModeToolDeps, LiveScriptRun, ScriptSignal } from './code-mode-tool.ts';
+export { asRecord, createInnerTools } from './code-mode-inner-tools.ts';
+export type { InnerToolApi, InnerToolDeps, InnerTools } from './code-mode-inner-tools.ts';
+export { SCRIPT_RUN_LIMITS, runScriptSegment } from './code-mode-durable.ts';
+export type {
+  JournaledCall,
+  ScriptCall,
+  ScriptJournal,
+  ScriptSegmentInput,
+  ScriptSegmentOutcome,
+} from './code-mode-durable.ts';
 export { WeatherLookup } from './weather.ts';
 export { EXA_API_BASE, EXA_SEARCH, ExaSearch, exaSearchFromEnv } from './exa-search.ts';
 export { HomeBackedSearch } from './home-backed-search.ts';

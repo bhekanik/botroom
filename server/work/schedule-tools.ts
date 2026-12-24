@@ -23,6 +23,18 @@ type ManageScheduleArgs = {
   note?: string;
 };
 
+const SCRIPT_FIELD = Type.Object(
+  {
+    name: Type.String({ minLength: 1, maxLength: 64 }),
+    input: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
+  },
+  {
+    additionalProperties: false,
+    description:
+      'A saved code_mode script that Botroom runs first at each time, without you. It may sleep or wait for an event. You start only when its result has a truthy wake, or when it fails. The prompt then tells you what to do with the result.',
+  },
+);
+
 const SCHEDULE_FIELDS = Object.freeze({
   type: Type.Union(
     ['once', 'interval', 'daily', 'weekly', 'monthly'].map((value) => Type.Literal(value)),
@@ -36,6 +48,7 @@ const SCHEDULE_FIELDS = Object.freeze({
   day: Type.Optional(Type.Union([Type.Integer({ minimum: 1, maximum: 31 }), Type.Literal('last')])),
   start: Type.Optional(Type.String()),
   end: Type.Optional(Type.String()),
+  script: Type.Optional(SCRIPT_FIELD),
   delivery: Type.Optional(
     Type.Union([Type.Literal('message'), Type.Literal('call')], {
       description:
@@ -46,6 +59,13 @@ const SCHEDULE_FIELDS = Object.freeze({
 
 export function scheduleTools<Tool extends object>({ tool, Type, deps }: WorkToolOptions<Tool>) {
   const { visibleIn, store, privacy, accountOf, humanTurn, groups, policy, interactiveTurn } = deps;
+  function checkScript(botId: string, account: string, script: unknown) {
+    const name = (script as { name?: unknown } | null | undefined)?.name;
+    if (typeof name === 'string' && !deps.hasRoutineScript(botId, account, name))
+      throw new Error(
+        `There is no saved script named "${name}". Save and test it with code_mode first. Nothing changed.`,
+      );
+  }
   function askedKind(chat: ChatRow, needsTools: boolean, call: boolean): ScheduleIntent | null {
     if (!humanTurn(chat) || groups.groupOfChat(chat.id)) return null;
     const root = store.run(chat.id)?.rootRunId;
@@ -136,6 +156,7 @@ export function scheduleTools<Tool extends object>({ tool, Type, deps }: WorkToo
       throw new Error(
         'Someone else set up this schedule and it runs as them, so only they can change it. Nothing changed.',
       );
+    checkScript(target.id, account, args.schedule?.script);
     const targetPolicy = prepared.map((change) => {
       const where = store.chat(change.chatId);
       return policy.decide({ action: 'schedule' }, [...where.lineage, where.botId]);
@@ -206,21 +227,23 @@ export function scheduleTools<Tool extends object>({ tool, Type, deps }: WorkToo
   return [
     tool(
       'propose_schedule',
-      'Schedule a server-recognized explicit owner reminder without a redundant approval, or prepare an approval for other automation. Call it only for something they asked for in their own words, never for work you thought of. The server decides from their message: status scheduled means it is saved and active, so confirm it and never ask them to approve it; needs_owner_approval means a card is shown here. Set needsTools true when the occurrence must look something up or act, not only post the reminder text. Call even when timezone is missing: the inline answer continues the same request. Default delivery is "message" (Botroom message only); set delivery: "call" when the person asks for a scheduled phone call (e.g. a regular check-in call with PA). Shapes: once {at}; interval {minutes}, optionally only on days (0 = Sunday) between start and end (HH:MM, end inclusive; an end before the start crosses midnight); daily {time}; weekly {days, time}; monthly {day 1-31 or "last", time}. A schedule is a time; to react when a public page changes, use work_watch on a work item. Zoned shapes use the workspace timezone.',
+      'Schedule a server-recognized explicit owner reminder without a redundant approval, or prepare an approval for other automation. Call it only for something they asked for in their own words, never for work you thought of. The server decides from their message: status scheduled means it is saved and active, so confirm it and never ask them to approve it; needs_owner_approval means a card is shown here. Set needsTools true when the occurrence must look something up or act, not only post the reminder text. Set script to run a saved code_mode script first, so you start only when there is something to do. Call even when timezone is missing: the inline answer continues the same request. Default delivery is "message" (Botroom message only); set delivery: "call" when the person asks for a scheduled phone call (e.g. a regular check-in call with PA). Shapes: once {at}; interval {minutes}, optionally only on days (0 = Sunday) between start and end (HH:MM, end inclusive; an end before the start crosses midnight); daily {time}; weekly {days, time}; monthly {day 1-31 or "last", time}. A schedule is a time; to react when a public page changes, use work_watch on a work item. Zoned shapes use the workspace timezone.',
       Type.Object({
         prompt: Type.String({ minLength: 1, maxLength: 16000 }),
         needsTools: Type.Optional(Type.Boolean()),
         ...SCHEDULE_FIELDS,
       }),
       (args, api, _ctx, chat) => {
+        checkScript(chat.botId, accountOf(chat), args.script);
         const requiresReview =
           policy.decide({ action: 'schedule' }, [...chat.lineage, chat.botId]).decision === 'ask';
         const requested =
           !requiresReview &&
+          !args.script &&
           deps.reminderRequests.fulfill(chat.id, args, api.taskId, deps.settingCards);
         if (requested) return requested;
         const { prompt, needsTools, ...spec } = args;
-        if (spec.type === 'daily' && !store.settings().timezone) {
+        if (spec.type === 'daily' && !spec.script && !store.settings().timezone) {
           const card = deps.settingCards.request({
             chatId: chat.id,
             requestId: `setting-${api.taskId}`,
@@ -235,7 +258,7 @@ export function scheduleTools<Tool extends object>({ tool, Type, deps }: WorkToo
         }
         const kind = requiresReview
           ? null
-          : askedKind(chat, needsTools === true, spec.delivery === 'call');
+          : askedKind(chat, needsTools === true || !!spec.script, spec.delivery === 'call');
         if (kind)
           return deps.reminderRequests.scheduleAsked(chat.id, {
             prompt,
@@ -352,7 +375,7 @@ export function scheduleTools<Tool extends object>({ tool, Type, deps }: WorkToo
     ),
     tool(
       'manage_schedule',
-      'List, pause, resume, edit or delete schedules. list shows yours, or another bot’s with bot. Changing needs the person to have asked in their own message to you here, never scheduled, delegated or continued work. Your own schedules change at once and the person sees each change here with Undo. Another bot’s schedules, or yours when policy asks for review, become one approval card the person confirms here: say so, never claim it changed. To fold several schedules into one, use fold: edit scheduleId and delete the ids in remove, in one step. Only the person a schedule runs as can change it. A schedule runs at a time; to react when a public page changes, use work_watch on a work item, and to react when mail or a calendar changes, use watch_arrivals. Other triggers don’t exist; say so instead of guessing.',
+      'List, pause, resume, edit or delete schedules. list shows yours, or another bot’s with bot. Changing needs the person to have asked in their own message to you here, never scheduled, delegated or continued work. Your own schedules change at once and the person sees each change here with Undo. Another bot’s schedules, or yours when policy asks for review, become one approval card the person confirms here: say so, never claim it changed. In edit, schedule replaces the whole timing. An attached script stays unless you name another one or send script null. To fold several schedules into one, use fold: edit scheduleId and delete the ids in remove, in one step. Only the person a schedule runs as can change it. A schedule runs at a time; to react when a public page changes, use work_watch on a work item, and to react when mail or a calendar changes, use watch_arrivals. Other triggers don’t exist; say so instead of guessing.',
       Type.Object(
         {
           action: Type.Union(
@@ -364,7 +387,13 @@ export function scheduleTools<Tool extends object>({ tool, Type, deps }: WorkToo
           scheduleId: Type.Optional(Type.String({ minLength: 1, maxLength: 100 })),
           prompt: Type.Optional(Type.String({ minLength: 1, maxLength: 16000 })),
           schedule: Type.Optional(
-            Type.Object({ ...SCHEDULE_FIELDS }, { additionalProperties: false }),
+            Type.Object(
+              {
+                ...SCHEDULE_FIELDS,
+                script: Type.Optional(Type.Union([SCRIPT_FIELD, Type.Null()])),
+              },
+              { additionalProperties: false },
+            ),
           ),
           remove: Type.Optional(
             Type.Array(Type.String({ minLength: 1, maxLength: 100 }), { minItems: 1, maxItems: 9 }),

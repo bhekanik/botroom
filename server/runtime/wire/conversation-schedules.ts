@@ -1,7 +1,9 @@
 import type { PiConversation } from '../pi-boundary.ts';
 import type { PiViewState } from '../../conversation/index.ts';
 import type { Recaps, Constraints } from '../../memory/index.ts';
-import { createScheduleRunner } from '../../work/index.ts';
+import { createScheduleRunner, createScriptRuns, ScriptRunStore } from '../../work/index.ts';
+import { createInnerTools } from '../../tools/index.ts';
+import { codeModeCallable, codeModeDirectOnlyReason } from '../../policy/index.ts';
 import type { WorkItems, createWakeRuns } from '../../work/index.ts';
 import {
   LiveStatusNarrator,
@@ -65,6 +67,11 @@ export function wireConversationSchedules(before: ConversationInput, late: Late,
     dreamingModel,
     chatOwner,
     contextScope,
+    routineScripts,
+    requesters,
+    appConnections,
+    accountOf,
+    clock,
   } = before;
   const {
     preparations,
@@ -83,6 +90,37 @@ export function wireConversationSchedules(before: ConversationInput, late: Late,
     live,
     events,
   } = extra;
+  late.scriptRuns = createScriptRuns({
+    store,
+    runs: new ScriptRunStore(store.db, { now: clock }),
+    routineScripts,
+    innerTools: createInnerTools({
+      callableTool: (name, args) => codeModeCallable(name, args),
+      directOnlyReason: (name) => codeModeDirectOnlyReason(name),
+      hiddenTools: (chat) => new Set(appConnections.hiddenTools(accountOf(chat))),
+      toolDefinitions: () => late.toolDefinitions as never,
+    }),
+    requesters,
+    given: policy.given,
+    reminderRequests: () => late.reminderRequests,
+    eligible: (row) => scheduleEligible(row),
+    scheduleRun: (occurrenceId) => scheduleRuns.get(occurrenceId),
+    giveUp: (row) => {
+      scheduleRuns.finish(row.requestId, 'cancelled');
+      store.log(
+        row.deliveryChatId,
+        'schedule',
+        'A script result could not start your bot for 24 hours, so this scheduled run stopped.',
+      );
+    },
+    resume: (row) =>
+      submitSchedule(row.deliveryChatId, row.prompt, row.requestId, row.account, {
+        scheduleId: row.scheduleId,
+      }),
+    changed: () => live.touch(),
+    rehearsal: process.env.BOTROOM_REHEARSAL === '1',
+    now: clock,
+  });
   const {
     scheduleEligible,
     submitSchedule,
@@ -137,6 +175,7 @@ export function wireConversationSchedules(before: ConversationInput, late: Late,
         await late.calls.deliverFallbackPush(account, fallbackPush);
       }
     },
+    scripts: late.scriptRuns,
     get closing() {
       return late.closing;
     },

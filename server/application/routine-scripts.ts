@@ -1,5 +1,6 @@
 import { ApplicationFailure, requireBot, type Principal, type Privacy } from '../access/index.ts';
 import { validateRoutineScriptName, type RoutineScriptStore } from '../tools/index.ts';
+import type { ScriptRuns } from '../work/index.ts';
 import { runtimeFailure, sessionOnly } from './refusals.ts';
 
 export type RoutineScriptsAdapterDeps = {
@@ -8,6 +9,7 @@ export type RoutineScriptsAdapterDeps = {
       bots(): { id: string; name: string }[];
     };
     routineScripts: RoutineScriptStore;
+    scriptRuns: Pick<ScriptRuns, 'live'>;
     live?: { touch(reason?: string): void };
   };
   privacy: Privacy;
@@ -19,7 +21,7 @@ export function createRoutineScriptsApplication({
   privacy,
   assertPrincipal,
 }: RoutineScriptsAdapterDeps) {
-  const { store, routineScripts } = runtime;
+  const { store, routineScripts, scriptRuns } = runtime;
 
   const assertVisibleBot = (principal: Principal, botId: string) => {
     const exists = store.bots().some((bot) => bot.id === botId);
@@ -27,6 +29,13 @@ export function createRoutineScriptsApplication({
       throw new ApplicationFailure('not_found', 'Bot not found.');
     }
     requireBot(principal, 'read', botId, 'Bot');
+  };
+
+  const liveRuns = (principal: Principal, botId: string) => {
+    const open = new Map(
+      scriptRuns.live(botId, principal.account).map(({ name, ...run }) => [name, run] as const),
+    );
+    return (name: string) => open.get(name) ?? null;
   };
 
   const validName = (rawName: string) => {
@@ -45,9 +54,12 @@ export function createRoutineScriptsApplication({
       await assertPrincipal(principal);
       assertVisibleBot(principal, botId);
       try {
+        const live = liveRuns(principal, botId);
         return {
           botId,
-          scripts: routineScripts.list(botId, principal.account),
+          scripts: routineScripts
+            .list(botId, principal.account)
+            .map((script) => ({ ...script, live: live(script.name) })),
         };
       } catch (error) {
         return runtimeFailure(error);
@@ -58,14 +70,15 @@ export function createRoutineScriptsApplication({
       await assertPrincipal(principal);
       assertVisibleBot(principal, botId);
       const name = validName(rawName);
-      let script;
+      let script, live;
       try {
         script = routineScripts.get(botId, principal.account, name);
+        live = liveRuns(principal, botId)(name);
       } catch (error) {
         return runtimeFailure(error);
       }
       if (!script) throw new ApplicationFailure('not_found', 'Routine script not found.');
-      return { botId, script };
+      return { botId, script: { ...script, live } };
     },
 
     async deleteBotRoutineScript(principal: Principal, botId: string, rawName: string) {

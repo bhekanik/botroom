@@ -271,7 +271,7 @@ export class ReminderRequests {
   isOccurrence(id: string): boolean {
     return !!this.db
       .prepare(
-        "SELECT 1 FROM schedule_occurrences o JOIN reminder_requests r ON r.scheduleId=o.scheduleId WHERE o.id=? AND r.kind='reminder'",
+        "SELECT 1 FROM schedule_occurrences o JOIN reminder_requests r ON r.scheduleId=o.scheduleId WHERE o.id=? AND r.kind='reminder' AND NOT EXISTS (SELECT 1 FROM schedules s WHERE s.id=o.scheduleId AND json_extract(s.spec,'$.script') IS NOT NULL)",
       )
       .get(id);
   }

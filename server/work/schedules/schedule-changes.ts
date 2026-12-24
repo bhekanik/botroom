@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { required } from '../../access/index.ts';
 import { answerChange, changeTransitions, settleChangeApply } from './schedule-lifecycle.ts';
-import { describeSpec, normalizeSpec } from './schedule-spec.ts';
+import { describeSpec, keepScript, normalizeSpec } from './schedule-spec.ts';
 import type { Automation } from './automation.ts';
 import type { ChangeStatus } from './schedule-lifecycle.ts';
 import type {
@@ -61,7 +61,7 @@ export function prepareChanges(
       const spec =
         change.spec === undefined
           ? before.spec
-          : normalizeSpec(change.spec, {
+          : normalizeSpec(keepScript(change.spec, before.spec), {
               timezone: before.spec.timezone ?? automation.store.settings().timezone,
             });
       after = {

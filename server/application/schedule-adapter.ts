@@ -4,7 +4,7 @@ import { createGuards, denied, notFound } from './application-guards.ts';
 import type { GuardPrivacy, GuardRuntime } from './application-guards.ts';
 import type { Principal, Privacy } from '../access/index.ts';
 import type { Store } from '../store/index.ts';
-import { normalizeStanding, watchStatus } from '../work/index.ts';
+import { keepScript, normalizeStanding, watchStatus } from '../work/index.ts';
 import type {
   Automation,
   ArrivalWatchSpec,
@@ -90,7 +90,7 @@ export function createScheduleApplications({
     if (!current) throw notFound('Schedule');
     const next = {
       prompt: change.prompt ?? current.prompt,
-      spec: change.spec ?? current.spec,
+      spec: change.spec ? keepScript(change.spec, current.spec) : current.spec,
       enabled: current.enabled,
     };
     const now = () =>

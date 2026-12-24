@@ -284,6 +284,10 @@ test('codeModeCallable and toolEffect enforce read-vs-write boundaries and initi
     action: 'memory',
     resource: 'code_mode',
   });
+  assert.deepEqual(toolEffect('code_mode', { action: 'signal' }), {
+    action: 'memory',
+    resource: 'code_mode',
+  });
   assert.deepEqual(toolEffect('code_mode', { action: 'delete' }), {
     action: 'memory',
     resource: 'code_mode',
@@ -332,6 +336,10 @@ test('codeModeCallable and toolEffect enforce read-vs-write boundaries and initi
   assert.equal(
     formatToolStatus('code_mode', { action: 'save', name: 'morning-check' }),
     'Saving routine script “morning-check”',
+  );
+  assert.equal(
+    formatToolStatus('code_mode', { action: 'signal', name: 'morning-check' }),
+    'Answering routine script “morning-check”',
   );
   assert.equal(formatToolStatus('code_mode', { action: 'list' }), 'Checking saved routine scripts');
 });

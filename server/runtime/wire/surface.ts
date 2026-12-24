@@ -454,6 +454,7 @@ export function wireSurface(before: SurfaceInput, late: Late) {
     savedFilesOf: savedFiles.ownedBy,
     libraryLinks,
     routineScripts,
+    scriptRuns: late.scriptRuns,
     ...wireSnapshot(before, late, { trustForChat }),
     ...wireClose(before, late),
   };

@@ -9,7 +9,7 @@ function harness({ handsOver = true, helper = false } = {}) {
   const traced: TrailStep[][] = [];
   let ran = 0;
   const chat = { id: 'chat-1', botId: 'bot-1' };
-  const run = { id: 'run-1', rootRunId: 'root-1' };
+  const run = { id: 'run-1', rootRunId: 'root-1', requestId: 'request-1' };
   const stalls = createStallWatch({
     store: {
       chat: () => chat,
@@ -212,4 +212,14 @@ test('identical calls with reordered object keys still trigger stall detection',
   const stopped = await read({ accountId: 'acc', messageRef: ref } as never, h.api, h.context);
   assert.equal(h.ran(), STALL_LIMITS.repeats - 1);
   assert.match(textOf(stopped), /A fresh helper took the job over/);
+});
+
+test('a scheduled script run is never handed to a helper', async () => {
+  const h = harness();
+  h.run.requestId = 'script-1-schedule-1';
+  const read = h.ok('worker_command');
+  for (let i = 0; i <= STALL_LIMITS.repeats; i += 1)
+    await read({ command: 'same' } as never, h.api, h.context);
+  assert.equal(h.ran(), STALL_LIMITS.repeats + 1);
+  assert.equal(h.stuck.length, 0);
 });

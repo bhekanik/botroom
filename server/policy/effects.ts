@@ -189,7 +189,7 @@ export function toolEffect(name: string, args: ToolArgs): Effect {
   if (name === 'workspace_file') return jobEffect({ ...args, kind: 'file' } as JobInput);
   if (name === 'code_mode') {
     const action = typeof args?.action === 'string' ? args.action : 'run';
-    return action === 'save' || action === 'delete'
+    return ['save', 'delete', 'signal'].includes(action)
       ? { action: 'memory', resource: 'code_mode' }
       : { action: 'inspect', resource: 'code_mode' };
   }
