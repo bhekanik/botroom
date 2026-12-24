@@ -16,11 +16,11 @@ typealias ReceiptView = NSView
     init(_ value: ReceiptView) { self.value = value }
   }
   private weak var viewport: ReceiptView?
-  private var messages: [String: WeakView] = [:]
-  private var viewIDs: [ObjectIdentifier: String] = [:]
+  private var probes: [ObjectIdentifier: (messageID: String, view: WeakView)] = [:]
   private var settleTask: Task<Void, Never>?
   private var flushTask: Task<Void, Never>?
   private var accumulated: Set<String> = []
+  private var measured = false
   private var lastSample: ContinuousClock.Instant?
   private var observers: [NSObjectProtocol] = []
   private var menuTracking = false
@@ -31,19 +31,11 @@ typealias ReceiptView = NSView
   var settleDelay: Duration = .milliseconds(250)
   var flushDelay: Duration = .milliseconds(250)
   var sampleInterval: Duration = .milliseconds(50)
-  var registeredMessageIDs: Set<String> { Set(messages.keys) }
+  var registeredMessageIDs: Set<String> { Set(probes.values.map(\.messageID)) }
 
   func register(_ view: ReceiptView, messageID: String?) {
     if let messageID {
-      if view.window == nil, let existing = messages[messageID]?.value, existing !== view, existing.window != nil {
-        return
-      }
-      let key = ObjectIdentifier(view)
-      if let previous = viewIDs[key], previous != messageID, messages[previous]?.value === view {
-        messages.removeValue(forKey: previous)
-      }
-      viewIDs[key] = messageID
-      messages[messageID] = WeakView(view)
+      probes[ObjectIdentifier(view)] = (messageID, WeakView(view))
     } else {
       viewport = view
     }
@@ -51,10 +43,7 @@ typealias ReceiptView = NSView
   }
 
   func unregister(_ view: ReceiptView) {
-    let key = ObjectIdentifier(view)
-    if let previous = viewIDs.removeValue(forKey: key), messages[previous]?.value === view {
-      messages.removeValue(forKey: previous)
-    }
+    probes.removeValue(forKey: ObjectIdentifier(view))
     if viewport === view { viewport = nil }
   }
 
@@ -119,7 +108,7 @@ typealias ReceiptView = NSView
 
   func flush() {
     lastSample = .now
-    if let ids = measureVisible() { accumulated.formUnion(ids) }
+    if let ids = measureVisible() { accumulated.formUnion(ids); measured = true }
     deliverAccumulated()
   }
 
@@ -129,7 +118,7 @@ typealias ReceiptView = NSView
     settleTask = Task { [weak self] in
       do { try await Task.sleep(for: delay) } catch { return }
       guard let self, !Task.isCancelled else { return }
-      if let ids = self.measureVisible() { self.accumulated.formUnion(ids) }
+      if let ids = self.measureVisible() { self.accumulated.formUnion(ids); self.measured = true }
       self.deliverAccumulated()
     }
   }
@@ -147,13 +136,15 @@ typealias ReceiptView = NSView
   private func deliverAccumulated() {
     flushTask?.cancel()
     flushTask = nil
+    let hadMeasurement = measured
+    measured = false
     guard allowed(), coveredMessages.isEmpty else {
       accumulated = []
       return
     }
     let ids = accumulated
     accumulated = []
-    guard !ids.isEmpty else { return }
+    guard hadMeasurement || !ids.isEmpty else { return }
     visible(ids)
   }
 
@@ -170,10 +161,8 @@ typealias ReceiptView = NSView
           NSApp.modalWindow == nil, !menuTracking, !(window.childWindows ?? []).contains(where: \.isVisible) else { return nil }
     #endif
     var ids: Set<String> = []
-    messages = messages.filter { $0.value.value != nil }
-    let liveViews = Set(messages.values.compactMap(\.value).map(ObjectIdentifier.init))
-    viewIDs = viewIDs.filter { liveViews.contains($0.key) }
-    for (id, weakView) in messages {
+    probes = probes.filter { $0.value.view.value != nil }
+    for (id, weakView) in probes.values {
       guard let view = weakView.value, view.window === window, !view.isHidden else { continue }
       var clip = viewport.bounds
       #if os(iOS)

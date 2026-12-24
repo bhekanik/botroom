@@ -137,15 +137,14 @@ private final class ListServer: HTTPClient, @unchecked Sendable {
     #expect(!conversation.landsOnTarget)
   }
 
-  @Test func openingABotWithANewReplyArrivesAtTheFirstUnreadOne() async throws {
+  @Test func openingABotWithANewReplyOpensAtTheLatestMessage() async throws {
     let items: [[String: Any]] = [["chatId": "desk", "kind": "result", "target": "received-12", "eventId": 12, "at": 1], ["chatId": "desk", "kind": "result", "target": "received-20", "eventId": 20, "at": 2]]
     let room = try await room(server(bots: [bot("pa", signal: "reply")], chats: [chat("desk", "pa", kind: "desk")], items: items))
     let conversation = try #require(room.conversation(forBot: "pa"))
     conversation.readingAnchor = "3/0"
-    #expect(room.openWaiting(botId: "pa") == nil)
+    #expect(room.openWaiting(botId: "pa") == nil && !conversation.landsOnTarget)
     await conversation.open()
-    try await wait { conversation.revealedMessage == "12/0" }
-    #expect(conversation.revealedMessage == "12/0")
+    #expect(conversation.readingAnchor == nil && conversation.revealedMessage == nil)
   }
 
   @Test func confirmingUnreadReceiptsClearsSnapshotAndSignalBeforeRefresh() async throws {
@@ -159,11 +158,11 @@ private final class ListServer: HTTPClient, @unchecked Sendable {
     #expect(room.openWaiting(botId: "pa") == nil)
     await conversation.open()
     await conversation.attention?.open(window: conversation.window)
-    await conversation.attention?.recordVisible(["12/0"], pageReceipts: conversation.receipts, allowed: true, landedOnTarget: true)
+    await conversation.attention?.recordVisible(["12/0"], pageReceipts: conversation.receipts, allowed: true)
     #expect(room.attention.snapshot?.firstUnreadReply(chatId: "desk") == "received-20")
     #expect(room.attention.snapshot?.items.first?.detail == "New reply · desk")
     #expect(room.bots.first?.roster?.signal == .reply)
-    await conversation.attention?.recordVisible(["20/0"], pageReceipts: conversation.receipts, allowed: true, landedOnTarget: true)
+    await conversation.attention?.recordVisible(["20/0"], pageReceipts: conversation.receipts, allowed: true)
     #expect(room.attention.snapshot?.firstUnreadReply(chatId: "desk") == nil)
     #expect(room.attention.snapshot?.items.isEmpty == true)
     #expect(room.bots.first?.roster?.signal == nil)
@@ -181,6 +180,10 @@ private final class ListServer: HTTPClient, @unchecked Sendable {
     let conversation = try #require(room.conversation(forBot: "pa"))
     #expect(room.openWaiting(botId: "pa") == nil)
     await conversation.open()
+    await conversation.attention?.open(window: conversation.window)
+    #expect(conversation.revealedMessage == nil)
+    let target = try #require(conversation.attention?.showFirstUnread())
+    await conversation.revealUnread(target)
     try await wait { conversation.revealedMessage == "12/0" }
     #expect(conversation.revealedMessage == "12/0" && conversation.revealError == nil)
   }

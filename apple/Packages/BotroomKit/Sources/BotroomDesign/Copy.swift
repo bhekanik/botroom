@@ -93,7 +93,11 @@ public enum Copy {
   public static let rosterUnavailable = String(localized: "roster.unavailable", defaultValue: "Connect to Botroom to see your bots.", bundle: .module)
 
   public static let newMessages = String(localized: "conversation.newMessages", defaultValue: "New messages", bundle: .module)
-  public static let earlierUnread = String(localized: "conversation.earlierUnread", defaultValue: "Earlier unread messages", bundle: .module)
+  public static func earlierUnread(_ count: Int) -> String {
+    count == 1
+      ? String(localized: "conversation.earlierUnread.one", defaultValue: "1 earlier unread message", bundle: .module)
+      : String(localized: "conversation.earlierUnread.many", defaultValue: "\(count) earlier unread messages", bundle: .module)
+  }
   public static let unreadFailed = String(localized: "conversation.unreadFailed", defaultValue: "Could not load unread messages.", bundle: .module)
 
   public static func conversationEmpty(_ bot: String) -> String {

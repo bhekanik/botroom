@@ -337,6 +337,14 @@ struct ConversationIOSLayoutTests {
     }
     var first: (UIWindow, UIHostingController<AnyView>)? = show()
     defer { first?.0.isHidden = true; first?.0.rootViewController = nil }
+    for _ in 0..<40 where store.attention?.earlierUnreadCount != 1 { try await Task.sleep(for: .milliseconds(100)) }
+    #expect(store.attention?.earlierUnreadCount == 1)
+    #expect(fixture.readReceipts.isEmpty, "A reply above the view stays unread.")
+    let opened = try #require(descendants(first!.1.view).compactMap { $0 as? UICollectionView }.first)
+    let openedBelow = opened.contentSize.height + opened.adjustedContentInset.bottom - opened.contentOffset.y - opened.bounds.height
+    #expect(openedBelow.isFinite && openedBelow < 80, "A conversation with unread replies opens at its latest message, not \(openedBelow)pt above.")
+    let target = try #require(store.attention?.showFirstUnread())
+    await store.revealUnread(target)
     for _ in 0..<40 {
       if fixture.readReceipts.contains(50) && room.attention.snapshot?.firstUnreadReply(chatId: "layout") == nil { break }
       try await Task.sleep(for: .milliseconds(100))

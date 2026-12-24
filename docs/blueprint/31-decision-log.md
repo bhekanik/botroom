@@ -9018,3 +9018,16 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Rule, edits from clients:** an edit that does not mention `script` keeps it, because installed apps rebuild the schedule from the fields they know. `null` removes it.
 - **Options rejected:** (a) Durable Objects on workerd or celld: a second runtime, store and trust boundary beside `app.sqlite`, for a server with one process. (b) A general workflow engine, which the reuse map already rejects. (c) `pi-codemode` as the engine: a test and a scheduled run would use two sandboxes, and it does not run in a separate process (D-1248). (d) Writes inside a script: an unknown outcome must not be repeated (D-294), and that needs its own design.
 - **Verification:** `test/tools/code-mode-durable.test.ts`, `test/work/script-schedule-runtime.test.ts`, `test/work/script-schedule-authority.test.ts` and `test/work/script-runs.test.ts`.
+
+### D-1267. A conversation opens at its latest message, and a pill counts the earlier unread ones (BK, 2026-12-24)
+
+- **Amends:** the landing rule of D-1137 for unread replies. Cards, questions and links to one message keep their landing.
+- **Why:** a conversation with unread replies opened at the first of them. A person who wanted only the newest message had to scroll through all the others. Other messaging apps open at the newest message and offer the way back up.
+- **Rules:**
+  1. A bot's conversation opens at its latest message, also when it has unread replies.
+  2. When unread replies are above the view, a pill at the top says "{n} earlier unread messages". The number is the server's exact unread count for the chat, less the unread replies in or below the view.
+  3. The pill goes to the "New messages" divider and loads up to it when it is above the window. The pill goes once the person reaches the divider, and it does not return in that visit.
+  4. The divider and the receipts do not change. A reply above the view stays unread until it is seen.
+- **Groups** already opened at the latest message. They have no first-unread boundary, so they have no pill.
+- **Where:** `web/src/chat/use-transcript-scroll.ts`, `web/src/chat/use-earlier-unread.ts`. The apps follow in D-NAT-226.
+- **Verification:** `web/test/chat/unread-landing.test.tsx` and `web/e2e/unread-landing.spec.ts`.

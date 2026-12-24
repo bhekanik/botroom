@@ -1451,3 +1451,13 @@ On watchOS, `TextFieldLink` always opens the system text sheet first. Apple give
 ### D-NAT-225. A patch version reopens TestFlight after an App Store approval (2026-12-21)
 
 This amends D-NAT-026. After Apple approved 1.0 for the App Store on 21 December 2026, App Store Connect closed the 1.0 TestFlight train and rejected new 1.0 uploads. BK chose `MARKETING_VERSION = 1.0.1` in `apple/Config/Base.xcconfig` (PR 81, `afd39a678`). After each App Store approval, raise the patch number before the next TestFlight upload. Raise the minor number only for a new rung.
+
+### D-NAT-226. The apps open a conversation at its latest message and count the earlier unread ones (BK, 2026-12-24)
+
+This amends D-NAT-179 and D-NAT-202, and follows D-1267. Opening a bot that has unread replies no longer goes to the first of them.
+
+- **Landing:** `RoomStore.openWaiting` still goes to a waiting card. With only unread replies it clears a saved reading place and opens at the latest message. A notification of one reply still opens at that reply.
+- **Pill:** `EarlierUnreadPill` floats at the top of the transcript on iPhone and Mac. `ConversationAttention.earlierUnreadCount` takes the server's count for the chat, less the replies seen in this visit and the replies that arrived during it. The pill shows only after the first measurement of the view, so it does not flash when the first unread reply is already in view.
+- **Going up:** the pill calls `showFirstUnread()` and then `revealUnread(_:)`, which loads the page when it is above the window. The pill then stays away for that visit.
+- **Receipts after the jump:** `ConversationReceiptViewport` tracks every live cell of a message. It kept one per message before, so a recycled cell that went away could take the registration of the cell on screen, and the reply stayed unread after the jump.
+- **Watch:** its Talk view already shows the last turn and has no unread landing.

@@ -85,7 +85,7 @@ struct IOSConversationTranscript: View {
                            guard case .row(.message(let message)) = item else { return }
                            reply(message)
                          } },
-                         unreadDivider: conversation.attention?.divider, visibilityChanged: visibilityChanged, scrollVisibility: scrollVisibility, interactionBegan: { conversation.attention?.cancelLanding() },
+                         unreadDivider: conversation.attention?.divider, visibilityChanged: visibilityChanged, scrollVisibility: scrollVisibility,
                          hasLater: conversation.window?.hasLater == true, landedOnUnread: conversation.landedOnUnread, reachedLatest: { conversation.clearUnreadLanding() },
                          conversationRevealRevision: conversation.revealRevision, conversationRevealedMessage: conversation.revealedMessage,
                          initialAnchor: conversation.readingAnchor, initialOffset: conversation.readingAnchorOffset,
@@ -148,7 +148,6 @@ struct IOSConversationTranscript: View {
   }
 
   private func jump() {
-    conversation.attention?.cancelLanding()
     conversation.clearUnreadLanding()
     newBelow = false
     if conversation.window?.hasLater == true {
@@ -245,7 +244,6 @@ struct TranscriptCollection: UIViewRepresentable {
   var unreadDivider: MessageReference? = nil
   var visibilityChanged: () -> Void = {}
   var scrollVisibility: (ScrollVisibilityEvent) -> Void = { _ in }
-  var interactionBegan: () -> Void = {}
   var hasLater: Bool = false
   var landedOnUnread: Bool = false
   var reachedLatest: () -> Void = {}
@@ -664,7 +662,6 @@ struct TranscriptCollection: UIViewRepresentable {
     }
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
-      owner.interactionBegan()
       owner.scrollVisibility(.began)
       scrollingProgrammatically = false
       #if DEBUG

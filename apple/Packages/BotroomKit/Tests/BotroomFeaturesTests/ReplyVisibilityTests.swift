@@ -90,6 +90,19 @@ import Testing
     viewport.stop()
   }
 
+  @Test func aRemovedDuplicateProbeLeavesTheOneOnScreenRegistered() {
+    let viewport = ConversationReceiptViewport()
+    let shown = ReceiptView()
+    let recycled = ReceiptView()
+    viewport.register(shown, messageID: "50/0")
+    viewport.register(recycled, messageID: "50/0")
+    viewport.unregister(recycled)
+    #expect(viewport.registeredMessageIDs == ["50/0"])
+    viewport.unregister(shown)
+    #expect(viewport.registeredMessageIDs.isEmpty)
+    viewport.stop()
+  }
+
   @Test func dismantledProbeCannotReregisterOrOverwriteReplacementProbe() {
     let viewport = ConversationReceiptViewport()
     let oldProbe = ConversationReceiptProbe.ProbeView()

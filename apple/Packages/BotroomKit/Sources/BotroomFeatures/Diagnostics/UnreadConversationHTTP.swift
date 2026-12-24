@@ -7,6 +7,7 @@ actor UnreadConversationHTTP: HTTPClient {
   private var read: Set<Int> = []
   private var batches: [[Int]] = []
   private var reads = 0
+  private var jumps = 0
   private var messagePosts = 0
   private let releaseFile: URL?
   private let total = 500
@@ -28,11 +29,6 @@ actor UnreadConversationHTTP: HTTPClient {
               "chats": [["id": "scroll", "botId": "scroll-fixture", "archived": false]],
               "attention": ["context": "unread-fixture", "count": unread.count]]
     case "/api/v1/attention":
-      if reads == 0, let releaseFile {
-        while !FileManager.default.fileExists(atPath: releaseFile.path) {
-          do { try await Task.sleep(for: .milliseconds(50)) } catch { throw .unreachable }
-        }
-      }
       reads += 1
       var listed = Set(unread.suffix(50))
       if let first = unread.first { listed.insert(first) }
@@ -55,6 +51,14 @@ actor UnreadConversationHTTP: HTTPClient {
       read.formUnion(ids)
       data = ["saved": true]
     case "/api/v1/chats/scroll/transcript":
+      if value("entry") != nil {
+        if let releaseFile {
+          while !FileManager.default.fileExists(atPath: releaseFile.path) {
+            do { try await Task.sleep(for: .milliseconds(50)) } catch { throw .unreachable }
+          }
+        }
+        jumps += 1
+      }
       let limit = min(200, max(1, value("limit").flatMap(Int.init) ?? 100))
       let start: Int
       let end: Int
@@ -85,7 +89,7 @@ actor UnreadConversationHTTP: HTTPClient {
 
   private func writeProof() {
     guard let log else { return }
-    let record: [String: Any] = ["synthetic": true, "total": total, "attentionReads": reads, "receiptBatches": batches,
+    let record: [String: Any] = ["synthetic": true, "total": total, "attentionReads": reads, "jumps": jumps, "receiptBatches": batches,
                                 "read": read.sorted(), "messagePosts": messagePosts]
     try? JSONSerialization.data(withJSONObject: record, options: [.prettyPrinted, .sortedKeys]).write(to: log, options: .atomic)
   }

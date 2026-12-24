@@ -1,3 +1,4 @@
+import { ArrowUp } from 'lucide-react';
 import { stateKey, composerKey, statusReason, type WorkspaceState } from '@/data';
 import { activeSetupHere, loadEarlier, windowOf, canStopChat } from '@/transcript';
 import { HowContext } from './how-context';
@@ -45,6 +46,7 @@ export function renderConversation({
   hasConversation,
   state,
   earlierUnread,
+  countEarlierUnread,
   jumpToEarlier,
   hasEarlier,
   client,
@@ -86,9 +88,12 @@ export function renderConversation({
         >
           <h1 className="sr-only">{bot.name}</h1>
           <ChatHeader />
-          {error && !error.network && (
-            <div role="alert" className="absolute inset-x-0 top-16 z-10 flex justify-center px-4">
-              <p className="flex max-w-full items-center gap-2 rounded-full bg-accent py-1 pr-1 pl-3 text-sm text-foreground">
+          <div className="pointer-events-none absolute inset-x-0 top-16 z-10 flex flex-col items-center gap-2 px-4">
+            {error && !error.network && (
+              <p
+                role="alert"
+                className="pointer-events-auto flex max-w-full items-center gap-2 rounded-full bg-accent py-1 pr-1 pl-3 text-sm text-foreground"
+              >
                 <span className="min-w-0">Status unavailable. {statusReason(error)}</span>
                 <Button
                   onClick={() => void retryStatus()}
@@ -100,8 +105,19 @@ export function renderConversation({
                   {retryingStatus ? 'Trying…' : 'Try again'}
                 </Button>
               </p>
-            </div>
-          )}
+            )}
+            {earlierUnread > 0 && (
+              <Button
+                data-earlier-unread
+                onClick={jumpToEarlier}
+                variant="outline"
+                className="pointer-events-auto rounded-full bg-background text-info"
+              >
+                <ArrowUp aria-hidden />
+                {earlierUnread} earlier unread {earlierUnread === 1 ? 'message' : 'messages'}
+              </Button>
+            )}
+          </div>
           <div
             ref={scroller}
             onScroll={() => {
@@ -110,6 +126,7 @@ export function renderConversation({
               if (gap <= 1) following.current = false;
               nearBottom.current = following.current || gap < NEAR_BOTTOM;
               scheduleReceipts();
+              countEarlierUnread();
             }}
             onWheel={markIntent}
             onTouchStart={markIntent}
@@ -137,18 +154,6 @@ export function renderConversation({
                     !state.intentQuestions.some(
                       (question) => question.chatId === chatId && question.status === 'pending',
                     ) && <EmptyChat />}
-                  {earlierUnread && (
-                    <div className="flex justify-center pb-2">
-                      <Button
-                        data-earlier-unread
-                        onClick={jumpToEarlier}
-                        variant="outline"
-                        className="rounded-full text-info"
-                      >
-                        Earlier unread messages
-                      </Button>
-                    </div>
-                  )}
                   {hasEarlier && chatId && (
                     <LoadEarlier
                       key={chatId}

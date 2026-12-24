@@ -62,9 +62,14 @@ extension RoomStore {
     guard let conversation = conversation(forBot: botId), !conversation.landsOnTarget, !conversation.isOpen else { return nil }
     if let anchor = waiting?.card.flatMap(ConversationAnchor.init(card:)) {
       arrive(botId: botId, at: anchor)
-    } else if let reply = attention.snapshot?.firstUnreadReply(chatId: conversation.chatId).flatMap(ConversationAnchor.init(card:)) {
-      arrive(botId: botId, at: reply)
+    } else {
+      opensAtLatestWhenUnread(conversation)
     }
     return nil
+  }
+
+  public func opensAtLatestWhenUnread(_ conversation: ConversationStore) {
+    guard !conversation.isOpen, attention.snapshot?.firstUnreadReply(chatId: conversation.chatId) != nil else { return }
+    conversation.forgetReadingPlace()
   }
 }

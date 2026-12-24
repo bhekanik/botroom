@@ -49,13 +49,13 @@ export function useUnreadVisit(input: Input) {
     };
   }, [client, chatId, loadingChat, anchorEntry, anchorLoaded]);
 
-  const earlierUnread = here?.earlier ? here.oldest : null;
   return {
     anchor: anchorEntry?.messageKey ?? null,
     anchorPending: !anchorLoaded && anchorFailed !== `${chatId}:${anchorEntry?.entryId}`,
-    earlierUnread,
-    showEarlier: () => {
-      if (here && earlierUnread) setStored({ ...here, anchor: earlierUnread, earlier: false });
+    boundary: here?.oldest?.entryId ?? null,
+    boundaryAboveWindow: !!here?.earlier,
+    showBoundary: () => {
+      if (here?.earlier) setStored({ ...here, anchor: here.oldest, earlier: false });
     },
   };
 }

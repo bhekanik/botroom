@@ -13,6 +13,7 @@ import { useEntryLanding } from './entry-landing';
 import { useSentText } from './use-sent-text';
 import { useConversationReceipts } from './use-conversation-receipts';
 import { useUnreadVisit } from './use-unread-visit';
+import { useEarlierUnread } from './use-earlier-unread';
 import { useConversationRows } from './use-conversation-rows';
 import { useRowJumps } from './use-row-jumps';
 import { useTranscriptScroll } from './use-transcript-scroll';
@@ -32,12 +33,8 @@ export function useConversation() {
   const context = state.attention?.context ?? '';
   usePresence(chatId, settled ? context : '');
 
-  const { anchor, anchorPending, earlierUnread, showEarlier } = useUnreadVisit({
-    state,
-    chatId,
-    loadingChat,
-    context,
-  });
+  const visit = useUnreadVisit({ state, chatId, loadingChat, context });
+  const { anchor, anchorPending } = visit;
   const client = useQueryClient();
   const list = useRef<TranscriptHandle>(null);
   const ready = !loadingChat && !anchorPending && !!chat;
@@ -68,7 +65,7 @@ export function useConversation() {
     ready,
     tail.map((row) => row.key),
   );
-  const { nearBottom, following, markIntent, followCard, beginLanding, landAgain } =
+  const { nearBottom, following, moved, markIntent, followCard, beginLanding, landOnDivider } =
     useTranscriptScroll({
       scroller,
       list,
@@ -82,12 +79,17 @@ export function useConversation() {
       card,
       at,
     });
-  const jumpToEarlier = () => {
-    if (!earlierUnread) return;
-    showEarlier();
-    landAgain();
-    scroller.current?.focus({ preventScroll: true });
-  };
+  const { earlierUnread, countEarlierUnread, jumpToEarlier } = useEarlierUnread({
+    chatId: openChat,
+    ready: ready && !card && !at,
+    attention: state.attention,
+    visit,
+    rows,
+    list,
+    scroller,
+    moved,
+    landOnDivider,
+  });
   useCardLanding({ ws, grantTarget, anchorPending, rows, list, scroller, begin: beginLanding });
   const revealMessage = useMessageReveal({
     chatId: openChat,
@@ -157,6 +159,7 @@ export function useConversation() {
     hasConversation,
     state,
     earlierUnread,
+    countEarlierUnread,
     jumpToEarlier,
     hasEarlier,
     client,

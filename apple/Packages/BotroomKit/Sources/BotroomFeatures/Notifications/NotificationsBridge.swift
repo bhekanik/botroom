@@ -128,7 +128,9 @@ struct NotificationsBridge: ViewModifier {
           }
         }
       } else if case .conversation(_, let chatId, nil) = link {
-        room.conversation(chatId: chatId).followTail(immediate: true)
+        let conversation = room.conversation(chatId: chatId)
+        room.opensAtLatestWhenUnread(conversation)
+        conversation.followTail(immediate: true)
         Task { await room.cards(chatId: chatId).refresh() }
       }
       return true
