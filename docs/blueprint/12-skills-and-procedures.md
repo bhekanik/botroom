@@ -53,7 +53,7 @@ All eleven start enabled, each with a version, a recorded `sources` entry and an
 | `job-search` | `1.2.0` | the `job_search` workflow: from a person's targets to roles, hiring contacts and public context, continuing independent authorized research while a credential request waits (D-478, D-917) | Botroom original |
 | `health-coaching` | `1.1.0` | morning health briefings, sleep and HRV interpretation, and daily exercise recommendations backed by `apple_health` or reported metrics | Botroom original |
 | `coding-delegation` | `1.0.0` | discover available coding harnesses, models, and repo paths on paired computers, use a saved or sole ready harness, or ask once and remember the default | Botroom original |
-| `routine-scripts` | `1.0.0` | turn recurring routines, schedules, and multi-step read/filter/compute workflows into repeatable `code_mode` scripts | Botroom original |
+| `routine-scripts` | `1.1.0` | turn recurring routines, schedules, and multi-step read/filter/compute workflows into repeatable `code_mode` scripts | Botroom original |
 
 Rules that keep this pack honest:
 

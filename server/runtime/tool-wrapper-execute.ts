@@ -2,7 +2,7 @@ import { comparingQuotes, needsQuoteCheck } from './quote-contact.ts';
 import { formatToolStatus } from '../bots/index.ts';
 import { PUBLIC_RESEARCH_TOOLS } from '../tools/index.ts';
 import { PUBLIC_COMPUTER_REFUSED } from '../computers/index.ts';
-import { helperMayCall } from '../work/index.ts';
+import { helperMayCall, isScriptRequest } from '../work/index.ts';
 import { initiativeToolRefusal } from '../policy/index.ts';
 import { authorityRefusal } from '../policy/index.ts';
 import { joinLabels, normalizeLabel } from '../trust/index.ts';
@@ -321,7 +321,7 @@ export function createToolExecutor<Args>(
           ? { grants: helperGrants, cardless: true }
           : taskGrants
             ? { grants: taskGrants }
-            : {}),
+            : { cardless: isScriptRequest(chargedRun.requestId) }),
         rootRunId: chargedRun.rootRunId,
         trust: {
           ...trustOfRoot(chargedRun.rootRunId),

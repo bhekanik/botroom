@@ -60,7 +60,10 @@ export type StopDeps = {
   skillProposals: Cancels;
   interactions: Cancels;
   credentialRequests: Cancels;
-  scheduleRuns: Cancels;
+  scheduleRuns: { cancelChat(chatId: string, keep?: readonly string[]): unknown };
+  readonly scriptRuns?: {
+    openIn(chatId: string): { occurrenceId: string; taskChatId: string }[];
+  } | null;
   scheduleAuthorityChanged: () => unknown;
   inspectHarness: () => Promise<{
     tasks: Array<{ conversationId?: string; record: { kind: string } }>;
@@ -125,6 +128,9 @@ export function createStop(deps: StopDeps) {
   }
   function stopWorkSuperseded(chatId: string, runId: string, started: number): boolean {
     const chats = store.chats();
+    const kept = new Set(
+      (deps.scriptRuns?.openIn(chatId) ?? []).map((script) => script.taskChatId),
+    );
     const byId = new Map(chats.map((chat) => [chat.id, chat]));
     const parentRoot = store.runById?.(runId)?.rootRunId ?? store.latestRun(chatId)?.rootRunId;
     const visited = new Set<string>();
@@ -152,17 +158,27 @@ export function createStop(deps: StopDeps) {
       if (execution.activeJobs(id).some((job) => job.direct === 1 && job.created >= started))
         return true;
       if (cloud.hasNewBinding(id, started)) return true;
-      return stopChildren(id, run?.rootRunId, chats).some(hasNewWork);
+      return stopChildren(id, run?.rootRunId, chats)
+        .filter((child) => !kept.has(child))
+        .some(hasNewWork);
     }
     return hasNewWork(chatId);
   }
-  async function stopTree(id: string): Promise<void> {
+  async function stopTree(
+    id: string,
+    { scripts = false }: { scripts?: boolean } = {},
+  ): Promise<void> {
+    const kept = scripts ? [] : (deps.scriptRuns?.openIn(id) ?? []);
+    const keptChats = new Set(kept.map((script) => script.taskChatId));
     let childrenStopped = Promise.resolve<PromiseSettledResult<void>[]>([]);
     await runStop(
       id,
       {
         schedules: () => {
-          scheduleRuns.cancelChat(id);
+          scheduleRuns.cancelChat(
+            id,
+            kept.map((script) => script.occurrenceId),
+          );
           scheduleAuthorityChanged();
         },
         goals: (scope) => {
@@ -187,8 +203,12 @@ export function createStop(deps: StopDeps) {
         children: (scope) => {
           const request = store.latestRun(id)?.rootRunId;
           if (request) helpers.dropUndelivered(id, request);
-          scope.children = stopChildren(id, request).map((id) => ({ id }));
-          childrenStopped = Promise.allSettled(scope.children.map((child) => stopTree(child.id)));
+          scope.children = stopChildren(id, request)
+            .filter((child) => !keptChats.has(child))
+            .map((id) => ({ id }));
+          childrenStopped = Promise.allSettled(
+            scope.children.map((child) => stopTree(child.id, { scripts })),
+          );
         },
         timer: () => {
           clearTimeout(timers.get(id));

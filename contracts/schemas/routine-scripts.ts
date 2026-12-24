@@ -13,6 +13,13 @@ const Count = z.number().int().nonnegative();
 
 export const RoutineScriptStatus = z.enum(['ok', 'error', 'blocked']);
 
+export const RoutineScriptLive = z.object({
+  status: z.enum(['running', 'waiting']),
+  startedAt: Time,
+  wakeAt: Time.nullable(),
+  waitingFor: z.array(z.string()),
+});
+
 export const RoutineScriptSummary = z.object({
   name: z.string(),
   description: z.string(),
@@ -25,6 +32,7 @@ export const RoutineScriptSummary = z.object({
   lastDurationMs: Count.nullable(),
   hasState: z.boolean(),
   updatedAt: Time,
+  live: RoutineScriptLive.nullable().optional(),
 });
 
 export const RoutineScriptRecord = RoutineScriptSummary.extend({

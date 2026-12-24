@@ -56,7 +56,7 @@ export type ConversationClearDeps = {
   };
   desks: { current(botId: string, account: string): { id: string } | null | undefined };
   live: { chatAudience(chatId: string): Iterable<string> | null; touch(): unknown };
-  stopTree: (chatId: string) => Promise<unknown>;
+  stopTree: (chatId: string, options?: { scripts?: boolean }) => Promise<unknown>;
   withdrawQueuedWrites: (chatIds: readonly string[]) => Promise<unknown>;
   startAfresh: (chatId: string) => Promise<unknown>;
   trackedRuns: { get(runId: string): Promise<unknown> | undefined };
@@ -161,7 +161,7 @@ export function createConversationClear(deps: ConversationClearDeps) {
           for (const id of treeIds())
             if (!stopped.has(id)) {
               stopped.add(id);
-              await stopTree(id);
+              await stopTree(id, { scripts: true });
             }
         };
         await stopTrees();

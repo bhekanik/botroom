@@ -68,7 +68,7 @@ Open a bot conversation and choose **Skills** in the bot panel's **Details** tab
 | `job-search` | `1.2.0` | Firecrawl Alexandria job, people and public-context workflow for roles, hiring contacts and outreach |
 | `health-coaching` | `1.1.0` | Morning health briefings, sleep and HRV interpretation, and exercise guidance using connected health tools (such as `apple_health`) or reported metrics |
 | `coding-delegation` | `1.0.0` | Discover coding harnesses, models, and repos on paired computers, pick or ask once, and remember the preference |
-| `routine-scripts` | `1.0.0` | Turn recurring routines, schedules, and multi-step read/filter/compute workflows into repeatable `code_mode` scripts |
+| `routine-scripts` | `1.1.0` | Turn recurring routines, schedules, and multi-step read/filter/compute workflows into repeatable `code_mode` scripts |
 
 All eleven bundled defaults start enabled at their pinned versions in `test/skills/native-pack-versions.test.ts`. `coding-delegation` appears in prompt discovery only when a paired computer reports a coding harness. Each run receives only concise discovery metadata. For a relevant task, the model calls `skill_load` for the selected ID; at most three distinct skills load per run. Full instruction text is absent until loaded. Selection is model-driven, not a keyword guarantee. The generated app-use guide derives from actual registered tool names and live settings/limitations and remains outside optional skills.
 

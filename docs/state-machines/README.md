@@ -1197,7 +1197,7 @@ stateDiagram-v2
 | recovery_waiting | resume |  | running | applied |
 | recovery_waiting | stop |  | stopped | applied |
 
-## Workflow families (115 of 115 settled)
+## Workflow families (116 of 116 settled)
 
 The [implicit-state audit](../research/implicit-state-machines-2026-11-16.md) groups the app's workflows into these families. Each one ends with one outcome (D-821):
 
@@ -1224,6 +1224,7 @@ The [implicit-state audit](../research/implicit-state-machines-2026-11-16.md) gr
 | SM-011 | Wake delivery | table | [`server/work/wake.ts`](../../server/work/wake.ts) `wakeRunTransitions` |
 | SM-012 | Work-page watches | table | [`server/work/watches.ts`](../../server/work/watches.ts) `watchProbeOutcomes` |
 | SM-114 | Goal mandate lifecycle | table | [`server/work/mandates.ts`](../../server/work/mandates.ts) `MANDATE_TRANSITIONS` |
+| SM-117 | Durable script runs | table | [`server/work/scripts/script-run-store.ts`](../../server/work/scripts/script-run-store.ts) `scriptRunTransitions` |
 
 ### Schedules contain several separate machines
 

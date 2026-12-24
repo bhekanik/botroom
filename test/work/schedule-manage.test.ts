@@ -219,3 +219,27 @@ test('approving changes to a schedule that changed since applies none of them an
     /changed after this was proposed/,
   );
 });
+
+test('a bot edit keeps the attached script, and undo of an added script removes it', (t) => {
+  const { automation } = setup(t);
+  const plain = { type: 'daily', time: '09:00', timezone: LONDON };
+  const { id } = automation.create(
+    { chatId: 'chat', prompt: 'Check', spec: plain },
+    { reviewed: true, account: 'owner' },
+  );
+  const before = automation.state(id)!;
+  const edit = (spec: Record<string, unknown>) =>
+    automation.applyChanges(automation.prepareChanges([{ scheduleId: id, action: 'edit', spec }]), {
+      actor: 'bot',
+      reviewed: true,
+    });
+  edit({ ...plain, script: { name: 'check' } });
+  edit({ ...plain, time: '10:00' });
+  assert.deepEqual(automation.state(id)?.spec, {
+    ...plain,
+    time: '10:00',
+    script: { name: 'check' },
+  });
+  automation.setState(id, before);
+  assert.deepEqual(automation.state(id)?.spec, plain);
+});

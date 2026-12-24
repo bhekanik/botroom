@@ -400,3 +400,62 @@ test('a card still appears when the words or the run do not authorise the schedu
   }
   assert.equal(runtime.automation.list().length, 0);
 });
+
+test('a bot attaches a saved script to a schedule, signals its run, and a client edit keeps it', async (t) => {
+  const { runtime, plans, calls, send } = await workspace(t);
+  const { post } = await http(t, runtime);
+  const bot = runtime.createBot({ name: 'Watcher', instructions: 'Check.' }, 'owner');
+  const desk = await runtime.desks.ensure(bot.id, 'owner');
+  const spec = { type: 'interval', minutes: 60 };
+  plans.set('Set up the parcel check', [
+    ['propose_schedule', { prompt: 'Tell me about it.', ...spec, script: { name: 'parcel' } }],
+    [
+      'code_mode',
+      {
+        action: 'save',
+        name: 'parcel',
+        description: 'Wait for the parcel answer.',
+        code: `const answer = await waitForEvent('answer'); return { wake: true, answer };`,
+      },
+    ],
+    ['propose_schedule', { prompt: 'Tell me about it.', ...spec, script: { name: 'parcel' } }],
+  ]);
+  await send(desk.id, 'Set up the parcel check every hour');
+  const [early, saved, scheduled] = results(calls, 'Set up the parcel check');
+  assert.match(early!, /no saved script named/);
+  assert.match(saved!, /parcel/);
+  assert.match(scheduled!, /script/);
+  for (const proposal of runtime.automation.proposals())
+    runtime.automation.decide(proposal.id, true, 'owner');
+  const [created] = runtime.automation.list();
+  assert.deepEqual(created?.spec, { ...spec, script: { name: 'parcel' } });
+
+  const edited = await post('bk', `/api/v1/schedules/${created!.id}/edit`, {
+    spec: { type: 'interval', minutes: 30 },
+    expectedRevision: created!.revision,
+  });
+  assert.equal(edited.status, 200, JSON.stringify(edited.body));
+  assert.deepEqual(runtime.automation.list()[0]?.spec, {
+    type: 'interval',
+    minutes: 30,
+    script: { name: 'parcel' },
+  });
+
+  runtime.automation.runOnce(created!.id, 'first');
+  await runtime.automation.tick();
+  const settled = async (check: () => boolean) => {
+    for (let n = 0; n < 1000 && !check(); n++) await new Promise((r) => setTimeout(r, 10));
+    assert.ok(check());
+  };
+  await settled(() => runtime.scriptRuns.live(bot.id, 'owner')[0]?.status === 'waiting');
+  plans.set('The parcel is here', [
+    ['code_mode', { action: 'list' }],
+    ['code_mode', { action: 'signal', name: 'parcel', event: 'answer', data: { at: 'door' } }],
+  ]);
+  await send(desk.id, 'The parcel is here');
+  const [listed, signalled] = results(calls, 'The parcel is here');
+  assert.match(listed!, /"waitingFor":\s*\[\s*"answer"/);
+  assert.match(signalled!, /"delivered":\s*true/);
+  await settled(() => calls.some((call) => /already ran for this occurrence/.test(call.input)));
+  assert.match(calls.find((call) => /already ran/.test(call.input))!.input, /door/);
+});

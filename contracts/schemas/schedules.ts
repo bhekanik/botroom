@@ -4,11 +4,16 @@ import type * as Output from '../generated/api-types.generated.ts';
 export const ScheduleSpec = z.looseObject({ type: z.string().min(1) });
 
 export const ScheduleDelivery = z.enum(['message', 'call']);
+export const ScheduleScript = z.looseObject({
+  name: z.string(),
+  input: z.record(z.string(), z.unknown()).optional(),
+});
 export const ScheduleResultSpec = z.discriminatedUnion('type', [
   z.looseObject({
     type: z.literal('once'),
     at: z.union([z.string(), z.number()]),
     delivery: ScheduleDelivery.optional(),
+    script: ScheduleScript.optional(),
   }),
   z.looseObject({
     type: z.literal('interval'),
@@ -18,12 +23,14 @@ export const ScheduleResultSpec = z.discriminatedUnion('type', [
     end: z.string().optional(),
     timezone: z.string().optional(),
     delivery: ScheduleDelivery.optional(),
+    script: ScheduleScript.optional(),
   }),
   z.looseObject({
     type: z.literal('daily'),
     time: z.string(),
     timezone: z.string(),
     delivery: ScheduleDelivery.optional(),
+    script: ScheduleScript.optional(),
   }),
   z.looseObject({
     type: z.literal('weekly'),
@@ -31,6 +38,7 @@ export const ScheduleResultSpec = z.discriminatedUnion('type', [
     time: z.string(),
     timezone: z.string(),
     delivery: ScheduleDelivery.optional(),
+    script: ScheduleScript.optional(),
   }),
   z.looseObject({
     type: z.literal('monthly'),
@@ -38,6 +46,7 @@ export const ScheduleResultSpec = z.discriminatedUnion('type', [
     time: z.string(),
     timezone: z.string(),
     delivery: ScheduleDelivery.optional(),
+    script: ScheduleScript.optional(),
   }),
   z.looseObject({
     type: z.literal('arrival_watch'),

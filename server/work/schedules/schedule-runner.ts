@@ -7,11 +7,13 @@ import {
   silentOk,
   scheduledMessagePrompt,
   withDeskContext,
+  withReport,
   withoutHandoffTail,
 } from '../silent-ok.ts';
 import { recentDeskContext } from './desk-context.ts';
 import { deliveredMessage, deliverySource } from './delivery-source.ts';
 import type { RunRow } from '../../store/index.ts';
+import type { ScheduleState } from './schedule-records.ts';
 import type { ScheduleRunnerDeps, WriteSubmission } from './schedule-runner-contracts.ts';
 import type { ScheduleDeliveryRow, ScheduleRunRow, ScheduleRunStatus } from './schedule-runs.ts';
 
@@ -56,6 +58,11 @@ export function createScheduleRunner(deps: ScheduleRunnerDeps) {
         policy.decide({ action: 'schedule' }, [...chat().lineage, chat().botId]).decision ===
         'allow',
     });
+  }
+
+  function scriptOf(row: ScheduleRunRow) {
+    const state = JSON.parse(row.scheduleState) as ScheduleState | null;
+    return state && state.spec.type !== 'arrival_watch' ? state.spec.script : undefined;
   }
 
   function recurringMessage(row: ScheduleRunRow, reminder: boolean, manual: boolean) {
@@ -130,8 +137,16 @@ export function createScheduleRunner(deps: ScheduleRunnerDeps) {
       await deliverSchedule(run);
       return { id: requestId };
     }
-    const reminder = deps.reminderRequests.isOccurrence(requestId);
+    const reminder = deps.reminderRequests.isOccurrence(row.requestId);
     const manual = requestId.startsWith(`schedule-${row.scheduleId}-run-`);
+    const script = run ? undefined : scriptOf(row);
+    const step = script && deps.scripts.step(row, script);
+    if (step?.kind === 'open') return { id: requestId };
+    if (step?.kind === 'quiet' || step?.kind === 'cancelled') {
+      scheduleRuns.finish(requestId, step.kind);
+      live.touch();
+      return { id: requestId };
+    }
     const activeDeskRun = reminder ? undefined : store.run(row.deliveryChatId);
     const activeDeskRunId = activeDeskRun?.status === 'running' ? activeDeskRun.id : null;
     const desk = reminder
@@ -143,13 +158,16 @@ export function createScheduleRunner(deps: ScheduleRunnerDeps) {
           Date.now(),
           activeDeskRunId,
         );
-    const prompt = recurringMessage(row, reminder, manual)
-      ? scheduledMessagePrompt(row.prompt, scheduleRuns.recentReplies(row), desk)
-      : withDeskContext(row.prompt, desk);
+    const promptFor = (task: string) =>
+      recurringMessage(row, reminder, manual)
+        ? scheduledMessagePrompt(task, scheduleRuns.recentReplies(row), desk)
+        : withDeskContext(task, desk);
+    const prompt = step ? withReport(row.prompt, step.report, promptFor) : promptFor(row.prompt);
     return submit(row.taskChatId, prompt, requestId, null, {
       source: reminder ? 'reminder' : 'internal',
       account: row.account,
       model: JSON.parse(row.model),
+      ...(step?.runId ? { labelsOf: step.runId } : {}),
       onAdmitted: (admitted) => {
         if (admitted.runId) scheduleRuns.admitted(requestId, admitted.runId);
       },

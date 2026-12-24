@@ -154,6 +154,7 @@ type WorkToolsDeps = {
   humanTurn: (chat: ChatRow) => boolean;
   interactiveTurn: (chat: ChatRow) => boolean;
   visibleIn: (chat: ChatRow) => { schedules: (list: Schedule[]) => Schedule[] };
+  hasRoutineScript(botId: string, account: string, name: string): boolean;
   readonly automation: Pick<
     Automation,
     | 'list'

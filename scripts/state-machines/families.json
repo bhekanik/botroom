@@ -1170,5 +1170,15 @@
     "owner": "server/memory/memory-proposals.ts#proposalTransitions",
     "evidence": ["test/memory/about-you-proposals.test.ts"],
     "why": "MemoryProposals is the only writer of memory_proposals. Status moves only through proposalTransitions: pending to accepted, rejected or expired. A decided row keeps no words, and a rejected row keeps only a salted hash of the wording so dream cannot propose it again."
+  },
+  {
+    "id": "SM-117",
+    "name": "Durable script runs",
+    "domain": "Requests and work cross several owners",
+    "mark": "P",
+    "outcome": "table",
+    "owner": "server/work/scripts/script-run-store.ts#scriptRunTransitions",
+    "evidence": ["test/work/script-runs.test.ts", "test/work/script-schedule-runtime.test.ts"],
+    "why": "ScriptRunStore.move is the only writer of script_runs.status and refuses a move that scriptRunTransitions does not allow. A run alternates between running and waiting, then ends once as finished, failed or cancelled. The end deletes its code, journal and events in the same transaction."
   }
 ]

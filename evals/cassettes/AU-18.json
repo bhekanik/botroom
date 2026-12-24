@@ -8,15 +8,15 @@
   "name": "GPT-6.1 Sol"
  },
  "via": "openrouter/openai/gpt-6.1-sol",
- "recordedAt": "2026-12-23T14:32:20.610Z",
+ "recordedAt": "2026-12-24T05:08:14.744Z",
  "calls": [
   {
-   "digest": "953b776a0f1f8af3e8bd522830c4706be5dd63f54ff0dc724cbf6410466bab41",
+   "digest": "b9a1065a1115c8ea99b6fa316d6fab3a2e7017abf079719173f244a73c515ecc",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "f384f2cbf3b1b1df994e8af2d080dfbc41c6588228bc45322735a4a27c088630",
-    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
+    "system": "cd830d32531e290412855ac57f9d824e7d64d48022f8a6a1ecaa72ffcece9a2c",
+    "tools": "fb126eeb1721845f8680a5652547161c32098d12b80e12c01bcc9da5f2392568",
     "messages": [
      "744a0bf772869e4593ca367cb0009216c9af8a7eca47f57fd5c79d5297fa25c6"
     ]
@@ -27,7 +27,7 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_97ef2ed71265450ba1e4c0685dfa032f",
+      "id": "call_875987cf4cae4e0bb7a83e2c5d219236",
       "name": "tool_search",
       "arguments": {
        "query": "propose_schedule",
@@ -42,36 +42,36 @@
      "input": 3,
      "output": 24,
      "cacheRead": 0,
-     "cacheWrite": 15584,
+     "cacheWrite": 15830,
      "reasoning": 0,
-     "totalTokens": 15611,
+     "totalTokens": 15857,
      "cost": {
       "input": 0.000006,
       "output": 0.00024,
       "cacheRead": 0,
-      "cacheWrite": 0.03896,
-      "total": 0.03881394,
+      "cacheWrite": 0.039575,
+      "total": 0.039821,
       "totalFromProvider": true
      }
     },
     "stopReason": "toolUse",
     "rawStopReason": "tool_calls.completed",
-    "durationMs": 2431,
+    "durationMs": 1585,
     "thinkingLevel": "medium"
    },
    "answered": 0
   },
   {
-   "digest": "937ab2622474a72d2db514c70d8edf07a633c77086eea684e0217a9ec6da9f80",
+   "digest": "1bf4e8f4e997e49339c873d0c53067c4046293c5023f855dc69e5c0d3cb43991",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "d455b8395404e0cc1d67bff9cd894130f775e9c327262aecf3f771089e2fb32b",
-    "tools": "c54152348e486b9fadcd4407832108bc5f0cddf200d19a5a680ef5e0acd02bf4",
+    "system": "b3b81579d5b99c7f7272525d9ae8090c67dd32982f5822a069bd9c9130954ab2",
+    "tools": "c4dbff65ef07ee78ccce1036fae45dafb86ad1240ed486d30e89cfba9571f263",
     "messages": [
      "744a0bf772869e4593ca367cb0009216c9af8a7eca47f57fd5c79d5297fa25c6",
-     "703c71d45d58e0266dc4d05e54d9967e0aa93bc4e5b5182dc01defc8c693e79a",
-     "401c8229f3f3c0ad4c8829353c31df61de749edfcfa1fb7422e9f9ec606dd5da"
+     "335f109f54042889f0fbdde63f324af740bbf45f63d7c690a846d9871311609d",
+     "340ff206cfabe3f508c6e2b65eacc06f7439c44e258073a06075bf3f054cf432"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -80,7 +80,7 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_b96644425ade4f4aa1f27d14d76d7f6e",
+      "id": "call_1cd8448c6d5f43caae29f11a1c5cb9ba",
       "name": "propose_schedule",
       "arguments": {
        "prompt": "Remind me to call the bank.",
@@ -97,38 +97,38 @@
      "input": 3,
      "output": 53,
      "cacheRead": 0,
-     "cacheWrite": 17665,
+     "cacheWrite": 18198,
      "reasoning": 0,
-     "totalTokens": 17721,
+     "totalTokens": 18254,
      "cost": {
       "input": 0.000006,
       "output": 0.00053,
       "cacheRead": 0,
-      "cacheWrite": 0.0441625,
-      "total": 0.044251515,
+      "cacheWrite": 0.045495,
+      "total": 0.046031,
       "totalFromProvider": true
      }
     },
     "stopReason": "toolUse",
     "rawStopReason": "tool_calls.completed",
-    "durationMs": 2616,
+    "durationMs": 2027,
     "thinkingLevel": "medium"
    },
    "answered": 1
   },
   {
-   "digest": "bb09aa15350ec7e39fab3f9900f26e8ceac31b001f875ca3449db57c1fd458cb",
+   "digest": "48f24974d3253f5aebec8984f5f6ee2737c1a21217df43730365c809c01aeec9",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "d455b8395404e0cc1d67bff9cd894130f775e9c327262aecf3f771089e2fb32b",
-    "tools": "c54152348e486b9fadcd4407832108bc5f0cddf200d19a5a680ef5e0acd02bf4",
+    "system": "b3b81579d5b99c7f7272525d9ae8090c67dd32982f5822a069bd9c9130954ab2",
+    "tools": "c4dbff65ef07ee78ccce1036fae45dafb86ad1240ed486d30e89cfba9571f263",
     "messages": [
      "744a0bf772869e4593ca367cb0009216c9af8a7eca47f57fd5c79d5297fa25c6",
-     "703c71d45d58e0266dc4d05e54d9967e0aa93bc4e5b5182dc01defc8c693e79a",
-     "401c8229f3f3c0ad4c8829353c31df61de749edfcfa1fb7422e9f9ec606dd5da",
-     "bf8f9afffeb17262c9951bebddff6734188a4e7e226b4ba28dafeee7265f3fad",
-     "7bdc8322b6be35f509ed8f271b5c45569416148ba276d5125936563d4934de7f"
+     "335f109f54042889f0fbdde63f324af740bbf45f63d7c690a846d9871311609d",
+     "340ff206cfabe3f508c6e2b65eacc06f7439c44e258073a06075bf3f054cf432",
+     "57be85d76a8712bc69f462ac24614c8cc46362a335ebd5d79277b57181b6fd55",
+     "7dbdeb71bf64ae3dc84c0005879c0c495a3cf2f5ed47a7ab25c03fc641affab8"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -137,7 +137,7 @@
     "content": [
      {
       "type": "text",
-      "text": "I’ll remind you here today at **4pm (GMT)** to call the bank."
+      "text": "I’ll remind you in Botroom today at **4pm GMT** to call the bank."
      }
     ],
     "api": "openai-completions",
@@ -145,23 +145,23 @@
     "model": "openai/gpt-6.1-sol",
     "usage": {
      "input": 3,
-     "output": 22,
-     "cacheRead": 17665,
+     "output": 23,
+     "cacheRead": 18198,
      "cacheWrite": 244,
      "reasoning": 0,
-     "totalTokens": 17934,
+     "totalTokens": 18468,
      "cost": {
       "input": 0.000006,
-      "output": 0.00022,
-      "cacheRead": 0.0017665,
+      "output": 0.00023,
+      "cacheRead": 0.0018198,
       "cacheWrite": 0.00061,
-      "total": 0.002576475,
+      "total": 0.0026658,
       "totalFromProvider": true
      }
     },
     "stopReason": "stop",
     "rawStopReason": "stop.completed",
-    "durationMs": 2335,
+    "durationMs": 1513,
     "thinkingLevel": "medium"
    },
    "answered": 2

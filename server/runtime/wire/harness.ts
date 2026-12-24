@@ -12,6 +12,7 @@ import {
   Continuations,
   Automation,
   ReminderRequests,
+  isScriptRequest,
   migrateInboxWatches,
 } from '../../work/index.ts';
 import { isCustomProvider } from '../../vault/index.ts';
@@ -201,6 +202,7 @@ export async function wireHarness(before: Before, late: Late) {
     trackRun,
     recoverCompleted: before.recoverCompleted,
     followThroughs: before.followThroughs,
+    ownsRun: isScriptRequest,
     originalResumerOwns: (requestId) => conversationRequests.resumptions.ownsAttempt(requestId),
     helpers,
     deliverHelperResults,

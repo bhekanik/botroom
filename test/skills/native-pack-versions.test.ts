@@ -14,7 +14,7 @@ const PINNED: Record<string, string> = {
   'job-search@1.2.0': '7aa17aba57998a8c',
   'health-coaching@1.1.0': '649b26b85dcb3039',
   'coding-delegation@1.0.0': 'fbc63a6c3d8d7b8d',
-  'routine-scripts@1.0.0': 'd466705b28d7e196',
+  'routine-scripts@1.1.0': 'c5dd3fa95a193fbb',
 };
 
 test('a bundled skill whose content changes carries a new version', () => {

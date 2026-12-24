@@ -1,6 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { Script } from 'node:vm';
 import type { DatabaseSync } from 'node:sqlite';
+import {
+  initializeStandingTaint,
+  setStandingTaint,
+  standingTaintConfidentiality,
+} from '../trust/index.ts';
+import type { Confidentiality } from '../trust/index.ts';
 
 export const ROUTINE_SCRIPT_LIMITS = Object.freeze({
   maxScriptsPerBot: 50,
@@ -81,7 +87,18 @@ export type RecordRoutineRunInput = {
   durationMs: number;
   error?: string | null;
   nextState?: unknown;
+  loadedState?: unknown;
+  taint?: Confidentiality | null;
 };
+
+export type RecordedRoutineRun = {
+  stateSaved: boolean;
+  stateConflict: boolean;
+  failureCount: number;
+};
+
+const stateText = (value: unknown): string | null =>
+  value === null || value === undefined ? null : JSON.stringify(value);
 
 function parseJson(raw: string | null): unknown {
   if (!raw) return null;
@@ -129,6 +146,8 @@ export function validateRoutineScriptSyntax(code: string): void {
   }
 }
 
+const errorKey = (id: string) => `${id}:error`;
+
 export class RoutineScriptStore {
   declare db: DatabaseSync;
   declare now: () => number;
@@ -136,6 +155,7 @@ export class RoutineScriptStore {
   constructor(db: DatabaseSync, { now = Date.now }: { now?: () => number } = {}) {
     this.db = db;
     this.now = now;
+    initializeStandingTaint(db);
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS bot_routine_scripts (
         id TEXT PRIMARY KEY,
@@ -275,6 +295,8 @@ export class RoutineScriptStore {
           at,
           existing.id,
         );
+      setStandingTaint(this.db, 'routine_state', errorKey(existing.id), false);
+      if (input.resetState) setStandingTaint(this.db, 'routine_state', existing.id, false);
       return this.get(botId, account, name)!;
     }
     const { n } = this.db
@@ -310,7 +332,7 @@ export class RoutineScriptStore {
     account: string,
     rawName: string,
     outcome: RecordRoutineRunInput,
-  ): { stateSaved: boolean; failureCount: number } {
+  ): RecordedRoutineRun {
     const name = validateRoutineScriptName(rawName);
     const existing = this.db
       .prepare(
@@ -319,10 +341,14 @@ export class RoutineScriptStore {
       .get(botId, account, name) as
       | { id: string; stateJson: string | null; failureCount: number }
       | undefined;
-    if (!existing) return { stateSaved: false, failureCount: 0 };
+    if (!existing) return { stateSaved: false, stateConflict: false, failureCount: 0 };
     let stateJson = existing.stateJson;
     let stateSaved = false;
-    if (outcome.nextState !== undefined) {
+    const stateConflict =
+      outcome.nextState !== undefined &&
+      outcome.loadedState !== undefined &&
+      stateText(outcome.loadedState) !== existing.stateJson;
+    if (outcome.nextState !== undefined && !stateConflict) {
       stateJson =
         outcome.nextState === null
           ? null
@@ -351,7 +377,32 @@ export class RoutineScriptStore {
         lastError,
         existing.id,
       );
-    return { stateSaved, failureCount: nextFailureCount };
+    if (stateSaved)
+      setStandingTaint(
+        this.db,
+        'routine_state',
+        existing.id,
+        stateJson !== null && Boolean(outcome.taint),
+        at,
+        outcome.taint ?? 'private',
+      );
+    setStandingTaint(
+      this.db,
+      'routine_state',
+      errorKey(existing.id),
+      Boolean(lastError && outcome.taint),
+      at,
+      outcome.taint ?? 'private',
+    );
+    return { stateSaved, stateConflict, failureCount: nextFailureCount };
+  }
+
+  errorTaint(id: string): Confidentiality | null {
+    return standingTaintConfidentiality(this.db, 'routine_state', errorKey(id));
+  }
+
+  stateTaint(id: string): Confidentiality | null {
+    return standingTaintConfidentiality(this.db, 'routine_state', id);
   }
 
   resetState(botId: string, account: string, rawName: string): RoutineScriptRecord | null {
@@ -363,14 +414,20 @@ export class RoutineScriptStore {
     this.db
       .prepare('UPDATE bot_routine_scripts SET stateJson=NULL, updatedAt=? WHERE id=?')
       .run(this.now(), existing.id);
+    setStandingTaint(this.db, 'routine_state', existing.id, false);
     return this.get(botId, account, name);
   }
 
   remove(botId: string, account: string, rawName: string): boolean {
     const name = validateRoutineScriptName(rawName);
-    const result = this.db
-      .prepare('DELETE FROM bot_routine_scripts WHERE botId=? AND account=? AND name=?')
-      .run(botId, account, name);
-    return Number(result.changes) > 0;
+    const removed = this.db
+      .prepare(
+        'DELETE FROM bot_routine_scripts WHERE botId=? AND account=? AND name=? RETURNING id',
+      )
+      .get(botId, account, name) as { id: string } | undefined;
+    if (removed)
+      for (const key of [removed.id, errorKey(removed.id)])
+        setStandingTaint(this.db, 'routine_state', key, false);
+    return Boolean(removed);
   }
 }

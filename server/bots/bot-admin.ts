@@ -50,7 +50,7 @@ export type BotAdminDeps<Note extends KnowledgeNote = KnowledgeNote> = {
   readonly choices: ModelChoice[];
   readonly histories: ByChat;
   deletingBots: Set<string>;
-  stopTree: (chatId: string) => Promise<unknown>;
+  stopTree: (chatId: string, options?: { scripts?: boolean }) => Promise<unknown>;
   piStorage: { db: PiDatabase };
   cloud: {
     forgetBot(botId: string): Promise<ForgottenComputers>;
@@ -146,7 +146,7 @@ export function createBotAdmin<Note extends KnowledgeNote>(deps: BotAdminDeps<No
     deletingBots.add(botId);
     try {
       const chatIds = botChatIds(store.db, botId);
-      for (const id of chatIds) await stopTree(id);
+      for (const id of chatIds) await stopTree(id, { scripts: true });
       if (await piBusy(piStorage.db, chatIds)) throw new BotDeletionError('still_stopping');
       let forgotten: ForgottenComputers;
       try {

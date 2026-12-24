@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process';
+import { SANDBOX_LIMITS, spawnSandbox } from './code-mode-sandbox.ts';
+import type { SandboxMessage } from './code-mode-sandbox.ts';
 import { validateRoutineScriptSyntax } from './code-mode-store.ts';
 
 export const CODE_MODE_LIMITS = Object.freeze({
@@ -7,9 +8,7 @@ export const CODE_MODE_LIMITS = Object.freeze({
   maxTimeoutMs: 60_000,
   maxToolCalls: 25,
   maxOutputBytes: 32_768,
-  maxLogs: 50,
-  maxLogBytes: 8_192,
-  maxHeapMb: 128,
+  ...SANDBOX_LIMITS,
 });
 
 export type CodeModeToolDescriptor = {
@@ -80,122 +79,6 @@ export type CodeModeRunResult =
       durationMs: number;
     };
 
-type ChildMessage =
-  | { type: 'ready' }
-  | { type: 'tool_call'; id: number; name: string; args: unknown }
-  | { type: 'done'; result: unknown; logs: string[] }
-  | { type: 'error'; error: string; step?: string; logs: string[] };
-
-const SANDBOX_BOOTSTRAP = [
-  'const vm = require("node:vm");',
-  'const net = require("node:net");',
-  'const tls = require("node:tls");',
-  'const dgram = require("node:dgram");',
-  'const dns = require("node:dns");',
-  'const blockedNet = () => { throw new Error("Direct network access is disabled in code_mode. Call tools.* instead."); };',
-  'net.Socket.prototype.connect = blockedNet;',
-  'net.connect = blockedNet;',
-  'net.createConnection = blockedNet;',
-  'tls.connect = blockedNet;',
-  'dgram.createSocket = blockedNet;',
-  'dns.lookup = blockedNet;',
-  'dns.resolve = blockedNet;',
-  'if (dns.promises) { dns.promises.lookup = blockedNet; dns.promises.resolve = blockedNet; }',
-  'globalThis.fetch = blockedNet;',
-  'globalThis.WebSocket = blockedNet;',
-  'let nextCallId = 1;',
-  'const pending = new Map();',
-  'let lastStep = undefined;',
-  'function sendRpc(name, args) {',
-  '  return new Promise((resolve, reject) => {',
-  '    const id = nextCallId++;',
-  '    lastStep = name;',
-  '    pending.set(id, { resolve, reject });',
-  '    process.send({ type: "tool_call", id, name, args });',
-  '  });',
-  '}',
-  'process.on("message", async (msg) => {',
-  '  if (!msg || typeof msg !== "object") return;',
-  '  if (msg.type === "tool_result") {',
-  '    const waiter = pending.get(msg.id);',
-  '    if (!waiter) return;',
-  '    pending.delete(msg.id);',
-  '    if (msg.ok) waiter.resolve(msg.value);',
-  '    else waiter.reject(new Error(msg.error || "Tool call failed."));',
-  '    return;',
-  '  }',
-  '  if (msg.type !== "run") return;',
-  '  const logs = [];',
-  '  let logBytes = 0;',
-  '  const maxLogs = msg.maxLogs || 50;',
-  '  const maxLogBytes = msg.maxLogBytes || 8192;',
-  '  const formatArg = (value) => {',
-  '    if (typeof value === "string") return value;',
-  '    try { return JSON.stringify(value); } catch { return String(value); }',
-  '  };',
-  '  const log = (...args) => {',
-  '    if (logs.length >= maxLogs || logBytes >= maxLogBytes) return;',
-  '    const line = args.map(formatArg).join(" ").slice(0, 512);',
-  '    logBytes += Buffer.byteLength(line, "utf8");',
-  '    logs.push(line);',
-  '  };',
-  '  const descriptors = Array.isArray(msg.tools) ? msg.tools : [];',
-  '  const ctx = vm.createContext({',
-  '    __rawInputJson: JSON.stringify(msg.input ?? {}),',
-  '    __rawStateJson: JSON.stringify(msg.state ?? null),',
-  '    __rawToolsJson: JSON.stringify(descriptors),',
-  '    __log: log,',
-  '    __invoke: (name, argsJson) => {',
-  '      const parsed = argsJson ? JSON.parse(argsJson) : {};',
-  '      return sendRpc(String(name), parsed).then((value) => JSON.stringify(value === undefined ? null : value));',
-  '    },',
-  '  }, { codeGeneration: { strings: false, wasm: false } });',
-  '  try {',
-  '    vm.runInContext([',
-  '      "const { input, state, log, tools } = (() => {",',
-  '      "  const hostLog = globalThis.__log;",',
-  '      "  const hostInvoke = globalThis.__invoke;",',
-  '      "  const parsedInput = JSON.parse(globalThis.__rawInputJson);",',
-  '      "  const parsedState = JSON.parse(globalThis.__rawStateJson);",',
-  '      "  const toolMeta = JSON.parse(globalThis.__rawToolsJson);",',
-  '      "  delete globalThis.__rawInputJson;",',
-  '      "  delete globalThis.__rawStateJson;",',
-  '      "  delete globalThis.__rawToolsJson;",',
-  '      "  delete globalThis.__log;",',
-  '      "  delete globalThis.__invoke;",',
-  '      "  const toolByName = new Map(toolMeta.map((entry) => [entry.name, entry]));",',
-  '      "  const safeLog = (...args) => hostLog(...args);",',
-  '      "  const call = async (name, args = {}) => {",',
-  "      \"    if (typeof name !== 'string' || !name) throw new Error('Tool name must be a non-empty string.');\",",
-  '      "    const serialized = JSON.stringify(args && typeof args === \'object\' ? args : {});",',
-  '      "    const raw = await hostInvoke(name, serialized);",',
-  '      "    return JSON.parse(raw);",',
-  '      "  };",',
-  '      "  const toolsProxy = new Proxy(Object.freeze({",',
-  '      "    call,",',
-  '      "    list: () => toolMeta.map((entry) => entry.name),",',
-  '      "    describe: (name) => toolByName.get(String(name)) ?? null,",',
-  '      "  }), {",',
-  '      "    get(target, prop) {",',
-  '      "      if (prop in target) return target[prop];",',
-  '      "      if (typeof prop !== \'string\') return undefined;",',
-  '      "      return (args = {}) => call(prop, args);",',
-  '      "    },",',
-  '      "  });",',
-  '      "  return { input: parsedInput, state: parsedState, log: safeLog, tools: toolsProxy };",',
-  '      "})();",',
-  '    ].join("\\n"), ctx);',
-  '    const rawResult = await vm.runInContext("(async () => {\\n" + msg.code + "\\n})()", ctx);',
-  '    const normalized = rawResult === undefined ? null : JSON.parse(JSON.stringify(rawResult));',
-  '    process.send({ type: "done", result: normalized, logs });',
-  '  } catch (error) {',
-  '    const message = error && typeof error === "object" && "message" in error ? String(error.message) : String(error);',
-  '    process.send({ type: "error", error: message, step: lastStep, logs });',
-  '  }',
-  '});',
-  'process.send({ type: "ready" });',
-].join('\n');
-
 function clampTimeout(timeoutMs?: number): number {
   if (typeof timeoutMs !== 'number' || !Number.isFinite(timeoutMs))
     return CODE_MODE_LIMITS.defaultTimeoutMs;
@@ -244,21 +127,7 @@ export async function runCodeMode(options: CodeModeRunInput): Promise<CodeModeRu
     const trail: CodeModeTrailEntry[] = [];
     const stderrChunks: string[] = [];
 
-    const child = spawn(
-      process.execPath,
-      [
-        '--permission',
-        '--no-addons',
-        '--disallow-code-generation-from-strings',
-        `--max-old-space-size=${CODE_MODE_LIMITS.maxHeapMb}`,
-        '-e',
-        SANDBOX_BOOTSTRAP,
-      ],
-      {
-        env: {},
-        stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
-      },
-    );
+    const child = spawnSandbox();
 
     const finish = (outcome: CodeModeRunResult) => {
       if (settled) return;
@@ -329,10 +198,12 @@ export async function runCodeMode(options: CodeModeRunInput): Promise<CodeModeRu
 
     child.on('message', (raw: unknown) => {
       if (settled || !raw || typeof raw !== 'object') return;
-      const msg = raw as ChildMessage;
+      const msg = raw as SandboxMessage;
       if (msg.type === 'ready') {
         child.send({
           type: 'run',
+          durable: false,
+          startedAt: Date.now(),
           code: options.code,
           input: options.input ?? {},
           state: options.state ?? null,
@@ -390,13 +261,13 @@ export async function runCodeMode(options: CodeModeRunInput): Promise<CodeModeRu
         });
         return;
       }
-      if (msg.type === 'tool_call') {
+      if (msg.type === 'call') {
         const callIndex = ++callsUsed;
         const toolName = String(msg.name ?? '');
         if (callIndex > maxToolCalls) {
           if (child.connected) {
             child.send({
-              type: 'tool_result',
+              type: 'result',
               id: msg.id,
               ok: false,
               error: `Tool call limit (${maxToolCalls}) exceeded inside code_mode.`,
@@ -447,8 +318,8 @@ export async function runCodeMode(options: CodeModeRunInput): Promise<CodeModeRu
             if (child.connected) {
               child.send(
                 outcome.ok
-                  ? { type: 'tool_result', id: msg.id, ok: true, value: outcome.value }
-                  : { type: 'tool_result', id: msg.id, ok: false, error: outcome.error },
+                  ? { type: 'result', id: msg.id, ok: true, value: outcome.value }
+                  : { type: 'result', id: msg.id, ok: false, error: outcome.error },
               );
             }
           })
@@ -463,7 +334,7 @@ export async function runCodeMode(options: CodeModeRunInput): Promise<CodeModeRu
             });
             if (child.connected) {
               child.send({
-                type: 'tool_result',
+                type: 'result',
                 id: msg.id,
                 ok: false,
                 error: message,

@@ -3,6 +3,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { RunRow, Store } from '../../store/index.ts';
 import type { ReminderRequests } from '../reminder-requests.ts';
 import type { TranscriptEntry } from '../wake-runs.ts';
+import type { ScriptRuns } from '../scripts/script-runs.ts';
 import type { WorkItems } from '../work-items.ts';
 import type { Automation } from './automation.ts';
 import type { ScheduleRuns } from './schedule-runs.ts';
@@ -62,6 +63,7 @@ export type ScheduleRunnerDeps = {
       source: string;
       account: string;
       model: { provider: string; model: string };
+      labelsOf?: string;
       onAdmitted: (admitted: { kind: string; runId?: string | null }) => void;
     },
   ) => Promise<unknown>;
@@ -81,6 +83,7 @@ export type ScheduleRunnerDeps = {
     reason: string;
   }) => Promise<unknown>;
   readonly closing: boolean;
+  readonly scripts: Pick<ScriptRuns, 'step'>;
   readonly automation: Automation;
   readonly reminderRequests: Pick<ReminderRequests, 'isOccurrence'>;
   readonly harness: {

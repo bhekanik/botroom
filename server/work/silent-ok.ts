@@ -43,6 +43,21 @@ Unless requested, stay quiet about routine acknowledgements and handoffs, even t
 Write one plain line per issue. Aim for five to seven words per routine alert. State the change once. Skip advice that merely repeats the change. Never guess a screen or path. Omit headings, bullets and routine checks. Use the day as given, once. Do not add a date to “tomorrow” or guess a time zone. Give decisions room. Keep essential times, amounts, conditions and useful links. If neither a result nor an alert is due, reply exactly ${SILENT_OK}.`;
 }
 
+const PROMPT_CHARS = 32_000;
+const REPORT_CUT = '\n[Cut here. Read the rest with direct tools.]';
+
+export function withReport(
+  task: string,
+  report: string,
+  promptFor: (task: string) => string,
+): string {
+  const full = promptFor(`${task}\n\n${report}`);
+  const over = full.length - PROMPT_CHARS;
+  if (over <= 0) return full;
+  const room = Math.max(0, report.length - over - REPORT_CUT.length);
+  return promptFor(`${task}\n\n${report.slice(0, room)}${REPORT_CUT}`);
+}
+
 export function silentOk(text: unknown): boolean {
   return typeof text === 'string' && text.trim() === SILENT_OK;
 }

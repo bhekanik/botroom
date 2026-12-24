@@ -57,6 +57,7 @@ export type RecoveryDeps<Scheduled extends ScheduledTask = ScheduledTask> = {
   trackRun: (chatId: string, run: RunRow, submission: PiSubmission) => void;
   recoverCompleted: (run: RunRow) => boolean;
   followThroughs: { settleTerminalObservations(ownsRun?: (runId: string) => boolean): void };
+  ownsRun: (requestId: string) => boolean;
   originalResumerOwns?: (requestId: string) => boolean;
   helpers: { running(): Iterable<string>; settle(chatId: string, status: string): unknown };
   deliverHelperResults: () => unknown;
@@ -155,6 +156,10 @@ export function createRecovery<Scheduled extends ScheduledTask>(deps: RecoveryDe
     const recovery = await inspectHarness();
     const resumedRuns: ResumedRun[] = [];
     for (const run of store.runningRuns()) {
+      if (deps.ownsRun(run.requestId)) {
+        store.finishRun(run.id, 'interrupted');
+        continue;
+      }
       const record = await piStorage.submissionByRequest(run.chatId, run.requestId, ctx);
       if (!record) {
         if (

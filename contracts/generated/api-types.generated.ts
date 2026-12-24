@@ -3318,6 +3318,13 @@ export interface BotSchedules {
           type: "once";
           at: string | number;
           delivery?: "message" | "call";
+          script?: {
+            name: string;
+            input?: {
+              [k: string]: unknown;
+            };
+            [k: string]: unknown;
+          };
           [k: string]: unknown;
         }
       | {
@@ -3328,6 +3335,13 @@ export interface BotSchedules {
           end?: string;
           timezone?: string;
           delivery?: "message" | "call";
+          script?: {
+            name: string;
+            input?: {
+              [k: string]: unknown;
+            };
+            [k: string]: unknown;
+          };
           [k: string]: unknown;
         }
       | {
@@ -3335,6 +3349,13 @@ export interface BotSchedules {
           time: string;
           timezone: string;
           delivery?: "message" | "call";
+          script?: {
+            name: string;
+            input?: {
+              [k: string]: unknown;
+            };
+            [k: string]: unknown;
+          };
           [k: string]: unknown;
         }
       | {
@@ -3343,6 +3364,13 @@ export interface BotSchedules {
           time: string;
           timezone: string;
           delivery?: "message" | "call";
+          script?: {
+            name: string;
+            input?: {
+              [k: string]: unknown;
+            };
+            [k: string]: unknown;
+          };
           [k: string]: unknown;
         }
       | {
@@ -3351,6 +3379,13 @@ export interface BotSchedules {
           time: string;
           timezone: string;
           delivery?: "message" | "call";
+          script?: {
+            name: string;
+            input?: {
+              [k: string]: unknown;
+            };
+            [k: string]: unknown;
+          };
           [k: string]: unknown;
         }
       | {
@@ -3391,6 +3426,13 @@ export interface BotSchedules {
               type: "once";
               at: string | number;
               delivery?: "message" | "call";
+              script?: {
+                name: string;
+                input?: {
+                  [k: string]: unknown;
+                };
+                [k: string]: unknown;
+              };
               [k: string]: unknown;
             }
           | {
@@ -3401,6 +3443,13 @@ export interface BotSchedules {
               end?: string;
               timezone?: string;
               delivery?: "message" | "call";
+              script?: {
+                name: string;
+                input?: {
+                  [k: string]: unknown;
+                };
+                [k: string]: unknown;
+              };
               [k: string]: unknown;
             }
           | {
@@ -3408,6 +3457,13 @@ export interface BotSchedules {
               time: string;
               timezone: string;
               delivery?: "message" | "call";
+              script?: {
+                name: string;
+                input?: {
+                  [k: string]: unknown;
+                };
+                [k: string]: unknown;
+              };
               [k: string]: unknown;
             }
           | {
@@ -3416,6 +3472,13 @@ export interface BotSchedules {
               time: string;
               timezone: string;
               delivery?: "message" | "call";
+              script?: {
+                name: string;
+                input?: {
+                  [k: string]: unknown;
+                };
+                [k: string]: unknown;
+              };
               [k: string]: unknown;
             }
           | {
@@ -3424,6 +3487,13 @@ export interface BotSchedules {
               time: string;
               timezone: string;
               delivery?: "message" | "call";
+              script?: {
+                name: string;
+                input?: {
+                  [k: string]: unknown;
+                };
+                [k: string]: unknown;
+              };
               [k: string]: unknown;
             }
           | {
@@ -3451,6 +3521,13 @@ export interface BotSchedules {
               type: "once";
               at: string | number;
               delivery?: "message" | "call";
+              script?: {
+                name: string;
+                input?: {
+                  [k: string]: unknown;
+                };
+                [k: string]: unknown;
+              };
               [k: string]: unknown;
             }
           | {
@@ -3461,6 +3538,13 @@ export interface BotSchedules {
               end?: string;
               timezone?: string;
               delivery?: "message" | "call";
+              script?: {
+                name: string;
+                input?: {
+                  [k: string]: unknown;
+                };
+                [k: string]: unknown;
+              };
               [k: string]: unknown;
             }
           | {
@@ -3468,6 +3552,13 @@ export interface BotSchedules {
               time: string;
               timezone: string;
               delivery?: "message" | "call";
+              script?: {
+                name: string;
+                input?: {
+                  [k: string]: unknown;
+                };
+                [k: string]: unknown;
+              };
               [k: string]: unknown;
             }
           | {
@@ -3476,6 +3567,13 @@ export interface BotSchedules {
               time: string;
               timezone: string;
               delivery?: "message" | "call";
+              script?: {
+                name: string;
+                input?: {
+                  [k: string]: unknown;
+                };
+                [k: string]: unknown;
+              };
               [k: string]: unknown;
             }
           | {
@@ -3484,6 +3582,13 @@ export interface BotSchedules {
               time: string;
               timezone: string;
               delivery?: "message" | "call";
+              script?: {
+                name: string;
+                input?: {
+                  [k: string]: unknown;
+                };
+                [k: string]: unknown;
+              };
               [k: string]: unknown;
             }
           | {
@@ -3530,6 +3635,13 @@ export interface Schedule {
         type: "once";
         at: string | number;
         delivery?: "message" | "call";
+        script?: {
+          name: string;
+          input?: {
+            [k: string]: unknown;
+          };
+          [k: string]: unknown;
+        };
         [k: string]: unknown;
       }
     | {
@@ -3540,6 +3652,13 @@ export interface Schedule {
         end?: string;
         timezone?: string;
         delivery?: "message" | "call";
+        script?: {
+          name: string;
+          input?: {
+            [k: string]: unknown;
+          };
+          [k: string]: unknown;
+        };
         [k: string]: unknown;
       }
     | {
@@ -3547,6 +3666,13 @@ export interface Schedule {
         time: string;
         timezone: string;
         delivery?: "message" | "call";
+        script?: {
+          name: string;
+          input?: {
+            [k: string]: unknown;
+          };
+          [k: string]: unknown;
+        };
         [k: string]: unknown;
       }
     | {
@@ -3555,6 +3681,13 @@ export interface Schedule {
         time: string;
         timezone: string;
         delivery?: "message" | "call";
+        script?: {
+          name: string;
+          input?: {
+            [k: string]: unknown;
+          };
+          [k: string]: unknown;
+        };
         [k: string]: unknown;
       }
     | {
@@ -3563,6 +3696,13 @@ export interface Schedule {
         time: string;
         timezone: string;
         delivery?: "message" | "call";
+        script?: {
+          name: string;
+          input?: {
+            [k: string]: unknown;
+          };
+          [k: string]: unknown;
+        };
         [k: string]: unknown;
       }
     | {
@@ -3714,6 +3854,13 @@ export interface ScheduleChangeDecided {
             type: "once";
             at: string | number;
             delivery?: "message" | "call";
+            script?: {
+              name: string;
+              input?: {
+                [k: string]: unknown;
+              };
+              [k: string]: unknown;
+            };
             [k: string]: unknown;
           }
         | {
@@ -3724,6 +3871,13 @@ export interface ScheduleChangeDecided {
             end?: string;
             timezone?: string;
             delivery?: "message" | "call";
+            script?: {
+              name: string;
+              input?: {
+                [k: string]: unknown;
+              };
+              [k: string]: unknown;
+            };
             [k: string]: unknown;
           }
         | {
@@ -3731,6 +3885,13 @@ export interface ScheduleChangeDecided {
             time: string;
             timezone: string;
             delivery?: "message" | "call";
+            script?: {
+              name: string;
+              input?: {
+                [k: string]: unknown;
+              };
+              [k: string]: unknown;
+            };
             [k: string]: unknown;
           }
         | {
@@ -3739,6 +3900,13 @@ export interface ScheduleChangeDecided {
             time: string;
             timezone: string;
             delivery?: "message" | "call";
+            script?: {
+              name: string;
+              input?: {
+                [k: string]: unknown;
+              };
+              [k: string]: unknown;
+            };
             [k: string]: unknown;
           }
         | {
@@ -3747,6 +3915,13 @@ export interface ScheduleChangeDecided {
             time: string;
             timezone: string;
             delivery?: "message" | "call";
+            script?: {
+              name: string;
+              input?: {
+                [k: string]: unknown;
+              };
+              [k: string]: unknown;
+            };
             [k: string]: unknown;
           }
         | {
@@ -3774,6 +3949,13 @@ export interface ScheduleChangeDecided {
             type: "once";
             at: string | number;
             delivery?: "message" | "call";
+            script?: {
+              name: string;
+              input?: {
+                [k: string]: unknown;
+              };
+              [k: string]: unknown;
+            };
             [k: string]: unknown;
           }
         | {
@@ -3784,6 +3966,13 @@ export interface ScheduleChangeDecided {
             end?: string;
             timezone?: string;
             delivery?: "message" | "call";
+            script?: {
+              name: string;
+              input?: {
+                [k: string]: unknown;
+              };
+              [k: string]: unknown;
+            };
             [k: string]: unknown;
           }
         | {
@@ -3791,6 +3980,13 @@ export interface ScheduleChangeDecided {
             time: string;
             timezone: string;
             delivery?: "message" | "call";
+            script?: {
+              name: string;
+              input?: {
+                [k: string]: unknown;
+              };
+              [k: string]: unknown;
+            };
             [k: string]: unknown;
           }
         | {
@@ -3799,6 +3995,13 @@ export interface ScheduleChangeDecided {
             time: string;
             timezone: string;
             delivery?: "message" | "call";
+            script?: {
+              name: string;
+              input?: {
+                [k: string]: unknown;
+              };
+              [k: string]: unknown;
+            };
             [k: string]: unknown;
           }
         | {
@@ -3807,6 +4010,13 @@ export interface ScheduleChangeDecided {
             time: string;
             timezone: string;
             delivery?: "message" | "call";
+            script?: {
+              name: string;
+              input?: {
+                [k: string]: unknown;
+              };
+              [k: string]: unknown;
+            };
             [k: string]: unknown;
           }
         | {
@@ -4791,6 +5001,12 @@ export interface RoutineScriptSummary {
   lastDurationMs: number | null;
   hasState: boolean;
   updatedAt: number;
+  live?: {
+    status: "running" | "waiting";
+    startedAt: number;
+    wakeAt: number | null;
+    waitingFor: string[];
+  } | null;
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema
@@ -4808,6 +5024,12 @@ export interface RoutineScriptRecord {
   lastDurationMs: number | null;
   hasState: boolean;
   updatedAt: number;
+  live?: {
+    status: "running" | "waiting";
+    startedAt: number;
+    wakeAt: number | null;
+    waitingFor: string[];
+  } | null;
   id: string;
   code: string;
   sha256: string;

@@ -17,6 +17,7 @@ export type ConversationInput = Pick<
   Pick<
     StoresStage,
     | 'store'
+    | 'routineScripts'
     | 'watchSources'
     | 'standingActions'
     | 'standingGrants'

@@ -32,6 +32,7 @@ import type {
   ReminderRequests,
   Continuations,
   BlockedRequests,
+  ScriptRuns,
 } from '../../work/index.ts';
 import type { Doctor, DoctorNightly, DoctorJudge } from '../../doctor/index.ts';
 import type { BackgroundModels } from '../../models/index.ts';
@@ -105,4 +106,5 @@ export type Late = {
   draftSetting: BotSettingsStage['draftSetting'];
   helperStarts: HelperStarts;
   calls: Calls;
+  scriptRuns: ScriptRuns;
 };

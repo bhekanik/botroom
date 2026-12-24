@@ -22,6 +22,7 @@ import {
   continuationNotifications,
 } from './native-continuation-context.ts';
 import { recoverContinuationSchema } from './continuation-schema.ts';
+import { isScriptRequest } from './scripts/script-runs.ts';
 import { nativeResultText } from './native-continuation-context.ts';
 import type {
   NativeContinuationStatus,
@@ -308,10 +309,14 @@ export class Continuations {
     kind: ActionContinuationKind,
     referenceId: string,
     chatId: string,
-    run: { id?: string; rootRunId: string; deadline: Timestamp } | null | undefined,
+    run:
+      | { id?: string; requestId?: string; rootRunId: string; deadline: Timestamp }
+      | null
+      | undefined,
   ): void {
     if (!run || !['decision', 'todo', 'intent', 'credential', 'blocked'].includes(kind))
       throw new Error('Decision continuation requires original request context.');
+    if (run.requestId && isScriptRequest(run.requestId)) return;
     this.itemExecutions?.link(`action-result-${kind}-${referenceId}`, run.id);
     if (
       decideActionContinuation(this.actionStatus(`${kind}:${referenceId}`), { type: 'watch' })

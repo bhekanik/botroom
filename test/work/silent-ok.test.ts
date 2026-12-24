@@ -9,7 +9,7 @@ import { createModels } from '@earendil-works/pi-ai/models';
 import { openaiProvider } from '@earendil-works/pi-ai/providers/openai';
 import { createAssistantMessageEventStream } from '@earendil-works/pi-ai/utils/event-stream';
 import { createRuntime } from '../../server/runtime/compose.ts';
-import { SILENT_OK } from '../../server/work/silent-ok.ts';
+import { SILENT_OK, scheduledMessagePrompt, withReport } from '../../server/work/silent-ok.ts';
 import type { TestContext } from 'node:test';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
 
@@ -223,3 +223,13 @@ test(
     assert.deepEqual(said, ['The consultation closes on 12 November.']);
   },
 );
+
+test('a script report gives up its own text first when a scheduled prompt is too long', () => {
+  const promptFor = (task: string) =>
+    scheduledMessagePrompt(task, [{ at: 1, text: 'z'.repeat(8_000) }]);
+  const task = `Start. ${'y'.repeat(15_900)} End of task.`;
+  assert.equal(withReport(task, 'short', promptFor), promptFor(`${task}\n\nshort`));
+  const prompt = withReport(task, `Report. ${'x'.repeat(10_000)}`, promptFor);
+  assert.ok(prompt.length <= 32_000);
+  assert.match(prompt, /End of task\.\n\nReport\. x+\n\[Cut here/);
+});
