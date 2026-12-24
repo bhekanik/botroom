@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, LoaderCircle, Send } from 'lucide-react';
+import { AlertTriangle, Check, LoaderCircle, Send } from 'lucide-react';
 import { useWorkspace } from '@/workspace-context';
 import {
   AlertDialog,
@@ -34,6 +34,17 @@ import {
 import { WhatsAppQrCard } from './WhatsAppQrCard';
 import { WhatsAppDefaultBotRow, WhatsAppRecipientRow, WhatsAppSetupForm } from './WhatsAppForms';
 import { Button } from '@/components/ui/button';
+
+const TIMESTAMP_FORMAT = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+function formatTimestamp(iso: string | null): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : TIMESTAMP_FORMAT.format(date);
+}
 
 function statusTone(status: WhatsAppSettings['status']): 'online' | 'attention' | 'off' {
   if (status === 'connected') return 'online';
@@ -96,7 +107,7 @@ function StatusActions({
   if (data.connected) {
     return (
       <>
-        <Button variant="outline" disabled={busy} onClick={onTest}>
+        <Button type="button" variant="outline" disabled={busy} onClick={onTest}>
           {testing ? (
             <LoaderCircle aria-hidden className="size-3.5 animate-spin" />
           ) : (
@@ -104,7 +115,7 @@ function StatusActions({
           )}
           Send test
         </Button>
-        <Button variant="destructive" disabled={busy} onClick={onAskDisconnect}>
+        <Button type="button" variant="destructive" disabled={busy} onClick={onAskDisconnect}>
           Disconnect
         </Button>
       </>
@@ -112,19 +123,176 @@ function StatusActions({
   }
   if (data.status === 'pairing') {
     return (
-      <Button variant="outline" disabled={busy} onClick={onCancelPairing}>
+      <Button type="button" variant="outline" disabled={busy} onClick={onCancelPairing}>
         Cancel
       </Button>
     );
   }
   if (data.status === 'connecting' || data.status === 'reconnecting') {
     return (
-      <Button variant="destructive" disabled={busy} onClick={onAskDisconnect}>
+      <Button type="button" variant="destructive" disabled={busy} onClick={onAskDisconnect}>
         Disconnect
       </Button>
     );
   }
   return null;
+}
+
+function ConnectedRows({
+  data,
+  bots,
+  busy,
+  savingRecipient,
+  onSaveRecipient,
+  onDefaultBot,
+}: {
+  data: WhatsAppSettings;
+  bots: ReadonlyArray<{ id: string; name: string }>;
+  busy: boolean;
+  savingRecipient: boolean;
+  onSaveRecipient: (phone: string) => Promise<boolean>;
+  onDefaultBot: (botId: string | null) => void;
+}) {
+  const activity = [
+    formatTimestamp(data.lastConnectedAt)
+      ? `Connected ${formatTimestamp(data.lastConnectedAt)}`
+      : null,
+    formatTimestamp(data.lastMessageAt)
+      ? `Last message ${formatTimestamp(data.lastMessageAt)}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return (
+    <>
+      {data.lastError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 border-t border-border px-4 py-3 text-xs text-destructive"
+        >
+          <AlertTriangle aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+          <span>{data.lastError}</span>
+        </div>
+      )}
+      <WhatsAppRecipientRow
+        ownerPhone={data.ownerPhone}
+        busy={busy}
+        saving={savingRecipient}
+        onSave={onSaveRecipient}
+      />
+      <WhatsAppDefaultBotRow
+        defaultBotId={data.defaultBotId}
+        bots={bots}
+        busy={busy}
+        onChange={onDefaultBot}
+      />
+      {activity && (
+        <Row label="Connection activity" help={activity} className="border-t border-border" />
+      )}
+    </>
+  );
+}
+
+function QuickTipsCard() {
+  return (
+    <Group title="Using WhatsApp">
+      <div className="px-4 py-3 text-xs text-muted-foreground">
+        <ul className="list-disc space-y-1.5 pl-4">
+          <li>
+            Start a message with <span className="font-mono text-foreground">@BotName</span> or
+            swipe-reply to talk to a specific bot.
+          </li>
+          <li>Send voice notes, photos, or documents straight from WhatsApp.</li>
+          <li>
+            Reply <span className="font-mono text-foreground">approve</span> or{' '}
+            <span className="font-mono text-foreground">deny</span> when a bot asks for
+            confirmation.
+          </li>
+          <li>
+            Send <span className="font-mono text-foreground">/bots</span>,{' '}
+            <span className="font-mono text-foreground">/pending</span>,{' '}
+            <span className="font-mono text-foreground">/default</span>,{' '}
+            <span className="font-mono text-foreground">/stop</span>, or{' '}
+            <span className="font-mono text-foreground">/help</span> for quick controls.
+          </li>
+        </ul>
+      </div>
+    </Group>
+  );
+}
+
+function DisconnectDialog({
+  open,
+  onOpenChange,
+  onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Disconnect WhatsApp?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Botroom will unlink this device and delete the saved WhatsApp session keys. Bots will
+            stop sending WhatsApp messages until you pair again.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep connected</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={onConfirm}>
+            Disconnect
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+function StatusFootnotes({
+  storage,
+  pollFailed,
+  testSent,
+  error,
+  onRetry,
+}: {
+  storage: boolean;
+  pollFailed: boolean;
+  testSent: string | null;
+  error: string | null;
+  onRetry: () => void;
+}) {
+  return (
+    <>
+      <StorageNotice available={storage} what="the WhatsApp session" />
+      {pollFailed && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-2 text-xs text-muted-foreground"
+        >
+          <span>Lost touch while refreshing WhatsApp status.</span>
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            Retry
+          </Button>
+        </div>
+      )}
+      {testSent && (
+        <p role="status" className="inline-flex items-center gap-1.5 text-xs text-foreground">
+          <Check aria-hidden className="size-3.5" />
+          {testSent}
+        </p>
+      )}
+      <Help>
+        Register a dedicated mobile number in WhatsApp Business on your phone, then link it here
+        under Linked Devices. Bots message only your personal WhatsApp number. Messages from other
+        numbers and group chats are ignored.
+      </Help>
+      <InlineError message={error} />
+    </>
+  );
 }
 
 export function WhatsAppSection() {
@@ -134,14 +302,14 @@ export function WhatsAppSection() {
     <div className="flex flex-col gap-7">
       <SectionTitle>WhatsApp</SectionTitle>
       {data ? (
-        <Loaded data={data} />
+        <Loaded data={data} pollFailed={query.isError} onRetry={() => void query.refetch()} />
       ) : (
         <Group title="Your WhatsApp">
           {query.isPending ? (
             <Row label="WhatsApp" help="Checking…" />
           ) : (
             <Row label="Couldn’t load your WhatsApp settings">
-              <Button variant="outline" onClick={() => void query.refetch()}>
+              <Button type="button" variant="outline" onClick={() => void query.refetch()}>
                 Try again
               </Button>
             </Row>
@@ -152,28 +320,51 @@ export function WhatsAppSection() {
   );
 }
 
-function Loaded({ data }: { data: WhatsAppSettings }) {
+function Loaded({
+  data,
+  pollFailed,
+  onRetry,
+}: {
+  data: WhatsAppSettings;
+  pollFailed: boolean;
+  onRetry: () => void;
+}) {
   const client = useQueryClient();
   const { state } = useWorkspace();
   const action = useAction();
   const [disconnecting, setDisconnecting] = useState(false);
   const [testSent, setTestSent] = useState<string | null>(null);
+  const [preferredMode, setPreferredMode] = useState<'qr' | 'code'>(
+    data.pairingMode === 'code' ? 'code' : 'qr',
+  );
   const bots = (state?.bots ?? []).map((bot) => ({ id: bot.id, name: bot.name }));
-
   const busy = !!action.pending;
   const showSetupForm =
     data.status === 'disconnected' || data.status === 'logged_out' || data.status === 'error';
 
   const handlePair = (input: { ownerPhone: string; mode: 'qr' | 'code'; botPhone?: string }) => {
     setTestSent(null);
+    setPreferredMode(input.mode);
     void action.run('pair', async () => {
       client.setQueryData(whatsappKey, await pairWhatsApp(input));
     });
   };
 
-  const handleSaveRecipient = async (ownerPhone: string) => {
+  const handleSwitchMode = (nextMode: 'qr' | 'code') => {
     setTestSent(null);
-    await action.run('recipient', async () => {
+    setPreferredMode(nextMode);
+    if (nextMode === 'qr' && data.ownerPhone) {
+      handlePair({ ownerPhone: data.ownerPhone, mode: 'qr' });
+      return;
+    }
+    void action.run('disconnect', async () => {
+      client.setQueryData(whatsappKey, await disconnectWhatsApp({ logout: false }));
+    });
+  };
+
+  const handleSaveRecipient = (ownerPhone: string): Promise<boolean> => {
+    setTestSent(null);
+    return action.run('recipient', async () => {
       client.setQueryData(whatsappKey, await setWhatsAppRecipient({ ownerPhone }));
     });
   };
@@ -206,91 +397,73 @@ function Loaded({ data }: { data: WhatsAppSettings }) {
     <>
       <div className="flex flex-col gap-2">
         <Group title="Your WhatsApp">
-          <Row
-            label={
-              <span className="flex items-center gap-2">
-                <StatusDot tone={statusTone(data.status)} />
-                {statusHeading(data)}
-              </span>
-            }
-            help={statusSummary(data)}
-          >
-            <StatusActions
-              data={data}
-              busy={busy}
-              testing={action.pending === 'test'}
-              onTest={handleTest}
-              onCancelPairing={handleDisconnect}
-              onAskDisconnect={() => setDisconnecting(true)}
-            />
-          </Row>
+          <div aria-live="polite">
+            <Row
+              label={
+                <span className="flex items-center gap-2">
+                  <StatusDot tone={statusTone(data.status)} />
+                  {statusHeading(data)}
+                </span>
+              }
+              help={statusSummary(data)}
+            >
+              <StatusActions
+                data={data}
+                busy={busy}
+                testing={action.pending === 'test'}
+                onTest={handleTest}
+                onCancelPairing={handleDisconnect}
+                onAskDisconnect={() => setDisconnecting(true)}
+              />
+            </Row>
+          </div>
 
-          {data.status === 'pairing' && <WhatsAppQrCard data={data} />}
+          {data.status === 'pairing' && (
+            <WhatsAppQrCard data={data} busy={busy} onSwitchMode={handleSwitchMode} />
+          )}
 
           {data.connected && (
-            <>
-              <WhatsAppRecipientRow
-                ownerPhone={data.ownerPhone}
-                busy={busy}
-                onSave={handleSaveRecipient}
-              />
-              <WhatsAppDefaultBotRow
-                defaultBotId={data.defaultBotId}
-                bots={bots}
-                busy={busy}
-                onChange={handleDefaultBot}
-              />
-            </>
+            <ConnectedRows
+              data={data}
+              bots={bots}
+              busy={busy}
+              savingRecipient={action.pending === 'recipient'}
+              onSaveRecipient={handleSaveRecipient}
+              onDefaultBot={handleDefaultBot}
+            />
           )}
 
           {showSetupForm && (
             <WhatsAppSetupForm
+              key={`${preferredMode}:${data.ownerPhone ?? ''}:${data.botPhone ?? ''}`}
               initialOwnerPhone={data.ownerPhone ?? ''}
               initialBotPhone={data.botPhone ?? ''}
+              initialMode={preferredMode}
               storage={data.storage}
               busy={busy}
               submitting={action.pending === 'pair'}
+              onModeChange={setPreferredMode}
               onPair={handlePair}
             />
           )}
         </Group>
 
-        <StorageNotice available={data.storage} what="the WhatsApp session" />
+        {data.connected && <QuickTipsCard />}
 
-        {testSent && (
-          <p role="status" className="inline-flex items-center gap-1.5 text-xs text-emerald-600">
-            <Check aria-hidden className="size-3.5" />
-            {testSent}
-          </p>
-        )}
-
-        <Help>
-          Register a dedicated mobile number in WhatsApp Business on your phone, then link it here
-          under Linked Devices. Bots message only your personal WhatsApp number, and you can reply
-          to any bot message or start a message with @BotName to talk to a specific bot. Messages
-          from other numbers are ignored.
-        </Help>
-
-        <InlineError message={action.error} />
+        <StatusFootnotes
+          storage={data.storage}
+          pollFailed={pollFailed}
+          testSent={testSent}
+          error={action.error}
+          onRetry={onRetry}
+        />
       </div>
 
-      <AlertDialog open={disconnecting} onOpenChange={setDisconnecting}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Disconnect WhatsApp?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Botroom will unlink this device and delete the saved WhatsApp session keys. Bots will
-              stop sending WhatsApp messages until you pair again.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep connected</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={handleDisconnect}>
-              Disconnect
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DisconnectDialog
+        open={disconnecting}
+        onOpenChange={setDisconnecting}
+        onConfirm={handleDisconnect}
+      />
     </>
   );
 }

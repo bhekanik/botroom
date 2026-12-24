@@ -11,6 +11,8 @@ private actor WhatsAppServer: HTTPClient {
   var qr: String?
   var pairingCode: String?
   var pairingMode: String?
+  var lastError: String?
+  var lastConnectedAt: String?
   var lastMessageAt: String?
   var testCount = 0
   var requests: [(path: String, body: String)] = []
@@ -63,12 +65,24 @@ private actor WhatsAppServer: HTTPClient {
     }
   }
 
-  func markConnected(botPhone: String = "+447700900456") {
+  func markConnected(
+    botPhone: String = "+447700900456",
+    lastError: String? = nil,
+    lastConnectedAt: String? = "2026-12-23T12:00:00.000Z"
+  ) {
     status = "connected"
     connected = true
     self.botPhone = botPhone
+    self.lastError = lastError
+    self.lastConnectedAt = lastConnectedAt
     qr = nil
     pairingCode = nil
+  }
+
+  func setStatus(_ next: String, lastError: String? = nil) {
+    status = next
+    connected = next == "connected"
+    self.lastError = lastError
   }
 
   func setLoseNextTestReply(_ value: Bool) {
@@ -85,7 +99,7 @@ private actor WhatsAppServer: HTTPClient {
      "ownerPhone":\(field(ownerPhone)),"botPhone":\(field(botPhone)),
      "defaultBotId":\(field(defaultBotId)),"qr":\(field(qr)),
      "pairingCode":\(field(pairingCode)),"pairingMode":\(field(pairingMode)),
-     "lastError":null,"lastConnectedAt":null,"lastMessageAt":\(field(lastMessageAt))}
+     "lastError":\(field(lastError)),"lastConnectedAt":\(field(lastConnectedAt)),"lastMessageAt":\(field(lastMessageAt))}
     """
   }
 
@@ -127,7 +141,23 @@ private actor WhatsAppServer: HTTPClient {
 
     #expect(await store.pair(ownerPhone: "+447700900123", mode: "code", botPhone: "+447700900456"))
     #expect(store.value?.formattedPairingCode == "ABCD-1234")
+    #expect(store.value?.rawPairingCode == "ABCD1234")
     #expect(store.value?.heading == "Enter pairing code")
+  }
+
+  @Test func connectedWarningsTimestampsAndReconnectingStatusSurfaceCleanly() async throws {
+    let server = WhatsAppServer()
+    await server.markConnected(lastError: "Some messages could not be decrypted.")
+    let store = try makeStore(server)
+    await store.page.refresh()
+    #expect(store.value?.connectionWarning == "Some messages could not be decrypted.")
+    #expect(store.value?.lastConnectedDate != nil)
+    #expect(store.value?.tool.help?.contains("could not be decrypted") == true)
+
+    await server.setStatus("reconnecting", lastError: "Reconnecting to WhatsApp…")
+    await store.page.refresh()
+    #expect(store.value?.tool.value == "Reconnecting…")
+    #expect(store.value?.connectionWarning == nil)
   }
 
   @Test func recipientDefaultBotAndTestMessageRoundTrip() async throws {

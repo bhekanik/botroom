@@ -43,6 +43,7 @@ struct ServiceTextField: View {
   var mono = false
   var id = ""
   var phone = false
+  var autofillPhone = true
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
@@ -54,7 +55,7 @@ struct ServiceTextField: View {
         .modifier(ServiceFieldInput())
         #if os(iOS)
         .keyboardType(phone ? .phonePad : .default)
-        .textContentType(phone ? .telephoneNumber : nil)
+        .textContentType(phone && autofillPhone ? .telephoneNumber : nil)
         #endif
         .accessibilityLabel(label)
         .accessibilityIdentifier("settings.service.\(id)")

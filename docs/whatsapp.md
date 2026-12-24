@@ -14,6 +14,8 @@ CAUTION: Use a number you can afford to lose. Botroom connects as a linked devic
 4. Select `Connect WhatsApp`.
 5. On the phone with the bots' number, open WhatsApp. Go to `Settings > Linked Devices > Link a Device`, then scan the QR code. To use the code, tap `Link with phone number instead`.
 
+You can switch between QR code and 8-character code while pairing without retyping your own number.
+
 When the status changes to `Connected`, select `Send test`. The message arrives on your own number from the bots' number.
 
 Each Botroom account links its own numbers.
@@ -26,14 +28,16 @@ Send a message that starts with the bot's name:
 @Scout is my train on time?
 ```
 
-`Scout: is my train on time?` works too. Without a name, Botroom uses the first match in this list:
+`Scout: is my train on time?` works too. If you mistype an `@BotName` prefix, Botroom suggests the closest matching bot instead of routing to the wrong one.
 
-1. The bot whose message you replied to in WhatsApp.
-2. `Default bot for messages`, if you set one in `Settings > Tools > WhatsApp`.
+Without a name, Botroom uses the first match in this list:
+
+1. The bot whose message you replied to in WhatsApp (quoted text is forwarded to the bot).
+2. `Default bot for messages`, if you set one in `Settings > Tools > WhatsApp` or via `/default`.
 3. The last bot that used this WhatsApp chat.
 4. The first bot you own.
 
-You see `typing…` while the bot works. If it needs more than five seconds, it first sends a short note, such as `On it, Alex. I’ll send the answer here when it’s ready.` The name comes from your Botroom account, or from **About you** if you told Botroom what you like to be called. The answer starts with the bot's name. A long answer also links to the bot's chat in Botroom, where the whole conversation is saved.
+Botroom reacts with `👀` while it works, shows `typing…`, and marks your message `✅` when done (or `❌` if it failed). If a turn needs more than five seconds, it first sends a short note, such as `On it, Alex. I’ll send the answer here when it’s ready.` The name comes from your Botroom account, or from **About you** if you told Botroom what you like to be called. The answer starts with the bot's name. A long answer also links to the bot's chat in Botroom, where the whole conversation is saved.
 
 You can also send one of these commands:
 
@@ -70,7 +74,7 @@ CAUTION: Anyone who can send messages from your WhatsApp number can approve a bo
 - Botroom ignores a message that reaches it more than 15 minutes after you sent it. If the server was offline, send the message again.
 - For each account, Botroom sends at most 12 replies a minute, and at most six messages a minute that a bot sends with its WhatsApp tool.
 
-The link's credentials are encrypted in the server's database. Botroom keeps message IDs for routing, and the message text goes into the bot's normal chat.
+The link's credentials are encrypted in the server's database. Botroom keeps message IDs for routing (pruned automatically after 90 days), and the message text goes into the bot's normal chat.
 
 ## Fix a connection
 
@@ -80,6 +84,7 @@ The link's credentials are encrypted in the server's database. Botroom keeps mes
 | `Logged out` | Link the number again from step 1 |
 | `Reconnecting…` for several minutes | Check that the server can reach the internet, then disconnect and link again |
 | `WhatsApp rate limit reached` | Wait a minute |
+| Encryption warning while connected | Disconnect and pair again if messages stop decrypting cleanly |
 
 Botroom asks WhatsApp for its current web version each time it connects. If the page says WhatsApp rejected the web protocol version, set `BOTROOM_WHATSAPP_WEB_VERSION` to one that works, as three numbers such as `2.3000.1234567890`, and restart the server.
 

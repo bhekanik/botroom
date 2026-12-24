@@ -63,6 +63,12 @@ public struct WhatsAppSettings: Equatable, Sendable, Decodable {
     return "Link a dedicated WhatsApp account so your bots can message your personal WhatsApp."
   }
 
+  public var rawPairingCode: String? {
+    guard let pairingCode else { return nil }
+    let clean = pairingCode.filter { $0.isLetter || $0.isNumber }
+    return clean.isEmpty ? nil : clean
+  }
+
   public var formattedPairingCode: String? {
     guard let pairingCode else { return nil }
     let trimmed = pairingCode.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -73,16 +79,36 @@ public struct WhatsAppSettings: Equatable, Sendable, Decodable {
     return "\(clean[..<split])-\(clean[split...])"
   }
 
+  public var connectionWarning: String? {
+    guard connected, let lastError else { return nil }
+    let trimmed = lastError.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.isEmpty ? nil : trimmed
+  }
+
+  public var lastConnectedDate: Date? { Self.parseISO8601(lastConnectedAt) }
+  public var lastMessageDate: Date? { Self.parseISO8601(lastMessageAt) }
+
+  private static func parseISO8601(_ value: String?) -> Date? {
+    guard let value, !value.isEmpty else { return nil }
+    if let parsed = try? Date(value, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true).timeZone(separator: .omitted)) {
+      return parsed
+    }
+    return try? Date(value, strategy: .iso8601)
+  }
+
   public var tool: ToolStatus {
     if connected {
-      let help = ownerPhone.map { "Messages go only to \($0)." } ?? "Connected and ready to send."
+      let base = ownerPhone.map { "Messages go only to \($0)." } ?? "Connected and ready to send."
+      let help = connectionWarning.map { "\(base) \($0)" } ?? base
       return ToolStatus(value: botPhone ?? "Connected", help: help)
     }
     switch status {
     case "pairing":
       return ToolStatus(value: "Pairing…", help: "Waiting for WhatsApp pairing.")
-    case "connecting", "reconnecting":
+    case "connecting":
       return ToolStatus(value: "Connecting…", help: lastError ?? "Restoring the WhatsApp connection…")
+    case "reconnecting":
+      return ToolStatus(value: "Reconnecting…", help: lastError ?? "Restoring the WhatsApp connection…")
     case "logged_out":
       return ToolStatus(value: "Logged out", help: lastError ?? "Link WhatsApp again to keep messaging.")
     case "error":
