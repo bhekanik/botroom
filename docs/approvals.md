@@ -23,6 +23,10 @@ The native request payload is limited to 16 KiB and is never truncated for revie
 
 Each persisted approval records `id`, `jobId`, `generation`, `workerId`, `fingerprint`, `payload`, `status`, `decision`, `acknowledged`, `review`, `checkError`, `released`, `created`, and `updated`. The canonical fingerprint covers the full payload: job, generation, workspace, deadline, engine, request kind, native request ID, session ID, and exact request details. The worker journals each request before sending it and retains durable replay fences. It compacts older acknowledged settled details while retaining the newest 256 and all uncertain/pending work; see [worker retention](workers.md).
 
+## Decide from WhatsApp
+
+If you linked WhatsApp, you can also reply `approve` or `deny` there to an approval from a bot you own. See [answer an approval or a question](whatsapp.md#answer-an-approval-or-a-question).
+
 ## Retry a failed native check without running the action
 
 If classification or a required audit fails, the exact action stays pending with a persisted check error.

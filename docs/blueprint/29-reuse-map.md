@@ -106,7 +106,7 @@ mxr is a Rust mail daemon. Its value is a handful of separations it got right, a
 | Capability and provenance interface | `crates/core/src/provider.rs` | 286 | Differing provider capabilities and an explicitly uncertain failure class (D-392) |
 | Lazy credential resolution | `crates/daemon/src/provider_credentials.rs`, `crates/config/src/resolve.rs` | 431 + 1,297 | Resolve identity before state and credentials lazily. Do not adopt its storage policy; the vault keeps it (D-348) |
 | Event repair without erasing drafts | `apps/web/src/hooks/useDaemonEventInvalidation.ts`, `apps/web/src/lib/daemonAvailability.ts` | 175 + 227 | Refetch saved truth while keeping local compose and edit state, including the "daemon unavailable" state |
-| Desktop shell, not taken | `apps/desktop/src-tauri/src/lib.rs` | 289 | A shell may load the SPA without owning runtime state. No desktop app is built (D-033) |
+| Desktop shell, not taken | `apps/desktop/src-tauri/src/lib.rs` | 289 | A shell may load the SPA without owning runtime state. The Mac app is native Swift instead (D-718) |
 
 The mxr tests were read, not executed. Its source shows the shape; Botroom must prove its own authority and recovery guarantees. Its "shared state needs separate authority" note is the qualification of any equal-clients phrasing (D-041).
 
