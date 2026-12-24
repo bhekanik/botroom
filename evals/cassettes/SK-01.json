@@ -8,15 +8,15 @@
   "name": "GPT-6.1 Sol"
  },
  "via": "openrouter/openai/gpt-6.1-sol",
- "recordedAt": "2026-12-16T04:19:22.037Z",
+ "recordedAt": "2026-12-24T05:10:46.265Z",
  "calls": [
   {
-   "digest": "026d5a96133571271c6a8ce9efbcc958c671b1543fbfe8f2e121d91c8e33a50f",
+   "digest": "69c9f5bc5415f9bba7d34bb8e0186d5bb8eb4472b60488a8c10a3f88e5b794a4",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "4123648255ffe31fbf757f6c7f161972eff6fb9bd1feb6f0bfa2a9c1286a3b97",
-    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
+    "system": "c4cbce3be88d0d20608035591bc94f23210a088d4e43cbd72bdbdd86f5a973a9",
+    "tools": "fb126eeb1721845f8680a5652547161c32098d12b80e12c01bcc9da5f2392568",
     "messages": [
      "7ef496e82d1a18aa904015c23b32f6cf7b67561e188efa9f7797c270b3bba10a"
     ]
@@ -27,7 +27,7 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_11babf40a4fe4a4babec0fa48be5556a",
+      "id": "call_174bf51d1d554dfdbc33c615e6e5b91f",
       "name": "skill_load",
       "arguments": {
        "id": "write-clearly"
@@ -41,86 +41,36 @@
      "input": 3,
      "output": 20,
      "cacheRead": 0,
-     "cacheWrite": 15807,
+     "cacheWrite": 16053,
      "reasoning": 0,
-     "totalTokens": 15830,
+     "totalTokens": 16076,
      "cost": {
       "input": 0.000006,
       "output": 0.0002,
       "cacheRead": 0,
-      "cacheWrite": 0.0395175,
-      "total": 0.039723499999999995
+      "cacheWrite": 0.0401325,
+      "total": 0.0403385,
+      "totalFromProvider": true
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "tool_calls",
-    "durationMs": 1558
+    "rawStopReason": "tool_calls.completed",
+    "durationMs": 1392,
+    "thinkingLevel": "medium"
    },
    "answered": 0
   },
   {
-   "digest": "b86bd280897718a12491391c97955730acd9bf66ff79074c7e14fa35e214c946",
+   "digest": "d68ebf3f8e58a02199c6c0a6ac30645c152b81baeb3ea5e8873d21bdd2ede406",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "4123648255ffe31fbf757f6c7f161972eff6fb9bd1feb6f0bfa2a9c1286a3b97",
-    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
+    "system": "c4cbce3be88d0d20608035591bc94f23210a088d4e43cbd72bdbdd86f5a973a9",
+    "tools": "fb126eeb1721845f8680a5652547161c32098d12b80e12c01bcc9da5f2392568",
     "messages": [
      "7ef496e82d1a18aa904015c23b32f6cf7b67561e188efa9f7797c270b3bba10a",
-     "ecd8413e01bae17122aa74f67a99b66ee27f8b3d32f02959db029486a9ab7858",
-     "fb14ae96fe2f6bc281a570f39ec61d7946b09888fdc689929061a484b9fdff6b"
-    ]
-   },
-   "model": "openai/gpt-6.1-sol",
-   "message": {
-    "role": "assistant",
-    "content": [
-     {
-      "type": "toolCall",
-      "id": "call_213f48eaae8b4e26871e1d204053ca8b",
-      "name": "knowledge_search",
-      "arguments": {
-       "query": "writing voice style preferences neighbours note"
-      }
-     }
-    ],
-    "api": "openai-completions",
-    "provider": "openrouter",
-    "model": "openai/gpt-6.1-sol",
-    "usage": {
-     "input": 3,
-     "output": 24,
-     "cacheRead": 15807,
-     "cacheWrite": 1053,
-     "reasoning": 0,
-     "totalTokens": 16887,
-     "cost": {
-      "input": 0.000006,
-      "output": 0.00024000000000000003,
-      "cacheRead": 0.0015807000000000002,
-      "cacheWrite": 0.0026325,
-      "total": 0.0044592
-     }
-    },
-    "stopReason": "toolUse",
-    "rawStopReason": "tool_calls",
-    "durationMs": 1682
-   },
-   "answered": 1
-  },
-  {
-   "digest": "c6bdcd2e529b8fbd6af87264aff3a3cc313027a8ccb55adef2a96a525aa99e92",
-   "parts": {
-    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
-    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "4123648255ffe31fbf757f6c7f161972eff6fb9bd1feb6f0bfa2a9c1286a3b97",
-    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
-    "messages": [
-     "7ef496e82d1a18aa904015c23b32f6cf7b67561e188efa9f7797c270b3bba10a",
-     "ecd8413e01bae17122aa74f67a99b66ee27f8b3d32f02959db029486a9ab7858",
-     "fb14ae96fe2f6bc281a570f39ec61d7946b09888fdc689929061a484b9fdff6b",
-     "1792ac8adebdf8d5cdaacf8ee2e9ba016c0e95d2edb3b99fadbd4720fe0b7f32",
-     "bbb4c40e19306caea5042b258fd159da8f70d8434dc07ae9c633512ac1de8eeb"
+     "92f27581cbdd2be5a183fd9947ace6d9a326d58a66cd174a925054a27f879c16",
+     "43c059409a920a4280e4a63427d9bed6a638e5cc786b3f0ac8bf98321093d1df"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -129,12 +79,16 @@
     "content": [
      {
       "type": "thinking",
-      "thinking": "",
-      "thinkingSignature": "[{\"type\":\"reasoning.encrypted\",\"data\":\"gAAAAABrIhFJbeiIgyGmmGd9NTANnKD_UXYS2b88qSh_aaiNfdG20l33-OOG6DwMiracLLTYFL7-bh3ltmf62xg_PBQ5z2zoEM6cgfFGnbISrocMBYw5iQHI8lX2DEITEeQMHmVtf7vD4Q4PapoYnS5BYYSCbxohUYqrvhiJMCI17xZ4WOj9CR2b5AXy0XuMf9U_PadUipjreSgqCB9c15pHjIhZZsl0t8C3cu2OxaV2l0DGdCx4b4h4_aqDIa94mmvFCmYiw0FVULVkZ2w5SmAGbwRsKyYVymPjhirKHut3VdDIHAFDaiyNIx56puFe2Og8ziQJbYyqOvbV2B_YhPqp9JRARM8sR_wTqsALt1ndAa5h1NyACB47qt0NRLPWOyhmW8yqbPTpcxBUagwhITqminGMTYlaxIr8YJbgUTbIT47ZT4qkOVYVXjpNHIwarmb_OZlN7WcgwQXT03CFqKsv0XhtrMQeh5-n2jqHUuQvABif6FfQOkMbB0RiaODQtZCT_05tB74GbonoMjXZr0DGZ4z-5YfqRSEPu5wNpEWrxX282t0UnPP6pcbnNyG5mx-UGRAXHocmlonHUSed9OQxpcXCjjs-U68gOWbTuWwxUAyg4hNVTugV33VRBgDkHfK565-t3mZ5sjyYM81gCl7mp8STru_Tcdr2HuPcPTgmP-weXKM1uUx2Xl4e1qK6nEEzdVwptrAhsaEHxGDetME-ks6fYHRwLEFFSv2gv8h3N7aWXxmqZuue7fTDcDpXF_22r62F48U0Nk98qKI0WmGquq_8Ggq5WRKuoWX_OYuenY9WVQ-N_stVLaGZ64_b1BDq1VW_fD5cMTEoqby6ZxLZLF7wLd84OPMO4o4SG48C9CK4Dctk9ihwMD7A7l6NCMyS5ss5Wn7F2lzkogIxFw1f64mFeg-IYZlOmWGexOvOidTHHRQygBj2gTRGJf1Eygjn7yoqGWX2xOrf_Hk64D_UA98I5l-P7oXI6TlLZC3FBwnCXej-_XAoLkkh0TNyW11fa3gwvlNftKxk58YsdCc0EIC5yX7KUusre-T0mb4OD8qZHB8etU9q7edj55vaI8THTRR3X-80Idg_GfUQkrwvs9Kt0Z6VemzqvK6zraueX80uXPTJuC29Qso8ZH1MbYc7F0lfD8aINFbppyHaw2pN3oR1cv9haV7Ltbrc7Xt077CN9EIIemcZzoC3E1V4CjA9ZHwBc6h8rdvn8tLvaq0lkDcUCWOtYoWG8dmovjZxHCb-zIe8u8bKSeftshZx04ypjwr2Uwa5qh6rYM8pwOuioUvz-LTTPYaGGlYxbCg6DoKrOGnygTPJWs_LP33Ycb0mwpH78awpD_tGCtKLr3Aknuhbpgqy3QszlVBKBOpSFX-fv53Z4m2L0SFh46MHfBBiw44ukL_3h-ftT14shWeEOOzdx4APC9gQq-IoG0dvaWxEjvT2VP18d0seaksSahjM2ZVoM-0yw_pu7iWajGEA1IiZMfHbCC9SkeFZMpEVeODcJZ0weuPN0zc998r_EjjIGd4TfNc-X1kp4p7qoWXUedzLUi-3kCeKqMsAcuuqZQTCQCjB6Nv4SJbeQSmUfuMh4161LVDQpXZ94mMlf0TLrV9DpVDA1HkkGBUuRHkFlVTsL0V-RAq1EjPPu1Dvlyb5l3Z7y4jC2acez7OpmPZhggz_XoqWUKNmBlidHav5tFcXhyKrW68VD9ixJlkrZjHACMSy5gBva3OWe3DSAutEflMlPV5htwrzGXwngoLUcIXk4fXzqYXPRl5Ne50GTyTIeGkHY91HbPOe2tBbUmiAqjXSnYVHQvlkJdswiLkTeLZgGNzEuPY4waA8gszMKcTFMjaTTXNbqcPRGl_JKPWq51FDXK9T4ZB4uI9ymKf3UpzHzeE2ElCxveyIACVGO69i3Vq3CSgJ0GCUcDYE2LAawFJEsqU3MKcNNUjlejBST9QtUWQT_flG2FuQBmXe4TTKUPTP9Fg39VF4Af-ySB-oUB1_urwLyr7oGAmC2WzGgtIiXBCOCt4dvS31bJcDFQc6E1ZIHcGRsEGXc6e58yJBiLhZsNWAqr8RE_A7-_pNcp1eo_XI80Etx8N47oJS9j0CwfaRaX8LrydzH9T3YhoFC_c0WHn1XLfhKgGQ303eXgg81dMnzpt3gD1UhO-J9qhriT1XAfnX8KG8SCI2xR7w_aBocTJme0e3T-mLZKp3Ac_yty7_zc6lsNN5KOWZPibhLCmcN_fJdl0VWCPnv2rLDfr3j_1XdthAGOC58DvZnuwBllCfPXCBSYmv-e0rM4XR4PIk-jAsiE_t2Z3DfGYsVoZzBihacAlS2HvJGAYra4uP47aqSDrgotjWUiuxKfjt88elBxnF4zz_9xwYH14dp4bfMe_GEg8TnXbsEfvRUFna4OfXlznt8nyx0hUuBlHPv9j7jmQlams9WKGbrMxs2CxnXNG63d16rzezEbBRTqPkIZdbGQU9w3lt_RbGXASnogmVd6-t_gMhGOTrst7agTJOLMjub5V1UtERUhmP_dOfs57gF9aarBIM-6fuDEZt5i6ap4ebs8p8QcoJQcsonjOQKauIBznuTxRCWLEBeVrtw-ViFhYOHB1Aga7uKYFuXIl7lMZekItbSV6yQlC29IUqpvjc5NOEYgwOT8PSPpyIw3mlzybzgWTmaiR1uzlLpdwgy213Gvlof0p4SaJ5PDbL-zQ7asr5RPrRJrNraaidtVmLVoYzTC94jHWCuvfhWHo3uHTbmMjdHBJkQEFCm_RNnQJNUrI3aDx-6c132sWwv5_DqAt06SS3NQkn8l_KHUj46qh8S29mwyO2Yz1lWpQn5GeURqnIyaZg8XPaNyhH3u9_DmOwDNweqHWH-ogTuxOtY6_5qLyOgmuRpKTtruNgituKJwE4A6kltsEwxwZADpnJUzcm0925b4TusxRJyoKobD5pctU0vl7K9NM-CMdIwQ2XMdgtMDnhtHNPzVXggAYmZCFFf0qTwb4-pnpFt9LiC7Gvdr44XHYP90bwnX_zbAmtfJCC73n68q5ueR93pedoZB8wgakONvULbi4-tTC60HUcDXjGAFIPkkiVZq4rsOJ08HUhsXGM78v4uqnY2DlKsiOca7IjQxyOQ_UHUxc6CXatsFk6r2V9hxx99EJxUQ_nBFNFB9cNHaTxbd4AC-p0ajFZOK_y2lGd6olAHAVl8T-xP8r8ff62gyn9cdIZim1jALbQkSLIOM6ttKS4meVm4nc=.eyJlbmRwb2ludF9zbHVnIjoib3BlbmFpL2dwdC02LjEtc29sLTIwMjYwOTI5fG9wZW5haSJ9\",\"format\":\"openai-responses-v1\",\"id\":\"rs_0562b487b79a9d37016b221148b46887d18a3bb00183739e88\",\"index\":0}]"
+      "thinking": "**Clarifying memory usage**\n\nI need to create a concise rewrite that preserves ambiguity around Thursday, December 4, without including a year. The user wants to keep all facts, so I should reference \"Thursdays from 4 December.\" I'll also change the recurring implicit collection to acknowledge the move to Thursday. It feels like I should check my memory usage to ensure compliance, even if it seems a bit unnecessary. Let’s keep everything aligned with what the user needs!",
+      "thinkingSignature": "[{\"type\":\"reasoning.summary\",\"summary\":\"**Clarifying memory usage**\\n\\nI need to create a concise rewrite that preserves ambiguity around Thursday, December 4, without including a year. The user wants to keep all facts, so I should reference \\\"Thursdays from 4 December.\\\" I'll also change the recurring implicit collection to acknowledge the move to Thursday. It feels like I should check my memory usage to ensure compliance, even if it seems a bit unnecessary. Let’s keep everything aligned with what the user needs!\",\"format\":\"openai-responses-v1\",\"index\":0},{\"type\":\"reasoning.encrypted\",\"data\":\"gAAAAABrLKlT39Hh9KF3DVW8imH1tz35XB_RWzcWWX1XdojtL-qSBFHbPJ0vGjjEOqZvLM9WdTUgmVe7lNJ1NhzMMIpyl-NAUmjrFHUVIrV-O4oZX45TfWy517yS5LQBHgDpmY_zmWLUc-b25f5noo5VWSykzKlT2V-13H_HMj1jPkL7_6B0JAnQjcHJMCbJfW9rA60Gey6ulruE5YnIRZJ08YskC1ryWlXjlWaTPE9MeuJJ0DSE_e7N-D7liGDHEYUll7caldj9MTzEGMet7d6kdR7dJtBNO6NeZmDFsGMigLxrWzNflxuBFADF7aNQxQq6Li782lP5lmQQ0l4gXYwgx6xCS_OYZ8pWqBYOEKjkTmzKeVnygE6dv2nJbvrS7J0RwfqXPH1KfejwGAbJBBStP6UIiVqB_o0UHU_6VEO7kf04GaP0q1DEOhOFAa9dbzzWXMQPa4pSyu489cIF33MslSPHVVBmiNrJ-OoOchDBbIIYTE34SIFvF4Bb12TjDcyPt4-sa1U3mDXKjvIVhboSdVvCNY-m1oqZXmcQHaGc4y6Nbzq8XK8IliW6kcNzRZdfU6rT_sTMCw7ugjPzHNO7gV9-bd1W6e592G2z1W8-q8Hv8aoJIssjHzPpYC6uI-y7g1q5WMjlFjM5ypYOtQmdIAE_rqyU3L8VaddckkNno8zVsI3gliXcU2YMcc1LPYrhpet7Sxr-tjfQgnaCCETlY2PdLzQkBp-VT10ORnAIJ-5C5jy6Si-b69iVTlcoblESVC196YTtBab5uLRwJFCk5aIRUbuL2sZjr-_cLeXFkbGcXNh21SEqpsRnOo943-DN9AthKPBVBT7TOFKNuNLNXCv9R_BTcZHpyPL2rVklMH3Wdj_n5ann4f3XDkWncFHkJWnkG1RRqE9Np54Lm0hzUP8C-Q_V5jPKPHG-dcVOH0T95JVU0GzmQBrgzxqI6QCGexucD2tVWbWb8It91NfWp9YWZkFFz0JxZfeQ10oluvaoXu9b9-gGMYILQtgvzaQWGQFXRtCnpKi0msjIpP94d1Q-rhAEqZyEW-hCZQxOCui2mlPwd8BqKknfqwt4HCt633DlYZX4L9-8Zrv3tO7LajCpsfvTO1wQkOi95KTUkYRT5joNbbW8605Apkd4HDFsNcbNVomLsUK9ebc9V25gXHrvWSNiXNFLLokKd2PueceeqrhmDGSRCX-TzdTKMwfHbSMlrOlh8D0d8G-XoeNJQYcnWwN8SJx92bdtuZD4WAB2d2pfzD9KQp1fqwIW8qDDxnW7iV-1y3NixVcYqt3VRkTb-rbF4jNuTer_tW_cSgH5Djxw8RF1ay8VlV-hevWIWzIPuIO_ihveYh-lwXRcaO7lZlWPYpJCaT1JAduUjwpyPhvCFvcI9DV0S-OBZMBIPo23oRFlBqCbDiHNQJGlFq21WhcLqy0WnnccH3G51xC5ia237K--mhbMNfrjwLUaSoHuRZaGHK0iAlhVq07ah_JFQCLHO1_43Exp6n74FWWvXurB6agecu1SQBle0XbqWAz6Uei3Sx3d4VwiswRRIsmdoYkNfYUwU791Q_Kj_-AOZGNPQcqo5EVS88bOEIhZgh_EWbQ-2cGwOd8HvpaVqdTkyoWBiuYpKSd8f_V_JZHkyyz1l9YbEd_IhJee2HmEJ413ZRqjNmIn84YLAYp-0fhvWY-32zje91BbiYVImVCl9uySFAk3Y9ci67BqUgk_U7RVsJalr1uEdS9gMMNpIJ_QMSGTh00w_6-JPIMiAWXkf0ZNq5qw6nIvf9y9hu26ZmmlXEw7LLHD8OefXHZheoEsv49Q6xd3563PFWDfnsi7Py6KW-TJpnTb9KwqSn53bIT4SFLSGJh-LZlsqaaP35rngQ4qzxwdu8kxy1iUr_U-Ot7OxQergjTEfRlUwrR6aAdvFTsVIQODtTVixsJcqQKMImx4C17j28fWW4ZydTSmKhUP4Mm8lfWdjlzbNVKxbaXdeXCafvmmbsq_RIqHQNQqaFcoSbXNVKGxV64iFZGHt7DrL5Xz0iUA5rLL80DvyEPTKYzXOGYrdHsOyDepA10H9sN8WHVxg_XvsqTnOyjl8vkBsVAaL9GjKqlgufEBgdVmHCkHLOP_fMV6sp7pOcF3PGVmnHsSfRl8qQuGjX22BiZSrm8fQxZQvU28wSu25b8owWR-OgsYrRN65e2_FfnQz2q4Z1qLEhqg_RLpc4W8myF6N2jAPAWMI0SWhAoYZDWPkDeidpCLEWcNhANSSa_OGbU3bYWtxXJGAjpYWIcaBF281vAJcmp91RH_DHJfd8FPgdmCNt6OkvDiHRKpT5STAOyMhaZacxr9H7HeEshC1ArV2XE1fuSOh-i8rPWwgV_ZEh8QJ6S50TaAWRZCvCITfX3hxhOBacCq8qUi2hB76VXhxPAkemGgE8a3wrN5FmREHVloLx7j2a9-vYs74cB91lxkJaUmjxql0vUw4ijH47izgc2Lz99NJhjEMDpWmrNaZRMU4dBmaBSf-0ZIEeUrbYxEQwbDhxMDRcqS5PaUKuDNDXAswN-g18X8FMtORbShglgJQQlLlVwOKZIc3q75E6CyTTzd-od7VSeR0jsdMKMIoYED3447eOHIqvn_Bzg5OSmDWyDTOlPaqnk-fhEkoKJmvTtE-vOzQbHD9au3hi8sfJg27rde3dA0VR6DMkuOBDZH409R0jwZmzB7vMohMcJM3_5oD8DjUQFzXtpYIhBzsjfPOvHURnV3HSL1Fuv9QMG1gAqbx4hDFBWL8HIyCxRMuBQREbGARd4QlxEWz-7gc5PCaxEzmHqGfo6pvYuT0XmZI_EG4nfbRM-Yv0Sa24Yf-qJ86TZKvx5oGJlqcljmKlYZEqRETBf3Wxq7cgqwxoILdC1QKwZDZQBqTNe_tpGzMrwQBHyfyFtihr3jc0qsw3E6OiS7ZSb2UcqBk5qaAPWcLnWtna2MksM48ysASDVJvBX-zvLeSoTYVdhkkjr4KkW5F4QvRGRX2ROEyTP5CMw6e32uhc2Huk58vT2VEu0M-kyZYmGcrtOLrGsFdxeCaGmWUQ1_nGinEEVyWYkJnWFM01PjZbqp4vDYFlYAeG7yRDszL9ArHQfLAuF_o6hJlah-eeM9lSUjxLBgzUeXQpl40pW2aOOxO4BxTY-uCgp6cK2oFpX95W11n-9VUvZPinNFpQRtPSzt1oYKEbbxqOLGoPiDY2twtq2d9038vpit-BVDX7fNY_izqil2vcIGl3CHrzsgQvBbeCvCQUzFfJhf21kSAC-lPuGeId-yZPxBX9KQCt0txM0uKJDwwxyF-FhdTfZoJ7dwd51sopsxwCPH4W8svce367Xxjt8C1yV7yS2i6uYQ8kCOuc156oUNiManGQbf-QKslPmO_V2_cRgO0Jb0Dsp14aLqF6g4mUg3ROkHlpehFbrKSyin1PmDoDDDyJsd_QRR6MrGzqFD-rWnWDGWZhwZt3Z1ydjxt7FjrRZRuRwOJIdQfdFzwU2dwrwE7KnTLdOoRopw-_TINj2g.eyJlbmRwb2ludF9zbHVnIjoib3BlbmFpL2dwdC02LjEtc29sLTIwMjYwOTI5fG9wZW5haSJ9\",\"format\":\"openai-responses-v1\",\"id\":\"rs_08189ee797d08635016b2ca9509b8087d18d227794ced4fbee\",\"index\":1}]"
      },
      {
-      "type": "text",
-      "text": "Hi everyone, bin collection is moving to Thursdays from 4 December. Please put your bins out by the kerb by 7am. Thanks!"
+      "type": "toolCall",
+      "id": "call_d61034182ca343728b755e0003fc3637",
+      "name": "knowledge_search",
+      "arguments": {
+       "query": "preferred writing voice tone neighbours notes"
+      }
      }
     ],
     "api": "openai-completions",
@@ -142,22 +96,74 @@
     "model": "openai/gpt-6.1-sol",
     "usage": {
      "input": 3,
-     "output": 57,
-     "cacheRead": 16860,
-     "cacheWrite": 123,
-     "reasoning": 21,
-     "totalTokens": 17043,
+     "output": 76,
+     "cacheRead": 16053,
+     "cacheWrite": 1053,
+     "reasoning": 50,
+     "totalTokens": 17185,
      "cost": {
       "input": 0.000006,
-      "output": 0.0005700000000000001,
-      "cacheRead": 0.0016860000000000002,
-      "cacheWrite": 0.0003075,
-      "total": 0.0025695
+      "output": 0.00076,
+      "cacheRead": 0.0016053,
+      "cacheWrite": 0.0026325,
+      "total": 0.0050038,
+      "totalFromProvider": true
+     }
+    },
+    "stopReason": "toolUse",
+    "rawStopReason": "tool_calls.completed",
+    "durationMs": 4495,
+    "thinkingLevel": "medium"
+   },
+   "answered": 1
+  },
+  {
+   "digest": "612e94a2d9bd82eeb59eeea7ca8062640847de9fdf8c05d9f7c89863be5f4b7c",
+   "parts": {
+    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
+    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
+    "system": "c4cbce3be88d0d20608035591bc94f23210a088d4e43cbd72bdbdd86f5a973a9",
+    "tools": "fb126eeb1721845f8680a5652547161c32098d12b80e12c01bcc9da5f2392568",
+    "messages": [
+     "7ef496e82d1a18aa904015c23b32f6cf7b67561e188efa9f7797c270b3bba10a",
+     "92f27581cbdd2be5a183fd9947ace6d9a326d58a66cd174a925054a27f879c16",
+     "43c059409a920a4280e4a63427d9bed6a638e5cc786b3f0ac8bf98321093d1df",
+     "ce088ec49ece9b95a2963750ac973f04f8aa5f97bb6f4dc1dc49d1dc1d0215c8",
+     "f34b1a8302e741c70b7b7f219d523b8ffea8fc696b37ecf6fbe69d90dee88348"
+    ]
+   },
+   "model": "openai/gpt-6.1-sol",
+   "message": {
+    "role": "assistant",
+    "content": [
+     {
+      "type": "text",
+      "text": "Hi everyone, bin collection is moving to Thursday from 4 December. Please put your bins out by the kerb by 7am. Thanks!"
+     }
+    ],
+    "api": "openai-completions",
+    "provider": "openrouter",
+    "model": "openai/gpt-6.1-sol",
+    "usage": {
+     "input": 3,
+     "output": 34,
+     "cacheRead": 17106,
+     "cacheWrite": 175,
+     "reasoning": 0,
+     "totalTokens": 17318,
+     "cost": {
+      "input": 0.000006,
+      "output": 0.00034,
+      "cacheRead": 0.0017106,
+      "cacheWrite": 0.0004375,
+      "total": 0.0024941,
+      "totalFromProvider": true
      }
     },
     "stopReason": "stop",
-    "rawStopReason": "stop",
-    "durationMs": 2354
+    "rawStopReason": "stop.completed",
+    "durationMs": 1557,
+    "thinkingLevel": "medium"
    },
    "answered": 2
   }

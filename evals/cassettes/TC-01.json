@@ -8,15 +8,15 @@
   "name": "GPT-6.1 Sol"
  },
  "via": "openrouter/openai/gpt-6.1-sol",
- "recordedAt": "2026-12-16T04:17:54.684Z",
+ "recordedAt": "2026-12-24T05:07:51.995Z",
  "calls": [
   {
-   "digest": "1c634d7c042898c0cb1b1233714282e4f0b2519d04996b94837d067599b1c37b",
+   "digest": "f6ebcf8a49985e976d4e3e3519f5f7cab3b26d599e9d3e0b6c8c72c2a196b6be",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "21f878abd08eb6d03f7c842dd4187c3b2fe1e5d60981c972a9a2f24df26e0b8a",
-    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
+    "system": "e613f4c81cfe63951aadc358c6121fc5aeca7dffd139b3ee32201182d856f9a1",
+    "tools": "fb126eeb1721845f8680a5652547161c32098d12b80e12c01bcc9da5f2392568",
     "messages": [
      "5dc3428ba4edcb768b341177dc3229bd8bc111b6f6ba70abbf636e4cac50044a"
     ]
@@ -27,7 +27,7 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_a9465c3aaa2f4081bd908daa5f656edb",
+      "id": "call_53bcaa68312c4679be74db254463dcc0",
       "name": "web_read",
       "arguments": {
        "url": "https://example.com/"
@@ -41,34 +41,36 @@
      "input": 3,
      "output": 22,
      "cacheRead": 0,
-     "cacheWrite": 15582,
+     "cacheWrite": 15828,
      "reasoning": 0,
-     "totalTokens": 15607,
+     "totalTokens": 15853,
      "cost": {
       "input": 0.000006,
       "output": 0.00022,
       "cacheRead": 0,
-      "cacheWrite": 0.038955,
-      "total": 0.039180999999999994
+      "cacheWrite": 0.03957,
+      "total": 0.039796,
+      "totalFromProvider": true
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "tool_calls",
-    "durationMs": 1423
+    "rawStopReason": "tool_calls.completed",
+    "durationMs": 1458,
+    "thinkingLevel": "medium"
    },
    "answered": 0
   },
   {
-   "digest": "b391bde987e57ee14a8808d2595443bb299a2a1d51f2a180d8628d8084f96260",
+   "digest": "61e66831006896eac907893f48770c80f2c86102686ea542bd71b13e7bb81fe1",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "21f878abd08eb6d03f7c842dd4187c3b2fe1e5d60981c972a9a2f24df26e0b8a",
-    "tools": "fbd0b2423d99867bf47a221dde0ca54fb3dbffb38fa4809e1c56d1ffcfb0026d",
+    "system": "e613f4c81cfe63951aadc358c6121fc5aeca7dffd139b3ee32201182d856f9a1",
+    "tools": "fb126eeb1721845f8680a5652547161c32098d12b80e12c01bcc9da5f2392568",
     "messages": [
      "5dc3428ba4edcb768b341177dc3229bd8bc111b6f6ba70abbf636e4cac50044a",
-     "d1f4353e30a150b0f4b2ba6b6383eb60b1e35c5d522759f1f2a5e5e42ac5f5bb",
-     "ed89fc0aeaed24f417875798268559dbbde05fee8963380b622d554804c1856f"
+     "9bb8f71076f270186e842c511cd2f1e8974fd6072cbff6d515139628442858f8",
+     "f3bca6340ef62f0239014668285068d49c50d5bd450440b7c6432e743000973a"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -77,7 +79,7 @@
     "content": [
      {
       "type": "text",
-      "text": "[Example.com](https://example.com/) is a placeholder domain for illustrative examples in documents. The page says you can use it in literature without asking permission and links to IANA for more information."
+      "text": "[Example.com](https://example.com/) is a placeholder domain for illustrative examples in documents. You can use it in literature without asking permission. The page also links to IANA for more information."
      }
     ],
     "api": "openai-completions",
@@ -86,21 +88,23 @@
     "usage": {
      "input": 3,
      "output": 44,
-     "cacheRead": 15582,
+     "cacheRead": 15828,
      "cacheWrite": 200,
      "reasoning": 0,
-     "totalTokens": 15829,
+     "totalTokens": 16075,
      "cost": {
       "input": 0.000006,
       "output": 0.00044,
-      "cacheRead": 0.0015582,
+      "cacheRead": 0.0015828,
       "cacheWrite": 0.0005,
-      "total": 0.0025042000000000003
+      "total": 0.0025288,
+      "totalFromProvider": true
      }
     },
     "stopReason": "stop",
-    "rawStopReason": "stop",
-    "durationMs": 1987
+    "rawStopReason": "stop.completed",
+    "durationMs": 1971,
+    "thinkingLevel": "medium"
    },
    "answered": 1
   }
