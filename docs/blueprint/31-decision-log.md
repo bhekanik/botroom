@@ -8955,7 +8955,13 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Rejected:** a banner over the app, because the Needs-you list, its push and its count already do this job; and a message from a bot, because a report does not push (D-462).
 - **Verification:** `test/models/subscription-reconnect.test.ts` and the refused-renewal case in `test/models/subscription-accounts.test.ts`.
 
-### D-1261. Live briefing calls save dismissals, respect wrap-up stops, propagate live-call urgency to inline teammates, and skip scheduled outcome errors on inline delegations (BK, 2026-12-23)
+### D-1261. The room's daylight and daily room follow the device that shows them (BK, 2026-12-23)
+
+- **Amends:** D-088 ("daylight follows the workspace clock").
+- **Why:** the person opens Botroom on devices in different places. The room must show the time of day where they are now, not the time in the saved workspace timezone.
+- **Rule:** the web Home room (`web/src/world/use-daylight.ts`) reads the browser's timezone each minute and when the tab becomes visible. The iPhone and Mac room (`apple/Packages/BotroomKit/Sources/BotroomFeatures/RoomScreens.swift`) uses `TimeZone.autoupdatingCurrent`. The sky, the lamps, the wall clock and the daily room choice all use that zone. Timestamps, schedules and spend limits still use the saved workspace timezone.
+
+### D-1262. Live briefing calls save dismissals, respect wrap-up stops, propagate live-call urgency to inline teammates, and skip scheduled outcome errors on inline delegations (BK, 2026-12-23)
 
 - **Amends:** D-1253 and D-1255.
 - **Why:** During a scheduled noon briefing call on `fish-realtime`, six defects appeared: (1) when the caller deferred an item and asked the bot to stop reminding them, the voice model replied "I'll drop it" without calling `botroom_act`, so the teammate bot's work item stayed open; (2) after the caller answered "That's everything" to a closing check, the voice model still raised a pending item and said goodbye in the same breath; (3) inline teammate delegations (`message_bot`) did not receive `<live_voice_call>`, so a teammate hit `usage_cap` on a calendar connection and then spent 35 seconds probing paired computers and leasing a cloud browser while the caller waited, and a task-add turn ran six sequential shell `--help` calls; (4) the voice model said "let me look that up" while saving a caller update, causing an interruption, and leaked meta wording ("I won't go into them yet") in the opening; (5) the 2,000-character `CALL_REASON_MAX` cut off the last bullet of the brief mid-word; and (6) inline `message_bot` runs (`delegate-<id>`) fell through the `resultDelivery` check in `run-tracking.ts` and logged false "Scheduled run ended without run_outcome" errors.
@@ -8967,8 +8973,3 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
   5. **Boundary-safe 4,000-character call reasons (`server/notifications/call-store.ts`, `calls.ts`, `server/voice/realtime/voice-work-filter.ts`, `call-context.ts`).** `CALL_REASON_MAX` and `resolveScheduledOpening` default to 4,000 characters and trim on a line or word boundary rather than cutting mid-word.
   6. **No false scheduled-outcome errors on inline delegations (`server/conversation/turn/run-tracking.ts`).** `resultDelivery` matches all `delegate-` request IDs so inline `message_bot` runs never log "Scheduled run ended without run_outcome".
 - **Verification:** `test/voice/realtime-voice.test.ts`, `test/notifications/calls.test.ts`, `test/conversation/activity-log.test.ts`, `npm run check`, and `npm run evals:replay`.
-### D-1261. The room's daylight and daily room follow the device that shows them (BK, 2026-12-23)
-
-- **Amends:** D-088 ("daylight follows the workspace clock").
-- **Why:** the person opens Botroom on devices in different places. The room must show the time of day where they are now, not the time in the saved workspace timezone.
-- **Rule:** the web Home room (`web/src/world/use-daylight.ts`) reads the browser's timezone each minute and when the tab becomes visible. The iPhone and Mac room (`apple/Packages/BotroomKit/Sources/BotroomFeatures/RoomScreens.swift`) uses `TimeZone.autoupdatingCurrent`. The sky, the lamps, the wall clock and the daily room choice all use that zone. Timestamps, schedules and spend limits still use the saved workspace timezone.
