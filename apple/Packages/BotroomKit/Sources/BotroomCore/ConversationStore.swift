@@ -297,6 +297,11 @@ public final class ConversationStore {
 
   public func clearUnreadLanding() { landedOnUnread = false }
 
+  func forgetReadingPlace() {
+    readingAnchor = nil
+    readingAnchorOffset = 0
+  }
+
   public func finishPulse(_ revision: Int) {
     if pulseRevision == revision { pulsedRow = nil }
   }

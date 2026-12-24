@@ -9,6 +9,7 @@ function Harness({ rows, scroller }: { rows: Row[]; scroller: HTMLDivElement }) 
   const scrollerRef = useRef<HTMLDivElement | null>(scroller);
   const listRef = useRef<TranscriptHandle | null>({
     has: () => false,
+    bounds: () => null,
     scrollToKey: () => false,
   });
   useTranscriptScroll({

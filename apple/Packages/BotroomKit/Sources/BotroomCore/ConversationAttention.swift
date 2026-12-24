@@ -53,8 +53,11 @@ public final class ConversationAttention {
   private var prepared = false
   private var pendingVisible: Set<String> = []
   private var pendingPageReceipts: [Int: TranscriptReceipt] = [:]
-  public private(set) var landingCancelled = false
   private var visitPrepared = false
+  private var newestAtVisit = 0
+  private var seen: Set<String> = []
+  private var viewMeasured = false
+  private var reachedFirstUnread = false
   private var window: TranscriptWindow?
 
   public init(chatId: String, address: BotroomAddress, cookie: String, http: any HTTPClient = URLSessionHTTPClient(),
@@ -73,14 +76,21 @@ public final class ConversationAttention {
     guard !invalidated, isCurrent(), !active else { return }
     active = true
     prepared = true
+    resetVisit()
+  }
+
+  private func resetVisit() {
     context = nil
     visitPrepared = false
-    landingCancelled = false
     divider = nil
     earlier = nil
     confirmed = []
     pendingVisible = []
     pendingPageReceipts = [:]
+    newestAtVisit = 0
+    seen = []
+    viewMeasured = false
+    reachedFirstUnread = false
   }
 
   public func open(window: TranscriptWindow?) async {
@@ -88,16 +98,7 @@ public final class ConversationAttention {
     let wasPrepared = prepared
     prepared = false
     active = true
-    if !wasPrepared {
-      context = nil
-      visitPrepared = false
-      landingCancelled = false
-      divider = nil
-      earlier = nil
-      confirmed = []
-      pendingVisible = []
-      pendingPageReceipts = [:]
-    }
+    if !wasPrepared { resetVisit() }
     self.window = window
     await refresh(window: window)
   }
@@ -148,6 +149,8 @@ public final class ConversationAttention {
           divider = targets.first { loaded.contains("\($0.entryId)/\($0.messageIndex)") }
           earlier = divider == oldest ? nil : oldest
         }
+        newestAtVisit = unread.map(\.id).max() ?? 0
+        reachedFirstUnread = firstUnread.map { seen.contains(Self.key($0)) } ?? false
         visitPrepared = true
       }
       readFailed = false
@@ -176,19 +179,32 @@ public final class ConversationAttention {
     return components.string
   }
 
-  public func cancelLanding() { landingCancelled = true }
+  private var firstUnread: MessageReference? { earlier ?? divider }
 
-  public func showEarlier() -> MessageReference? {
-    guard let earlier else { return nil }
-    landingCancelled = true
-    divider = earlier
-    self.earlier = nil
-    return earlier
+  private static func key(_ message: MessageReference) -> String { "\(message.entryId)/\(message.messageIndex)" }
+
+  public var earlierUnreadCount: Int {
+    guard visitPrepared, viewMeasured, !reachedFirstUnread, firstUnread != nil else { return 0 }
+    let elsewhere = unread.count { receipt in
+      receipt.id > newestAtVisit || confirmed.contains(receipt.id) || receipt.message.map { seen.contains(Self.key($0)) } == true
+    }
+    return max(0, unreadCount - elsewhere)
   }
 
-  public func recordVisible(_ messageIDs: Set<String>, pageReceipts: [TranscriptReceipt], allowed: Bool, landedOnTarget: Bool = false) async {
-    guard allowed, active, !invalidated, isCurrent(), !messageIDs.isEmpty else { return }
-    guard context != nil || visitPrepared || landedOnTarget || landingCancelled else { return }
+  public func showFirstUnread() -> MessageReference? {
+    guard let target = firstUnread else { return nil }
+    divider = target
+    earlier = nil
+    reachedFirstUnread = true
+    return target
+  }
+
+  public func recordVisible(_ messageIDs: Set<String>, pageReceipts: [TranscriptReceipt], allowed: Bool) async {
+    guard allowed, active, !invalidated, isCurrent() else { return }
+    if !viewMeasured { viewMeasured = true }
+    if !messageIDs.isSubset(of: seen) { seen.formUnion(messageIDs) }
+    if !reachedFirstUnread, let firstUnread, messageIDs.contains(Self.key(firstUnread)) { reachedFirstUnread = true }
+    guard !messageIDs.isEmpty else { return }
     pendingVisible.formUnion(messageIDs)
     for receipt in pageReceipts where receipt.id > 0 { pendingPageReceipts[receipt.id] = receipt }
     guard !writing, context != nil else { return }

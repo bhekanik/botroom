@@ -102,11 +102,11 @@ One function, `rosterSignals` (`server/bots/roster-signals.ts`), puts each item 
 | A ChatGPT sign-in that OpenAI refuses to renew (D-1260) | The row of the bot in the owner of the sign-in's private conversation with the latest run | "Needs you to sign in to ChatGPT again" | Settings → Models, on the web and in the apps |
 | A card raised by a scheduled or wake task | The row of the bot whose conversation it delivers to | the same | The card, in that conversation |
 | A card in a hand-off between bots | The row of the bot that asks | the same | The hand-off's own thread; the apps open it in a sheet |
-| A run or computer task that did not finish | The row of the bot whose conversation it is in | "Couldn’t finish · {reason}", "A computer task didn’t finish" | The first unread reply if there is one, else the status line |
+| A run or computer task that did not finish | The row of the bot whose conversation it is in | "Couldn’t finish · {reason}", "A computer task didn’t finish" | The conversation at its latest message, where the status line is |
 | A bot's `@person` in a group | The group's row, for that person | "{bot} asks you" | That message |
 | A card in a group | The group's row, for the person whose request raised it | "{bot} needs your approval" | The room, where **Review** opens the card |
 | A failure in a group | The group's row | "{bot} couldn’t finish" | The room; reading it settles it |
-| A new reply | The bot's or the group's row | no words; a dot, and a heavier name | The first unread reply |
+| A new reply | The bot's or the group's row | no words; a dot, and a heavier name | The latest message, with a pill that counts the earlier unread ones |
 
 A helper's own thread asks nothing and has no row: a helper may only read, and what it blocks on goes to the bot that asked. A reply inside a hand-off has no row, because it goes to the bot that asked. A note that a bot asks to share is an ordinary approval card. A note that dream wrote needs no answer. A question a bot asks in plain words is in its conversation and its Requests tab, and is an unread reply.
 
@@ -161,7 +161,7 @@ Botroom records a reply as viewed only while the document is visible and focused
 
 ### The divider
 
-"New messages" is drawn once per visit, directly before the earliest unread committed assistant message, and the conversation scrolls there instead of to the end. The boundary stays fixed for that visit, including while new replies arrive and receipts commit. The next visit recalculates it, and when everything has been viewed no divider appears. One divider per visit is what makes it a place rather than a moving target.
+"New messages" is drawn once per visit, directly before the earliest unread committed assistant message. The conversation opens at its latest message, and a pill at the top says how many unread messages are above the view and goes to the divider (D-1267). The boundary stays fixed for that visit, including while new replies arrive and receipts commit. The next visit recalculates it, and when everything has been viewed no divider appears. One divider per visit is what makes it a place rather than a moving target.
 
 ### The bot's row
 
@@ -519,7 +519,7 @@ The measured effect of that bound was a snapshot payload of 345 KB becoming 74 K
 
 A rung that touches this subsystem is done when all of these are observed on the deployed release, not when the tests pass (D-068):
 
-1. Send a message, leave the tab, and return: the divider sits at the first unread reply, and it does not move while new replies arrive.
+1. Send a message, leave the tab, and return: the conversation is at its latest message, the pill counts the unread replies above the view and goes to the divider at the first of them, and the divider does not move while new replies arrive.
 2. Read a reply in one tab; the other tab's count and dot update without a reload.
 3. Trigger an approval on a computer the second account does not own: only the owner's row shows it, and the other account's phone gets no notification.
 4. Approve from a phone with the app closed, arriving from the notification: the card is the one that was pushed, and the path is inside the app.
@@ -558,7 +558,7 @@ An execution job waits only while its outcome is unknown (`needs_review`). A job
 
 ### Return to a conversation
 
-Open an unread item. **New messages** appears before the earliest unread committed assistant message, and the conversation initially scrolls there rather than past it. The boundary stays fixed for that visit, including while new replies arrive or viewed receipts commit. A subsequent visit recalculates it; when all replies have been viewed, no boundary appears.
+Open an unread item. **New messages** appears before the earliest unread committed assistant message. The conversation opens at its latest message. When unread replies are above the view, a pill at the top says how many, and choosing it goes to the boundary. The boundary stays fixed for that visit, including while new replies arrive or viewed receipts commit. A subsequent visit recalculates it; when all replies have been viewed, no boundary appears.
 
 Botroom records a message as viewed only while the document is visible and focused, no dialog covers it, and at least 48 vertical pixels (or the entire shorter message) intersect the conversation viewport. On narrow layouts, an open navigation/details overlay suspends receipts. This is a viewport receipt, not proof that you read every word of a long message. Earlier off-screen replies remain unread even if a later reply is visible. Live streaming text is not a committed received event.
 

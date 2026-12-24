@@ -588,7 +588,6 @@ struct TranscriptList: View {
       if new == .tracking || new == .interacting || new == .decelerating {
         endHold = nil
         visibilityCheck = nil
-        conversation.attention?.cancelLanding()
         if old == .idle { receiptViewport.sample(force: true) }
         placement.cancelRestoration()
         requestEarlierIfNeeded()
@@ -772,6 +771,11 @@ struct TranscriptList: View {
     .focusedSceneValue(\.messageMenu, messageMenu)
     #endif
     .background { ConversationReceiptProbe(measurements: receiptViewport).allowsHitTesting(false) }
+    .overlay(alignment: .top) {
+      if let attention = conversation.attention {
+        EarlierUnreadPill(attention: attention) { target in Task { await conversation.revealUnread(target) } }
+      }
+    }
     .safeAreaInset(edge: .top, spacing: 0) {
       VStack(spacing: 4) {
         unreadNavigation
@@ -790,14 +794,6 @@ struct TranscriptList: View {
       Task { await conversation.attention?.refresh(window: conversation.window, onlyIfWindowChanged: true) }
       receiptViewport.schedule()
     }
-    .onChange(of: conversation.attention?.divider) { _, target in
-      #if DEBUG && os(macOS)
-      if MacTranscriptPosition.tracing { BotroomLog.diagnostics.debug("UNREAD-LANDING cancelled=\(String(describing: conversation.attention?.landingCancelled), privacy: .public)") }
-      #endif
-      if let target, conversation.readingAnchor == nil, !conversation.landsOnTarget, conversation.attention?.landingCancelled == false {
-        Task { await conversation.revealUnread(target) }
-      }
-    }
   }
 
   private func configureReceipts() {
@@ -807,8 +803,7 @@ struct TranscriptList: View {
         await conversation.attention?.recordVisible(
           ids,
           pageReceipts: conversation.receipts,
-          allowed: receiptsAllowed,
-          landedOnTarget: conversation.landsOnTarget
+          allowed: receiptsAllowed
         )
       }
     }
@@ -822,16 +817,7 @@ struct TranscriptList: View {
 
   @ViewBuilder private var unreadNavigation: some View {
     if let attention = conversation.attention {
-      if attention.earlier != nil {
-        Button(Copy.earlierUnread) {
-          Haptics.play(.tap)
-          if let target = attention.showEarlier() { Task { await conversation.revealUnread(target) } }
-        }
-        .font(Typography.caption).foregroundStyle(Palette.info)
-        .buttonStyle(TactilePressStyle(scale: 0.96, hoverCornerRadius: 20)).padding(.horizontal, 14).frame(minHeight: 44)
-        .background(Palette.card, in: Capsule()).padding(.vertical, 6)
-        .accessibilityIdentifier("conversation.earlierUnread")
-      } else if attention.readFailed && live {
+      if attention.readFailed && live {
         HStack(spacing: 8) {
           Text(Copy.unreadFailed)
           Button(Copy.tryAgain) { refreshAttention() }
@@ -944,7 +930,6 @@ struct TranscriptList: View {
   }
 
   private func reveal(_ target: MessageReference) {
-    conversation.attention?.cancelLanding()
     Task { await conversation.reveal(target) }
   }
 
@@ -1198,7 +1183,6 @@ struct TranscriptList: View {
   }
 
   private func jumpToLatest() {
-    conversation.attention?.cancelLanding()
     conversation.clearUnreadLanding()
     followingBottom = true
     newBelow = false
@@ -1247,6 +1231,39 @@ struct LoadEarlierRow: View {
     .buttonStyle(.plain)
     .disabled(loading)
     .accessibilityIdentifier("conversation.loadEarlier")
+  }
+}
+
+struct EarlierUnreadPill: View {
+  let attention: ConversationAttention
+  let show: (MessageReference) -> Void
+  @ReducedMotion private var reduceMotion
+
+  var body: some View {
+    let count = attention.earlierUnreadCount
+    Group {
+      if count > 0 {
+        Button {
+          Haptics.play(.tap)
+          if let target = attention.showFirstUnread() { show(target) }
+        } label: {
+          Label(Copy.earlierUnread(count), systemImage: "arrow.up")
+            .font(Typography.caption)
+            .foregroundStyle(Palette.info)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(Palette.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(Palette.border, lineWidth: 1))
+            .frame(minHeight: 44)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(TactilePressStyle(scale: 0.96, hoverCornerRadius: 20))
+        .padding(.top, 6)
+        .transition(.opacity)
+        .accessibilityIdentifier("conversation.earlierUnread")
+      }
+    }
+    .animation(reduceMotion ? nil : TactileMotion.snappy, value: count > 0)
   }
 }
 

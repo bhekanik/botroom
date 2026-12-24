@@ -17,15 +17,14 @@ final class UnreadConversationMacTests: XCTestCase {
     defer { app.terminate() }
     let earlier = app.buttons["conversation.earlierUnread"]
     XCTAssertTrue(earlier.waitForExistence(timeout: 15))
-    XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "New messages")).firstMatch.waitForExistence(timeout: 5))
-    let first = try waitForReceipt(401, path: log)
-    XCTAssertTrue(first.contains(401), "The visible unread reply must receive its own receipt.")
-    XCTAssertFalse(first.contains(499), "The newest reply starts below the viewport.")
+    let first = try waitForReceipt(499, path: log)
+    XCTAssertFalse(first.contains(401), "Replies above the viewport must stay unread.")
     capture(app, "mac-unread-landing")
     earlier.click()
     XCTAssertTrue(earlier.waitForNonExistence(timeout: 5))
     let reply1 = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "Reply 1.", "Reply 1.")).firstMatch
     XCTAssertTrue(reply1.waitForExistence(timeout: 5))
+    XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "New messages")).firstMatch.waitForExistence(timeout: 5))
     let jump = app.buttons["Jump to latest"]
     XCTAssertTrue(jump.exists)
     jump.click()
@@ -71,7 +70,7 @@ final class UnreadConversationMacTests: XCTestCase {
     XCTAssertTrue(try Self.proof(log).isEmpty, "A loaded unread list cannot mark replies behind the sheet.")
     capture(app, "mac-unread-covered")
     done.click()
-    _ = try waitForReceipt(401, path: log)
+    _ = try waitForReceipt(499, path: log)
     capture(app, "mac-unread-dark")
   }
 

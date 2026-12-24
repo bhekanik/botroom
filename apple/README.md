@@ -430,8 +430,9 @@ ABOUT_USAGE_OUTPUT=/tmp/about-usage-mac ABOUT_USAGE_ORIGIN=http://127.0.0.1:3595
 
 ## Check unread landing and viewport receipts
 
-Open a conversation with unread replies. The New messages divider stays fixed for that visit.
-When older unread replies lie above the loaded window, Earlier unread messages opens their source page.
+Open a conversation with unread replies. It opens at the latest message.
+The New messages divider stays fixed for that visit.
+A pill at the top counts the unread replies above the view and goes to the first one, also when it lies above the loaded window.
 Jump to latest reads the tail before scrolling there.
 
 A receipt requires an active, uncovered conversation and at least 48 pt of the reply on screen.
@@ -447,7 +448,7 @@ agent-work run -- swift test --package-path apple/Packages/BotroomKit --jobs 5 -
 The Debug argument `--conversation-unread-fixture` opens 500 synthetic messages without loading an account.
 Use a separate app bundle for UI checks. `UnreadConversationMacTests` requires that isolated bundle,
 `BOTROOM_UNREAD_MAC_CHECK=1` and a writable `BOTROOM_UNREAD_MAC_LOG` path.
-It checks visible-only receipts, earlier-source navigation, the actual latest reply and a held read behind Details.
+It checks the landing at the latest reply, visible-only receipts, earlier-source navigation, the return to the latest reply and a held read behind Details.
 These fixture checks do not prove installed TestFlight or physical-device acceptance.
 
 ## Check conversation scrolling

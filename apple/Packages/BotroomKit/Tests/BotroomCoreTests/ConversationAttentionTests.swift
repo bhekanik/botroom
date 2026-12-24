@@ -206,7 +206,7 @@ extension ConversationAttentionTests {
     http.replies["POST /api/v1/attention/receipts"] = [ScriptedCommands.ok(200, #"{"data":{"saved":true},\#(ScriptedCommands.meta)}"#)]
     let value = make(http)
     value.prepareVisit()
-    await value.recordVisible(["a/0"], pageReceipts: [TranscriptReceipt(id: 1, messageKey: #"["a",0]"#)], allowed: true, landedOnTarget: true)
+    await value.recordVisible(["a/0"], pageReceipts: [TranscriptReceipt(id: 1, messageKey: #"["a",0]"#)], allowed: true)
     #expect(http.count("POST /api/v1/attention/receipts") == 0)
     await value.open(window: window(["a", "b"]))
     #expect(http.count("POST /api/v1/attention/receipts") == 1)
@@ -215,16 +215,59 @@ extension ConversationAttentionTests {
     #expect(json["eventIds"] as? [Int] == [1])
   }
 
-  @Test func unpreparedPreJumpVisibilityDoesNotBufferBeforeAttentionOpens() async throws {
+  @Test func aReplySeenBeforeAttentionOpensIsReadAndKeepsTheDividerAtTheFirstUnreadOne() async throws {
     let openReply = HTTPResult(status: 200, headers: [:], body: Data(body([(1, "a"), (2, "z")]).utf8))
-    let http = HeldAttention([openReply])
+    let saved = HTTPResult(status: 200, headers: [:], body: Data(#"{"data":{"saved":true},\#(ScriptedCommands.meta)}"#.utf8))
+    let http = GatedReceiptHTTP(get: [openReply], post: [saved])
     let value = ConversationAttention(chatId: "chat", address: try BotroomAddress.parse("https://botroom.example"), cookie: "session", http: http)
-    let opening = Task { await value.open(window: window(["a", "z"])) }
-    await http.wait()
-    await value.recordVisible(["z/0"], pageReceipts: [], allowed: true, landedOnTarget: false)
-    await http.release()
-    await opening.value
+    value.prepareVisit()
+    await value.recordVisible(["z/0"], pageReceipts: [], allowed: true)
+    #expect(value.earlierUnreadCount == 0)
+    await value.open(window: window(["a", "z"]))
     #expect(value.divider == MessageReference(entryId: "a", messageIndex: 0))
+    #expect(value.earlierUnreadCount == 1)
+    #expect(await http.sentEventIDs() == [[2]])
+  }
+
+  @Test func earlierUnreadCountsOnlyTheRepliesAboveTheViewAndLeavesOnceTheFirstIsSeen() async {
+    let http = ScriptedCommands()
+    http.replies["GET /api/v1/attention"] = [ScriptedCommands.ok(200, body([(1, "a"), (2, "b"), (3, "c")])),
+                                              ScriptedCommands.ok(200, body([(1, "a"), (2, "b"), (4, "d")]))]
+    http.replies["POST /api/v1/attention/receipts"] = Array(repeating: ScriptedCommands.ok(200, #"{"data":{"saved":true},\#(ScriptedCommands.meta)}"#), count: 3)
+    let value = make(http)
+    await value.open(window: window(["a", "b", "c"]))
+    #expect(value.earlierUnreadCount == 0, "Nothing is claimed before the view is measured.")
+    await value.recordVisible(["c/0"], pageReceipts: [], allowed: true)
+    #expect(value.earlierUnreadCount == 2)
+    await value.refresh(window: window(["a", "b", "c", "d"]))
+    #expect(value.earlierUnreadCount == 2, "A reply that arrives during the visit is below, not earlier.")
+    await value.recordVisible(["b/0"], pageReceipts: [], allowed: true)
+    #expect(value.earlierUnreadCount == 1)
+    await value.recordVisible(["a/0"], pageReceipts: [], allowed: true)
+    #expect(value.earlierUnreadCount == 0)
+  }
+
+  @Test func aViewThatShowsNoReplyStillCountsTheEarlierOnes() async {
+    let http = ScriptedCommands()
+    http.replies["GET /api/v1/attention"] = [ScriptedCommands.ok(200, body([(1, "a"), (2, "b")]))]
+    let value = make(http)
+    await value.open(window: window(["a", "b", "mine"]))
+    await value.recordVisible([], pageReceipts: [], allowed: true)
+    #expect(value.earlierUnreadCount == 2)
+    #expect(http.count("POST /api/v1/attention/receipts") == 0)
+  }
+
+  @Test func showingTheFirstUnreadReplyReachesAboveTheLoadedWindowAndEndsTheCount() async {
+    let http = ScriptedCommands()
+    http.replies["GET /api/v1/attention"] = [ScriptedCommands.ok(200, body([(1, "a"), (2, "b")], count: 240))]
+    let value = make(http)
+    await value.open(window: window(["b"]))
+    await value.recordVisible([], pageReceipts: [], allowed: true)
+    #expect(value.divider == MessageReference(entryId: "b", messageIndex: 0))
+    #expect(value.earlierUnreadCount == 240, "The count is the server's and not the length of its list.")
+    #expect(value.showFirstUnread() == MessageReference(entryId: "a", messageIndex: 0))
+    #expect(value.divider == MessageReference(entryId: "a", messageIndex: 0))
+    #expect(value.earlier == nil && value.earlierUnreadCount == 0)
   }
 
   @Test func unreadEventPostsEvenWhenOmittedFromReceivedAndPageReceipts() async throws {

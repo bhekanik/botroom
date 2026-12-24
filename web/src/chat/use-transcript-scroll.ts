@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { prefersReducedMotion } from '@/decision-cards';
 import type { WorkspaceValue } from '@/workspace-context';
 import type { Row } from '@/transcript';
@@ -60,6 +60,8 @@ export function useTranscriptScroll({
   const nearBottom = useRef(true);
   const landed = useRef<string | null>(null);
   const moved = useRef(false);
+  const dividerWanted = useRef<string | null>(null);
+  const [dividerJump, setDividerJump] = useState(0);
   const sentAt = useRef<number | null>(null);
   const intentAt = useRef(0);
   const following = useRef(false);
@@ -94,7 +96,9 @@ export function useTranscriptScroll({
       moved.current = false;
       following.current = false;
       settle.stop();
-      const onDivider = !!anchor && !!list.current?.has('new-messages');
+      const onDivider =
+        dividerWanted.current === chatId && !!anchor && !!list.current?.has('new-messages');
+      dividerWanted.current = null;
       const land = () => {
         if (moved.current) return;
         if (onDivider) list.current?.scrollToKey('new-messages', 'start', 64);
@@ -152,14 +156,16 @@ export function useTranscriptScroll({
     botId,
     scroller,
     list,
+    dividerJump,
   ]);
   const beginLanding = useCallback(() => {
     moved.current = true;
     settle.stop();
   }, [settle]);
-  const landAgain = useCallback(() => {
+  const landOnDivider = useCallback(() => {
     landed.current = null;
-    moved.current = false;
-  }, []);
-  return { nearBottom, following, markIntent, followCard, beginLanding, landAgain };
+    dividerWanted.current = chatId ?? null;
+    setDividerJump((jump) => jump + 1);
+  }, [chatId]);
+  return { nearBottom, following, moved, markIntent, followCard, beginLanding, landOnDivider };
 }
