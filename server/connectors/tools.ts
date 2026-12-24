@@ -414,6 +414,8 @@ export function connectorTools<Tool>({
         tool,
         Type,
         whatsapp,
+        resolveMedia: deps.resolveWhatsAppMedia,
+        vault: deps.vault,
         assertPrivate,
         accountOf,
         policy,

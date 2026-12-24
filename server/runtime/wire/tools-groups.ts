@@ -21,17 +21,13 @@ import { executionTools } from '../../execution/index.ts';
 import { botComputerTools } from '../../computers/index.ts';
 import { everydayTools, stampZone } from '../../tools/index.ts';
 import { wireHelperStarts } from './helper-starts.ts';
+import { createWhatsAppMediaResolver } from './whatsapp-outbound-media.ts';
 import type { Late } from './late.ts';
 import type { ToolsInput } from './tools-options.ts';
 
 export function wireToolGroups(before: ToolsInput, late: Late) {
   const {
-    suppliedLocalTools,
-    clock,
     store,
-    weather,
-    currency,
-    knowledge,
     execution,
     policy,
     requesters,
@@ -54,19 +50,8 @@ export function wireToolGroups(before: ToolsInput, late: Late) {
     cloud,
     egressRefusals,
     accessReviews,
-    todoOperations,
     connectors,
-    browserTabs,
-    t3Code,
-    scheduleRuns,
     vault,
-    credentialRequests,
-    outboundPhone,
-    webSearch,
-    jobSearch,
-    assertPrivateConnection,
-    appConnections,
-    mcpServers,
     mail,
     usableModelsNow,
     modelFallback,
@@ -172,7 +157,7 @@ export function wireToolGroups(before: ToolsInput, late: Late) {
     tool,
     Type,
     deps: {
-      knowledge,
+      knowledge: before.knowledge,
       recallSource,
       accountOf,
       knowledgeCaptureSources,
@@ -255,7 +240,7 @@ export function wireToolGroups(before: ToolsInput, late: Late) {
     Type,
     deps: {
       store,
-      credentialRequests,
+      credentialRequests: before.credentialRequests,
       vault,
       accountOf,
       onCardRequested: (chatId) => {
@@ -361,7 +346,7 @@ export function wireToolGroups(before: ToolsInput, late: Late) {
       get calls() {
         return late.calls;
       },
-      outboundPhone,
+      outboundPhone: before.outboundPhone,
     },
   });
 
@@ -369,24 +354,25 @@ export function wireToolGroups(before: ToolsInput, late: Late) {
     tool,
     Type,
     deps: {
-      suppliedLocalTools,
-      todoOperations,
+      suppliedLocalTools: before.suppliedLocalTools,
+      todoOperations: before.todoOperations,
       execution,
       store,
       connectors,
       accountOf,
-      browserTabs,
+      browserTabs: before.browserTabs,
       mail,
       stopEpochs,
       policy,
       trustOfRoot,
-      appConnections,
-      mcpServers,
+      appConnections: before.appConnections,
+      mcpServers: before.mcpServers,
       vault,
       appleHealth: before.appleHealth,
       whatsapp: before.whatsapp,
+      resolveWhatsAppMedia: createWhatsAppMediaResolver(before),
       publicOrigin: () => pagesConfig.appOrigin || process.env.BOTROOM_PUBLIC_ORIGIN || null,
-      assertPrivate: assertPrivateConnection,
+      assertPrivate: before.assertPrivateConnection,
       scheduledRoot,
       initiativeRoot,
       heartbeatRoot,
@@ -423,7 +409,7 @@ export function wireToolGroups(before: ToolsInput, late: Late) {
       get continuations() {
         return late.continuations;
       },
-      t3Code,
+      t3Code: before.t3Code,
     },
   });
   const computers = botComputerTools({
@@ -466,12 +452,12 @@ export function wireToolGroups(before: ToolsInput, late: Late) {
       initiativeRoot,
       webRead,
       store,
-      webSearch,
-      jobSearch,
+      webSearch: before.webSearch,
+      jobSearch: before.jobSearch,
       homeAssistant: before.homeAssistant,
-      clock,
-      currency,
-      weather,
+      clock: before.clock,
+      currency: before.currency,
+      weather: before.weather,
       toolEffect,
       watchSearchSetup: (chatId, run, provider) =>
         late.blockedRequests.watch(chatId, run, {

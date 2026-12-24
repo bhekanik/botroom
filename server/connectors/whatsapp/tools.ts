@@ -1,7 +1,9 @@
 import type { Type as TypeBuilder, TSchema } from 'typebox';
 import { ApplicationFailure } from '../../access/index.ts';
 import type { RunRow } from '../../store/index.ts';
+import type { Vault } from '../../vault/index.ts';
 import { botChatUrl } from '../managed/gmail-attribution.ts';
+import { isInspectableTextMime } from './media-mime.ts';
 import type { WhatsAppService } from './service.ts';
 
 type AssertPrivateConnection = (
@@ -51,6 +53,34 @@ type WhatsAppPolicy = {
     | undefined;
 };
 
+export type ResolvedWhatsAppOutboundMedia = {
+  bytes: Buffer;
+  fileName: string;
+  mime?: string | null;
+};
+
+export type ResolveWhatsAppMedia = (input: {
+  account: string;
+  chatId: string;
+  botId: string;
+  principals: string[];
+  artifactId?: string;
+  attachmentId?: string;
+  path?: string;
+  jobId?: string;
+  fileName?: string;
+}) => Promise<ResolvedWhatsAppOutboundMedia>;
+
+type WhatsAppSendArgs = {
+  message?: string;
+  artifactId?: string;
+  attachmentId?: string;
+  path?: string;
+  jobId?: string;
+  fileName?: string;
+};
+
+const MAX_VAULT_TEXT_SCAN_BYTES = 256 * 1024;
 const NOT_SET_UP =
   'WhatsApp isn’t connected for this account. Offer the person an inline setting card right in this chat via propose_setting (load it with tool_search if needed) with setting "open_settings" and value { section: "whatsapp" } instead of telling them to hunt through Settings.';
 
@@ -58,6 +88,8 @@ export function buildWhatsAppTools<Tool>({
   tool,
   Type,
   whatsapp,
+  resolveMedia,
+  vault,
   assertPrivate,
   accountOf,
   policy,
@@ -72,6 +104,8 @@ export function buildWhatsAppTools<Tool>({
   tool: ToolFactory<Tool>;
   Type: typeof TypeBuilder;
   whatsapp?: WhatsAppService | null;
+  resolveMedia?: ResolveWhatsAppMedia | null;
+  vault?: Pick<Vault, 'leaks'> | null;
   assertPrivate?: AssertPrivateConnection | null;
   accountOf: (chat: ToolChat) => string;
   policy: WhatsAppPolicy;
@@ -87,34 +121,102 @@ export function buildWhatsAppTools<Tool>({
 }) {
   if (!whatsapp) return [] as Tool[];
   return [
-    tool<{ message: string }>(
+    tool<WhatsAppSendArgs>(
       'whatsapp_send',
-      'Send a WhatsApp message from this account’s linked bot WhatsApp number directly to the account owner’s own WhatsApp number. Automatically prefixes your bot name and adds a link back to this Botroom chat. Cannot message external people.',
+      'Send a WhatsApp text message or file (image, PDF, audio, or document up to 25 MB) from this account’s linked bot number directly to the account owner’s WhatsApp number. Give message, or attach one file via artifactId, attachmentId, or a bot computer path with jobId (message becomes the caption). Cannot message external people.',
       Type.Object(
         {
-          message: Type.String({
-            minLength: 1,
-            maxLength: 8000,
-            description: 'Plain-text WhatsApp message to send to the owner.',
-          }),
+          message: Type.Optional(
+            Type.String({
+              minLength: 1,
+              maxLength: 8000,
+              description: 'Plain-text WhatsApp message (or caption when sending a file).',
+            }),
+          ),
+          artifactId: Type.Optional(
+            Type.String({
+              minLength: 1,
+              maxLength: 200,
+              description: 'Saved Library file or artifact ID from this chat or bot.',
+            }),
+          ),
+          attachmentId: Type.Optional(
+            Type.String({
+              minLength: 1,
+              maxLength: 200,
+              description: 'Chat attachment ID from this conversation.',
+            }),
+          ),
+          path: Type.Optional(
+            Type.String({
+              minLength: 1,
+              maxLength: 1000,
+              description: 'File path inside your bot computer home (requires jobId).',
+            }),
+          ),
+          jobId: Type.Optional(
+            Type.String({
+              minLength: 1,
+              maxLength: 200,
+              description: 'Job ID from cloud_acquire when sending a file by path.',
+            }),
+          ),
+          fileName: Type.Optional(
+            Type.String({
+              minLength: 1,
+              maxLength: 200,
+              description: 'Optional display filename for document attachments.',
+            }),
+          ),
         },
         { additionalProperties: false },
       ),
       async (args, api, _ctx, chat, bot, capture) => {
         const account = accountOf(chat);
-        assertPrivate?.(account, { chatId: chat.id, botIds: [...chat.lineage, bot.id] });
+        const principals = [...chat.lineage, bot.id];
+        assertPrivate?.(account, { chatId: chat.id, botIds: principals });
         const ownerPhone = whatsapp.ownerPhoneOf(account);
         if (!ownerPhone || !whatsapp.isConnected(account)) {
           return { status: 'not_connected', notice: NOT_SET_UP };
         }
+
+        const mediaSources = [args.artifactId, args.attachmentId, args.path].filter(
+          (value) => typeof value === 'string' && value.trim().length > 0,
+        );
+        if (mediaSources.length > 1) {
+          throw new ApplicationFailure(
+            'invalid_input',
+            'Choose only one of artifactId, attachmentId, or path.',
+          );
+        }
+        if (args.path && !args.jobId) {
+          throw new ApplicationFailure(
+            'invalid_input',
+            'Give the jobId from cloud_acquire when sending a file by path.',
+          );
+        }
+        if (args.jobId && !args.path) {
+          throw new ApplicationFailure('invalid_input', 'jobId is used only together with path.');
+        }
+        const messageText = args.message?.trim() ?? '';
+        const hasMedia = mediaSources.length === 1;
+        if (!hasMedia && !messageText) {
+          throw new ApplicationFailure(
+            'invalid_input',
+            'Give a message or a file (artifactId, attachmentId, or path with jobId).',
+          );
+        }
+
         const rootRunId = capture.run.rootRunId;
+        const targetLabel =
+          args.fileName?.trim() || args.path?.trim() || args.artifactId || args.attachmentId || '';
         const decision = policy.decideToolCall({
           name: 'whatsapp_send',
-          args: { message: args.message },
+          args: { ...args },
           chatId: chat.id,
           botId: bot.id,
           account,
-          principals: [...chat.lineage, bot.id],
+          principals,
           rootRunId,
           trust: {
             ...trustOfRoot(rootRunId),
@@ -125,9 +227,13 @@ export function buildWhatsAppTools<Tool>({
           requestKey: `tool-${api.taskId}`,
           deadline: capture.run.deadline,
           review: {
-            words: 'send you a WhatsApp message',
-            title: 'Send you a WhatsApp message',
-            reason: `Send a WhatsApp message to ${ownerPhone}.`,
+            words: hasMedia
+              ? `send you a file over WhatsApp${targetLabel ? ` (${targetLabel})` : ''}`
+              : 'send you a WhatsApp message',
+            title: hasMedia ? 'Send you a file on WhatsApp' : 'Send you a WhatsApp message',
+            reason: hasMedia
+              ? `Send a file${targetLabel ? ` (${targetLabel})` : ''} to ${ownerPhone} on WhatsApp.`
+              : `Send a WhatsApp message to ${ownerPhone}.`,
             destination: ownerPhone,
           },
         });
@@ -138,7 +244,7 @@ export function buildWhatsAppTools<Tool>({
             cardId: decision.cardId,
             reason: decision.reason,
             notice:
-              'Nothing was sent yet. The person sees an approval card in this chat. If they allow it, call whatsapp_send again with the same message.',
+              'Nothing was sent yet. The person sees an approval card in this chat. If they allow it, call whatsapp_send again with the same arguments.',
           };
         }
         if (decision && decision.decision !== 'allow') {
@@ -149,16 +255,72 @@ export function buildWhatsAppTools<Tool>({
             'policy_blocked',
           );
         }
+
+        if (messageText && vault?.leaks(account, messageText)) {
+          throw new ApplicationFailure(
+            'operation_denied',
+            'Blocked WhatsApp message because it appears to contain a saved secret.',
+            'not_accepted',
+            'secret_blocked',
+          );
+        }
+
         const chatUrl = botChatUrl(
           publicOrigin?.() || process.env.BOTROOM_PUBLIC_ORIGIN || '',
           bot.id,
         );
-        return whatsapp.sendToOwner(account, {
-          message: args.message,
+        if (!hasMedia) {
+          return whatsapp.sendToOwner(account, {
+            message: messageText,
+            botId: bot.id,
+            botName: bot.name,
+            chatId: chat.id,
+            chatUrl,
+            runId: capture.run.id,
+            priority: 'tool',
+          });
+        }
+
+        if (!resolveMedia) {
+          throw new ApplicationFailure(
+            'unavailable',
+            'Sending files over WhatsApp is not available in this runtime.',
+          );
+        }
+        const resolved = await resolveMedia({
+          account,
+          chatId: chat.id,
+          botId: bot.id,
+          principals,
+          artifactId: args.artifactId,
+          attachmentId: args.attachmentId,
+          path: args.path,
+          jobId: args.jobId,
+          fileName: args.fileName,
+        });
+        if (
+          vault &&
+          resolved.bytes.length <= MAX_VAULT_TEXT_SCAN_BYTES &&
+          isInspectableTextMime(resolved.mime ?? '', resolved.fileName) &&
+          vault.leaks(account, resolved.bytes.toString('utf8'))
+        ) {
+          throw new ApplicationFailure(
+            'operation_denied',
+            'Blocked WhatsApp file because it appears to contain a saved secret.',
+            'not_accepted',
+            'secret_blocked',
+          );
+        }
+        return whatsapp.sendMediaToOwner(account, {
+          bytes: resolved.bytes,
+          fileName: resolved.fileName,
+          mime: resolved.mime,
+          caption: messageText || null,
           botId: bot.id,
           botName: bot.name,
           chatId: chat.id,
           chatUrl,
+          includeLink: false,
           runId: capture.run.id,
           priority: 'tool',
         });

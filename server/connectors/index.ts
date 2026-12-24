@@ -2,6 +2,13 @@ export { AppleHealth } from './apple-health/service.ts';
 export type { AppleHealthOptions, AppleHealthSettingsView } from './apple-health/service.ts';
 export { WhatsAppService, WhatsAppError } from './whatsapp/service.ts';
 export {
+  WHATSAPP_MAX_IMAGE_BYTES,
+  WHATSAPP_MAX_MEDIA_BYTES,
+  classifyWhatsAppMediaKind,
+  detectWhatsAppMediaMime,
+} from './whatsapp/media-mime.ts';
+export type { ResolveWhatsAppMedia, ResolvedWhatsAppOutboundMedia } from './whatsapp/tools.ts';
+export {
   markdownToWhatsApp,
   normalizeWhatsAppPhone,
   resolveBotAddressing,
@@ -12,9 +19,13 @@ export type {
   WhatsAppInboundMedia,
   WhatsAppInboundMessage,
   WhatsAppOptions,
+  WhatsAppOutboundMediaKind,
+  WhatsAppOutboundMediaPayload,
   WhatsAppOwnerInboundEvent,
   WhatsAppPairingMode,
   WhatsAppSendInput,
+  WhatsAppSendMediaInput,
+  WhatsAppSendMediaResult,
   WhatsAppSendPriority,
   WhatsAppSendResult,
   WhatsAppSettingsView,

@@ -67,6 +67,41 @@ export type WhatsAppSendInput = {
   priority?: WhatsAppSendPriority;
 };
 
+export type WhatsAppOutboundMediaKind = 'image' | 'document' | 'audio';
+
+export type WhatsAppOutboundMediaPayload = {
+  kind: WhatsAppOutboundMediaKind;
+  bytes: Buffer;
+  mime: string;
+  fileName: string;
+  caption?: string;
+};
+
+export type WhatsAppSendMediaInput = {
+  bytes: Buffer;
+  fileName: string;
+  mime?: string | null;
+  caption?: string | null;
+  botId?: string | null;
+  botName?: string | null;
+  chatId?: string | null;
+  chatUrl?: string | null;
+  includeLink?: boolean;
+  runId?: string | null;
+  priority?: WhatsAppSendPriority;
+};
+
+export type WhatsAppSendMediaResult = {
+  status: 'sent';
+  to: string;
+  from: string | null;
+  mediaKind: WhatsAppOutboundMediaKind;
+  fileName: string;
+  mime: string;
+  bytes: number;
+  messageIds: string[];
+};
+
 export type WhatsAppSendResult = {
   status: 'sent';
   to: string;
@@ -128,6 +163,7 @@ export type WhatsAppTransportHandlers = {
 
 export type WhatsAppTransportSession = {
   sendText: (jid: string, text: string) => Promise<string | null>;
+  sendMedia?: (jid: string, media: WhatsAppOutboundMediaPayload) => Promise<string | null>;
   sendPresence?: (jid: string, state: 'composing' | 'paused') => Promise<void>;
   sendReaction?: (jid: string, waMessageId: string, emoji: string) => Promise<void>;
   markRead?: (jid: string, waMessageId: string) => Promise<void>;

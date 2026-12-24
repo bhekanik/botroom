@@ -67,6 +67,7 @@ CAUTION: Anyone who can send messages from your WhatsApp number can approve a bo
 
 - Botroom accepts messages only from the number in `Your WhatsApp number`. It ignores other people and group chats.
 - Bots can send only to that same number. They cannot use WhatsApp to contact anyone else.
+- Bots can send you text, images (up to 16 MB as photos, larger images up to 25 MB as documents), PDFs, audio clips, and other files up to 25 MB from your chat, Library, or bot computer.
 - Bots receive text, photos and documents, with their captions. A photo in PNG or JPEG can be up to 4 MB, a plain text file up to 256 KB, and any other file up to 25 MB.
 - Bots receive the transcript of a voice note. This needs a speech-to-text provider in `Settings > Tools > Voice`, and that provider receives the audio.
 - Botroom does not accept videos, stickers, contacts or locations. It replies that the type is not supported.
