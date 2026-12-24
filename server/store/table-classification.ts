@@ -350,6 +350,7 @@ export const DELETE = Object.freeze([
   'cloud_cancelled_roots',
   'computer_private_ranges',
   'app_writes',
+  'email_inline_images',
   'app_reconnect_requests',
   'subscription_reconnect_requests',
   'conversation_requests',

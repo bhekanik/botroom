@@ -74,6 +74,7 @@ export const CLEARED = Object.freeze({
   intent_questions: 'Question cards of the cleared conversation.',
   credential_requests: 'Credential cards of the cleared conversation.',
   app_writes: 'Receipts of connected-app changes made in the cleared conversation.',
+  email_inline_images: 'Hosted inline PNG email assets generated during the cleared conversation.',
   setting_cards: 'Setting cards of the cleared conversation.',
   setting_card_aliases: 'Aliases of those cards.',
   app_reconnect_requests:

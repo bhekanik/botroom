@@ -340,6 +340,7 @@ export {
 } from './schemas/knowledge.ts';
 export {
   APP_IDS,
+  GmailInlineImage,
   GoogleAccess,
   GoogleService,
   GoogleServices,

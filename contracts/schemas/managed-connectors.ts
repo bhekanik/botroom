@@ -83,6 +83,41 @@ export const GmailSendEdit = GmailFields.refine(
   fitsRecipientLimit,
   'At most 20 recipients in all.',
 );
+const InlineImageCid = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[A-Za-z0-9._-]+$/, 'Use letters, digits, dots, underscores, or hyphens for cid.');
+export const GmailInlineImage = z
+  .strictObject({
+    cid: InlineImageCid.describe('Content-ID referenced from HTML as <img src="cid:NAME">.'),
+    svg: z
+      .string()
+      .min(1)
+      .max(64 * 1024)
+      .optional()
+      .describe(
+        'Standalone <svg> markup (charts, timelines, diagrams). Botroom sanitizes and renders it to PNG.',
+      ),
+    pngBase64: z
+      .string()
+      .min(1)
+      .max(700_000)
+      .optional()
+      .describe('Base64-encoded PNG bytes (at most 512 KiB decoded).'),
+    width: z
+      .number()
+      .int()
+      .min(64)
+      .max(1600)
+      .optional()
+      .describe('Target PNG pixel width when rendering svg (default 1120).'),
+  })
+  .refine(
+    (value) => Boolean(value.svg) !== Boolean(value.pngBase64),
+    'Provide either svg or pngBase64 for each inline image, not both.',
+  );
 export const gmailSendInput = (account: z.ZodOptional<z.ZodString>) =>
   GmailFields.extend({
     account,
@@ -95,7 +130,25 @@ export const gmailSendInput = (account: z.ZodOptional<z.ZodString>) =>
     to: z.array(MailAddress).min(1).max(20),
     cc: z.array(MailAddress).max(20).optional(),
     bcc: z.array(MailAddress).max(20).optional(),
-  }).refine(fitsRecipientLimit, 'At most 20 recipients in all.');
+    inlineImages: z
+      .array(GmailInlineImage)
+      .max(6)
+      .optional()
+      .describe(
+        'Optional inline PNG graphics referenced from HTML as <img src="cid:NAME">. Provide svg or pngBase64; requires isHtml: true.',
+      ),
+  })
+    .refine(fitsRecipientLimit, 'At most 20 recipients in all.')
+    .refine(
+      (value) => !value.inlineImages?.length || value.isHtml === true,
+      'inlineImages requires isHtml: true.',
+    )
+    .refine(
+      (value) =>
+        !value.inlineImages?.length ||
+        new Set(value.inlineImages.map((image) => image.cid)).size === value.inlineImages.length,
+      'Each inline image must have a unique cid.',
+    );
 const Id = z.string().min(1).max(200);
 export const AppConnectionState = z.enum([
   'pending',

@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { ApplicationFailure } from '../../access/index.ts';
 import {
-  mxrComposeCommand,
+  isValidMxrStageDir,
+  mxrComposePlan,
   mxrReadCommand,
   parseMxrComposeOutput,
   type MailFallbackAccount,
@@ -167,7 +168,7 @@ export function createMailFallback({
       }
       return [...byEmail.values()].sort((a, b) => a.email.localeCompare(b.email));
     },
-    send: async (owner, target, change, context, { cardId, draft }) => {
+    send: async (owner, target, change, context, { cardId, draft, inlineImages }) => {
       const worker = execution.workers().find((item) => item.id === target.workerId);
       if (!worker || !workerGrants(worker, owner, context.botIds)) {
         throw new ApplicationFailure(
@@ -177,7 +178,7 @@ export function createMailFallback({
           'tool_failed',
         );
       }
-      const command = mxrComposeCommand({
+      const plan = mxrComposePlan({
         account: target.email,
         to: change.to as string[],
         cc: change.cc as string[] | undefined,
@@ -186,54 +187,127 @@ export function createMailFallback({
         body: String(change.body ?? ''),
         isHtml: Boolean(change.isHtml),
         draft,
+        inlineImages,
       });
       const botId = context.botIds.at(-1)!;
-      const key = shellAuthKey(context.chatId, botId, owner, target.workerId, command);
       const trust = execution.trustOfRoot?.(context.rootRunId) ?? {};
-      const done = await withPreAuth(key, async () => {
-        const job = execution.submit(
-          {
-            kind: 'shell',
-            workerId: target.workerId,
-            command,
-            intent: draft ? 'Save email draft via mxr' : 'Send email via mxr',
-            timeoutMs: 45_000,
-          },
-          {
-            botId,
-            chatId: context.chatId,
-            requestId: `mail-write-${createHash('sha256')
-              .update(JSON.stringify([cardId, target.workerId, target.email]))
-              .digest('hex')}`,
-            authorizingBotIds: context.botIds,
-            deadline: Date.now() + 50_000,
-            account: owner,
-            ...trust,
-          },
+      const runShell = async (
+        command: string,
+        intent: string,
+        requestKey: string,
+        timeoutMs = 45_000,
+      ) => {
+        const key = shellAuthKey(context.chatId, botId, owner, target.workerId, command);
+        const done = await withPreAuth(key, async () => {
+          const job = execution.submit(
+            {
+              kind: 'shell',
+              workerId: target.workerId,
+              command,
+              intent,
+              timeoutMs,
+            },
+            {
+              botId,
+              chatId: context.chatId,
+              requestId: requestKey,
+              authorizingBotIds: context.botIds,
+              deadline: Date.now() + timeoutMs + 5_000,
+              account: owner,
+              ...trust,
+            },
+          );
+          return execution.wait(job.id, Math.max(15_000, timeoutMs - 5_000));
+        });
+        return done;
+      };
+      const baseRequestHash = createHash('sha256')
+        .update(JSON.stringify([cardId, target.workerId, target.email]))
+        .digest('hex');
+      const runFinalSend = async (command: string) => {
+        const done = await runShell(
+          command,
+          draft ? 'Save email draft via mxr' : 'Send email via mxr',
+          `mail-write-${baseRequestHash}`,
         );
-        return execution.wait(job.id, 40_000);
-      });
-      if (!done || !['completed', 'failed', 'cancelled', 'needs_review'].includes(done.status)) {
-        throw new ApplicationFailure(
-          'operation_denied',
-          'Timed out waiting for mxr on your computer.',
-          'not_accepted',
-          'outcome_unknown',
-        );
+        if (!done || !['completed', 'failed', 'cancelled', 'needs_review'].includes(done.status)) {
+          throw new ApplicationFailure(
+            'operation_denied',
+            'Timed out waiting for mxr on your computer.',
+            'not_accepted',
+            'outcome_unknown',
+          );
+        }
+        const result = done.result && 'output' in done.result ? done.result : null;
+        if (done.status !== 'completed' || !result || result.exitCode !== 0) {
+          const detail = (result?.error || done.result?.error || result?.output || '')
+            .trim()
+            .slice(0, 240);
+          throw new ApplicationFailure(
+            'operation_denied',
+            detail ? `mxr refused this email: ${detail}` : 'mxr could not send this email.',
+            'not_accepted',
+            'tool_failed',
+          );
+        }
+        return parseMxrComposeOutput(result.output);
+      };
+      if (plan.mode === 'single') {
+        return runFinalSend(plan.command);
       }
-      const result = done.result && 'output' in done.result ? done.result : null;
-      if (done.status !== 'completed' || !result || result.exitCode !== 0) {
-        const detail = (result?.error || done.result?.error || result?.output || '')
-          .trim()
-          .slice(0, 240);
+      const mkDone = await runShell(
+        plan.mkdtempCommand,
+        'Prepare temporary folder for inline email images',
+        `mail-stage-dir-${baseRequestHash}`,
+        20_000,
+      );
+      const mkResult = mkDone?.result && 'output' in mkDone.result ? mkDone.result : null;
+      const tmpDir = mkResult?.output?.trim() ?? '';
+      if (
+        mkDone?.status !== 'completed' ||
+        mkResult?.exitCode !== 0 ||
+        !isValidMxrStageDir(tmpDir)
+      ) {
         throw new ApplicationFailure(
           'operation_denied',
-          detail ? `mxr refused this email: ${detail}` : 'mxr could not send this email.',
+          'Could not stage inline email images on your computer.',
           'not_accepted',
           'tool_failed',
         );
       }
-      return parseMxrComposeOutput(result.output);
+      let stagedOk = false;
+      try {
+        const chunks = plan.stageChunks(tmpDir);
+        for (let i = 0; i < chunks.length; i++) {
+          const chunkDone = await runShell(
+            chunks[i]!,
+            'Stage inline email image data',
+            `mail-stage-chunk-${baseRequestHash}-${i}`,
+            20_000,
+          );
+          const chunkRes =
+            chunkDone?.result && 'output' in chunkDone.result ? chunkDone.result : null;
+          if (chunkDone?.status !== 'completed' || chunkRes?.exitCode !== 0) {
+            throw new ApplicationFailure(
+              'operation_denied',
+              'Could not finish staging inline email images on your computer.',
+              'not_accepted',
+              'tool_failed',
+            );
+          }
+        }
+        stagedOk = true;
+      } finally {
+        if (!stagedOk) {
+          await runShell(
+            plan.cleanupCommand(tmpDir),
+            'Clean up staged email images',
+            `mail-stage-clean-${baseRequestHash}`,
+            15_000,
+          ).catch(() => {});
+        }
+      }
+      return runFinalSend(plan.sendCommand(tmpDir));
     },
   };
   const localSearch = async (
