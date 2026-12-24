@@ -63,10 +63,17 @@ export { Mail } from './managed/mail.ts';
 export { GmailId } from './managed/mail-schemas.ts';
 export { MailQuery } from './managed/mxr-read.ts';
 export {
+  isValidMxrStageDir,
   mxrComposeCommand,
+  mxrComposePlan,
   mxrReadCommand,
   parseMxrComposeOutput,
 } from './managed/mxr-fallback.ts';
+export {
+  resolveGmailInlineImages,
+  rewriteCidImages,
+  type ResolvedInlineImage,
+} from './managed/gmail-inline-images.ts';
 export type { MailFallbackAccount, MailSendFallback } from './managed/app-connection-state.ts';
 export type {
   CheckObservation,

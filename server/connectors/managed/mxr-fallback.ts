@@ -1,7 +1,5 @@
-import { gzipSync } from 'node:zlib';
-import { z } from 'zod';
-import type { DatabaseSync } from 'node:sqlite';
 import { ApplicationFailure } from '../../access/index.ts';
+import type { DatabaseSync } from 'node:sqlite';
 import { bounded } from './app-connection-output.ts';
 import type {
   Context,
@@ -12,6 +10,18 @@ import type {
 } from './app-connection-state.ts';
 import { LocalProblem, type MailContext, type MailRoute, type MailWorker } from './mail-schemas.ts';
 import { INDEXED_MAIL_CLIS, parseIndexedMail } from './mxr-read.ts';
+import type { ResolvedInlineImage } from './gmail-inline-images.ts';
+import { parseMxrCatOutput } from './mxr-commands.ts';
+export {
+  isValidMxrStageDir,
+  mxrComposeCommand,
+  mxrComposePlan,
+  mxrReadCommand,
+  parseMxrCatOutput,
+  parseMxrComposeOutput,
+  type MxrComposeInput,
+  type MxrComposePlan,
+} from './mxr-commands.ts';
 
 const COMPOSIO_FALLBACK_REASONS = new Set([
   'needs_reconnect',
@@ -23,42 +33,6 @@ const COMPOSIO_FALLBACK_REASONS = new Set([
   'schema_changed',
   'not_configured',
 ]);
-
-const Email = z.email().transform((value) => value.toLowerCase());
-const EmailList = z.array(Email).min(1).max(20);
-const OptionalEmailList = z.array(Email).max(20).optional();
-
-const MxrCatSchema = z.object({
-  message_id: z.string(),
-  text_plain: z.string().nullable().optional(),
-  text_html: z.string().nullable().optional(),
-  attachments: z.array(z.unknown()).optional(),
-  fetched_at: z.string().nullable().optional(),
-  metadata: z.record(z.string(), z.unknown()).nullable().optional(),
-});
-
-const MxrComposeInputSchema = z.object({
-  account: Email,
-  to: EmailList,
-  cc: OptionalEmailList,
-  bcc: OptionalEmailList,
-  subject: z
-    .string()
-    .max(500)
-    .refine((value) => !/[\r\n\0]/.test(value), 'Subject cannot contain line breaks.'),
-  body: z
-    .string()
-    .max(32 * 1024)
-    .refine((value) => !value.includes('\0'), 'Body cannot contain null bytes.'),
-  isHtml: z.boolean().optional(),
-  draft: z.boolean().optional(),
-});
-
-export type MxrComposeInput = z.input<typeof MxrComposeInputSchema>;
-
-function quoteShell(value: string): string {
-  return `'${value.replaceAll("'", `'\\''`)}'`;
-}
 
 export function rankMailWorkers(workers: MailWorker[]): MailWorker[] {
   const score = (worker: MailWorker) => {
@@ -81,69 +55,6 @@ export function isComposioFallbackError(error: unknown): boolean {
     typeof error.reason === 'string' &&
     COMPOSIO_FALLBACK_REASONS.has(error.reason)
   );
-}
-
-export function mxrReadCommand(account: string, messageId: string): string {
-  const email = Email.parse(account);
-  const id = z.uuid().parse(messageId);
-  return `mxr cat --account ${quoteShell(email)} --format json -- ${quoteShell(id)}`;
-}
-
-export function parseMxrCatOutput(stdout: string) {
-  const parsed = MxrCatSchema.parse(JSON.parse(stdout));
-  const replyTo = typeof parsed.metadata?.reply_to === 'string' ? parsed.metadata.reply_to : null;
-  return {
-    messageId: parsed.message_id,
-    textPlain: parsed.text_plain ?? null,
-    textHtml: parsed.text_html ?? null,
-    attachments: parsed.attachments ?? [],
-    fetchedAt: parsed.fetched_at ?? null,
-    ...(replyTo ? { replyTo } : {}),
-  };
-}
-
-export function mxrComposeCommand(input: MxrComposeInput): string {
-  const parsed = MxrComposeInputSchema.parse(input);
-  const parts = [
-    'mxr',
-    'compose',
-    '--account',
-    quoteShell(parsed.account),
-    '--from',
-    quoteShell(parsed.account),
-    '--to',
-    quoteShell(parsed.to.join(',')),
-  ];
-  if (parsed.cc?.length) parts.push('--cc', quoteShell(parsed.cc.join(',')));
-  if (parsed.bcc?.length) parts.push('--bcc', quoteShell(parsed.bcc.join(',')));
-  parts.push('--subject', quoteShell(parsed.subject), '--no-signature');
-  parts.push(parsed.isHtml ? '--html-stdin' : '--body-stdin');
-  parts.push(parsed.draft ? '--draft' : '--yes', '--format', 'json');
-  const encoded = gzipSync(Buffer.from(parsed.body, 'utf8')).toString('base64');
-  const command = `node -e 'process.stdout.write(require("node:zlib").gunzipSync(Buffer.from(process.argv[1],"base64")))' ${quoteShell(encoded)} | ${parts.join(' ')}`;
-  if (command.length > 15_500) {
-    throw new ApplicationFailure(
-      'operation_denied',
-      'This email body is too large to send through mxr on your computer.',
-      'not_accepted',
-      'tool_failed',
-    );
-  }
-  return command;
-}
-
-export function parseMxrComposeOutput(stdout: string): Record<string, unknown> {
-  const trimmed = stdout.trim();
-  if (!trimmed) return { sent: true };
-  try {
-    const parsed = JSON.parse(trimmed);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed as Record<string, unknown>;
-    }
-    return { result: parsed };
-  } catch {
-    return { output: trimmed.slice(0, 1000) };
-  }
 }
 
 export function chooseMailFallback(
@@ -208,6 +119,7 @@ export async function runMailFallbackWrite<T>(
     draft: boolean;
     base: Record<string, unknown>;
     fallbackFrom?: 'composio';
+    inlineImages?: readonly ResolvedInlineImage[];
     settle: (cardId: string, status: WriteOutcome, result: Record<string, unknown>) => T;
   },
 ): Promise<T> {
@@ -215,6 +127,7 @@ export async function runMailFallbackWrite<T>(
     const raw = await fallback.send(owner, target, approvedChange, context, {
       cardId: options.cardId,
       draft: options.draft,
+      ...(options.inlineImages?.length ? { inlineImages: options.inlineImages } : {}),
     });
     return options.settle(options.cardId, 'done', {
       status: 'done',
@@ -413,6 +326,8 @@ export async function dispatchAppWrite<T>(options: {
   reserveUsage: () => boolean;
   sendPrimary: () => Promise<{ identity: string | null; raw: unknown }>;
   rowIdentity: () => string | null;
+  preferFallback?: boolean;
+  inlineImages?: readonly ResolvedInlineImage[];
   settle: (cardId: string, status: WriteOutcome, result: Record<string, unknown>) => T;
 }): Promise<T> {
   const gmailWrite = options.name === 'gmail_send' || options.name === 'gmail_create_draft';
@@ -428,6 +343,7 @@ export async function dispatchAppWrite<T>(options: {
         draft: options.name === 'gmail_create_draft',
         base: options.base,
         ...(fallbackFrom ? { fallbackFrom } : {}),
+        ...(options.inlineImages?.length ? { inlineImages: options.inlineImages } : {}),
         settle: options.settle,
       },
     );
@@ -443,6 +359,10 @@ export async function dispatchAppWrite<T>(options: {
     );
     return fell && 'target' in fell ? fell.target : null;
   };
+  if (options.preferFallback) {
+    const target = pickFallback();
+    if (target) return sendFallback(target);
+  }
   if (!options.reserveUsage()) {
     const target = pickFallback();
     if (target) return sendFallback(target, 'composio');

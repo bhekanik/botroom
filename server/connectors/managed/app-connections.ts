@@ -1,9 +1,6 @@
 import { createHmac } from 'node:crypto';
-
 import { ApplicationFailure } from '../../access/index.ts';
-
 import { GMAIL, app as findApp, readTool, writeTool, type App, type AppId } from './catalog.ts';
-
 import { GOOGLE_ACCOUNT, googleTool, legacyGoogle } from './google-account.ts';
 import {
   Row,
@@ -21,12 +18,9 @@ import {
 import { bounded } from './app-connection-output.ts';
 import { compactManagedReadPayload, formatReadFailure } from './calendar-format.ts';
 import { dispatchAppWrite, resolveGmailWriteAccount } from './mxr-fallback.ts';
-import { botChatUrl, isOwnOnlyEmail, withBotroomEmailFooter } from './gmail-attribution.ts';
+import * as gmailInline from './gmail-inline-images.ts';
 import { ConnectionAccounts } from './connection-accounts.ts';
-import {
-  availableComposioTriggers,
-  resolveComposioTriggerConnection,
-} from './composio-triggers.ts';
+import { availableComposioTriggers, upsertComposioTrigger } from './composio-triggers.ts';
 export { CONNECTION_EDGES, APP_WRITE_EDGES } from './app-connection-state.ts';
 export type {
   WriteContext,
@@ -348,6 +342,9 @@ export class AppConnections extends ConnectionAccounts {
         status: 'invalid_input',
         message: parsed.error.issues.map((issue) => issue.message).join(' '),
       };
+    const inlineParsed = gmailInline.parseGmailWriteInlineImages(name, parsed.data);
+    if (!inlineParsed.ok) return { status: 'invalid_input', message: inlineParsed.message };
+    const resolvedImages = inlineParsed.images;
     const chosen = resolveGmailWriteAccount(
       this.options.db,
       this.options.mailSendFallback,
@@ -397,15 +394,16 @@ export class AppConnections extends ConnectionAccounts {
         account: account.label,
         message: `${decision?.reason ?? 'This change cannot be approved here.'} Nothing was sent.`,
       };
-    const rawApproved = name === 'gmail_send' && decision.emailEdit ? decision.emailEdit : change;
-    const approvedChange =
-      name === 'gmail_send' &&
-      isOwnOnlyEmail(rawApproved, [...this.mailAddresses(owner), account.label])
-        ? withBotroomEmailFooter(rawApproved, {
-            botName: context.botName,
-            chatUrl: botChatUrl(this.options.publicOrigin, context.botId),
-          })
-        : rawApproved;
+    const { approvedChange, effectiveImages } = gmailInline.resolveApprovedGmailChange({
+      name,
+      change,
+      emailEdit: decision.emailEdit,
+      resolvedImages,
+      ownAddresses: [...this.mailAddresses(owner), account.label],
+      publicOrigin: this.options.publicOrigin,
+      botId: context.botId,
+      botName: context.botName,
+    });
     const cardId = decision.cardId,
       now = this.now();
     if (
@@ -430,17 +428,29 @@ export class AppConnections extends ConnectionAccounts {
       base,
       appName: app.name,
       atCap: AT_CAP,
+      preferFallback: effectiveImages.length > 0,
+      inlineImages: effectiveImages,
       reserveUsage: () => this.usage.reserve(owner),
       rowIdentity: () => this.row(owner, account.connectionId).identity,
       sendPrimary: async () => {
         const row = this.row(owner, account.connectionId);
+        const sendChange = gmailInline.prepareComposioInlineEmail({
+          db: this.options.db,
+          owner,
+          chatId: context.chatId,
+          change: approvedChange,
+          images: effectiveImages,
+          publicOrigin: this.options.publicOrigin,
+          trust: context.trust,
+          now: this.now(),
+        });
         return {
           identity: row.identity,
           raw: await this.broker().send(
             this.executableSlug(row, tool.slug),
             row.remote,
             this.userId(owner),
-            tool.args(approvedChange, row.identity),
+            tool.args(sendChange, row.identity),
           ),
         };
       },
@@ -458,29 +468,20 @@ export class AppConnections extends ConnectionAccounts {
       return null;
     }
   }
-  async upsertAppTrigger(
+  upsertAppTrigger(
     owner: string,
     connectionId: string,
     slug: string,
     config?: Record<string, unknown>,
   ) {
-    const broker = this.broker();
-    if (!broker.upsertTrigger)
-      throw failure('not_configured', 'App triggers are not supported by this connection broker.');
-    const { row } = resolveComposioTriggerConnection(this.rows(owner), connectionId, slug);
-    const created = await broker.upsertTrigger({
+    return upsertComposioTrigger(
+      this.broker(),
+      this.rows(owner),
+      this.userId(owner),
+      connectionId,
       slug,
-      connectedAccountId: row.remote,
-      userId: this.userId(owner),
-      triggerConfig: config,
-    });
-    return {
-      triggerId: created.triggerId,
-      status: created.status,
-      remoteAccountId: row.remote,
-      identity: row.identity,
-      toolkit: row.toolkit,
-    };
+      config,
+    );
   }
   async setAppTriggerEnabled(triggerId: string, enabled: boolean) {
     const broker = this.broker();

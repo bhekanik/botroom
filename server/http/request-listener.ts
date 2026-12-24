@@ -72,6 +72,7 @@ export type ListenerRuntime = Parameters<typeof guardRequest>[0] & {
   appleHealth?: AppleHealthWebhookIntake | null;
   pagesConfig: { host: string };
   pages?: unknown;
+  appConnections?: { readEmailInlineImage?(token: string): Buffer | null } | null;
   live?: { touch(): void } | null;
 };
 type OpenPage<Runtime> = (request: {
@@ -208,6 +209,28 @@ export function createRequestListener<Runtime extends ListenerRuntime>({
       if (await callRingReceipt(req, res, url.pathname)) return;
       if (await outboundPhoneWebhook(req, res, url.pathname)) return;
       if (await webhookIntake(req, res, url.pathname)) return;
+      if (req.method === 'GET' || req.method === 'HEAD') {
+        const mediaMatch = /^\/m\/([a-f0-9]{64})\.png$/.exec(url.pathname);
+        if (mediaMatch) {
+          const png = runtime.appConnections?.readEmailInlineImage?.(mediaMatch[1]!) ?? null;
+          if (!png) {
+            res.writeHead(404, {
+              'Content-Type': 'text/plain; charset=utf-8',
+              'Cache-Control': 'no-store',
+              'X-Content-Type-Options': 'nosniff',
+            });
+            return res.end('Not found.');
+          }
+          res.writeHead(200, {
+            'Content-Type': 'image/png',
+            'Content-Length': png.length,
+            'Cache-Control': 'public, max-age=2592000, immutable',
+            'Cross-Origin-Resource-Policy': 'cross-origin',
+            'X-Content-Type-Options': 'nosniff',
+          });
+          return res.end(req.method === 'HEAD' ? undefined : png);
+        }
+      }
       if (!token && !access && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname))
         return send(res, 403, { error: 'Unexpected Host header.' });
       if (
