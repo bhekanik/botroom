@@ -105,6 +105,13 @@ test('three slices of the conversation with no tool call stop the request, whate
     store.db
       .prepare('UPDATE runs SET deadline=? WHERE id=?')
       .run(Date.now() + (shortened.size === 1 ? 1500 : 300), run.id);
+    if (shortened.size === 4) {
+      late = true;
+      const teammate = store.chats().find((c) => c.parentId === chat.id)!;
+      const lateRun = begin(teammate.id, 'delegate-late', store.run(chat.id))!;
+      store.chargeTool(teammate.id, 'late-tool');
+      store.finishRun(lateRun.id, 'completed');
+    }
     return store.run(chatId)!;
   };
   const own = () =>
@@ -116,13 +123,6 @@ test('three slices of the conversation with no tool call stop the request, whate
     if (!asked) {
       asked = true;
       return { tool: ['message_bot', { bot: name, message: 'A quick question' }] };
-    }
-    if (own().length === 4 && !late) {
-      late = true;
-      const teammate = store.chats().find((c) => c.parentId === chat.id)!;
-      const run = begin(teammate.id, 'delegate-late', store.run(chat.id))!;
-      store.chargeTool(teammate.id, 'late-tool');
-      store.finishRun(run.id, 'completed');
     }
     return { hang: true };
   };
