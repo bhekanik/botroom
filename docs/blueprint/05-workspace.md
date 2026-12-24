@@ -218,7 +218,7 @@ Do not animate the whole roster on first load, cached hydration or reconnect.
 
 ## The room at home
 
-Open Home at `/`. Select a bot to open its conversation. On desktop, the header offers four rooms and a lamp switch. [Home](../../web/src/world/Home.tsx) stores the room in `sessionStorage` under `botroom.home.room`. The light override lasts only while Home stays mounted. The daily room and automatic lighting use the workspace time zone.
+Open Home at `/`. Select a bot to open its conversation. On desktop, the header offers four rooms and a lamp switch. [Home](../../web/src/world/Home.tsx) stores the room in `sessionStorage` under `botroom.home.room`. The light override lasts only while Home stays mounted. The daily room and automatic lighting use the time zone of the device that shows them (D-1261).
 
 On phone web, the room occupies `40dvh` above the list. If there are more than ten bots, [Home chooses ten](../../web/src/world/home-bots.ts) by priority. Requests for you come first, then failures, busy bots, waiting bots, completed work, dreaming, idle and offline bots. The selected bots keep their roster order. The count reads `+N more below`.
 

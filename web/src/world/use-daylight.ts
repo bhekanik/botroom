@@ -7,7 +7,8 @@ const EVERY_MS = 60_000;
 
 export type Daylight = { sky: Sky; day: number; clock: RoomClockTime };
 
-function read(zone: string): Daylight {
+function read(): Daylight {
+  const zone = usableZone(null);
   const now = Date.now();
   const parts = wallClock(now, zone);
   return {
@@ -28,13 +29,12 @@ const same = (a: Daylight, b: Daylight) =>
   a.sky.disc.x === b.sky.disc.x &&
   a.sky.disc.y === b.sky.disc.y;
 
-export function useDaylight(timeZone: string | null | undefined): Daylight {
-  const zone = usableZone(timeZone);
-  const [value, setValue] = useState(() => read(zone));
+export function useDaylight(): Daylight {
+  const [value, setValue] = useState(read);
   useEffect(() => {
     const update = () =>
       setValue((current) => {
-        const next = read(zone);
+        const next = read();
         return same(current, next) ? current : next;
       });
     update();
@@ -47,6 +47,6 @@ export function useDaylight(timeZone: string | null | undefined): Daylight {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [zone]);
+  }, []);
   return value;
 }
