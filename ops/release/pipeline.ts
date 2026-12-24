@@ -120,6 +120,7 @@ const refusedResult = (
 };
 
 const short = (sha: string) => sha.slice(0, 12);
+const FETCH_ALERT_MS = 15 * 60_000;
 
 export type FailureDetail = StepDetail & { switched?: boolean };
 
@@ -162,7 +163,7 @@ export async function tick(
   const unlock = await host.lock();
   if (!unlock) return { state: 'busy' };
   try {
-    const head = await host.fetchMain();
+    const head = await fetchHead(host);
     let current = await host.currentRun();
     if (current && !cancelRefusal(current) && (await host.cancelRequested(current.sha)))
       await markCancelled(host, current);
@@ -205,6 +206,34 @@ export async function tick(
     return await advance(host, run, stopBefore);
   } finally {
     await unlock();
+  }
+}
+
+async function fetchHead(host: Host): Promise<string> {
+  let head: string;
+  try {
+    head = await host.fetchMain();
+  } catch (error) {
+    await reportFetchOutage(host, (error as Error | undefined)?.message ?? String(error));
+    throw error;
+  }
+  await host.saveFetchOutage(null);
+  return head;
+}
+
+async function reportFetchOutage(host: Host, message: string) {
+  const live = await host.liveCommit();
+  if (!live) return;
+  try {
+    const before = await host.fetchOutage();
+    const outage = { since: before?.since ?? host.now(), toldAt: before?.toldAt ?? null, message };
+    await host.saveFetchOutage(outage);
+    const lasted = Date.parse(host.now()) - Date.parse(outage.since);
+    if (outage.toldAt || !(lasted >= FETCH_ALERT_MS)) return;
+    if ((await host.notify('fetch-failed', live)) > 0)
+      await host.saveFetchOutage({ ...outage, toldAt: host.now() });
+  } catch (error) {
+    host.log(live, `fetch alert failed: ${(error as Error | undefined)?.message ?? error}`);
   }
 }
 

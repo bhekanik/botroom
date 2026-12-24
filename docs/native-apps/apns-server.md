@@ -54,6 +54,7 @@ Startup items do not produce alerts. Badges carry the account's attention count,
 
 The alert's title is the bot's name and its body is the message itself, at most 220 characters (D-1221).
 `server/notifications/apns-payloads.ts` builds it. The payload also carries ids, the in-app link, and the item's expiry and answer options when it has them.
+A `release` alert is the exception: its title is `Botroom release`, its body is fixed text, and it leaves the badge as it is (D-1263). The release pipeline sends it, not the running server (`ops/release/notify.ts`).
 A single waiting approval, policy card, setting card or question gets its own category with lock-screen actions. Results and escalations use `reply`. Multiple asks and other card kinds use `open`.
 Alerts play the default sound unless the item is `passive`. Badge-only pushes contain only `aps.badge` and use priority `5`.
 

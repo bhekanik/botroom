@@ -6,7 +6,7 @@ import { APIError } from 'better-auth/api';
 import { passkey } from '@better-auth/passkey';
 import { PersonalTokens, TOKEN_FRESH_MS, bearerSecret } from './personal-tokens.ts';
 import { appHandoff } from './app-handoff.ts';
-import { listSessions, readOnlySession, revokeSession, sessionLive } from './sessions.ts';
+import { listSessions, readOnlySession, revokeSession, sessionActive } from './sessions.ts';
 import { createOwnerStore, normalizeEmail } from './owner.ts';
 import { recordPasskeyOrigins } from './passkey-origins.ts';
 import type { PresentedToken, TokenInput, TokenRefusal, TokenRow } from './personal-tokens.ts';
@@ -188,8 +188,7 @@ export async function createAccess({
   }
   const owner = createOwnerStore(db, configuredOwner ?? '');
   const tokens = new PersonalTokens(db);
-  const accountKeyOf = (row: Pick<UserRow, 'id' | 'email'>): AccountKey =>
-    owner.isOwner(row.email) ? 'owner' : `account:${row.id}`;
+  const accountKeyOf = (row: Pick<UserRow, 'id' | 'email'>): AccountKey => owner.accountKeyOf(row);
   let canSeeBot: (accountKey: AccountKey, botId: string) => boolean = () => false;
   let pending: Promise<unknown> = Promise.resolve();
   const count = () => (db.prepare('SELECT COUNT(*) AS n FROM user').get() as { n: number }).n;
@@ -328,20 +327,8 @@ export async function createAccess({
       return presented(new Headers(headers), true)?.refusal ?? null;
     },
     onTokenRevoked: (listener: (tokenId: string) => void) => tokens.onRevoke(listener),
-    sessionActive(context: SessionContext, account: AccountKey) {
-      return (
-        db
-          .prepare(
-            'SELECT session.id,session.expiresAt,user.email,user.id AS userId FROM session JOIN user ON user.id=session.userId',
-          )
-          .all() as { id: string; expiresAt: number | string; email: string; userId: string }[]
-      ).some(
-        (row) =>
-          hash(row.id) === context &&
-          sessionLive(row.expiresAt) &&
-          accountKeyOf({ id: row.userId, email: row.email }) === account,
-      );
-    },
+    sessionActive: (context: SessionContext, account: AccountKey) =>
+      sessionActive(db, owner, context, account),
     accountIdFor(key: AccountKey) {
       return (
         (db.prepare('SELECT id,email FROM user').all() as Pick<UserRow, 'id' | 'email'>[]).find(

@@ -152,6 +152,33 @@ The pipeline also watches free space (D-562):
 - Below 10 GB free, the release goes live as normal and the owner's devices get a "disk is low" notice. It comes once per release, after that release's backup exists.
 - If the pipeline cannot read the free space, it refuses.
 
+## An alert when the server cannot fetch
+
+If the server cannot get `main` from GitHub, no release starts. After 15 minutes of failed fetches the
+owner's devices get one notice (D-1263). If it reaches no device, the next tick tries again. The next
+good fetch ends the outage. Read the reason:
+
+```sh
+sudo botroom-release status | head -1
+```
+
+```
+Cannot fetch main since 2026-12-23T14:16:02.114Z, so no new release can start: git fetch failed: git@github.com: Permission denied (publickey).
+```
+
+`Permission denied (publickey)` means that the repository no longer has the server's deploy key. Add
+the public key again on GitHub as a read-only deploy key ([install](#install-or-update-by-hand)). The
+next tick starts the release.
+
+Every notice goes to the browsers, iPhones and Macs where the owner is signed in and has notifications
+on. The run's `log.txt` says how many devices it reached:
+
+```sh
+sudo sh -c 'grep -h "told the owner" /var/lib/botroom-release/runs/*/log.txt | sort | tail -5'
+```
+
+The timer cannot report that it is off, or that the server is down.
+
 ## Commands
 
 Run on the VPS as root.
@@ -179,7 +206,7 @@ readlink -f /opt/botroom/current
 grep -m1 '"gitCommit"' "$(dirname "$(readlink -f /opt/botroom/current)")/release-manifest.json"
 ```
 
-Logs and state: `/var/lib/botroom-release/runs/<sha12>/` (`run.json`, `log.txt`, `suite-1.txt`, `suite-2.txt`). Approvals and cancel requests are files named by the full sha in `approvals/` and `cancels/` beside `runs/`.
+Logs and state: `/var/lib/botroom-release/runs/<sha12>/` (`run.json`, `log.txt`, `suite-1.txt`, `suite-2.txt`). A fetch outage is in `/var/lib/botroom-release/fetch-outage.json`. Approvals and cancel requests are files named by the full sha in `approvals/` and `cancels/` beside `runs/`.
 
 ## Install or update by hand
 

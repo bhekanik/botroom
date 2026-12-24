@@ -11,6 +11,7 @@ import { fake } from '../support/fake.ts';
 import type { Manifest } from '../../ops/release/manifest.ts';
 import type {
   ConversationRecord,
+  FetchOutage,
   Host,
   ReplayRecord,
   Run,
@@ -359,6 +360,9 @@ type FakeHostOptions = {
   free?: number;
   cancels?: Set<string>;
   sweepFails?: boolean;
+  fetchFails?: boolean;
+  outage?: FetchOutage | null;
+  delivered?: number;
   replay?: ReplayRecord;
   conversation?: ConversationRecord;
 };
@@ -369,7 +373,14 @@ type FakeHost = Host & {
   cancels: Set<string>;
   swept: [string, string | null][];
   logs: string[];
-  state: { live: string; liveDir: string; current: string | null };
+  state: {
+    live: string;
+    liveDir: string;
+    current: string | null;
+    fetchFails: boolean;
+    outage: FetchOutage | null;
+    delivered: number;
+  };
 };
 function fakeHost({
   sha = 'a'.repeat(40),
@@ -390,6 +401,9 @@ function fakeHost({
   free = 29 * 1024 ** 3,
   cancels = new Set(),
   sweepFails = false,
+  fetchFails = false,
+  outage = null,
+  delivered = 1,
   replay = {
     cases: [
       { id: 'AU-17', verdict: 'passed', quarantined: false },
@@ -412,10 +426,18 @@ function fakeHost({
     cancels,
     swept,
     logs,
-    state: { live, liveDir, current },
+    state: { live, liveDir, current, fetchFails, outage, delivered },
     paused: async () => paused,
     lock: (async () => (lockBusy ? null : async () => calls.push('unlock'))) as Host['lock'],
-    fetchMain: async () => sha,
+    fetchMain: async () => {
+      if (host.state.fetchFails)
+        throw new Error('git fetch failed: git@github.com: Permission denied (publickey).');
+      return sha;
+    },
+    fetchOutage: async () => structuredClone(host.state.outage),
+    saveFetchOutage: async (next) => {
+      host.state.outage = structuredClone(next);
+    },
     liveCommit: async () => host.state.live,
     liveDir: async () => host.state.liveDir,
     loadRun: async (s) => (runs.has(s) ? structuredClone(runs.get(s)!) : null),
@@ -440,8 +462,10 @@ function fakeHost({
       return sweepFails ? [] : ['/ci/work/old'];
     },
     changedPaths: async () => changed,
-    notify: (async (state: string, s: string) =>
-      notices.push([state, s])) as unknown as Host['notify'],
+    notify: async (state, s) => {
+      notices.push([state, s]);
+      return host.state.delivered;
+    },
     rollback: async (run) => {
       calls.push('rollback');
       host.state.liveDir = run.steps.activate!.previous!;
@@ -1094,6 +1118,86 @@ test('the pipeline keeps its newest 10 backups and one a day for 14 days, never 
   );
   assert.deepEqual(PIPELINE.backupsToRemove(today.slice(0, 10), now), []);
   assert.deepEqual(PIPELINE.backupsToRemove(manual, now), []);
+});
+
+test('a fetch that keeps failing tells the owner once after 15 minutes, and a good fetch ends the outage', async () => {
+  const live = 'b'.repeat(40);
+  let at = Date.parse('2026-12-24T10:00:00.000Z');
+  const host = fakeHost({ fetchFails: true, now: () => new Date(at).toISOString() });
+  const failedTick = () => assert.rejects(PIPELINE.tick(host), /Permission denied/);
+  const minutes = (n: number) => (at += n * 60_000);
+
+  await failedTick();
+  minutes(5);
+  await failedTick();
+  assert.deepEqual(host.notices, []);
+  assert.equal(host.state.outage!.since, '2026-12-24T10:00:00.000Z');
+  assert.equal(host.state.outage!.toldAt, null);
+
+  minutes(10);
+  await failedTick();
+  assert.deepEqual(host.notices, [['fetch-failed', live]]);
+  assert.equal(host.state.outage!.toldAt, '2026-12-24T10:15:00.000Z');
+  minutes(5);
+  await failedTick();
+  assert.equal(host.notices.length, 1);
+  assert.deepEqual(
+    host.calls.filter((call) => call !== 'unlock'),
+    [],
+  );
+
+  host.state.fetchFails = false;
+  assert.equal((await PIPELINE.tick(host)).state, 'live');
+  assert.equal(host.state.outage, null);
+  assert.equal(host.notices.length, 1);
+});
+
+test('a fetch alert that reached no device is tried again on the next tick', async () => {
+  let at = Date.parse('2026-12-24T10:20:00.000Z');
+  const host = fakeHost({
+    fetchFails: true,
+    delivered: 0,
+    outage: { since: '2026-12-24T10:00:00.000Z', toldAt: null, message: 'x' },
+    now: () => new Date(at).toISOString(),
+  });
+  await assert.rejects(PIPELINE.tick(host), /Permission denied/);
+  assert.equal(host.state.outage!.toldAt, null);
+  host.state.delivered = 2;
+  at += 5 * 60_000;
+  await assert.rejects(PIPELINE.tick(host), /Permission denied/);
+  assert.equal(host.notices.length, 2);
+  assert.equal(host.state.outage!.toldAt, '2026-12-24T10:25:00.000Z');
+});
+
+test('the host keeps a fetch outage between ticks and forgets it when the fetch works', () => {
+  const stateDir = scratch();
+  try {
+    const host = createHost({ ...DEFAULTS, stateDir });
+    const outage = { since: '2026-12-24T10:00:00.000Z', toldAt: null, message: 'git fetch failed' };
+    assert.equal(host.fetchOutage(), null);
+    host.saveFetchOutage(outage);
+    assert.deepEqual(createHost({ ...DEFAULTS, stateDir }).fetchOutage(), outage);
+    host.saveFetchOutage(null);
+    assert.equal(host.fetchOutage(), null);
+    host.saveFetchOutage(null);
+  } finally {
+    rmSync(stateDir, { recursive: true, force: true });
+  }
+});
+
+test('a failed fetch alert keeps the fetch error, and a server with nothing live sends none', async () => {
+  const outage = { since: '2026-12-24T10:00:00.000Z', toldAt: null, message: 'x' };
+  const now = () => '2026-12-24T11:00:00.000Z';
+  const broken = fakeHost({ fetchFails: true, outage, now });
+  broken.notify = async () => {
+    throw new Error('no notifier');
+  };
+  await assert.rejects(PIPELINE.tick(broken), /Permission denied/);
+  assert.match(broken.logs.join('\n'), /fetch alert failed: no notifier/);
+  const empty = fakeHost({ fetchFails: true, outage, now });
+  empty.liveCommit = async () => null;
+  await assert.rejects(PIPELINE.tick(empty), /Permission denied/);
+  assert.deepEqual(empty.notices, []);
 });
 
 test('every tick sweeps what ended runs left, keeping the run it works on, and a failed sweep never stops a release', async () => {

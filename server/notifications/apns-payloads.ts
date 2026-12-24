@@ -83,7 +83,7 @@ export function apnsNotification(
       ? Math.max(Math.floor(now / 1000), Math.floor(input.expiresAt / 1000))
       : null;
   notification.expiry = itemExpiry ? Math.min(defaultExpiry, itemExpiry) : defaultExpiry;
-  notification.badge = Math.max(0, Math.trunc(badge));
+  if (input.kind !== 'release') notification.badge = Math.max(0, Math.trunc(badge));
   if (input.kind === 'clear') {
     notification.pushType = 'background';
     notification.priority = 5;
@@ -106,6 +106,16 @@ export function apnsNotification(
   notification.priority = input.kind === 'badge' ? 5 : 10;
   if (input.kind === 'badge') {
     notification.collapseId = 'badge';
+    return notification;
+  }
+  if (input.kind === 'release') {
+    notification.alert = { title: 'Botroom release', body: input.body ?? '' };
+    notification.category = 'open';
+    notification.threadId = 'release';
+    notification.interruptionLevel = 'active';
+    notification.sound = 'default';
+    notification.collapseId = `release:${hash(input.tag ?? '')}`;
+    notification.payload = { v: 1, kind: 'release', tag: input.tag, url: input.url };
     return notification;
   }
   if (!['input', 'escalation', 'result', 'test'].includes(input.kind))

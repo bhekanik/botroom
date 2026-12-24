@@ -1,5 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import type { OwnerStore } from './owner.ts';
 
 export type SignedInSession = {
   id: string;
@@ -22,6 +23,26 @@ export const sessionTime = (value: number | string) =>
   typeof value === 'number' ? value : new Date(value).getTime();
 export const sessionLive = (expiresAt: number | string, now = Date.now()) =>
   sessionTime(expiresAt) > now;
+
+export function sessionActive(
+  db: DatabaseSync,
+  owner: Pick<OwnerStore, 'accountKeyOf'>,
+  context: string,
+  account: string,
+): boolean {
+  return (
+    db
+      .prepare(
+        'SELECT session.id,session.expiresAt,user.email,user.id AS userId FROM session JOIN user ON user.id=session.userId',
+      )
+      .all() as { id: string; expiresAt: number | string; email: string; userId: string }[]
+  ).some(
+    (row) =>
+      contextOf(row.id) === context &&
+      sessionLive(row.expiresAt) &&
+      owner.accountKeyOf({ id: row.userId, email: row.email }) === account,
+  );
+}
 
 export function readOnlySession(
   db: DatabaseSync,

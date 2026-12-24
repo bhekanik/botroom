@@ -148,6 +148,12 @@ export interface TickResult {
   message?: string;
 }
 
+export interface FetchOutage {
+  since: string;
+  toldAt: string | null;
+  message: string;
+}
+
 export type Maybe<T> = T | Promise<T>;
 
 export type HostSteps = Record<
@@ -163,6 +169,8 @@ export type Host = HostSteps & {
   paused(): Maybe<boolean>;
   lock(): Promise<(() => Promise<void>) | null>;
   fetchMain(): Promise<string>;
+  fetchOutage(): Maybe<FetchOutage | null>;
+  saveFetchOutage(outage: FetchOutage | null): Maybe<void>;
   liveCommit(): Maybe<string | null>;
   liveDir(): Maybe<string>;
   loadRun(sha: string): Maybe<Run | null>;
@@ -172,7 +180,7 @@ export type Host = HostSteps & {
   requestCancel(sha: string): Maybe<void>;
   cancelRequested(sha: string): Maybe<boolean>;
   now(): string;
-  notify(state: string, sha: string): Promise<void>;
+  notify(state: string, sha: string): Promise<number>;
   log(sha: string, line: string): void;
   changedPaths(from: string, to: string): Maybe<string[] | null>;
   freeBytes(): Maybe<number>;
