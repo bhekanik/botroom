@@ -447,8 +447,8 @@ agent-work run -- swift test --package-path apple/Packages/BotroomKit --jobs 5 -
 
 The Debug argument `--conversation-unread-fixture` opens 500 synthetic messages without loading an account.
 Use a separate app bundle for UI checks. `UnreadConversationMacTests` requires that isolated bundle,
-`BOTROOM_UNREAD_MAC_CHECK=1` and a writable `BOTROOM_UNREAD_MAC_LOG` path.
-It checks the landing at the latest reply, visible-only receipts, earlier-source navigation, the return to the latest reply and a held read behind Details.
+`BOTROOM_UNREAD_MAC_CHECK=1` and a `BOTROOM_UNREAD_MAC_LOG` path that the test runner can write to.
+It checks the landing at the latest reply, visible-only receipts, earlier-source navigation, the return to the latest reply and a reply that arrives behind Details.
 These fixture checks do not prove installed TestFlight or physical-device acceptance.
 
 ## Check conversation scrolling
