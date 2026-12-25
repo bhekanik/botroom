@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { neededFixtures, portKey } from './e2e/needed-fixtures';
 import { BLOCK_SIZE, port } from './e2e/ports';
 
 const PORT = port('MAIN');
@@ -49,8 +50,14 @@ console.log(
 );
 const chrome = { channel: process.env.E2E_CHANNEL || 'chrome' };
 
-const fixture = (name: string, fixturePort: number, env: Record<string, string> = {}) => ({
+const fixture = (
+  name: string,
+  fixturePort: number,
+  env: Record<string, string> = {},
+  key = portKey(name),
+) => ({
   name,
+  key,
   port: fixturePort,
   env: { FIXTURE_SLOW_MS: '590000', ...env },
 });
@@ -67,12 +74,14 @@ const perProject = (
     .map(([project, projectPort]) => {
       const index = Object.keys(ports).indexOf(project);
       const control = controls[project];
-      return fixture(index ? `${name}${index + 1}` : name, projectPort, {
-        ...env,
-        ...(control && { FIXTURE_CONTROL_PORT: String(control) }),
-      });
+      return fixture(
+        index ? `${name}${index + 1}` : name,
+        projectPort,
+        { ...env, ...(control && { FIXTURE_CONTROL_PORT: String(control) }) },
+        portKey(name),
+      );
     });
-const FIXTURES = [
+const ALL_FIXTURES = [
   fixture('main', PORT),
   ...perProject('rung1', RUNG1_PORTS, { FIXTURE_HOLDS: '1' }, RUNG1_CONTROL_PORTS),
   fixture('deletebot', DELETEBOT_PORT),
@@ -107,10 +116,20 @@ const FIXTURES = [
     FIXTURE_REALAUTH_HOST: 'localhost',
   }),
   ...perProject('takeover-hold', TAKEOVER_HOLD_PORTS, { FIXTURE_BOTCOMPUTERS: '1' }),
-].filter(
-  (server) =>
-    !process.env.E2E_FIXTURES || process.env.E2E_FIXTURES.split(',').includes(server.name),
+];
+const needed = process.env.E2E_FIXTURES
+  ? null
+  : neededFixtures(
+      process.argv.slice(2),
+      ALL_FIXTURES.map(({ key }) => key),
+      `${import.meta.dirname}/e2e`,
+    );
+const FIXTURES = ALL_FIXTURES.filter(({ name, key }) =>
+  process.env.E2E_FIXTURES
+    ? process.env.E2E_FIXTURES.split(',').includes(name)
+    : !needed || needed.has(key),
 );
+if (needed) console.log(`e2e fixtures: ${FIXTURES.map(({ name }) => name).join(', ')}`);
 const READY_PORT = port('FIXTURES_READY');
 
 export default defineConfig({
