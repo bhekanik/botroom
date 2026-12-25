@@ -111,7 +111,7 @@ for (const [platform, destination] of [['ios', 'generic/platform=iOS'], ['macos'
     }
   }
   runXcodebuild(['-exportArchive', '-archivePath', archive, '-exportOptionsPlist', join(out, 'ExportOptions.plist'),
-    '-exportPath', join(out, `export-${platform}`), ...authArgs], buildWrapper.length > 0 ? { AGENT_WORK_IDLE_SECONDS: '0' } : {});
+    '-exportPath', join(out, `export-${platform}`), ...authArgs], buildWrapper.length > 0 ? { AGENT_WORK_LANE: 'light', AGENT_WORK_IDLE_SECONDS: '0' } : {});
   console.log('uploaded', platform, stamp);
 }
 
