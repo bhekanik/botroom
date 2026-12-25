@@ -1,7 +1,14 @@
 import { ComputerFileHandoff } from '../../computers/index.ts';
 import { BotNotifications, BotRosterPreferences } from '../../bots/index.ts';
 import { Devices } from '../../identity/index.ts';
-import { Presence, Apns, Calls, Push, describeResultEntry } from '../../notifications/index.ts';
+import {
+  Presence,
+  Apns,
+  Calls,
+  LiveActivities,
+  Push,
+  describeResultEntry,
+} from '../../notifications/index.ts';
 import { Meetings } from '../../work/index.ts';
 import {
   RequestEnd,
@@ -67,6 +74,8 @@ export function wireNotifications(before: Before, late: Late) {
     activeMacs: (account) => presence.activeMacs(account),
     ...apnsOptions,
   });
+  const liveActivities = new LiveActivities({ db: store.db, apns });
+  live.follow(liveActivities);
   const calls = new Calls({
     db: store.db,
     apns,
@@ -238,6 +247,7 @@ export function wireNotifications(before: Before, late: Late) {
     botRoster,
     devices,
     apns,
+    liveActivities,
     calls,
     meetings,
     push,

@@ -935,6 +935,7 @@ const KEPT_AFTER_CLEAR = [
   'group_window_notes',
   'heartbeat_runs',
   'library_links',
+  'live_activities',
   'page_versions',
   'pages',
   'people',

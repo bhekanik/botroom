@@ -347,3 +347,21 @@ final class Counter: @unchecked Sendable {
     #expect(server.sent[before...].map { $0.url?.path } == ["/api/auth/sign-out"])
   }
 }
+
+struct LiveActivityRegistrationTests {
+  @Test func theServerGetsWhatItNeedsToEndTheActivity() async {
+    let server = ScriptedServer()
+    server.on("POST /api/v1/live-activities", ScriptedServer.ok(#"{"id":"activity-1"}"#))
+    server.on("POST /api/v1/live-activities/end", ScriptedServer.ok(#"{"ended":true}"#))
+    let client = NotificationsClient(http: server)
+    let work = FollowedWork(botId: "b1", botName: "Butler", chatId: "c1", startedAt: Date(timeIntervalSince1970: 1_800_000_000))
+    let saved = await client.registerLiveActivity(id: "activity-1", token: "abcd", environment: "production", work: work,
+                                                  at: profile.address, cookie: "cookie")
+    #expect(saved == .success("activity-1"))
+    let body = server.json(server.requests("POST /api/v1/live-activities")[0])
+    #expect(body["startedAt"] as? Int == 1_800_000_000_000)
+    #expect(body["chatId"] as? String == "c1")
+    #expect(body["token"] as? String == "abcd")
+    #expect(await client.endLiveActivity(id: "activity-1", at: profile.address, cookie: "cookie") == .success(true))
+  }
+}

@@ -107,6 +107,7 @@ export function createHttpServer(
   access?.onSessionEnded?.((context) => {
     endOpen(context);
     runtime.devices?.endSession(context);
+    runtime.liveActivities?.endSession(context);
     runtime.push?.endSession(context);
   });
   const trackOpen = (context: string, res: ServerResponse) => {

@@ -17104,6 +17104,165 @@
         ],
         "type": "object"
       },
+      "LiveActivityEnd": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "activityId": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "activityId"
+        ],
+        "type": "object"
+      },
+      "LiveActivityEnded": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "ended": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ended"
+        ],
+        "type": "object"
+      },
+      "LiveActivityEndedEnvelope": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LiveActivityEnded"
+          },
+          "meta": {
+            "properties": {
+              "contractVersion": {
+                "const": "1",
+                "type": "string"
+              },
+              "cursor": {
+                "pattern": "^\\d{1,16}$",
+                "type": "string"
+              },
+              "epoch": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "requestId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "contractVersion"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "LiveActivityRegister": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "activityId": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "botId": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "chatId": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "startedAt": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          },
+          "token": {
+            "pattern": "^[0-9a-f]{32,400}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "activityId",
+          "token",
+          "environment",
+          "botId",
+          "chatId",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "LiveActivityRegistered": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "LiveActivityRegisteredEnvelope": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LiveActivityRegistered"
+          },
+          "meta": {
+            "properties": {
+              "contractVersion": {
+                "const": "1",
+                "type": "string"
+              },
+              "cursor": {
+                "pattern": "^\\d{1,16}$",
+                "type": "string"
+              },
+              "epoch": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              },
+              "requestId": {
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "requestId",
+              "contractVersion"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
       "ManagedConnectionChange": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "oneOf": [
@@ -56149,6 +56308,150 @@
               }
             },
             "description": "A saved file deleted, or a computer's file hidden"
+          }
+        }
+      }
+    },
+    "/api/v1/live-activities": {
+      "post": {
+        "operationId": "live-activities.register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveActivityRegister"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveActivityRegisteredEnvelope"
+                }
+              }
+            },
+            "description": "A Live Activity this server keeps current and ends"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          }
+        }
+      }
+    },
+    "/api/v1/live-activities/end": {
+      "post": {
+        "operationId": "live-activities.end",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveActivityEnd"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveActivityEndedEnvelope"
+                }
+              }
+            },
+            "description": "Only the caller’s Live Activity forgotten"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "The refusal, in words for the person"
           }
         }
       }

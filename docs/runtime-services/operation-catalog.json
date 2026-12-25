@@ -12693,6 +12693,58 @@
     },
     {
       "channel": "user_api",
+      "application_owner": "server/application/devices.ts",
+      "release_slice": "native N10",
+      "source_refs": [
+        "server/http/app.ts",
+        "server/application/devices.ts",
+        "contracts/schemas/devices.ts",
+        "server.mjs"
+      ],
+      "status": "v1",
+      "tests": [
+        "test/identity/devices.test.ts",
+        "test/notifications/live-activities.test.ts"
+      ],
+      "method": "POST",
+      "path": "/api/v1/live-activities",
+      "operation": "live-activities.register",
+      "input_schema_ref": "contracts/schemas/devices.ts LiveActivityRegister (strict)",
+      "query_schema_ref": "none; any query is invalid_input",
+      "body_limit_ref": "4096 bytes, application/json only",
+      "identity_permission_ref": "signed-in session only; no personal token",
+      "effect": "write",
+      "revision_idempotency_ref": "activityId unique; repeated registration replaces its push token",
+      "status_representation_ref": "200 LiveActivityRegistered; 400 invalid_input, 401, 403, 404 unseen bot or conversation, 503 unavailable"
+    },
+    {
+      "channel": "user_api",
+      "application_owner": "server/application/devices.ts",
+      "release_slice": "native N10",
+      "source_refs": [
+        "server/http/app.ts",
+        "server/application/devices.ts",
+        "contracts/schemas/devices.ts",
+        "server.mjs"
+      ],
+      "status": "v1",
+      "tests": [
+        "test/identity/devices.test.ts",
+        "test/notifications/live-activities.test.ts"
+      ],
+      "method": "POST",
+      "path": "/api/v1/live-activities/end",
+      "operation": "live-activities.end",
+      "input_schema_ref": "contracts/schemas/devices.ts LiveActivityEnd (strict)",
+      "query_schema_ref": "none; any query is invalid_input",
+      "body_limit_ref": "4096 bytes, application/json only",
+      "identity_permission_ref": "signed-in session only; no personal token",
+      "effect": "write",
+      "revision_idempotency_ref": "ending an absent or foreign activity is a no-op",
+      "status_representation_ref": "200 LiveActivityEnded; 400 invalid_input, 401, 403, 503 unavailable"
+    },
+    {
+      "channel": "user_api",
       "application_owner": "server/application/bot-notifications.ts",
       "release_slice": "native N5",
       "source_refs": [

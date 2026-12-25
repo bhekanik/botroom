@@ -279,6 +279,22 @@ export function notificationPaths(json: (name: string) => unknown) {
         { body: 'DeviceTest', refusals: ['400', '401', '403', '503'] },
       ),
     },
+    '/api/v1/live-activities': {
+      post: operationBuilder(json)(
+        'live-activities.register',
+        'A Live Activity this server keeps current and ends',
+        'LiveActivityRegistered',
+        { body: 'LiveActivityRegister', refusals: ['400', '401', '403', '404', '503'] },
+      ),
+    },
+    '/api/v1/live-activities/end': {
+      post: operationBuilder(json)(
+        'live-activities.end',
+        'Only the caller’s Live Activity forgotten',
+        'LiveActivityEnded',
+        { body: 'LiveActivityEnd', refusals: ['400', '401', '403', '503'] },
+      ),
+    },
     '/api/v1/push': {
       get: {
         operationId: 'push.read',

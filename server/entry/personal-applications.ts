@@ -312,6 +312,19 @@ export function composePersonalApplications({
             ownerEffect('inspect');
             return runtime.apns.test(principal.account, id);
           },
+          canSeeBot: (account, botId) => privacy.canSeeBot(account, botId),
+          canSeeChat: (account, chatId) => privacy.canSeeChat(account, chatId),
+          registerLiveActivity: (principal, input) => {
+            const saved = runtime.liveActivities.register(
+              principal.account,
+              principal.context,
+              input,
+            );
+            runtime.live.touch();
+            return saved;
+          },
+          endLiveActivity: (principal, activityId) =>
+            runtime.liveActivities.end(principal.account, activityId),
         })
       : null;
   const callsApplication = runtime.calls

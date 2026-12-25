@@ -32,6 +32,18 @@ public struct NotificationsClient: Sendable {
                as: Components.Schemas.DeviceTestedEnvelope.self).map(\.data.delivered)
   }
 
+  public func registerLiveActivity(id: String, token: String, environment: String, work: FollowedWork, at address: BotroomAddress, cookie: String) async -> Result<String, NotificationsFailure> {
+    let body = Components.Schemas.LiveActivityRegister(activityId: id, botId: work.botId, chatId: work.chatId, environment: environment,
+                                                       startedAt: Int(work.startedAt.timeIntervalSince1970 * 1000), token: token)
+    return await send("POST", "/api/v1/live-activities", body: body, address: address, cookie: cookie,
+               as: Components.Schemas.LiveActivityRegisteredEnvelope.self).map(\.data.id)
+  }
+
+  public func endLiveActivity(id: String, at address: BotroomAddress, cookie: String) async -> Result<Bool, NotificationsFailure> {
+    await send("POST", "/api/v1/live-activities/end", body: Components.Schemas.LiveActivityEnd(activityId: id), address: address, cookie: cookie,
+               as: Components.Schemas.LiveActivityEndedEnvelope.self).map(\.data.ended)
+  }
+
   public func setMuted(_ muted: Bool, botId: String, operationId: String, at address: BotroomAddress, cookie: String) async -> Result<Bool, NotificationsFailure> {
     await exchange("POST", "/api/v1/bots/\(Self.segment(botId))/notifications",
                    body: Components.Schemas.BotNotificationsUpdate(muted: muted, operationId: operationId), address: address, cookie: cookie).flatMap { reply in

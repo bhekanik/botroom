@@ -164,6 +164,37 @@ struct BotroomApp: App {
     #endif
   }
 
+  #if os(iOS)
+  @MainActor
+  private func syncWorkActivity() {
+    guard let profile = account.currentProfile else {
+      if account.storedSignIn() == nil { workActivity.endAll() }
+      return
+    }
+    guard let room = rooms.room(for: profile) else { return }
+    workActivity.sync(bots: room.bots, chatIds: room.chatIds)
+  }
+
+  @MainActor
+  private func registerWorkActivity(_ activityID: String, token: String, work: FollowedWork) async {
+    let background = UIApplication.shared.beginBackgroundTask(withName: "Botroom Live Activity")
+    defer { if background != .invalid { UIApplication.shared.endBackgroundTask(background) } }
+    let environment = Bundle.main.infoDictionary?["BotroomAPNsEnvironment"] as? String ?? "production"
+    for wait in [1, 4, 0] {
+      guard !Task.isCancelled, let signIn = account.storedSignIn() else { return }
+      switch await NotificationsClient().registerLiveActivity(
+        id: activityID, token: token, environment: environment, work: work,
+        at: signIn.profile.address, cookie: signIn.cookie
+      ) {
+      case .failure(.offline), .failure(.unreachable):
+        try? await Task.sleep(for: .seconds(wait))
+      case .success, .failure:
+        return
+      }
+    }
+  }
+  #endif
+
   @MainActor
   private func syncWatchContext(snapshot: BotroomSharedSnapshot? = nil) {
     #if os(iOS)
@@ -236,6 +267,14 @@ struct BotroomApp: App {
       liveActivity.update(botName: botName, triggerLabel: triggerLabel, phase: phase, startedAt: startedAt)
       syncWatchContext()
     }
+    workActivity.onToken = { activityID, token, work in
+      await registerWorkActivity(activityID, token: token, work: work)
+    }
+    workActivity.onEnd = { activityID in
+      guard let signIn = account.storedSignIn() else { return }
+      _ = await NotificationsClient().endLiveActivity(id: activityID, at: signIn.profile.address, cookie: signIn.cookie)
+    }
+    syncWorkActivity()
     meetingRecorder.onLiveActivityChange = { botName, startedAt in
       recordingActivity.update(botName: botName, startedAt: startedAt)
     }
@@ -315,6 +354,7 @@ struct BotroomApp: App {
     AppDelegate.onBackgroundRefresh = {
       if let profile = account.currentProfile, let room = rooms.room(for: profile) {
         await room.read()
+        syncWorkActivity()
         syncSharedIntegrations()
       }
     }
@@ -562,9 +602,7 @@ struct BotroomApp: App {
         .onContinueUserActivity(CSSearchableItemActionType) { handleUserActivity($0) }
         .onContinueUserActivity("xyz.planetaryescape.Botroom.conversation") { handleUserActivity($0) }
         .onChange(of: activeRoomActivityKey) { _, _ in
-          if let profile = account.currentProfile, let room = rooms.room(for: profile) {
-            workActivity.sync(bots: room.bots, chatIds: room.chatIds)
-          }
+          syncWorkActivity()
           syncSharedIntegrations()
           Task { await drainSharedDrops() }
         }

@@ -252,7 +252,7 @@ Compact                      Minimal
 
 The pose changes with each `bot.activity` push: thinking, working, writing, waiting, then the end. The state carries its meaning in the eyes, so a glance at the island reads "working" or "needs me" without words. Rules from B4:
 
-- It ends on done, needs you or failed. The final state shows for 5 minutes, then the activity dismisses itself.
+- It ends on done, needs you or failed. **Reply ready** shows for 15 seconds, and the other two for 2 minutes. Then the activity dismisses itself (D-NAT-227).
 - It is marked stale after 15 minutes without an update; the elapsed time stops and the line reads "Not updated for a while".
 - It never outlives the system's 8-hour limit.
 - A push to an ended activity is dropped, and the app removes its registration (`live-activities.end`) when the activity ends.

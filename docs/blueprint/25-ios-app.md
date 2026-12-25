@@ -229,7 +229,7 @@ A Live Activity starts when a run starts from the phone, or when the person taps
 
 The widget runtime cannot run the face engine, so faces there are pre-rendered poses — every body in every state — bundled as template images and tinted with the bot's colour. Updates come from APNs `liveactivity` pushes on `bot.activity` changes, using the activity's push token. Starting one by push needs iOS 17.2. The server needs that token, so the app registers it: `live-activities.register {botId, runId, activityPushToken}` and `live-activities.end {activityId}` are added to the catalog, sent while the activity is live and never persisted beyond the run.
 
-It ends on done, needs you or failed, showing the final state for five minutes and then dismissing itself; it is marked stale after 15 minutes without an update, and it never outlives the system's 8-hour limit. A push to an ended activity is dropped, and the app removes the registration when the activity ends.
+It ends on done, needs you or failed, showing the final state for 15 seconds, or 2 minutes when the bot needs the person or did not finish, and then dismissing itself (D-NAT-227); it is marked stale after 15 minutes without an update, and it never outlives the system's 8-hour limit. A push to an ended activity is dropped, and the app removes the registration when the activity ends.
 
 **Spike:** do pre-rendered tinted poses read at Dynamic Island size, and do the pushes update them? (spike S57). It gates i4, which is outside the roadmap's ladder ("After the car" in [30](30-roadmap.md)).
 

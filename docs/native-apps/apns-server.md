@@ -69,6 +69,12 @@ An active Mac receives alert pushes instead of the account's iPhones. Badge upda
 `POST /api/v1/bots/{botId}/notifications {operationId, muted}` changes that account's preference for a visible bot.
 `state.read` includes `bots[].notificationsMuted`. A mute stops both web and APNs alerts. Bot deletion removes the preference.
 
+## The server updates and ends Live Activities
+
+`POST /api/v1/live-activities` gives the server the push token of one Live Activity, and `POST /api/v1/live-activities/end` forgets it.
+The server updates that activity while the bot works and ends it when the run ends ([rules](blueprint/11-server-changes.md#7-live-activities-n10)).
+These pushes use the same key, with the topic `<BOTROOM_APNS_TOPIC>.push-type.liveactivity`. They need no new setting.
+
 ## The sender bounds retries and refreshes credentials
 
 The lockfile pins `@parse/node-apn` to `8.2.0`, published on 2026-11-01.

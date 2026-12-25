@@ -5,8 +5,8 @@ import apn from '@parse/node-apn';
 import type { Notification, ProviderOptions } from '@parse/node-apn';
 import { PUSH_DELIVERY_OUTCOMES } from './push.ts';
 import type { PushDeliveryOutcome } from './push.ts';
-import { apnsNotification, voipNotification } from './apns-payloads.ts';
-import type { ApnsInput, VoipInput } from './apns-payloads.ts';
+import { apnsNotification, liveActivityNotification, voipNotification } from './apns-payloads.ts';
+import type { ApnsInput, LiveActivityContent, VoipInput } from './apns-payloads.ts';
 
 export { apnsNotification, voipNotification } from './apns-payloads.ts';
 export type { ApnsInput, VoipInput } from './apns-payloads.ts';
@@ -213,36 +213,52 @@ export class Apns {
       this.devices.prune(row);
       return 'failed';
     }
+    const outcome = await this.push(row.environment, row.voipToken, notification);
+    if (outcome === 'sent') {
+      try {
+        this.devices.db
+          .prepare('UPDATE push_devices SET lastSuccessAt=? WHERE id=? AND sessionContext=?')
+          .run(this.now(), row.id, row.sessionContext);
+      } catch {}
+    } else if (outcome === 'dead') this.devices.clearVoipToken?.(row);
+    return outcome;
+  }
+  async sendLiveActivity(
+    target: { environment: string; token: string },
+    content: LiveActivityContent,
+  ): Promise<'sent' | 'dead' | 'failed'> {
+    if (!this.available) return 'failed';
+    return this.push(
+      target.environment,
+      target.token,
+      liveActivityNotification(content, { topic: this.config!.topic, now: this.now() }),
+    );
+  }
+  private async push(
+    environment: string,
+    token: string,
+    notification: Notification,
+  ): Promise<'sent' | 'dead' | 'failed'> {
     let authRetried = false;
     for (;;) {
       let result: ApnsResult;
       try {
-        result = await this.provider(row.environment).send(notification, row.voipToken);
+        result = await this.provider(environment).send(notification, token);
       } catch {
         result = null;
       }
-      if (result?.sent?.length) {
-        try {
-          this.devices.db
-            .prepare('UPDATE push_devices SET lastSuccessAt=? WHERE id=? AND sessionContext=?')
-            .run(this.now(), row.id, row.sessionContext);
-        } catch {}
-        return 'sent';
-      }
+      if (result?.sent?.length) return 'sent';
       const failed: ApnsFailure = result?.failed?.[0] ?? { status: 0 };
       const status = Number(failed.status ?? 0);
       const reason =
         failed.response?.reason ??
         (authReasons.has(failed.error?.message) ? failed.error!.message : undefined);
-      if (status === 410 || deadReasons.has(reason)) {
-        this.devices.clearVoipToken?.(row);
-        return 'dead';
-      }
+      if (status === 410 || deadReasons.has(reason)) return 'dead';
       if (status === 403 && authReasons.has(reason)) {
         if (!authRetried) {
           authRetried = true;
-          this.providers.get(row.environment)?.provider.shutdown();
-          this.providers.delete(row.environment);
+          this.providers.get(environment)?.provider.shutdown();
+          this.providers.delete(environment);
           continue;
         }
         this.disabled = true;

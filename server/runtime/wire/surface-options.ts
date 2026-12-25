@@ -163,6 +163,7 @@ export type SurfaceInput = Pick<Supplied, 'directory'> &
     | 'botRoster'
     | 'devices'
     | 'apns'
+    | 'liveActivities'
     | 'calls'
     | 'meetings'
     | 'push'
