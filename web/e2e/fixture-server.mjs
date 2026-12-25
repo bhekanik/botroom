@@ -671,6 +671,10 @@ if (COMBO) {
   }));
 }
 if (process.env.FIXTURE_RETRY === '1') {
+  plan('Half done week', [
+    call('remember', { note: { title: 'Week plan', body: 'Swimming on Tuesday.' } }, 200),
+    fail('503 Service unavailable: upstream connect error', 300),
+  ]);
   options.modelChoices = ['gpt-5.5', 'gpt-6-astra', 'gpt-6-sol'].map((id) => ({
     provider: 'openai',
     id,

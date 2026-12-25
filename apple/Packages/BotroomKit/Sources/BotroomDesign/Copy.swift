@@ -116,7 +116,17 @@ public enum Copy {
 
   public static let draftStorageFailed = String(localized: "conversation.draftStorageFailed", defaultValue: "Could not save your draft on this device. Keep Botroom open and try again.", bundle: .module)
   public static let retryReply = String(localized: "conversation.retryReply", defaultValue: "Retry", bundle: .module)
-  public static let onlyLatestRetry = String(localized: "conversation.onlyLatestRetry", defaultValue: "Only the latest reply can be retried.", bundle: .module)
+  public static let couldntFinish = String(localized: "conversation.couldntFinish", defaultValue: "Couldn’t finish", bundle: .module)
+  public static let replyCutOff = String(localized: "conversation.replyCutOff", defaultValue: "This reply was cut off before it finished", bundle: .module)
+  public static let replyOutOfTime = String(localized: "conversation.replyOutOfTime", defaultValue: "This ran out of time before it finished", bundle: .module)
+  public static let startedWork = String(localized: "conversation.startedWork", defaultValue: "It had already started on this. If you retry, it’s told to check what’s done first.", bundle: .module)
+  public static let failureDetails = String(localized: "conversation.failureDetails", defaultValue: "Details", bundle: .module)
+  public static func recovering(_ reason: String) -> String {
+    String(localized: "conversation.recovering", defaultValue: "\(reason). Trying again…", bundle: .module)
+  }
+  public static func earlierFailure(_ reason: String) -> String {
+    String(localized: "conversation.earlierFailure", defaultValue: "An earlier try didn’t finish: \(reason)", bundle: .module)
+  }
   public static let retryUnknown = String(localized: "conversation.retryUnknown", defaultValue: "Could not confirm the retry. Check to finish it.", bundle: .module)
   public static let send = String(localized: "conversation.send", defaultValue: "Send", bundle: .module)
   public static let sendAgain = String(localized: "conversation.sendAgain", defaultValue: "Send again", bundle: .module)
@@ -257,7 +267,7 @@ public enum Copy {
   public static let openTestFlight = String(localized: "update.openTestFlight", defaultValue: "Open TestFlight", bundle: .module)
 
   public static var all: [String] {
-    [conversationCacheFailed, biggerText, smallerText, appearance, colorScheme, followSystem, lightAppearance, darkAppearance, accent, botColorAccent, neutralAccent, accentDetail, readingRecord, retryReply, onlyLatestRetry, retryUnknown, messageTooLarge, model, modelNotRecorded, draftStorageFailed, send, sendAgain, stop, stopping, thinking, sending, steered, checkingSend, notLanded, mayHaveGone, couldntSend, stopUnknown, tryStopAgain, check, messageTooLong, returnToSend, copyMessage, howDone, detailsMissing, detailsFailed, steps, approvals, sources, cost, noDetails, costNotRecorded, localCost, usageRecorded, messagePlaceholder("PA"), tooManyMessages(5), welcomeHeading, welcomeFirst, welcomeLine, connectHeading, connectLine, connectLineIOS, addressIsEmail, signIn, oneMoment, addressLabel, addressHint, next, change, scanQRCode, checkAgain, emailLabel, passwordLabel,
+    [conversationCacheFailed, biggerText, smallerText, appearance, colorScheme, followSystem, lightAppearance, darkAppearance, accent, botColorAccent, neutralAccent, accentDetail, readingRecord, retryReply, couldntFinish, replyCutOff, replyOutOfTime, startedWork, failureDetails, recovering("The provider is busy"), earlierFailure("The provider is busy"), retryUnknown, messageTooLarge, model, modelNotRecorded, draftStorageFailed, send, sendAgain, stop, stopping, thinking, sending, steered, checkingSend, notLanded, mayHaveGone, couldntSend, stopUnknown, tryStopAgain, check, messageTooLong, returnToSend, copyMessage, howDone, detailsMissing, detailsFailed, steps, approvals, sources, cost, noDetails, costNotRecorded, localCost, usageRecorded, messagePlaceholder("PA"), tooManyMessages(5), welcomeHeading, welcomeFirst, welcomeLine, connectHeading, connectLine, connectLineIOS, addressIsEmail, signIn, oneMoment, addressLabel, addressHint, next, change, scanQRCode, checkAgain, emailLabel, passwordLabel,
      signInWithPasskey, signedOut, addressEmpty, addressInvalid, addressNeedsHTTPS, notBotroom, tlsFailure, serverUnreachable, rateLimited, offline, unreachable, reconnecting, updating,
      openTailscale, tryAgain, hello("BK"), settings, account, about, name, email, address, switchServer, switchServerConfirm, switchServerDetail, signOut, signOutConfirm,
      signOutDetail, manageOnWeb, botListMenu, markAllRead, markAllReadFailed, handoffTitle("PA"), handoffFailed("PA"), rosterEmpty, newBot, rosterLoading, rosterUnavailable, conversationEmpty("PA"), pickABot, loadEarlier, loadingEarlier, jumpToLatest, conversationFailed, today, yesterday, done, cancel, version, whatsNew, acknowledgements, updateHeading, updateLine, openAppStore, openTestFlight,

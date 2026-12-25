@@ -24,6 +24,7 @@ public struct ConversationContext: Equatable, Sendable {
   public let models: ModelsSnapshot?
   public let stopNotice: StopNotice?
   public var doctor: ChatDoctor? = nil
+  public var retry: RunRetry? = nil
 }
 
 enum ConversationContextRead: Sendable {
@@ -67,7 +68,7 @@ struct ConversationContextClient: Sendable {
       }
       return .context(ConversationContext(chatId: chatId, starters: starters, modelOverride: model, access: access,
                                           models: ModelsSnapshot.decode(body), stopNotice: chatId == nil ? nil : projection.data.stopNotice,
-                                          doctor: chat?.doctor))
+                                          doctor: chat?.doctor, retry: chat?.retry))
     case .botroomError(let status, let code, _):
       return status == 401 || code == "auth_required" ? .signedOut : .unavailable
     case .authError, .notBotroom: return .unavailable
@@ -111,7 +112,8 @@ struct ConversationContextClient: Sendable {
         let conversationModel: ConversationModel?
         let access: Access?
         let doctor: ChatDoctor?
-        enum CodingKeys: CodingKey { case id, botId, conversationModel, access, doctor }
+        let retry: RunRetry?
+        enum CodingKeys: CodingKey { case id, botId, conversationModel, access, doctor, retry }
         init(from decoder: Decoder) throws {
           let fields = try decoder.container(keyedBy: CodingKeys.self)
           id = try fields.decode(String.self, forKey: .id)
@@ -119,6 +121,7 @@ struct ConversationContextClient: Sendable {
           conversationModel = try? fields.decodeIfPresent(ConversationModel.self, forKey: .conversationModel)
           access = try? fields.decodeIfPresent(Access.self, forKey: .access)
           doctor = try? fields.decodeIfPresent(ChatDoctor.self, forKey: .doctor)
+          retry = try? fields.decodeIfPresent(RunRetry.self, forKey: .retry)
         }
       }
       struct Model: Decodable {

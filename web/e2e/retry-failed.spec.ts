@@ -53,7 +53,7 @@ test('out of credits: the reason is plain, the raw error is one click away, and 
   await expect(page.getByRole('button', { name: 'Set a backup model' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open OpenAI billing' })).toBeVisible();
 
-  await expect(page.getByRole('status').filter({ hasText: 'The last run failed' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Couldn’t finish' })).toBeVisible();
   await page.getByRole('button', { name: 'Show', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeFocused();
 
@@ -73,9 +73,44 @@ test('out of credits: the reason is plain, the raw error is one click away, and 
   });
   await expect(page.getByText(message, { exact: true })).toHaveCount(1);
   await expect(page.getByText('OpenAI credits ran out')).toHaveCount(1);
-  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeDisabled();
-  await expect(page.getByText('Only the latest reply can be retried')).toBeVisible();
+  await expect(
+    page.getByRole('button', {
+      name: 'An earlier try didn’t finish: OpenAI credits ran out',
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /— model for this chat$/ })).toHaveCount(0);
+  expect((await runs(page, chat.id)).lastRunStatus).toBe('completed');
+  expect(problems).toEqual([]);
+});
+
+test('a provider that stumbles mid-reply: the row says it is trying again, and once it answers nothing calls it a failure', async ({
+  page,
+  freshBot,
+}, info) => {
+  const problems = watch(page);
+  const { chat } = await open(page, freshBot);
+  await send(page, `Half done week ${info.project.name}`);
+  const main = page.locator('#main');
+  await expect(main.getByText(/Trying again…$/)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('a schedule or reminder started it', { exact: false })).toHaveCount(
+    0,
+  );
+  await expect(main.getByText('I’ll take it from here', { exact: false })).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(main.getByText(/Trying again…$/)).toHaveCount(0);
+  await expect(
+    main.getByRole('button', {
+      name: 'An earlier try didn’t finish: OpenAI isn’t answering right now',
+      exact: true,
+    }),
+  ).toBeVisible();
+  const { attention } = await workspace<{
+    attention: { items: { chatId: string; kind: string }[] };
+  }>(page, `?chat=${chat.id}`, BASE);
+  expect(attention.items.filter((i) => i.chatId === chat.id && i.kind === 'failure')).toEqual([]);
   expect((await runs(page, chat.id)).lastRunStatus).toBe('completed');
   expect(problems).toEqual([]);
 });

@@ -780,6 +780,7 @@ IDs are three digits, grouped by theme in reserved blocks so a decision's number
 - **Why:** one run per conversation means the only alternatives are refusing the person or corrupting the turn. An accepted message says "Sent · the bot will read this next" until the next step consumes it, in order; it shares the original request's model, requester, deadline and tool budget; a receipt binds content and nonce before admission. Wait or Stop before attaching files or changing the model, so attachments and a model change never steer. A message accepted just before a crash but absent from the durable inbox fails visibly and is never re-sent automatically. Steering requires an owner-origin root run, so scheduled, delegated and continued runs refuse it.
 
 ### D-136: A failed reply is retried by resubmitting the person's own words, shown once, and only its sender can retry the newest reply. (BK)
+- **Amended by:** D-1277 (an older failure is one quiet line instead of a disabled Retry, and cut-off, timed-out and later-slice turns can be retried by the person).
 - **Merges:** `D-UI-168`, `D-UI-262`, `D-UI-172`, `D-UI-370`
 - **Options rejected:** (a) a made-up "please try again" message, which policy, reminders and knowledge capture would treat as the person's words; (b) a "continue" submission; (c) deleting the replaced reply; (d) promising a retry the server cannot take.
 - **Why:** the retried turn has to be the person's own request, and a shared chat must not turn one person's retry into another's turn. A stable `requestId` makes Send again idempotent; the earlier reply stays visible, dimmed and marked "Replaced by a newer reply"; an older failure shows Retry disabled with "Only the latest reply can be retried", and a reply someone else sent offers no retry. A hand-off or a schedule-started run gets a plain sentence and the step that works instead of a dead Retry. The failure row names the cause in plain words from a typed reason (D-392) and counts only failures this account has not seen.
@@ -9117,3 +9118,17 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Not changed:** the guard in `ops/release/rehearsal.ts`. Every table is as strict as before, `dream_jobs` too.
 - **Cost:** the rehearsal no longer runs the recovery of an unfinished dream. The tests in `test/memory/dream.test.ts` cover it.
 - **Verification:** `test/memory/dream-nightly-journey.test.ts`.
+
+### D-1277. A failure row says what happens next, and a cut-off turn can be retried (Claude, 2026-12-25, amends D-136)
+
+- **Why:** Pi repeats a failed step by itself. During that time the chat showed a red failure, "Thinking", and a false sentence that a schedule had started the reply. After recovery, the old failure with its disabled Retry was larger than the answer. A turn that was cut off, ran out of time, or failed in a later slice had no Retry.
+- **Rules:**
+  1. A failed step in a turn that still runs reads "<reason>. Trying again…" with no red and no buttons.
+  2. A failure that something follows is one quiet line that opens the provider's error. This replaces the disabled Retry of D-136.
+  3. The person who asked can retry a turn that ended `failed`, `interrupted` or `expired`. In a one-to-one chat this includes a request that ended in a later slice. The retry sends the first message of that request. Group chats keep the first-slice rule.
+  4. When the ended turn used a tool that is not safe to repeat, the retry view carries `startedWork`, the row says it, and the retried turn gets an `earlier_attempt` prompt section that tells the bot to check before it repeats a step. Both look back through every unfinished attempt at the same request.
+  5. An error inside a request does not count as a failure in the sidebar, badges or Needs you while that request still runs, or after it completed (`requestCarriedOn` in `server/notifications/attention-chat.ts`).
+  6. An unanswered model request that follows an error stays in that error's row. Its plain words no longer say that Botroom restarted, because the same record is also written without a restart.
+  7. The doctor does not change. It retries only `failed` turns, and never after a tool that is not safe to repeat.
+- **Option rejected:** continue the ended turn from its last step. The person's own words stay the request (D-136), and the tool results are already in the conversation.
+- **Verification:** `test/conversation/retry-failed.test.ts`, `web/test/transcript/transcript-retry-latest.test.ts`, `web/test/workspace/retry-failed.test.tsx`, `web/e2e/retry-failed.spec.ts`, `TranscriptNerdViewTests.swift`, `MessageActionAvailabilityTests.swift` and `ReplyRetryTests.swift`.

@@ -177,10 +177,19 @@ function ConversationNoticeRow({ row }: { row: Extract<Row, { kind: Conversation
           failure={row.failure}
           latest={row.latest}
           ended={row.ended}
+          recovering={row.recovering}
         />
       );
     case 'stopped':
-      return <StoppedRow botId={bot!.id} chatId={chatId} latest={row.latest} />;
+      return (
+        <StoppedRow
+          botId={bot!.id}
+          chatId={chatId}
+          latest={row.latest}
+          cut={row.cut}
+          alone={row.alone}
+        />
+      );
   }
 }
 

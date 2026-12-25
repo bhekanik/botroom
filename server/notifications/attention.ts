@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { latestRunsByChat, type Store } from '../store/index.ts';
-import { chatAttentionSnapshot, trimChatUnread } from './attention-chat.ts';
+import { chatAttentionSnapshot, requestCarriedOn, trimChatUnread } from './attention-chat.ts';
 import { createAttentionEvents } from './attention-schema.ts';
 import { failureSeen, seeFailure, seeThreads, type Reader } from './attention-seen.ts';
 import type {
@@ -250,6 +250,7 @@ export class Attention {
       if (event.kind !== 'failure') return false;
       const run = latestRuns.get(event.chatId);
       if (run && this.doctorJudged(event.chatId, run.id)) return true;
+      if (requestCarriedOn(this.db, event)) return true;
       if (!delegated.has(event.chatId)) return false;
       if (run && this.doctorSuperseded(event.chatId, run.id)) return true;
       return (

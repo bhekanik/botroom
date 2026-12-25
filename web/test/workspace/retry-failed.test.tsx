@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { buildTranscript } from '@/transcript/transcript';
-import { FailureRow } from '@/chat/MessageRows';
+import { FailureRow, StoppedRow } from '@/chat/MessageRows';
 import { renderInRouter, snapshot, stubFetch, v1Error, workspaceValue } from './harness';
 
 vi.mock('@/faces/BotFace', () => ({ BotFace: () => null }));
@@ -123,4 +123,64 @@ test('Retry posts once per click burst, reuses its action id after a lost or unc
   retry();
   await waitFor(() => expect(posts()).toHaveLength(5));
   expect((posts()[4]!.body as { operationId: string }).operationId).not.toBe(ids[0]);
+});
+
+const withChat = (extra: object, retry: object = {}) => ({
+  ...state,
+  chats: state.chats.map((chat) => ({ ...chat, ...extra, retry: { ...chat.retry!, ...retry } })),
+});
+const row = (kind: string, text: string, extra: object = {}) => (
+  <FailureRow
+    botId="bot"
+    chatId="here"
+    text={RAW}
+    date={null}
+    receivedId={null}
+    failure={{ kind, text }}
+    latest
+    ended
+    {...extra}
+  />
+);
+const buttons = () => screen.queryAllByRole('button').map((button) => button.textContent);
+
+test('while the bot tries again the row says so and offers nothing to press', async () => {
+  await renderInRouter(
+    row('credits', 'OpenAI credits ran out', { recovering: true, ended: false, latest: false }),
+    workspaceValue(state),
+  );
+  expect(screen.getByText('OpenAI credits ran out. Trying again…')).toBeTruthy();
+  expect(buttons()).toEqual([]);
+});
+
+test('a past failure is one line that opens the raw error', async () => {
+  await renderInRouter(
+    row('credits', 'OpenAI credits ran out', { ended: false, latest: false }),
+    workspaceValue(state),
+  );
+  expect(buttons()).toEqual(['An earlier try didn’t finish: OpenAI credits ran out']);
+  expect(screen.queryByText(RAW)).toBeNull();
+  fireEvent.click(screen.getByRole('button'));
+  expect(screen.getByText(RAW)).toBeTruthy();
+});
+
+test('a retry the doctor has booked shows its time and skips the advice to do it by hand', async () => {
+  const waiting = withChat({
+    doctor: { status: 'waiting', nextAt: '2026-11-01T10:05:00Z', attempt: 1, actionId: 'd1' },
+  });
+  await renderInRouter(row('network', 'Couldn’t reach OpenAI'), workspaceValue(waiting));
+  expect(screen.queryByText('Couldn’t finish')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Retry now' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Don’t retry' })).toBeTruthy();
+});
+
+test('work already started is said next to Retry, and a cut-off reply can be retried', async () => {
+  const cut = withChat({ lastRunStatus: 'interrupted' }, { startedWork: true, failedModels: [] });
+  await renderInRouter(
+    <StoppedRow botId="bot" chatId="here" latest cut="interrupted" alone />,
+    workspaceValue(cut),
+  );
+  expect(screen.getByText('This reply was cut off before it finished')).toBeTruthy();
+  expect(screen.getByText(/It had already started on this/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Retry' })).toHaveProperty('disabled', false);
 });

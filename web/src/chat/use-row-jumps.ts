@@ -30,7 +30,9 @@ export function useRowJumps({
     [list, scroller],
   );
   const showFailure = useCallback(() => {
-    const key = history.findLast((row) => row.kind === 'failure' && row.latest)?.key;
+    const key = history.findLast(
+      (row) => (row.kind === 'failure' || row.kind === 'stopped') && row.latest,
+    )?.key;
     if (!key) return;
     let frames = 0;
     const attempt = () => {

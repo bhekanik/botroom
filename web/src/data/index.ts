@@ -276,7 +276,6 @@ export {
   undoFailure,
 } from './recovery';
 export {
-  ONLY_LATEST,
   newActionId,
   retryChoices,
   sendRetry,

@@ -3,10 +3,18 @@ import type { ReasonStep } from '../../../contracts/display/failure-reasons.ts';
 import { Button } from '@/components/ui/button';
 
 export function ReasonStepNote({ step }: { step: ReasonStep }) {
-  const settings = useSettingsNavigation();
   return (
     <div className="flex flex-col gap-1 text-sm">
       <p className="text-muted-foreground">{step.text}</p>
+      <ReasonStepLinks step={step} />
+    </div>
+  );
+}
+
+export function ReasonStepLinks({ step }: { step: Pick<ReasonStep, 'buttons' | 'link'> }) {
+  const settings = useSettingsNavigation();
+  return (
+    <>
       {(step.buttons.length > 0 || step.link) && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {step.buttons.map((item) => (
@@ -31,6 +39,6 @@ export function ReasonStepNote({ step }: { step: ReasonStep }) {
           )}
         </div>
       )}
-    </div>
+    </>
   );
 }

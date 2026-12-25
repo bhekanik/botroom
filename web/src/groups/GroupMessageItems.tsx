@@ -294,7 +294,7 @@ function BotItem({
         {item.failed ? (
           <>
             <p className="text-body">
-              <span className="font-medium text-destructive">Couldn’t run</span>
+              <span className="font-medium text-destructive">Couldn’t finish</span>
               <span className="text-muted-foreground"> · </span>
               <span className="break-words">{item.failure?.text ?? item.failed}</span>
             </p>
@@ -305,6 +305,7 @@ function BotItem({
                 botId={item.botId}
                 latest={!!retry}
                 canRetry={retry?.canRetry === true}
+                startedWork={retry?.startedWork === true}
                 failedModels={retry?.failedModels ?? []}
                 kind={item.failure.kind}
                 keepable={false}

@@ -8,7 +8,7 @@ public struct TranscriptMessage: Identifiable, Hashable, Sendable, Codable {
   public let entryId: String
   public let speaker: Speaker
   public let text: String
-  public let failure: String?
+  public private(set) var failure: String?
   public let date: Date?
   public let runId: String?
   public let model: String?
@@ -20,6 +20,8 @@ public struct TranscriptMessage: Identifiable, Hashable, Sendable, Codable {
   public var journalId: String? = nil
   public var editOf: String? = nil
   public var attachments: [MessageAttachment]? = nil
+  public var failureDetail: String? = nil
+  public var failureKind: String? = nil
 
   public init(id: String, entryId: String, speaker: Speaker, text: String, failure: String? = nil, date: Date? = nil, runId: String? = nil, model: String? = nil, retryOf: String? = nil, reference: MessageReference? = nil, replyTo: QuotedMessage? = nil) {
     self.id = id
@@ -226,6 +228,7 @@ public struct TranscriptPage: Sendable, Equatable, Codable {
     let role: String?
     let content: Content?
     let errorMessage: String?
+    let failure: Failure?
     let model: String?
     let timestamp: Double?
     let messageTarget: MessageReference?
@@ -234,7 +237,7 @@ public struct TranscriptPage: Sendable, Equatable, Codable {
     let quiet: Bool?
     let scriptless: Bool?
 
-    enum CodingKeys: String, CodingKey { case role, content, errorMessage, timestamp, model, messageTarget, toolCallId, isError, quiet, scriptless }
+    enum CodingKeys: String, CodingKey { case role, content, errorMessage, failure, timestamp, model, messageTarget, toolCallId, isError, quiet, scriptless }
 
     init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -242,6 +245,7 @@ public struct TranscriptPage: Sendable, Equatable, Codable {
       role = try? c.decodeIfPresent(String.self, forKey: .role)
       content = try? c.decodeIfPresent(Content.self, forKey: .content)
       errorMessage = try? c.decodeIfPresent(String.self, forKey: .errorMessage)
+      failure = try? c.decodeIfPresent(Failure.self, forKey: .failure)
       timestamp = try? c.decodeIfPresent(Double.self, forKey: .timestamp)
       messageTarget = try? c.decodeIfPresent(MessageReference.self, forKey: .messageTarget)
       toolCallId = try? c.decodeIfPresent(String.self, forKey: .toolCallId)
@@ -249,6 +253,8 @@ public struct TranscriptPage: Sendable, Equatable, Codable {
       scriptless = try? c.decodeIfPresent(Bool.self, forKey: .scriptless)
       isError = try? c.decodeIfPresent(Bool.self, forKey: .isError)
     }
+
+    struct Failure: Decodable { let kind: String?; let text: String }
 
     enum Content: Decodable {
       case text(String)
@@ -278,6 +284,13 @@ public struct TranscriptPage: Sendable, Equatable, Codable {
       }
     }
 
+    private func failed(_ raw: String, id: String, entryId: String, runId: String?, retryOf: String?) -> TranscriptMessage {
+      var message = TranscriptMessage(id: id, entryId: entryId, speaker: .bot, text: "", failure: failure?.text ?? raw, date: moment, runId: runId, model: model, retryOf: retryOf)
+      if failure != nil { message.failureDetail = raw }
+      message.failureKind = failure?.kind
+      return message
+    }
+
     func row(id: String, entryId: String, runId: String?, retryOf: String?, replyTo: QuotedMessage? = nil) -> TranscriptMessage? {
       let date = timestamp.map { Date(timeIntervalSince1970: $0 / 1000) }
       let said = words.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -287,10 +300,10 @@ public struct TranscriptPage: Sendable, Equatable, Codable {
       case "assistant":
         if quiet == true {
           guard let errorMessage, !errorMessage.isEmpty else { return nil }
-          return TranscriptMessage(id: id, entryId: entryId, speaker: .bot, text: "", failure: errorMessage, date: date, runId: runId, model: model, retryOf: retryOf)
+          return failed(errorMessage, id: id, entryId: entryId, runId: runId, retryOf: retryOf)
         }
         if let errorMessage, !errorMessage.isEmpty, said.isEmpty {
-          return TranscriptMessage(id: id, entryId: entryId, speaker: .bot, text: "", failure: errorMessage, date: date, runId: runId, model: model, retryOf: retryOf)
+          return failed(errorMessage, id: id, entryId: entryId, runId: runId, retryOf: retryOf)
         }
         return said.isEmpty ? nil : TranscriptMessage(id: id, entryId: entryId, speaker: .bot, text: words, date: date, runId: runId, model: model, retryOf: retryOf, reference: messageTarget)
       default:
@@ -368,6 +381,17 @@ public struct CardSlot: Hashable, Sendable {
   }
 }
 
+extension TranscriptMessage {
+  func continuing(_ cause: TranscriptMessage?) -> TranscriptMessage {
+    guard failureKind == "restart", let cause, let reason = cause.failure else { return self }
+    var joined = self
+    joined.failure = reason
+    joined.failureKind = cause.failureKind
+    joined.failureDetail = [cause.failureDetail, failureDetail].compactMap { $0 }.joined(separator: "\n")
+    return joined
+  }
+}
+
 public enum TranscriptRow: Identifiable, Hashable, Sendable {
   case day(Date, before: String)
   case message(TranscriptMessage)
@@ -392,7 +416,11 @@ public enum TranscriptRow: Identifiable, Hashable, Sendable {
     }
     var previous: Date?
     var waiting = cards.filter { $0.at != nil }.sorted { $0.at! < $1.at! }[...]
-    for message in messages {
+    var before: TranscriptMessage?
+    for current in messages {
+      let message = current.continuing(before)
+      if message != current, let cause = rows.lastIndex(where: { $0.id == before?.id }) { rows.remove(at: cause) }
+      before = message
       if message.speaker == .person && message.retryOf != nil { continue }
       if let date = message.date {
         while let next = waiting.first, next.at! < date {

@@ -150,6 +150,7 @@ export type Feedback = {
   label: string;
   active: boolean;
   elapsed: string;
+  failed?: true;
   job?: { id: string; kind: 'waiting' | 'no_eligible_computer' };
   activity?: true;
   pending?: PendingFeedback;
@@ -205,12 +206,14 @@ export function workFeedback({
       label: 'Connection lost. Work may still be running; reconnecting…',
       active: false,
       elapsed: '',
+      failed: true,
     };
   if (statusProblem)
     return {
       label: 'Status unavailable. Work state cannot be confirmed.',
       active: false,
       elapsed: '',
+      failed: true,
     };
   if (sending)
     return {
@@ -222,8 +225,9 @@ export function workFeedback({
   if (chat?.busy) {
     if (chat.runDeadline && now >= chat.runDeadline)
       return {
-        label: 'Run deadline reached. Waiting for it to stop.',
+        label: 'Out of time. Waiting for it to stop.',
         active: false,
+        failed: true,
         elapsed: elapsedLabel(chat.runStarted, now),
         activity: true,
       };
@@ -292,19 +296,27 @@ export function workFeedback({
     };
   if (acceptedAt !== null)
     return { label: 'Request received', active: true, elapsed: elapsedLabel(acceptedAt, now) };
-  const outcome =
-    chat?.lastRunStatus === 'failed'
-      ? state.stopNotice
-        ? 'Couldn’t confirm this is done'
-        : 'The last run failed'
-      : chat?.lastRunStatus === 'interrupted'
-        ? 'The last run was interrupted'
-        : chat?.lastRunStatus === 'expired'
-          ? 'The last run reached its deadline'
-          : chat?.lastRunStatus === 'cancelled'
-            ? 'Stopped'
-            : undefined;
-  return { label: outcome || '', active: false, elapsed: '' };
+  return { active: false, elapsed: '', ...outcomeFeedback(chat, !!state.stopNotice) };
+}
+
+function outcomeFeedback(
+  chat: Chat | undefined,
+  unconfirmed: boolean,
+): Pick<Feedback, 'label' | 'failed'> {
+  switch (chat?.lastRunStatus) {
+    case 'failed':
+      if (unconfirmed) return { label: 'Couldn’t confirm this is done' };
+      if (chat.doctor?.status === 'waiting') return { label: 'Will try again by itself' };
+      return { label: 'Couldn’t finish', failed: true };
+    case 'interrupted':
+      return { label: 'The reply was cut off', failed: true };
+    case 'expired':
+      return { label: 'Ran out of time', failed: true };
+    case 'cancelled':
+      return { label: 'Stopped' };
+    default:
+      return { label: '' };
+  }
 }
 
 export function canStopChat(

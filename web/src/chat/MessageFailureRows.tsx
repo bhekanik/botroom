@@ -1,7 +1,7 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib';
-import type { DateInfo } from '@/data';
+import type { Chat, DateInfo } from '@/data';
 import { STOPPED_BEFORE_FINISHED } from '@/transcript';
 import { Face } from '@/workspace-context';
 import { useWorkspace } from '@/workspace-context';
@@ -12,6 +12,14 @@ import { Button } from '@/components/ui/button';
 
 type Failure = { kind: string; text: string };
 
+const PAST_FAILURE = 'An earlier try didn’t finish';
+const RECOVERING = 'Trying again…';
+const UNKNOWN_FAILURE = 'Something went wrong';
+const CUT_WORDS = {
+  interrupted: 'This reply was cut off before it finished',
+  expired: 'This ran out of time before it finished',
+} as const;
+
 export function FailureRow({
   botId,
   chatId,
@@ -21,6 +29,7 @@ export function FailureRow({
   failure,
   latest,
   ended = false,
+  recovering = false,
 }: {
   botId: string;
   chatId: string | null;
@@ -30,53 +39,53 @@ export function FailureRow({
   failure: Failure | null;
   latest: boolean;
   ended?: boolean;
+  recovering?: boolean;
 }) {
-  const detailsId = useId();
-  const [open, setOpen] = useState(false);
-  const headline = failure?.text ?? null;
+  const { chat } = useWorkspace();
+  const current = latest || ended;
+  const received =
+    receivedId != null ? { id: `received-${receivedId}`, 'data-received': receivedId } : {};
+  if (recovering)
+    return (
+      <div {...received} data-failure="recovering" className="flex gap-3 pt-4 animate-rise">
+        <div className="w-5 shrink-0 pt-0.5">
+          <Face botId={botId} size={20} decorative />
+        </div>
+        <p className="min-w-0 flex-1 text-body text-muted-foreground">
+          {failure?.text ?? UNKNOWN_FAILURE}. {RECOVERING}
+        </p>
+      </div>
+    );
+  if (!current)
+    return (
+      <div {...received} data-failure="past" className="flex gap-3 pt-3">
+        <div className="w-5 shrink-0" />
+        <FailureDetails
+          text={text}
+          label={failure ? `${PAST_FAILURE}: ${failure.text}` : PAST_FAILURE}
+        />
+      </div>
+    );
+  const scheduled = latest && chat?.id === chatId && chat?.doctor?.status === 'waiting';
   return (
     <div
-      {...(receivedId != null ? { id: `received-${receivedId}`, 'data-received': receivedId } : {})}
+      {...received}
+      data-failure={scheduled ? 'scheduled' : 'current'}
       className="flex gap-3 pt-4 animate-rise"
     >
       <div className="w-5 shrink-0 pt-0.5">
-        <Face botId={botId} size={20} state="failed" paused decorative />
+        <Face botId={botId} size={20} state={scheduled ? 'waiting' : 'failed'} paused decorative />
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-body text-foreground">
-          <span className="font-medium text-destructive">Couldn’t run</span>
-          <span className="text-muted-foreground"> · </span>
-          {headline ?? <span className="break-words">{text}</span>}
+          {!scheduled && (
+            <>
+              <span className="font-medium text-destructive">Couldn’t finish</span>
+              <span className="text-muted-foreground"> · </span>
+            </>
+          )}
+          {failure?.text ?? <span className="break-words">{text}</span>}
         </p>
-        {headline && text && (
-          <>
-            <Button
-              aria-expanded={open}
-              aria-controls={detailsId}
-              onClick={() => setOpen(!open)}
-              variant="quiet"
-              className="mt-1 h-6"
-            >
-              <ChevronRight
-                aria-hidden
-                className={cn(
-                  'size-3.5 transition-transform duration-[120ms]',
-                  open && 'rotate-90',
-                )}
-                strokeWidth={1.75}
-              />
-              Details
-            </Button>
-            {open && (
-              <pre
-                id={detailsId}
-                className="mt-1 max-h-48 overflow-auto rounded-[10px] border border-border bg-card px-3 py-2 font-mono text-[13px] leading-5 whitespace-pre-wrap break-words text-muted-foreground"
-              >
-                {text}
-              </pre>
-            )}
-          </>
-        )}
         <FailureNextSteps
           chatId={chatId}
           botId={botId}
@@ -84,49 +93,102 @@ export function FailureRow({
           failure={failure}
           latest={latest}
         />
-        <div className="mt-1 flex items-center gap-3 text-sm">
-          <Time date={date} />
+        <div className="mt-2 flex items-start gap-3 text-sm">
+          {failure && text && <FailureDetails text={text} label="Details" />}
+          <span className="flex h-6 shrink-0 items-center">
+            <Time date={date} />
+          </span>
         </div>
       </div>
     </div>
   );
 }
 
-function FailureNextSteps({
-  chatId,
-  botId,
-  ended,
-  failure,
-  latest,
-}: {
-  chatId: string | null;
-  botId: string;
-  ended: boolean;
-  failure: Failure | null;
-  latest: boolean;
-}) {
-  const { chat, refresh } = useWorkspace();
+function FailureDetails({ text, label }: { text: string; label: string }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={cn('min-w-0', open && 'flex-1')}>
+      <Button
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen(!open)}
+        variant="quiet"
+        className="h-auto min-h-6 max-w-full justify-start text-left whitespace-normal"
+      >
+        <ChevronRight
+          aria-hidden
+          className={cn(
+            'mt-[5px] size-3.5 shrink-0 self-start transition-transform duration-[120ms]',
+            open && 'rotate-90',
+          )}
+          strokeWidth={1.75}
+        />
+        {label}
+      </Button>
+      {open && (
+        <pre
+          id={id}
+          className="mt-1 max-h-48 overflow-auto rounded-[10px] border border-border bg-card px-3 py-2 font-mono text-[13px] leading-5 whitespace-pre-wrap break-words text-muted-foreground"
+        >
+          {text}
+        </pre>
+      )}
+    </div>
+  );
+}
+
+type NextSteps = { botId: string; ended: boolean; failure: Failure | null; latest: boolean };
+
+function FailureNextSteps({ chatId, ...steps }: NextSteps & { chatId: string | null }) {
+  const { chat } = useWorkspace();
   if (!chatId || chat?.id !== chatId) return null;
+  const doctor = steps.latest ? chat.doctor : null;
+  const toldByRow = doctor?.reason === 'tools' && chat.retry?.startedWork;
+  const line = doctor && !toldByRow ? <DoctorLine chatId={chatId} doctor={doctor} /> : null;
+  if (steps.failure && chat.retry)
+    return (
+      <RetrySteps
+        {...steps}
+        chat={chat}
+        failure={steps.failure}
+        line={line}
+        booked={doctor?.status === 'waiting'}
+      />
+    );
   return (
     <>
-      {ended && !chat.retry ? (
-        <NoRetryNote chat={chat} />
-      ) : (
-        failure && (
-          <FailureActions
-            target={{ kind: 'chat', chatId }}
-            chatId={chatId}
-            botId={botId}
-            latest={latest && !!chat.retry}
-            canRetry={chat.retry?.canRetry === true}
-            failedModels={chat.retry?.failedModels ?? []}
-            kind={failure.kind}
-            keepable={chat.access?.mine !== false}
-            onDone={refresh}
-          />
-        )
-      )}
-      {latest && chat.doctor && <DoctorLine chatId={chatId} doctor={chat.doctor} />}
+      {steps.ended && !chat.retry && <NoRetryNote chat={chat} />}
+      {line}
+    </>
+  );
+}
+
+function RetrySteps({
+  chat,
+  botId,
+  failure,
+  latest,
+  line,
+  booked,
+}: NextSteps & { chat: Chat; failure: Failure; line: ReactNode; booked: boolean }) {
+  const { refresh } = useWorkspace();
+  return (
+    <>
+      <FailureActions
+        target={{ kind: 'chat', chatId: chat.id }}
+        chatId={chat.id}
+        botId={botId}
+        latest={latest}
+        canRetry={chat.retry?.canRetry === true}
+        failedModels={chat.retry?.failedModels ?? []}
+        kind={failure.kind}
+        keepable={chat.access?.mine !== false}
+        startedWork={chat.retry?.startedWork === true}
+        scheduled={booked ? line : null}
+        onDone={refresh}
+      />
+      {!booked && line}
     </>
   );
 }
@@ -135,17 +197,25 @@ export function StoppedRow({
   botId,
   chatId,
   latest,
+  cut,
+  alone = false,
 }: {
   botId: string;
   chatId: string | null;
   latest: boolean;
+  cut?: 'interrupted' | 'expired' | undefined;
+  alone?: boolean | undefined;
 }) {
   const { chat, refresh } = useWorkspace();
   return (
-    <div className="flex gap-3 pt-1">
-      <div className="w-5 shrink-0" />
+    <div className={cn('flex gap-3', alone ? 'pt-4' : 'pt-1')}>
+      <div className="w-5 shrink-0 pt-0.5">
+        {alone && <Face botId={botId} size={20} state="failed" paused decorative />}
+      </div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm text-muted-foreground">{STOPPED_BEFORE_FINISHED}</p>
+        <p className={alone ? 'text-body text-foreground' : 'text-sm text-muted-foreground'}>
+          {cut ? CUT_WORDS[cut] : STOPPED_BEFORE_FINISHED}
+        </p>
         {latest && chatId && chat && chat.id === chatId && chat.retry && (
           <FailureActions
             target={{ kind: 'chat', chatId }}
@@ -156,6 +226,7 @@ export function StoppedRow({
             failedModels={chat.retry.failedModels ?? []}
             kind="interrupted"
             keepable={chat.access?.mine !== false}
+            startedWork={chat.retry.startedWork === true}
             onDone={refresh}
           />
         )}

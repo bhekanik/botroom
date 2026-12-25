@@ -35,20 +35,23 @@ export type SendFailure = {
   text: string;
   retry: boolean;
   refetch: boolean;
+  unsure?: true;
 };
 
 export function sendFailure(error: unknown): SendFailure {
   if (isNetworkFailure(error))
     return {
-      text: 'Can’t reach Botroom. Your message is still here; send it again once you’re reconnected.',
+      text: 'Can’t reach Botroom. Your message is still here. When you’re back, Botroom checks whether it went through.',
       retry: false,
       refetch: false,
+      unsure: true,
     };
   if (error instanceof ApiError && error.code === 'outcome_unknown')
     return {
       text: 'Checking whether your message was accepted. It will appear here if it was.',
       retry: false,
       refetch: true,
+      unsure: true,
     };
   if (isConflict(error))
     return { text: changedLine('Your session', 'this chat'), retry: true, refetch: true };

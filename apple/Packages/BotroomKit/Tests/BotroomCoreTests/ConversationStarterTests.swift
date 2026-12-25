@@ -45,6 +45,14 @@ import Testing
     #expect(context.stopNotice?.text == expected)
   }
 
+  @Test func theContextSaysWhichRunCanBeRetried() async throws {
+    let server = ScriptedCommands()
+    server.replies["GET /api/v1/workspace"] = [ScriptedCommands.ok(200, #"{"data":{"bots":[{"id":"b","name":"Trip planner"}],"chats":[{"id":"c","botId":"b","title":"Trip","retry":{"runId":"run-1","canRetry":true,"failedModels":[],"startedWork":true}}],"viewer":{"owner":true}},"meta":{"requestId":"retry","contractVersion":"1"}}"#)]
+    let result = await ConversationContextClient(http: server).read(address: try BotroomAddress.parse("room.example.com"), cookie: "fixture", botId: "b", chatId: "c")
+    guard case .context(let context) = result else { Issue.record("A readable workspace gives a context."); return }
+    #expect(context.retry == RunRetry(runId: "run-1", canRetry: true, startedWork: true))
+  }
+
   @Test func onlyAnAuthenticatedBotroomRefusalEndsTheSession() async throws {
     let server = ScriptedCommands()
     let address = try BotroomAddress.parse("room.example.com")

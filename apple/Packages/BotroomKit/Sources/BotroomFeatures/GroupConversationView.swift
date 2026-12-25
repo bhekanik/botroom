@@ -199,7 +199,7 @@ struct GroupMessageRow: View {
   }
 
   private var failure: some View {
-    Text("\(Text("Couldn’t run").fontWeight(.medium).foregroundStyle(Palette.destructive))\(Text(" · ").foregroundStyle(Palette.muted))\(item.failure?.text ?? item.failed ?? "")")
+    Text("\(Text(Copy.couldntFinish).fontWeight(.medium).foregroundStyle(Palette.destructive))\(Text(" · ").foregroundStyle(Palette.muted))\(item.failure?.text ?? item.failed ?? "")")
       .font(conversationFont).frame(maxWidth: .infinity, alignment: .leading)
   }
 
@@ -250,7 +250,7 @@ struct GroupMessageRow: View {
             }
             if !item.you && item.kind != .bot { Spacer(minLength: 40) }
           }
-          if item.failure != nil, item.botId != nil, item.chatId != nil {
+          if item.failure != nil, item.botId != nil, item.chatId != nil, retry != nil {
             GroupFailureActions(retry: retry, room: room, retries: directory.retries(for: store.groupId), connected: live)
           }
           if let waiting = item.waitingOn, !waiting.isEmpty {

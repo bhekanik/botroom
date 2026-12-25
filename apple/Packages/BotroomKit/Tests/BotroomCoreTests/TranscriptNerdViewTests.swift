@@ -35,6 +35,37 @@ import Testing
     }
   }
 
+  @Test func aTypedFailureShowsThePlainReasonAndKeepsTheRawErrorAsDetail() throws {
+    let entry = #"{"id":8,"model":[{"role":"assistant","content":[],"errorMessage":"402 insufficient_quota","failure":{"kind":"credits","text":"OpenAI credits ran out"}}]}"#
+    let page = try #require(TranscriptPage.decode(Self.page([entry]).body, view: .standard))
+    #expect(page.messages.first?.failure == "OpenAI credits ran out")
+    #expect(page.messages.first?.failureDetail == "402 insufficient_quota")
+  }
+
+  @Test func aLostConnectionRightAfterAFailureJoinsItsRow() throws {
+    let first = #"{"id":8,"model":[{"role":"assistant","content":[],"errorMessage":"503","failure":{"kind":"overloaded","text":"The provider is busy"}}]}"#
+    let second = #"{"id":9,"model":[{"role":"assistant","content":[],"errorMessage":"may have been sent","failure":{"kind":"restart","text":"The connection was cut off"}}]}"#
+    let messages = try #require(TranscriptPage.decode(Self.page([first, second], total: 9, last: 9).body, view: .standard)).messages
+    let shown = TranscriptRow.rows(messages, calendar: .current).compactMap { row in if case .message(let message) = row { message } else { nil } }
+    #expect(messages.count == 2 && shown.map(\.id) == [messages[1].id])
+    #expect(shown.first?.failure == "The provider is busy" && shown.first?.failureDetail == "503\nmay have been sent")
+    let answer = TranscriptMessage(id: "5", entryId: "5", speaker: .bot, text: "Here it is")
+    #expect(TranscriptRow.rows([messages[0], answer, messages[1]], calendar: .current).filter { if case .message = $0 { true } else { false } }.count == 3)
+  }
+
+  @Test func aFailureRecoversWhileTheBotWorksAndIsPastOnceSomethingFollowsIt() {
+    let asked = TranscriptMessage(id: "1", entryId: "1", speaker: .person, text: "Plan my week")
+    let failed = TranscriptMessage(id: "2", entryId: "2", speaker: .bot, text: "", failure: "The provider is busy")
+    let retried = TranscriptMessage(id: "3", entryId: "3", speaker: .person, text: "Plan my week", retryOf: "run")
+    let another = TranscriptMessage(id: "4", entryId: "4", speaker: .person, text: "Never mind")
+    let answer = TranscriptMessage(id: "5", entryId: "5", speaker: .bot, text: "Here it is")
+    #expect(FailureMoment.of(failed, in: [asked, failed], working: true) == .recovering)
+    #expect(FailureMoment.of(failed, in: [asked, failed, retried], working: true) == .recovering)
+    #expect(FailureMoment.of(failed, in: [asked, failed], working: false) == .current)
+    #expect(FailureMoment.of(failed, in: [asked, failed, another], working: true) == .past)
+    #expect(FailureMoment.of(failed, in: [asked, failed, retried, answer], working: false) == .past)
+  }
+
 }
 
 @MainActor @Suite struct TranscriptViewSwitchTests {

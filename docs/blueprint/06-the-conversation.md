@@ -150,7 +150,11 @@ A failed reply is retried by resubmitting the person's message, not by inventing
 
 - The retried turn has a stable `requestId`, so Send again is idempotent.
 - The person's message stays visible once. The earlier reply stays visible, dimmed, marked "Replaced by a newer reply".
-- Only the newest reply can be retried: an older failure shows Retry disabled with "Only the latest reply can be retried", and a reply someone else sent offers no retry.
+- Only the newest reply can be retried, and only by its sender. An older failure shrinks to one quiet line, "An earlier try didn’t finish: <reason>", which opens the provider's error (D-1277).
+- While the bot is still working, a failed step reads "<reason>. Trying again…" with no red and no buttons. The row turns red only when the turn has failed and nothing is booked (D-1277).
+- When the doctor has booked a retry, the row gives its time and offers **Retry now** and **Don’t retry**.
+- A turn that was cut off or ran out of time offers Retry too, also when it wrote nothing. In a one-to-one chat, a long request that fails in a later slice is retried from the person's own message (D-1277).
+- If the failed turn had started work with tools, the row says so. The retry then tells the bot to check what is done before it repeats a step (`server/conversation/turn/unfinished-attempt.ts`, D-1277).
 - A hand-off or a schedule-started run gets a plain sentence and the step that works instead of a dead Retry.
 - The failure row names the cause from a typed reason (D-392) and counts only failures this account has not seen.
 - "Try another model" applies to this reply unless the person asks to keep it (D-248); the doctor never retries a reply whose tools may have changed the world (D-808), while verified replay-safe local tools do not block retry ([27](27-doctor-observability-and-evals.md)).

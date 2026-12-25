@@ -11,8 +11,6 @@ export type RetryTarget =
 export type RetryModel = { provider: string; id: string };
 export type RetryScope = 'once' | 'chat';
 
-export const ONLY_LATEST = 'Only the latest reply can be retried';
-
 export function retryChoices(
   models: readonly Model[],
   failed: readonly RetryModel[],

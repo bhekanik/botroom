@@ -154,6 +154,7 @@ export const ChatSchema = z.looseObject({
       runId: text,
       canRetry: bool,
       failedModels: list(z.looseObject({ provider: text, id: text })),
+      startedWork: bool.optional(),
     }),
   ),
   doctor: maybe(DoctorViewSchema),

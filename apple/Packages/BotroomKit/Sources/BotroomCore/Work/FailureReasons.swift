@@ -33,7 +33,7 @@ public enum FailureReasons {
 
   static let table: [String: Reason] = [
     "cancelled": Reason("Stopped"),
-    "restart": Reason("Botroom restarted while this was running and could not tell whether the model had started answering, so it did not send it again", "Retry it if you still want an answer."),
+    "restart": Reason("The connection to the model was cut off, and Botroom can’t tell whether it had started answering", "Retry it if you still want an answer."),
     "refusal": Reason("{provider} declined this request", "Change the request, or pick another model."),
     "authentication": Reason("{provider} sign-in expired or is invalid", "Sign in again, or pick another model to keep going.", buttons: [.signIn]),
     "credits": Reason("{provider} credits ran out", "Pick another model now, or add a backup so this switches by itself.", buttons: [.backup]),

@@ -1,11 +1,11 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { ChevronDown, RotateCcw } from 'lucide-react';
-import { ReasonStepNote } from '@/forms';
+import { ReasonStepLinks } from '@/forms';
 import { useWorkspace } from '@/workspace-context';
 import { useSettingsNavigation } from '@/routes';
-import { fallbackState, splitModelValue, ONLY_LATEST, type Chat, type RetryTarget } from '@/data';
+import { fallbackState, splitModelValue, type Chat, type RetryTarget } from '@/data';
 import { ModelCombobox, retryEntries, type ModelEntry } from '@/models';
-import { reasonStep } from '../../../contracts/display/failure-reasons.ts';
+import { reasonStep, retryClassOf } from '../../../contracts/display/failure-reasons.ts';
 import { useRetry } from './use-retry';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -21,8 +21,15 @@ type Props = {
   failedModels: { provider: string; id: string }[];
   kind: string | undefined;
   keepable: boolean;
+  startedWork?: boolean;
+  scheduled?: ReactNode;
   onDone: () => Promise<void>;
 };
+
+export const STARTED_WORK_NOTE =
+  'It had already started on this. If you retry, it’s told to check what’s done first.';
+const NOT_YOURS = 'Only the person who sent this can retry it';
+const FIX_FIRST: ReadonlySet<string> = new Set(['auth', 'quota', 'config']);
 
 export function FailureActions({
   target,
@@ -33,6 +40,8 @@ export function FailureActions({
   failedModels,
   kind,
   keepable,
+  startedWork = false,
+  scheduled = null,
   onDone,
 }: Props) {
   const { state } = useWorkspace();
@@ -53,45 +62,49 @@ export function FailureActions({
     () => retryEntries(state.models, failedModels, fallbackState(state)),
     [state, failedModels],
   );
-  const enabled = latest && canRetry;
-  const help = latest ? reasonStep(kind, failedModels[0]?.provider) : null;
-  const reason = !latest
-    ? ONLY_LATEST
-    : !canRetry
-      ? 'Only the person who sent this can retry it'
-      : null;
+  if (!latest) return null;
+  const help = scheduled ? null : reasonStep(kind, failedModels[0]?.provider);
+  const retryClass = retryClassOf(kind);
+  const retry = (
+    <Button
+      key="retry"
+      data-failure-action="retry"
+      disabled={!canRetry || pending}
+      aria-describedby={canRetry ? undefined : noteId}
+      onClick={() => void run()}
+      variant="outline"
+    >
+      <RotateCcw aria-hidden className="size-3.5" strokeWidth={1.75} />
+      {pending ? 'Retrying…' : scheduled ? 'Retry now' : 'Retry'}
+    </Button>
+  );
+  const another = (
+    <RetryModelSelect
+      key="another"
+      entries={entries}
+      disabled={!canRetry || pending}
+      run={run}
+      keep={keep}
+      keepable={keepable}
+      toggleKeep={() => setKeep((value) => !value)}
+    />
+  );
 
   return (
-    <div className="mt-2 flex flex-col gap-2">
+    <div className="mt-1 flex flex-col gap-2">
+      {scheduled}
+      {help && <p className="text-sm text-muted-foreground">{help.text}</p>}
+      {startedWork && <p className="text-sm text-muted-foreground">{STARTED_WORK_NOTE}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          data-failure-action="retry"
-          disabled={!enabled || pending}
-          aria-describedby={reason ? noteId : undefined}
-          onClick={() => void run()}
-          variant="outline"
-        >
-          <RotateCcw aria-hidden className="size-3.5" strokeWidth={1.75} />
-          {pending ? 'Retrying…' : 'Retry'}
-        </Button>
-        {latest && (
-          <RetryModelSelect
-            entries={entries}
-            disabled={!enabled || pending}
-            run={run}
-            keep={keep}
-            keepable={keepable}
-            toggleKeep={() => setKeep((value) => !value)}
-          />
-        )}
+        {FIX_FIRST.has(retryClass) && entries.length > 0 ? [another, retry] : [retry, another]}
       </div>
-      {reason && (
+      {!canRetry && (
         <p id={noteId} className="text-xs text-muted-foreground">
-          {reason}
+          {NOT_YOURS}
         </p>
       )}
       {problem && <FieldError>{problem}</FieldError>}
-      {help && <ReasonStepNote step={help} />}
+      {help && <ReasonStepLinks step={help} />}
     </div>
   );
 }

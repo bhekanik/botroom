@@ -39,10 +39,25 @@ public struct MessageReplacement: Equatable, Sendable {
   }
 }
 
+public struct CutReply: Equatable, Sendable {
+  public let messageId: String
+  public let runId: String
+  public let ranOutOfTime: Bool
+  public let canRetry: Bool
+
+  static func of(_ chat: RunChat?, _ retry: RunRetry?, in messages: [TranscriptMessage]) -> CutReply? {
+    guard let chat, chat.busy != true, let retry, retry.runId == chat.lastRunId, ["interrupted", "expired"].contains(chat.lastRunStatus ?? ""),
+          let last = messages.last(where: { $0.output == nil && !($0.speaker == .person && $0.retryOf != nil) }), last.failure == nil else { return nil }
+    return CutReply(messageId: last.id, runId: retry.runId, ranOutOfTime: chat.lastRunStatus == "expired", canRetry: retry.canRetry)
+  }
+}
+
 public struct MessageActionAvailability: Equatable, Sendable {
   public let replacements: [String: MessageReplacement]
   public let latestReply: String?
   public let latestOwn: String?
+  public let cut: CutReply?
+  public let startedWork: Bool
   public let canWrite: Bool
   private let ownsBot: Bool
   private let answered: Bool
@@ -52,7 +67,7 @@ public struct MessageActionAvailability: Equatable, Sendable {
   private let replacing: Bool
   private let saving: Bool
 
-  public init(messages: [TranscriptMessage], chat: RunChat?, access: ConversationAccess?, working: Bool, hasOtherModels: Bool,
+  public init(messages: [TranscriptMessage], chat: RunChat?, retry: RunRetry? = nil, access: ConversationAccess?, working: Bool, hasOtherModels: Bool,
               connected: Bool, replacing: Bool, saving: Bool) {
     replacements = MessageReplacement.all(in: messages)
     var reply: String?
@@ -66,6 +81,8 @@ public struct MessageActionAvailability: Equatable, Sendable {
     }
     latestReply = reply
     latestOwn = own
+    cut = working ? nil : CutReply.of(chat, retry, in: messages)
+    startedWork = retry?.startedWork == true && retry?.runId == chat?.lastRunId
     canWrite = access?.canWrite ?? false
     ownsBot = access?.ownsBot ?? false
     let idle = chat.map { $0.busy != true } ?? false && !working

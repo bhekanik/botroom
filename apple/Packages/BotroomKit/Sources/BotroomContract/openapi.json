@@ -14379,6 +14379,9 @@
                 },
                 "runId": {
                   "type": "string"
+                },
+                "startedWork": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -40872,6 +40875,9 @@
                     },
                     "runId": {
                       "type": "string"
+                    },
+                    "startedWork": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -45295,6 +45301,9 @@
               },
               "runId": {
                 "type": "string"
+              },
+              "startedWork": {
+                "type": "boolean"
               }
             },
             "required": [

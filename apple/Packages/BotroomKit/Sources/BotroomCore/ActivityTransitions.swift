@@ -30,6 +30,18 @@ public struct BotComputerStatus: Decodable, Equatable, Sendable {
   }
 }
 
+public struct RunRetry: Decodable, Equatable, Sendable {
+  public let runId: String
+  public let canRetry: Bool
+  public let startedWork: Bool?
+
+  public init(runId: String, canRetry: Bool, startedWork: Bool? = nil) {
+    self.runId = runId
+    self.canRetry = canRetry
+    self.startedWork = startedWork
+  }
+}
+
 public struct RunChat: Decodable, Equatable, Sendable {
   public let id: String
   public let botId: String

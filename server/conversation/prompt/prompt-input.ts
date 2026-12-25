@@ -8,6 +8,7 @@ import {
   requestBriefBlock,
   understandingForChat,
 } from '../turn/request-understanding.ts';
+import { EARLIER_ATTEMPT_NOTE, retriesStartedWork } from '../turn/unfinished-attempt.ts';
 import { inputEnrichment } from './input-enrichment.ts';
 import { withTemporalContext } from './temporal-context.ts';
 import { inPromptOrder } from './section-order.ts';
@@ -201,6 +202,7 @@ export function createPromptInput(deps: PromptInputDeps) {
     const workState = workBlock();
     const watchState = watchBlock();
     const late = lateBlock();
+    const earlier = run && retriesStartedWork(store, run) ? EARLIER_ATTEMPT_NOTE : null;
     const requestWords = (latestRequestText(prepared, null) ?? '').slice(0, 4000);
     const previousReply = lastReplyBeforeRequest(prepared);
     const recall = () =>
@@ -231,7 +233,7 @@ export function createPromptInput(deps: PromptInputDeps) {
     if (run && taint)
       store.markLabels(run.rootRunId, { integrity: 'untrusted', confidentiality: taint });
     const messages =
-      (goals || proposed || workState.text || watchState.text || late) &&
+      (goals || proposed || workState.text || watchState.text || late || earlier) &&
       prepared[0]?.role === 'system'
         ? [
             {
@@ -243,6 +245,7 @@ export function createPromptInput(deps: PromptInputDeps) {
                 ...(workState.text ? { open_work: workState.text } : {}),
                 ...(watchState.text ? { watches: watchState.text } : {}),
                 ...(late ? { late_task_results: late } : {}),
+                ...(earlier ? { earlier_attempt: earlier } : {}),
               },
             },
             ...prepared.slice(1),

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Composer } from '@/chat/Composer';
 import { carried, dropAccepted } from '@/chat/composer-send-state';
 import { composerKey, drafts } from '@/data/drafts';
+import { LiveContext, type LiveStatus } from '@/live/live-status';
 import { WorkspaceContext, type Sending } from '@/workspace-context';
 import { RunStop, RunStopReceipt } from '../../../contracts/schemas/decisions.ts';
 import {
@@ -331,4 +332,77 @@ test('a confirmed first Stop hides immediately even when refresh fails so no sec
   await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
   expect(screen.queryByRole('button', { name: /Stop/ })).toBeNull();
   expect(posts().filter((call) => call.path.endsWith('/stop'))).toHaveLength(1);
+});
+
+function connection() {
+  let apply!: (status: LiveStatus) => void;
+  function Connected() {
+    const [status, set] = useState<LiveStatus>('down');
+    apply = set;
+    return (
+      <LiveContext.Provider
+        value={{
+          status,
+          retryAt: null,
+          retryNow: () => {},
+          offline: false,
+          catchingUp: false,
+        }}
+      >
+        <Composer />
+      </LiveContext.Provider>
+    );
+  }
+  return { Connected, setStatus: (status: LiveStatus) => apply(status) };
+}
+
+test.each([
+  ['landed', '', null],
+  ['not landed', 'Plant the beans', /didn’t go through\. It’s still here to send/],
+])(
+  'back online, a send with no answer is checked by itself and never sent twice: %s',
+  async (fate, left, notice) => {
+    const { calls } = stubFetch((path) => {
+      if (isSend(path)) throw new TypeError('network down');
+      if (!path.startsWith('/api/v1/operations/')) return {};
+      if (fate !== 'landed') return v1Error('Not found', 404, 'not_found');
+      const operationId = decodeURIComponent(path.slice('/api/v1/operations/'.length));
+      return { data: acceptedSend('/api/v1/chats/here/messages', { operationId }) };
+    });
+    const checks = () => calls.filter((call) => call.path.startsWith('/api/v1/operations/'));
+    const { Connected, setStatus } = connection();
+    await renderInRouter(<Connected />, workspaceValue(state()));
+    sendHeld();
+    expect(
+      await screen.findByText(/Can’t reach Botroom\. Your message is still here/),
+    ).toBeTruthy();
+    expect(checks()).toHaveLength(0);
+    await act(async () => setStatus('live'));
+    await waitFor(() => expect(checks().length).toBeGreaterThan(0));
+    await waitFor(() => expect(field().value).toBe(left));
+    if (notice) expect(await screen.findByText(notice)).toBeTruthy();
+    expect(screen.queryByText(/Can’t reach Botroom/)).toBeNull();
+    expect(calls.filter((call) => isSend(call.path))).toHaveLength(1);
+  },
+);
+
+test('a send whose answer stays unknown keeps its notice and is checked again at the next reconnect', async () => {
+  const { calls } = stubFetch((path) => {
+    if (isSend(path)) throw new TypeError('network down');
+    if (path.startsWith('/api/v1/operations/')) return v1Error('Busy', 503, 'unavailable');
+    return {};
+  });
+  const checks = () => calls.filter((call) => call.path.startsWith('/api/v1/operations/')).length;
+  const { Connected, setStatus } = connection();
+  await renderInRouter(<Connected />, workspaceValue(state()));
+  sendHeld();
+  await screen.findByText(/Can’t reach Botroom/);
+  await act(async () => setStatus('live'));
+  expect(await screen.findByText(/may have gone through/)).toBeTruthy();
+  const first = checks();
+  await act(async () => setStatus('down'));
+  await act(async () => setStatus('live'));
+  await waitFor(() => expect(checks()).toBeGreaterThan(first));
+  expect(await screen.findByText(/may have gone through/)).toBeTruthy();
+  expect(calls.filter((call) => isSend(call.path))).toHaveLength(1);
 });
