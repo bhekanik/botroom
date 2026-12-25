@@ -105,6 +105,7 @@ export async function tick(dream: Dream): Promise<void> {
   }
 }
 export function dispatchNightly(dream: Dream): void {
+  if (dream.rehearsal) return;
   const busy = () =>
     dream.db
       .prepare("SELECT 1 FROM dream_jobs WHERE status='running' AND deadline>? LIMIT 1")

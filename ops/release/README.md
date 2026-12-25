@@ -59,7 +59,8 @@ second start must change nothing. Rows that a start rewrites by design (`executi
 in `EPHEMERAL` with the reason.
 The rehearsal sets `BOTROOM_REHEARSAL=1`. With it, the server does not reconnect saved WhatsApp
 sessions: the copy has no network, and each failed attempt would change `whatsapp_connections` and add
-`activity` rows.
+`activity` rows. It also starts no nightly dreams, and it leaves the dreams in the copy as they are: a copy
+from the middle of the night can hold due and running dreams, and a normal start would change their rows.
 `botroom_computers_state` is compared by field (`computer-state.ts`, D-1133): the time accounting of a
 computer that is running before and after passes, with the usage rows it bills. Any other change
 holds, and the reason names the field.

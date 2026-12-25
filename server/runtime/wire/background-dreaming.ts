@@ -92,6 +92,7 @@ export function wireDreaming(before: BackgroundInput, late: Late, extra: Extra) 
         dreamPreference(chatOwner),
       ),
     ...(dreamTimeoutMs === undefined ? {} : { timeoutMs: dreamTimeoutMs }),
+    rehearsal: process.env.BOTROOM_REHEARSAL === '1',
     entries: async (id, query, limit, cursor) => {
       if (cursor?._dreamLast !== undefined) {
         query = { ...query, minEntryId: cursor._dreamLast };
