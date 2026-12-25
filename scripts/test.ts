@@ -10,6 +10,8 @@ const RAM_NEEDED = 2 * GIB;
 const MEMORY_PER_SHARD = 3 * GIB;
 const MAX_SHARDS = 4;
 const OUTPUT_GRACE_MS = 5_000;
+const DEADLINE_MINUTES = 60;
+const TIMED_OUT = 124;
 const SUITE = ['test/**/*.test.mjs', 'test/**/*.test.ts'];
 const TOTAL_LINES = /^ℹ (?:tests|suites|pass|fail|cancelled|skipped|todo|duration_ms) [0-9.]+\n/gm;
 const FLAGS = ['--test', '--test-isolation=none', '--test-force-exit'];
@@ -52,6 +54,14 @@ export function shardCount(
   return Math.max(1, Math.min(MAX_SHARDS, cpus, Math.floor(memory / MEMORY_PER_SHARD)));
 }
 
+export function deadlineMs(requested: string | undefined) {
+  const minutes = requested === undefined ? DEADLINE_MINUTES : Number(requested);
+  if (!Number.isFinite(minutes) || minutes <= 0) {
+    throw new Error('BOTROOM_TEST_DEADLINE_MINUTES must be a number above 0');
+  }
+  return minutes * 60_000;
+}
+
 export async function runShard(child: ChildProcess, label: string, graceMs = OUTPUT_GRACE_MS) {
   const chunks: Buffer[] = [];
   child.stdout!.on('data', (chunk: Buffer) => chunks.push(chunk));
@@ -92,6 +102,12 @@ async function run() {
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     process.on(signal, () => children.forEach((child) => child.kill(signal)));
   }
+  const limit = deadlineMs(process.env.BOTROOM_TEST_DEADLINE_MINUTES);
+  let expired = false;
+  const deadline = setTimeout(() => {
+    expired = true;
+    for (const child of children) child.kill('SIGKILL');
+  }, limit);
   try {
     if (shards === 1) {
       const child = start(testArgs(argv), 'inherit');
@@ -118,6 +134,13 @@ async function run() {
     if (!totals.complete) console.error('A shard printed no totals line.');
     process.exitCode = totals.ok ? (results.find(({ code }) => code !== 0)?.code ?? 0) : 1;
   } finally {
+    clearTimeout(deadline);
+    if (expired) {
+      console.error(
+        `The suite was still running after ${limit / 60_000} minutes, so it was stopped. BOTROOM_TEST_DEADLINE_MINUTES changes the limit.`,
+      );
+      process.exitCode = TIMED_OUT;
+    }
     if (temp) rmSync(temp, { recursive: true, force: true });
   }
 }
