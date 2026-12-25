@@ -9084,3 +9084,10 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Rule:** `scripts/test.ts` starts one shard for each CPU, up to four, with at least 3 GiB of host memory for each. A run that names files or options stays in one process. `BOTROOM_TEST_SHARDS` sets the count. Each shard prints its output when it ends, without its own totals. The last lines are one set of totals for the whole run, and the run fails when a shard prints no totals (D-019).
 - **Not changed:** the release pipeline, which already runs two shards and runs them one after the other on a host with two CPUs or fewer.
 - **Verification:** `test/scripts/test-command.test.ts`, and the CI server job on the pull request.
+
+### D-1274. `npm test` stops itself after 60 minutes (2026-12-25)
+
+- **Why:** on 15 December one `npm test` ran on a shared Mac for 14.6 hours and held its only heavy build slot, until somebody cancelled it. The build queue ends a job that uses no CPU, but it does not end one that is stuck in a loop.
+- **Rule:** `scripts/test.ts` kills its test processes at the limit, removes its temp folder, says why, and exits with 124. `BOTROOM_TEST_DEADLINE_MINUTES` changes the limit.
+- **Why 60:** the longest successful run in the queue logs of three machines took 35.5 minutes, on a busy machine and in one process. The release pipeline has its own limit of 75 minutes.
+- **Verification:** `test/scripts/test-command.test.ts`.

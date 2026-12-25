@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile, spawn, type ExecFileException } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { runShard, shardCount } from '../../scripts/test.ts';
+import { deadlineMs, runShard, shardCount } from '../../scripts/test.ts';
 
 const exec = promisify(execFile);
 const command = fileURLToPath(new URL('../../scripts/test.ts', import.meta.url));
@@ -100,4 +101,38 @@ test('a shard ends although a process that it left behind still holds its output
   const { code } = await runShard(child, '1/1', 100);
   assert.equal(code, 3);
   process.kill(Number(await readFile(pidFile, 'utf8')), 0);
+});
+
+test('a suite that never ends is stopped at its deadline, with its temp folder', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'botroom-test-command-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await mkdir(join(directory, 'test'));
+  await writeFile(join(directory, 'package.json'), '{"type":"module"}\n');
+  const stuck = join(directory, 'test', 'stuck.test.ts');
+  await writeFile(stuck, "import test from 'node:test';\ntest('stuck', () => { for (;;); });\n");
+  for (const shards of ['1', '2']) {
+    await assert.rejects(
+      exec(process.execPath, [command, ...(shards === '1' ? [stuck] : [])], {
+        cwd: directory,
+        timeout: 20_000,
+        env: {
+          ...process.env,
+          BOTROOM_TEST_SHARDS: shards,
+          BOTROOM_TEST_DEADLINE_MINUTES: '0.02',
+        },
+      }),
+      (error: ExecFileException) => {
+        assert.match(String(error.stderr), /still running after 0\.02 minutes/);
+        const temp = /^Test temp directory: (.+)$/m.exec(String(error.stderr))?.[1];
+        if (temp) assert.equal(existsSync(temp), false);
+        return error.code === 124;
+      },
+    );
+  }
+});
+
+test('the deadline is 60 minutes unless BOTROOM_TEST_DEADLINE_MINUTES sets it', () => {
+  assert.equal(deadlineMs(undefined), 3_600_000);
+  assert.equal(deadlineMs('90'), 5_400_000);
+  assert.throws(() => deadlineMs('0'), /number above 0/);
 });
