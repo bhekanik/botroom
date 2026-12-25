@@ -9069,3 +9069,13 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Rule:** `clearPiConversation` keeps each task in the owner chain of a chat that stays. It removes the input, the result and all other content of that task, and keeps only its IDs, kind, version, owner and times. All other tasks go, as before.
 - **Option rejected:** remove the owner link from the chat. Pi keeps 4,096 conversation records in memory but only 256 ended tasks, so a cached chat would still name a task that is gone.
 - **Verification:** `test/conversation/conversation-clear-owners.test.ts` runs the scheduler in its own process, because the loop also stops the timers of the test. `test/conversation/conversation-clear.test.ts` checks the links and the erased content.
+
+### D-1273. CI runs only the jobs that a change can affect (2026-12-25)
+
+- **Why:** the server tests take 13 to 17 minutes of each CI run. Of the last 100 merged pull requests, 22 changed only the apps, the docs or the website. Of the last 60 pushes to `main`, 34 had exactly the same files as the pull request that CI had already tested.
+- **Rule for a pull request:** when every changed file is in `apple/`, `docs/` or `site/`, or is a Markdown file or the licence at the root, CI runs only the server tests that read those files (`test/scripts/` and `test/notifications/needs-kinds.test.ts`) and builds no Docker image. A change only to those files, `evals/`, `ops/` or `test/` (not `test/support/`) also builds no image. The checks and web job always runs.
+- **Rule for `main`:** CI skips the server tests only when the `Server tests` job passed on the merged pull request and the Git trees are identical. A skipped job is not a pass, so `main` runs the full suite after a pull request that ran only the reader tests.
+- **When in doubt:** CI runs everything if `scripts/ci-scope.ts` cannot read the change.
+- **Not changed:** a release still runs the full suite on the VPS (D-544).
+- **Add a test that reads one of those folders** outside `test/scripts/` to the `reader-tests` job in `.github/workflows/ci.yml`.
+- **Verification:** `test/scripts/ci-scope.test.ts`.
