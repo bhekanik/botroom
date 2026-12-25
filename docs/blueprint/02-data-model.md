@@ -27,7 +27,7 @@ A builder who has read [01](01-architecture.md) and this document can create the
 | Store | Owner | Holds | Schema authority | In the backup set |
 |---|---|---|---|---|
 | `DATA_DIR/app.sqlite` | this repo | The application tables below, their indexes and triggers | the module that creates each table | yes |
-| `DATA_DIR/pi.sqlite` | Pi Durable | `conversations`, `entries`, `tasks`, `submissions`, `documents`, `document_revisions`, `record_ids`, `durable_metadata` | Pi's migrations | yes |
+| `DATA_DIR/pi.sqlite` | Pi Durable | `conversations`, `entries`, `tasks`, `submissions`, `documents`, `document_revisions`, `record_ids`, `durable_metadata` (`repairDanglingPiOwners` in `server/runtime/wire/pi-owner-repair.ts` clears dangling `owner` references and nulls `owner_conversation_id` and `owner_task_id` before opening, D-1270) | Pi's migrations | yes |
 | `DATA_DIR/access.sqlite` | Better Auth | `user`, `session`, `account`, `passkey`, `verification`, the rate-limit table, plus our `passkey_origin` and `household_invite` | Better Auth, with two additive ours | yes |
 | `DATA_DIR/knowledge/**/*.md` | `knowledge.mjs` | Canonical knowledge notes as Markdown with JSON front matter | forward-fix only (D-206) | yes |
 | `DATA_DIR/attachments/` | `attachments.ts` | Raw attachment bytes, one mode-0600 file per id | n/a | yes |
@@ -427,6 +427,7 @@ The page and API never expose a case id, only `ref`, so a link cannot be walked 
 | `page_grants` | `tokenHash` PK, `pageId`, `version`, `account`, `kind` (`handoff`, `cookie`, `content`), `expires` — a handoff grant works once. Built: `pages.ts` | `(pageId)`, `(expires)` | `pages.ts` |
 | `page_audit` | `id` PK, `at`, `account`, `botId`, `pageId`, `version`, `event` (`publish`, `visibility`, `scripts_on`, `scripts_off`, `delete`, `expire`), `detail` (the mode, never content), `actor` (`bot`, `person`, `system`); kept 365 days. Settings → Safety reads it as `pageAudit` | `(account,at)` | `pages.ts` |
 | `page_settings` | `account` PK, `expiryDays` (7, 30 or 90): the default life of a page. A chosen setting, so a reset keeps it | PK | `pages.ts` |
+| `email_inline_images` | `token` PK (64-hex random token), `owner`, `chatId` nullable, `png` BLOB, `createdAt`, `expiresAt` (90-day TTL, <= 2,000 rows, D-1269) — serves Composio-only `gmail_send` and `gmail_create_draft` `inlineImages` at `/m/<token>.png`; never populated on `secret`-tainted runs | `email_inline_images_expires` on `(expiresAt)`; cleared on conversation clear (`conversation-clear-tables.ts`) | `server/connectors/managed/gmail-inline-images.ts` |
 
 A saved artifact copies the bytes into `artifacts` with an `artifact_saves` row; a library link keeps only an address, because the person wanted the reference and not a second copy of the page.
 

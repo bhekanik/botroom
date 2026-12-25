@@ -9044,6 +9044,25 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
   4. **Native iOS 26 phone input (`apple/Packages/BotroomKit/Sources/BotroomFeatures/Tools/WhatsAppSettingsView.swift`, `apple/Packages/BotroomKit/Sources/BotroomFeatures/Services/ServiceKeyForm.swift`).** International phone fields use `.keyboardType(.numbersAndPunctuation)` with `.textContentType(nil)` so typing `+` never hangs iOS 26.
 - **Verification:** `test/connectors/whatsapp.test.ts`, `test/connectors/whatsapp-reliability.test.ts`, `test/connectors/whatsapp-experience.test.ts`, `test/connectors/whatsapp-outbound-media.test.ts`, `npm run check`, `npm run evals:replay`, Hume Swift tests and Xcode builds, physical iOS 26 `+` verification (PR 146), and live VPS release `c7be5f457397` plus TestFlight build `202612240206`.
 
+### D-1269. Inline PNG and SVG graphics in `gmail_send` and `gmail_create_draft` (BK, 2026-12-24)
+
+- **Why:** Gmail web and mobile strip inline `<svg>` elements, so HTML briefings and updates need server-rendered PNG graphics without exposing local host paths or allowing XSS or SSRF.
+- **Rules:**
+  1. `gmail_send` and `gmail_create_draft` accept up to six `inlineImages` entries (`cid` plus standalone `<svg>` or `pngBase64`, requiring `isHtml: true`) referenced from HTML as `<img src="cid:NAME">` (`contracts/schemas/managed-connectors.ts`, `server/connectors/managed/gmail-inline-images.ts`).
+  2. Standalone `<svg>` markup is sanitized to block scripts, `<foreignObject>`, embedded media, event handlers, and external URLs before rasterizing to PNG with `@resvg/resvg-js` (capped at 512 KiB per image, 1.5 MiB total, and 3,200 px height).
+  3. When an authenticated `mxr` worker is online, Botroom stages the rendered PNGs and attaches native `cid:` MIME parts through `mxr compose --inline`, using `process.exitCode` so temp directories always clean up (`server/connectors/managed/mxr-commands.ts`).
+  4. On Composio-only HTTPS installs, Botroom stores rendered PNGs in `email_inline_images` (90-day TTL, 2,000-row cap, `chatId` registered for conversation clear) and serves them at unauthenticated `/m/<64-hex>.png` URLs. Secret-tainted runs refuse `/m/` hosting.
+- **Verification:** `test/connectors/gmail-inline-images.test.ts`, `npm run check`, `npm run evals:replay`, and live VPS release `f8bd937b09a5` (`92d1635c6357`, PR 154).
+
+### D-1270. Startup repair for dangling `pi-durable` owner references (BK, 2026-12-24)
+
+- **Why:** In `@earendil-works/pi-durable` `1.10.0`, `Scheduler.#loadChain` returns early before clearing `#unloaded` when a referenced owner task ID no longer exists in `tasks`, while its `finally` block re-queues `#reconcile` in an infinite microtask livelock that pins one CPU core and starves HTTP and shutdown signals.
+- **Rules:**
+  1. Before opening `openNodeSqliteStorage(piDbPath)` in `server/runtime/wire/stores.ts`, `repairDanglingPiOwners` (`server/runtime/wire/pi-owner-repair.ts`) runs inside one `BEGIN IMMEDIATE` transaction.
+  2. It removes `owner` from `conversations.record` and nulls `owner_conversation_id` and `owner_task_id` whenever `owner.taskId` is absent from `tasks`, and removes `owner` from any `tasks.record` (active or terminal) whose referenced owner task ID is absent from `tasks`. Valid owner links, messages, and history stay untouched.
+  3. Any repaired count is logged to `activity` (`store.log(null, 'pi', ...)`).
+- **Verification:** `test/runtime/pi-owner-repair.test.ts`, `npm run check`, `npm run evals:replay`, and live VPS release `f8bd937b09a5` (`92d1635c6357`, PR 157; paired with PR 159 `9682723b3` on the conversation-clear write path).
+
 ### D-1269. Clearing a conversation keeps the erased Pi tasks that own its delegated chats (BK, 2026-12-24)
 
 - **Why:** a delegated chat belongs to the Pi task that created it. A clear deleted that task and kept the chat, so the next delegation to it made Pi 1.10.0 look for the missing task without end, and the server stopped answering. The repair before startup (`server/runtime/wire/pi-owner-repair.ts`) removes such links only at the next start.

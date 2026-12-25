@@ -14,12 +14,12 @@ botroom routine-scripts read --bot-id <bot-id> --name inbox_digest
 Clear a script's persisted `state` cursor or delete a script (signed-in session only):
 
 ```sh
-curl -X POST https://botroom.justlivin.life/api/v1/bots/<bot-id>/routine-scripts/inbox_digest/reset-state \
+curl -X POST https://botroom.example.com/api/v1/bots/<bot-id>/routine-scripts/inbox_digest/reset-state \
   -H 'Content-Type: application/json' \
   --cookie <session-cookie> \
   -d '{}'
 
-curl -X POST https://botroom.justlivin.life/api/v1/bots/<bot-id>/routine-scripts/inbox_digest/delete \
+curl -X POST https://botroom.example.com/api/v1/bots/<bot-id>/routine-scripts/inbox_digest/delete \
   -H 'Content-Type: application/json' \
   --cookie <session-cookie> \
   -d '{}'
