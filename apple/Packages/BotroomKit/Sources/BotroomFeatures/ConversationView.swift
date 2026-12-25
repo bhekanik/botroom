@@ -851,6 +851,16 @@ struct TranscriptList: View {
     .modifier(ArrivalPulse(conversation: conversation, row: row.id, bot: bot))
   }
 
+  private func failureMoment(of row: TranscriptRow) -> FailureMoment {
+    guard case .message(let message) = row, message.failure != nil else { return .current }
+    return .of(message, in: conversation.window?.messages ?? [], working: working)
+  }
+
+  private func retryBooked(for row: TranscriptRow) -> Bool {
+    guard case .message(let message) = row, let doctor else { return false }
+    return doctor.state.messageId == message.id && doctor.state.skippable
+  }
+
   private func messageRow(_ row: TranscriptRow) -> some View {
     VStack(alignment: .leading, spacing: 4) {
       if let target = conversation.attention?.divider, row.id == "\(target.entryId)/\(target.messageIndex)" { NewMessagesDivider() }
@@ -859,7 +869,7 @@ struct TranscriptList: View {
           showDetails(TranscriptMessage(id: work.id, entryId: "", speaker: .bot, text: "", runId: work.runId))
         }
       } else {
-      TranscriptRowView(row: row, bot: bot, calendar: calendar, reveal: reveal, actions: actions)
+      TranscriptRowView(row: row, bot: bot, calendar: calendar, reveal: reveal, actions: actions, moment: failureMoment(of: row), retryBooked: retryBooked(for: row))
       .opacity(replacement(of: row) == nil ? 1 : 0.6)
       .environment(\.messageAttachmentAccess, composer.map(MessageAttachmentAccess.init))
       .background {
@@ -880,11 +890,17 @@ struct TranscriptList: View {
                             extra: actions?.items(for: message) ?? [],
                             presentationChanged: { covered in receiptViewport.cover(covered, messageID: message.id) })
       }
-      if case .message(let message) = row, message.failure != nil, let composer {
-        if composer.replyRetry.isRetryableFailure(message) {
-          Button(composer.replyRetry.busy ? "Retrying…" : Copy.retryReply) { retryReply(message) }.disabled(!live || working || !composer.replyRetry.canRetry(message))
-        } else if conversation.window?.messages.last(where: { $0.speaker == .bot && $0.output == nil })?.id != message.id || message.runId == nil {
-          Text(Copy.onlyLatestRetry).font(Typography.caption).foregroundStyle(Palette.muted)
+      if case .message(let message) = row, message.failure != nil, let composer, !working, composer.replyRetry.isRetryableFailure(message) {
+        if actions?.availability.startedWork == true { StartedWorkNote() }
+        RetryReplyButton(busy: composer.replyRetry.busy) { retryReply(message) }.disabled(!live || !composer.replyRetry.canRetry(message))
+      }
+      if case .message(let message) = row, let actions, let cut = actions.availability.cut, cut.messageId == message.id {
+        Text(cut.ranOutOfTime ? Copy.replyOutOfTime : Copy.replyCutOff).font(Typography.meta).foregroundStyle(Palette.muted)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .accessibilityIdentifier("conversation.cut")
+        if cut.canRetry {
+          if actions.availability.startedWork { StartedWorkNote() }
+          RetryReplyButton(busy: actions.composer.replyRetry.busy) { actions.retry(cut) }.disabled(!live || !actions.composer.replyRetry.canRetry(cut))
         }
       }
       if case .message(let message) = row, message.failure != nil, let doctor, doctor.state.messageId == message.id {
@@ -1341,6 +1357,8 @@ struct TranscriptRowView: View {
   var calendar: Calendar = .current
   var reveal: (MessageReference) -> Void = { _ in }
   var actions: MessageActionContext? = nil
+  var moment: FailureMoment = .current
+  var retryBooked = false
 
   var body: some View {
     switch row {
@@ -1359,7 +1377,7 @@ struct TranscriptRowView: View {
       if let output = message.output {
         TranscriptOutputView(message: message, output: output, actions: actions)
       } else if let failure = message.failure {
-        FailureRow(bot: bot, text: failure)
+        FailureRow(bot: bot, text: failure, detail: message.failureDetail, moment: moment, retryBooked: retryBooked)
       } else if message.speaker == .person {
         PersonBubble(text: message.text, bot: bot, quote: message.replyTo, attachments: message.attachments ?? [], reveal: reveal)
       } else {
@@ -1451,19 +1469,77 @@ struct BotBubble: View {
   }
 }
 
+struct RetryReplyButton: View {
+  let busy: Bool
+  let action: () -> Void
+
+  var body: some View {
+    Button(busy ? "Retrying…" : Copy.retryReply, action: action)
+      .buttonStyle(.bordered)
+      .controlSize(.small)
+      .frame(minHeight: 44)
+      .accessibilityIdentifier("conversation.retry")
+  }
+}
+
+struct StartedWorkNote: View {
+  var body: some View {
+    Text(Copy.startedWork).font(Typography.meta).foregroundStyle(Palette.muted)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityIdentifier("conversation.startedWork")
+  }
+}
+
 struct FailureRow: View {
   let bot: RosterBot
   let text: String
+  var detail: String? = nil
+  var moment: FailureMoment = .current
+  var retryBooked = false
+  @State private var open = false
+
   var body: some View {
     HStack(alignment: .top, spacing: 10) {
-      RosterFace(bot: bot, size: FaceSize.transcript)
-      Text(text)
-        .font(Typography.meta)
-        .foregroundStyle(Palette.destructive)
-        .textSelection(.enabled)
+      RosterFace(bot: bot, size: FaceSize.transcript).opacity(moment == .past ? 0 : 1).accessibilityHidden(moment == .past)
+      VStack(alignment: .leading, spacing: 6) {
+        switch moment {
+        case .recovering:
+          Text(Copy.recovering(text)).font(Typography.body).foregroundStyle(Palette.muted)
+        case .past:
+          if detail == nil { Text(Copy.earlierFailure(text)).font(Typography.meta).foregroundStyle(Palette.muted) }
+          else { disclosure(Copy.earlierFailure(text)) }
+        case .current:
+          headline.font(Typography.body).textSelection(.enabled)
+          if detail != nil { disclosure(Copy.failureDetails) }
+        }
+        if open, moment != .recovering, let detail {
+          Text(detail).font(Typography.meta.monospaced()).foregroundStyle(Palette.muted).textSelection(.enabled)
+        }
+      }
       Spacer(minLength: 0)
     }
     .accessibilityIdentifier("conversation.failure")
+  }
+
+  private var headline: Text {
+    if retryBooked { return Text(text).foregroundStyle(Palette.foreground) }
+    return Text("\(Text(Copy.couldntFinish).fontWeight(.medium).foregroundStyle(Palette.destructive))\(Text(" · ").foregroundStyle(Palette.muted))\(Text(text).foregroundStyle(Palette.foreground))")
+  }
+
+  private func disclosure(_ label: String) -> some View {
+    Button { open.toggle() } label: {
+      HStack(alignment: .firstTextBaseline, spacing: 4) {
+        Text(label).multilineTextAlignment(.leading)
+        Image(systemName: "chevron.right").imageScale(.small).rotationEffect(.degrees(open ? 90 : 0)).accessibilityHidden(true)
+      }
+      .frame(minHeight: 28)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .font(Typography.meta)
+    .foregroundStyle(Palette.muted)
+    .accessibilityValue(open ? "Expanded" : "Collapsed")
   }
 }
 

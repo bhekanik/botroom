@@ -49,6 +49,7 @@ export function useComposerSend({
   const context = state.attention?.context ?? null;
   const client = useQueryClient();
   const live = useLive().status === 'live';
+  const lostSend = useRef<string | null>(null);
   const [problem, setProblem] = useState('');
   const [failed, setFailed] = useState<FailedSend>(null);
   const mounted = useRef(true);
@@ -67,16 +68,24 @@ export function useComposerSend({
   }, [arrived, key]);
   const recovery = chatId && files.context === context ? files.recovery(chatId) : null;
   const recoverSend = useCallback(async () => {
-    if (!chatId || !bot || !context) return;
+    if (!chatId || !bot || !context) return null;
     const result = await files.recover({ chatId, botId: bot.id, context }, sendFate);
-    if (result?.fate !== 'landed') return;
+    if (result?.fate !== 'landed') return result?.fate ?? null;
     const target = composerKey(chatId);
     if (result.cleared && drafts.get(target) === result.text) drafts.delete(target);
     await refresh();
+    return result.fate;
   }, [bot, chatId, context, files, refresh]);
   useEffect(() => {
     if (chatId && files.context === context && files.unsettledSend(chatId)) void recoverSend();
   }, [chatId, context, files, files.context, recoverSend]);
+  useEffect(() => {
+    if (!live || !chatId || lostSend.current !== chatId) return;
+    setProblem('');
+    void recoverSend().then((fate) => {
+      if (fate && fate !== 'unknown' && lostSend.current === chatId) lostSend.current = null;
+    });
+  }, [live, chatId, recoverSend, problem]);
 
   async function send(words?: string): Promise<boolean> {
     const content = words ?? text;
@@ -97,6 +106,7 @@ export function useComposerSend({
       return false;
     setProblem('');
     setFailed(null);
+    lostSend.current = null;
     const shown = fresh || words === undefined ? content : undefined;
     const started = Date.now();
     setSending({ chatId, botId: sender, started, text: shown });
@@ -142,6 +152,7 @@ export function useComposerSend({
         if (plan.restoreDraft && intent.scopeChatId)
           drafts.set(composerKey(intent.scopeChatId), content);
         if (plan.deliver.to === 'here') {
+          if (failure.unsure) lostSend.current = intent.scopeChatId ?? intent.chatId;
           setProblem(failure.text);
           setFailed(plan.retry);
         } else if (plan.deliver.to === 'carried')
@@ -158,5 +169,8 @@ export function useComposerSend({
   const sendFromVoice = useEffectEvent(send);
   useEffect(() => composerBridge.register({ send: (words) => sendFromVoice(words) }), []);
 
-  return { send, failed, problem, setProblem, recovery, recoverSend };
+  const checkSend = useCallback(async () => {
+    await recoverSend();
+  }, [recoverSend]);
+  return { send, failed, problem, setProblem, recovery, recoverSend: checkSend };
 }

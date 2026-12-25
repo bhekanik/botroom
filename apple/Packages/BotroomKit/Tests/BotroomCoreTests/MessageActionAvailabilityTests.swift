@@ -39,6 +39,27 @@ import Testing
     #expect(offered(failed, asked) == [.edit] && offered(failed, failure).isEmpty && failed.latestReply == nil)
   }
 
+  @Test func aCutReplyIsOfferedAgainUntilWorkStarts() {
+    func cut(_ messages: [TranscriptMessage], _ status: String, busy: Bool = false, working: Bool = false, latest: String = "run-9") -> CutReply? {
+      let chat = RunChat(id: "c", botId: "b", busy: busy, lastRunStatus: status, lastRunId: latest)
+      return MessageActionAvailability(messages: messages, chat: chat, retry: RunRetry(runId: "run-9", canRetry: true), access: nil, working: working, hasOtherModels: false, connected: true, replacing: false, saving: false).cut
+    }
+    #expect(cut([asked, reply], "interrupted") == CutReply(messageId: reply.id, runId: "run-9", ranOutOfTime: false, canRetry: true))
+    #expect(cut([asked], "expired") == CutReply(messageId: asked.id, runId: "run-9", ranOutOfTime: true, canRetry: true))
+    #expect(cut([asked, failure], "interrupted") == nil && cut([asked, reply], "completed") == nil)
+    #expect(cut([asked, reply], "interrupted", latest: "run-10") == nil)
+    #expect(cut([asked], "interrupted", busy: true) == nil && cut([asked], "interrupted", working: true) == nil)
+  }
+
+  @Test func startedWorkIsSaidOnlyForTheLatestRun() {
+    func said(_ latest: String, _ started: Bool?) -> Bool {
+      MessageActionAvailability(messages: [asked, failure], chat: RunChat(id: "c", botId: "b", lastRunStatus: "failed", lastRunId: latest),
+                                retry: RunRetry(runId: "run-1", canRetry: true, startedWork: started), access: nil, working: false,
+                                hasOtherModels: false, connected: true, replacing: false, saving: false).startedWork
+    }
+    #expect(said("run-1", true) && !said("run-2", true) && !said("run-1", nil))
+  }
+
   @Test func accessDecidesWhoMayWriteAndRemember() {
     #expect(offered(make([asked, reply], write: false), reply) == [.saveMemory, .copyLink])
     #expect(offered(make([asked, reply], write: false), asked).isEmpty)

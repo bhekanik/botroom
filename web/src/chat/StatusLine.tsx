@@ -58,9 +58,7 @@ function useHeldLabel(label: string, live: boolean, ms: number, scope: string | 
 
 function feedbackFlags(feedback: ReturnType<typeof workFeedback>, hasBot: boolean) {
   const failed =
-    !feedback.active &&
-    (feedback.job?.kind === 'no_eligible_computer' ||
-      /failed|interrupted|deadline|Connection lost|unavailable/.test(feedback.label));
+    !feedback.active && (feedback.job?.kind === 'no_eligible_computer' || feedback.failed === true);
   return { failed, performing: feedback.active && !failed && hasBot };
 }
 
@@ -304,7 +302,7 @@ function FallbackShowAction({
       </Button>
     );
   }
-  if (!onShowAsk && onShowFailure && chat?.retry && chat.lastRunStatus === 'failed') {
+  if (!onShowAsk && onShowFailure && chat?.retry) {
     return (
       <Button variant="ghost" size="sm" className="text-foreground/80" onClick={onShowFailure}>
         Show

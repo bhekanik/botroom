@@ -109,8 +109,9 @@ export type Row =
       failure: { kind: string; text: string } | null;
       latest: boolean;
       ended: boolean;
+      recovering: boolean;
     }
-  | { kind: 'stopped'; key: string; latest: boolean }
+  | { kind: 'stopped'; key: string; latest: boolean; cut?: 'interrupted' | 'expired'; alone?: true }
   | { kind: 'steps'; key: string; steps: Step[]; finished: boolean }
   | { kind: 'recent-work'; key: string; brief: RecentWork }
   | { kind: 'goals'; key: string; goals: ConversationGoals }

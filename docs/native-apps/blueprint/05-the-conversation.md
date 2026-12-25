@@ -138,7 +138,7 @@ What the eye lands on first is the newest message and the bot's face in the head
 | A denial or a block | One record line: "You denied: send to sam@example.com · 10:44", or "Blocked by your rule: send to this recipient" | N2 |
 | The outside-content mark | "From the web", "From your mail", one small caption under the reply; tapping opens "How was this done?" (D-674) | N2 |
 | A dream digest | An ordinary bot message ([11](../../blueprint/11-dream.md), D-230) | N2 |
-| A failure | A bot-side row with the face in its sad pose, the cause in one plain sentence from the typed reason (D-392), and **Retry** only where a retry exists (D-136). Retry resubmits the person's own words through the rung 2d operation that replaces `messages.retry` and keeps its request id. An older failure shows "Only the latest reply can be retried" | N2 |
+| A failure | A bot-side row with the face in its sad pose, the cause in one plain sentence from the typed reason (D-392), and **Retry** only where a retry exists (D-136). Retry resubmits the person's own words through the rung 2d operation that replaces `messages.retry` and keeps its request id. While the bot works on, the row reads "Trying again…"; an older failure is one quiet line that opens the raw error. A reply that was cut off or ran out of time says so under the last message and offers **Retry**. If the bot had already started work, a line above **Retry** says so (D-1277) | N2 |
 | The one pending card | `DecisionCard` at full column width ([07](07-needs-you-and-notifications.md)) | N4 |
 | The status line | The bot's 28 pt face under the newest message, performing while it works, with the activity label and its band of light ("The status line" below, D-NAT-112) | N2; the performance in N3 |
 

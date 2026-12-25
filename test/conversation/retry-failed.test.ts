@@ -20,9 +20,11 @@ import {
   ASTRA,
   OUT_OF_CREDITS,
 } from '../support/message-actions-fixture.ts';
+import { SLICE_TOOL_CALLS } from '../../server/store/index.ts';
 import { KEY_A } from '../support/openrouter-fixture.ts';
 import { fake } from '../support/fake.ts';
 import type { TestContext } from 'node:test';
+import type { JsonObject } from '@earendil-works/pi-ai';
 
 import type { PiEntryData } from '../../server/conversation/index.ts';
 import type { ModelCall, Script } from '../support/message-actions-fixture.ts';
@@ -49,18 +51,27 @@ after(async () => {
 const failedChat = async (
   h: Household,
   text = 'plan my week',
-  { account, error = OUT_OF_CREDITS }: { account?: string; error?: string } = {},
+  {
+    account,
+    error = OUT_OF_CREDITS,
+    script,
+  }: { account?: string; error?: string; script?: Script['current'] } = {},
 ) => {
   const bot = h.runtime.createBot(
     { name: `Bot${randomUUID().slice(0, 4)}`, provider: 'openai', model: 'gpt-6-astra' },
     account,
   );
   const chat = await h.runtime.createChat(bot.id, '', null, account);
-  h.script.current = (call) => (call.id === 'gpt-6-astra' ? { error } : undefined);
+  h.script.current = script ?? ((call) => (call.id === 'gpt-6-astra' ? { error } : undefined));
   await h.send(account ?? 'owner', chat.id, text);
   await settled(h, chat.id);
   return { bot, chat };
 };
+
+const retryOf = async (h: Household, chatId: string) =>
+  (await h.owner.get(`/api/state?chat=${chatId}`)).chats.find(
+    (c: { id: string }) => c.id === chatId,
+  ).retry;
 
 test('Retry runs the same message again: one new run, no second copy of the message, and the old attempt stays', async () => {
   const h = await house();
@@ -120,6 +131,117 @@ test('Retry runs the same message again: one new run, no second copy of the mess
     (c: { id: string }) => c.id === chat.id,
   );
   assert.equal(after.retry, null, 'nothing left to retry once the latest turn answered');
+});
+
+for (const status of ['interrupted', 'expired'])
+  test(`a reply that ended ${status} can be retried by the person who asked, with the same words`, async () => {
+    const h = await house();
+    const { chat } = await failedChat(h);
+    const [cut] = await runs(h, chat.id);
+    h.runtime.store.db.prepare('UPDATE runs SET status=? WHERE id=?').run(status, cut!.id!);
+    const view = await retryOf(h, chat.id);
+    assert.deepEqual(
+      [view.runId, view.canRetry, view.failedModels, view.startedWork],
+      [cut!.id, true, [], false],
+      'no model is blamed for a reply that was cut off',
+    );
+    h.script.current = () => undefined;
+    assert.equal((await retry(h, chat.id)).status, 202);
+    await settled(h, chat.id);
+    assert.equal((await inputs(h, chat.id)).at(-1)!.model![0]!.content, 'plan my week');
+    assert.equal((await texts(h, chat.id)).at(-1), 'gpt-6-astra: Done.');
+    assert.equal(await retryOf(h, chat.id), null);
+  });
+
+const remembers = (failAt: number) => (call: ModelCall) =>
+  call.step < failAt
+    ? {
+        tool: ['remember', { note: { title: 'Week plan', body: 'Swimming on Tuesday.' } }] as [
+          string,
+          JsonObject,
+        ],
+      }
+    : { error: OUT_OF_CREDITS };
+
+test('a retry after half-finished work tells the bot to check first, and only that retry', async () => {
+  const h = await house();
+  const untouched = await failedChat(h);
+  assert.equal((await retryOf(h, untouched.chat.id)).startedWork, false);
+  h.script.current = () => undefined;
+  await retry(h, untouched.chat.id);
+  await settled(h, untouched.chat.id);
+  assert.ok(!h.calls.at(-1)!.prompt.includes('<earlier_attempt>'));
+
+  const { chat } = await failedChat(h, 'plan my week', { script: remembers(1) });
+  assert.equal((await retryOf(h, chat.id)).startedWork, true);
+  h.script.current = () => undefined;
+  await retry(h, chat.id);
+  await settled(h, chat.id);
+  assert.ok(h.calls.at(-1)!.prompt.includes('<earlier_attempt>'));
+  await h.send('owner', chat.id, 'and next week?');
+  await settled(h, chat.id);
+  assert.ok(!h.calls.at(-1)!.prompt.includes('<earlier_attempt>'));
+});
+
+test('a second retry still knows about work that the first attempt started', async () => {
+  const h = await house();
+  const { chat } = await failedChat(h, 'plan my week', { script: remembers(1) });
+  h.script.current = () => ({ error: OUT_OF_CREDITS });
+  await retry(h, chat.id);
+  await settled(h, chat.id);
+  assert.equal((await retryOf(h, chat.id)).startedWork, true);
+  h.script.current = () => undefined;
+  await retry(h, chat.id);
+  await settled(h, chat.id);
+  assert.ok(h.calls.at(-1)!.prompt.includes('<earlier_attempt>'));
+  assert.deepEqual(
+    (await runs(h, chat.id)).map((r) => r.status),
+    ['failed', 'failed', 'completed'],
+  );
+});
+
+test('an error inside a request that then finished is not counted as a failure, also after a newer message', async () => {
+  const h = await house();
+  const { chat } = await failedChat(h);
+  const failures = async () =>
+    (await h.runtime.attention.snapshot('owner', chat.id)).items.filter(
+      (item) => item.chatId === chat.id && item.kind === 'failure',
+    ).length;
+  assert.equal(await failures(), 1, 'a request that ended in a failure still counts');
+  const [run] = await runs(h, chat.id);
+  const status = (value: string) =>
+    h.runtime.store.db.prepare('UPDATE runs SET status=? WHERE id=?').run(value, run!.id!);
+  status('completed');
+  assert.equal(await failures(), 0);
+  h.script.current = () => undefined;
+  await h.send('owner', chat.id, 'and next week?');
+  await settled(h, chat.id);
+  assert.equal(await failures(), 0);
+  status('failed');
+  assert.equal(await failures(), 1);
+});
+
+test('a long request that fails after its first slice is retried from the person’s own message', async () => {
+  const h = await house();
+  const { chat } = await failedChat(h, 'plan my whole year', {
+    script: (call) => {
+      if (!call.input.includes('plan my whole year')) return { error: OUT_OF_CREDITS };
+      return call.step <= SLICE_TOOL_CALLS
+        ? { tool: ['calculate', { expression: `${call.step}+1` }] }
+        : { text: 'Carrying on.' };
+    },
+  });
+  await until(() => h.runtime.store.latestRun(chat.id)?.status === 'failed', 20_000);
+  const rows = await runs(h, chat.id);
+  assert.ok(rows.length > 1, 'the request reached a second slice');
+  const view = await retryOf(h, chat.id);
+  assert.deepEqual([view.runId, view.canRetry], [rows.at(-1)!.id, true]);
+  h.script.current = () => undefined;
+  const result = await fencedRetry(h, chat.id, randomUUID(), view.runId);
+  assert.equal(result.status, 202, JSON.stringify(result.body));
+  await settled(h, chat.id);
+  assert.equal((await inputs(h, chat.id)).at(-1)!.model![0]!.content, 'plan my whole year');
+  assert.equal((await texts(h, chat.id)).at(-1), 'gpt-6-astra: Done.');
 });
 
 test('a model the account cannot run, or a person who cannot see the chat, is refused before anything starts, and the failed turn stays retryable', async () => {

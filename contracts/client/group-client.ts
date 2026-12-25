@@ -61,6 +61,7 @@ export const GroupTranscriptClient = z.looseObject({
       runId: text,
       canRetry: bool,
       failedModels: list(z.looseObject({ provider: text, id: text })),
+      startedWork: bool.optional(),
     }),
   ),
   stopRetry: list(z.looseObject({ ...RunStop.shape, botId: text, chatId: text, runId: text })),

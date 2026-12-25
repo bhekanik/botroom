@@ -83,6 +83,16 @@ public final class ReplyRetryStore {
     await start(message, Components.Schemas.ChatRetry(operationId: CommandClient.newOperationId()))
   }
 
+  public func canRetry(_ cut: CutReply) -> Bool {
+    cut.canRetry && !invalidated && isCurrent() && cut.runId != lastRetriedFailure && !busy && !awaitingRun && pending == nil && commandIsReady()
+  }
+
+  public func retry(_ cut: CutReply) async {
+    guard canRetry(cut), let message = window()?.messages.last(where: { $0.id == cut.messageId }) else { return }
+    await start(message, Components.Schemas.ChatRetry(operationId: CommandClient.newOperationId()), run: cut.runId)
+    await readBackIfLost()
+  }
+
   public func canReplace(_ message: TranscriptMessage) -> Bool {
     let run = newestAttempt(at: message).runId
     return !invalidated && isCurrent() && run != nil && run != lastRetriedFailure
@@ -119,13 +129,14 @@ public final class ReplyRetryStore {
     return later.last { $0.runId != nil } ?? message
   }
 
-  private func start(_ message: TranscriptMessage, _ request: Components.Schemas.ChatRetry) async {
+  private func start(_ message: TranscriptMessage, _ request: Components.Schemas.ChatRetry, run: String? = nil) async {
     guard let chatId = chatId() else { return }
     var request = request
-    request.expectedRunId = message.runId
+    let run = run ?? message.runId
+    request.expectedRunId = run
     guard let body = try? JSONEncoder().encode(request) else { return }
     var entry = PendingOperation(id: request.operationId, kind: .chatRetry, target: chatId, body: body, botId: botId, thread: thread)
-    entry.runId = message.runId
+    entry.runId = run
     entry.sourceEntryId = message.entryId
     result = nil
     await post(entry)

@@ -12,7 +12,7 @@ struct GroupFailureActions: View {
   private var enabled: Bool { connected && retry.map(retries.canRetry) == true }
   private var sending: Bool { retry.map { retries.sending.contains($0.botId) } == true }
   private var reason: String? {
-    guard let retry else { return Copy.onlyLatestRetry }
+    guard let retry else { return nil }
     return retry.canRetry ? nil : "Only the person who sent this can retry it"
   }
 

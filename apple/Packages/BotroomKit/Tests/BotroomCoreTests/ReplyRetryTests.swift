@@ -51,6 +51,22 @@ private final class RetryWindow {
     composer.invalidate()
   }
 
+  @Test func aCutReplyIsRetriedByItsOwnRun() async throws {
+    let fixture = ComposerFixture()
+    let asked = TranscriptMessage(id: "a", entryId: "a", speaker: .person, text: "Original words", runId: "first-run")
+    let window = RetryWindow(ComposerFixture.window([asked]))
+    let composer = fixture.make(window: { window.value })
+    let cut = CutReply(messageId: "a", runId: "cut-run", ranOutOfTime: false, canRetry: true)
+    #expect(composer.replyRetry.canRetry(cut))
+    #expect(!composer.replyRetry.canRetry(CutReply(messageId: "a", runId: "cut-run", ranOutOfTime: false, canRetry: false)))
+    await composer.replyRetry.retry(cut)
+    #expect(fixture.http.count("POST retry") >= 1)
+    let entry = try #require(fixture.ledger.load().first { $0.kind == .chatRetry })
+    #expect(entry.runId == "cut-run")
+    #expect(!composer.replyRetry.canRetry(cut))
+    composer.invalidate()
+  }
+
   @Test func seeingTheRetriedInputResolvesRecoveryWithoutAnotherPost() async throws {
     let fixture = ComposerFixture()
     let failed = TranscriptMessage(id: "f", entryId: "f", speaker: .bot, text: "", failure: "Unavailable", runId: "failed-run")

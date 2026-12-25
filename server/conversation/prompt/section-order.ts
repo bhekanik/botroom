@@ -10,6 +10,7 @@ const CHANGING_LAST = [
   'recent_work',
   'browser_tabs_request',
   'late_task_results',
+  'earlier_attempt',
   'about_you_proposals',
   'request_brief',
   'voice_call',

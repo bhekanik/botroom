@@ -27,7 +27,7 @@ export function DoctorLine({ chatId, doctor }: { chatId: string; doctor: DoctorV
   return (
     <p
       data-doctor-line={doctor.status}
-      className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"
+      className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground"
     >
       <span>{line}</span>
       {doctor.status === 'waiting' && doctor.actionId && (

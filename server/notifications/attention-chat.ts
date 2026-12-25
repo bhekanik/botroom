@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { Store } from '../store/index.ts';
+import type { RunRow, Store } from '../store/index.ts';
 import type { AttentionEvent } from './attention-model.ts';
 
 const UNREAD_PER_CHAT = 50;
@@ -14,6 +14,22 @@ export type ChatAttentionSource = {
   doctorSuperseded: (chatId: string, runId: string) => boolean;
   doctorJudged: (chatId: string, runId: string) => boolean;
 };
+
+export function requestCarriedOn(
+  db: DatabaseSync,
+  event: Pick<AttentionEvent, 'chatId' | 'timestamp'>,
+): boolean {
+  if (!Number.isFinite(event.timestamp)) return false;
+  const last = db
+    .prepare(
+      `SELECT status FROM runs WHERE chatId=? AND status<>'unsent' AND rootRunId=(
+        SELECT rootRunId FROM runs WHERE chatId=? AND status<>'unsent' AND created<=?
+        ORDER BY created DESC, rowid DESC LIMIT 1
+      ) ORDER BY created DESC, rowid DESC LIMIT 1`,
+    )
+    .get(event.chatId, event.chatId, event.timestamp) as Pick<RunRow, 'status'> | undefined;
+  return last?.status === 'running' || last?.status === 'completed';
+}
 
 export function trimChatUnread(list: readonly AttentionEvent[]): AttentionEvent[] {
   const firstReply = list.find((event) => event.kind !== 'failure');
@@ -77,7 +93,7 @@ export async function chatAttentionSnapshot(
   const chatUnread = source.unread(accountId).filter((event) => {
     if (event.chatId !== selected) return false;
     if (event.kind !== 'failure') return true;
-    if (judged) return false;
+    if (judged || requestCarriedOn(source.db, event)) return false;
     if (!delegated) return true;
     if (superseded) return false;
     return !(

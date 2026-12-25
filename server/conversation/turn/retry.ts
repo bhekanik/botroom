@@ -7,6 +7,7 @@ import type { InputReceiptRow } from '../attachment-rows.ts';
 import type { ParentRun, PiStorage } from './pi-turn.ts';
 import type { AdmissionNotification } from './native-admission.ts';
 import type { Submit, SubmissionStart } from './admission-types.ts';
+import { RETRY_BY_PERSON, startedWork } from './unfinished-attempt.ts';
 
 type AdmittedModel = Pick<InputReceiptRow, 'provider' | 'model'>;
 type RetryState = { run: RunRow; receipt: AdmittedModel; asker: string };
@@ -117,12 +118,14 @@ export function createRetry(deps: RetryDeps) {
       .get(run.id) as AdmittedModel | undefined;
     return receipt ? { run, receipt, asker: requesters.root(run.rootRunId) } : null;
   }
+  const personRetryState = (chat: Pick<ChatRow, 'id' | 'parentId'>, latest?: RunRow | null) =>
+    retryState(chat, RETRY_BY_PERSON, { slices: !groups.groupOfChat(chat.id), latest });
   function retryView(
     chat: Pick<ChatRow, 'id' | 'parentId'>,
     account: string,
     latest?: RunRow | null,
   ) {
-    const state = retryState(chat, RETRY_FAILED, { latest });
+    const state = personRetryState(chat, latest);
     if (!state) return null;
     const failed = [
       { provider: state.receipt.provider, id: state.receipt.model },
@@ -138,7 +141,12 @@ export function createRetry(deps: RetryDeps) {
       (ref, at) =>
         failed.findIndex((other) => other.provider === ref.provider && other.id === ref.id) === at,
     );
-    return { runId: state.run.id, canRetry: state.asker === account, failedModels: unique };
+    return {
+      runId: state.run.id,
+      canRetry: state.asker === account,
+      failedModels: state.run.status === 'failed' ? unique : [],
+      startedWork: startedWork(store, state.run.rootRunId),
+    };
   }
   function handoffState(chat: ChatRow): RetryState | null {
     if (!chat.parentId) return null;
@@ -350,13 +358,20 @@ export function createRetry(deps: RetryDeps) {
     if (typeof regenerate !== 'boolean') throw new Error('Regenerate is true or false.');
     if (replacement !== null && (typeof replacement !== 'string' || !replacement.trim()))
       throw new Error('Write the message to send.');
-    const from = regenerate || replacement !== null ? RETRY_ANSWERED : RETRY_FAILED;
-    const state = retryState(chat, from);
+    const answered = regenerate || replacement !== null;
+    const from = answered ? RETRY_ANSWERED : RETRY_BY_PERSON;
+    const state = answered ? retryState(chat, from) : personRetryState(chat);
     if (!state) throw new Error(RETRY_STALE);
     if (expectedRunId !== null && state.run.id !== expectedRunId) throw new Error(RETRY_STALE);
     if (state.asker !== account) throw new Error(RETRY_NOT_ASKER);
-    const original = await savedInput(id, state.run);
-    if (original === null)
+    const asking =
+      state.run.id === state.run.rootRunId
+        ? state.run
+        : (store.db.prepare('SELECT * FROM runs WHERE id=?').get(state.run.rootRunId) as
+            | RunRow
+            | undefined);
+    const original = asking ? await savedInput(id, asking) : null;
+    if (!asking || original === null)
       throw new Error('That message wasn’t saved, so it can’t be retried. Send it again.');
     const content = replacement ?? original;
     const chosen = model
@@ -366,7 +381,7 @@ export function createRetry(deps: RetryDeps) {
       throw new Error('Choose a model by provider and id.');
     const asked = deps.reminderRequests.words(state.run.rootRunId),
       edited = replacement !== null && replacement !== original;
-    const reply = messageReplies.read(id, state.run.requestId);
+    const reply = messageReplies.read(id, asking.requestId);
     const submission = await submit(id, content, requestId, null, {
       source: 'owner',
       ...(edited || asked.words === 'person' ? { words: 'person' } : asked),

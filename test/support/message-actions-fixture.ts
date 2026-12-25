@@ -54,6 +54,7 @@ export type ModelCall = {
   apiKey: string | undefined;
   input: string;
   step: number;
+  prompt: string;
 };
 export type Step = {
   error?: string;
@@ -89,6 +90,7 @@ export function scripted(calls: ModelCall[], script: Script) {
       apiKey: options.apiKey,
       input,
       step,
+      prompt: JSON.stringify([context.systemPrompt, context.messages]),
     };
     calls.push(call);
     const plan = script.current(call) ?? { text: 'Done.' };

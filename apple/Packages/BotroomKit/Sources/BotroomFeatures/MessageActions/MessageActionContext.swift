@@ -92,7 +92,7 @@ struct MessageActionContext {
     let context = composer.thread == nil ? room.conversationContext(forBot: bot.id) : threadContext
     models = context?.models
     availability = MessageActionAvailability(
-      messages: conversation.window?.messages ?? [], chat: room.runChats.first { $0.id == chatId }, access: context?.access, working: working,
+      messages: conversation.window?.messages ?? [], chat: room.runChats.first { $0.id == chatId }, retry: context?.retry, access: context?.access, working: working,
       hasOtherModels: context?.models?.otherEntries(than: context?.models?.chats[chatId]?.effective).isEmpty == false,
       connected: room.isStreaming, replacing: composer.replyRetry.busy || composer.replyRetry.awaitingRun || composer.replyRetry.pending != nil,
       saving: saves.savingToLibrary)
@@ -120,6 +120,13 @@ struct MessageActionContext {
   func regenerate(_ message: TranscriptMessage, model: ModelRef? = nil) {
     Task {
       await composer.replyRetry.regenerate(message, model: model)
+      await room.read()
+    }
+  }
+
+  func retry(_ cut: CutReply) {
+    Task {
+      await composer.replyRetry.retry(cut)
       await room.read()
     }
   }

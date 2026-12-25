@@ -7129,6 +7129,7 @@ export interface WorkspaceClientChat {
       id: string;
       [k: string]: unknown;
     }[];
+    startedWork?: boolean;
     [k: string]: unknown;
   } | null;
   doctor: {
@@ -8199,6 +8200,7 @@ export interface WorkspaceClient {
         id: string;
         [k: string]: unknown;
       }[];
+      startedWork?: boolean;
       [k: string]: unknown;
     } | null;
     doctor: {
@@ -10458,6 +10460,7 @@ export interface GroupTranscriptClient {
       id: string;
       [k: string]: unknown;
     }[];
+    startedWork?: boolean;
     [k: string]: unknown;
   }[];
   stopRetry: {

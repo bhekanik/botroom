@@ -1,6 +1,6 @@
 export { focusOnMount } from './focus-on-mount';
 export { UsingHouseholdKey, useOwnerName } from './HouseholdKey';
-export { ReasonStepNote } from './ReasonStepNote';
+export { ReasonStepLinks, ReasonStepNote } from './ReasonStepNote';
 export { StorageNotice } from './StorageNotice';
 export { Field, PanelSheet, Problem } from './PanelSheet';
 export { ConfirmDialog } from './ConfirmDialog';

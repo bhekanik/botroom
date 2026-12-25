@@ -328,17 +328,22 @@ export function buildTranscript(
     }
     if (msg.errorMessage) {
       closeGroup();
-      rows.push({
-        kind: 'failure',
-        key: `f-${msg.messageKey}`,
-        text: msg.errorMessage,
-        date,
-        receivedId: text ? null : receivedId,
-        failure: msg.failure ? { kind: msg.failure.kind, text: msg.failure.text } : null,
-        latest: false,
-        ended: false,
-      });
-      lastBotRow = true;
+      const cause = rows.at(-1);
+      if (cause?.kind === 'failure' && msg.failure?.kind === 'restart')
+        rows[rows.length - 1] = { ...cause, text: `${cause.text}\n${msg.errorMessage}` };
+      else
+        rows.push({
+          kind: 'failure',
+          key: `f-${msg.messageKey}`,
+          text: msg.errorMessage,
+          date,
+          receivedId: text ? null : receivedId,
+          failure: msg.failure ? { kind: msg.failure.kind, text: msg.failure.text } : null,
+          latest: false,
+          ended: false,
+          recovering: false,
+        });
+      lastBotRow = false;
     }
     let groups = 0;
     for (const call of msg.content.filter((c) => c.type === 'toolCall')) {
@@ -413,7 +418,8 @@ export function buildTranscript(
   );
   const at = rows.findLastIndex((row) => row.kind === 'failure' || row.kind === 'user');
   const endRow = rows[end];
-  if (chat && endRow?.kind === 'failure' && end === at) rows[end] = { ...endRow, ended: true };
+  if (chat && endRow?.kind === 'failure' && end === at)
+    rows[end] = { ...endRow, ended: chat.lastRunStatus === 'failed', recovering: chat.busy };
   if (chat?.retry || chat?.doctor) {
     const tail = rows[end];
     if (tail?.kind === 'stopped') rows[end] = { ...tail, latest: true };
@@ -421,6 +427,19 @@ export function buildTranscript(
       const last = rows[at];
       if (last?.kind === 'failure') rows[at] = { ...last, latest: true };
     }
+  }
+  const cut = chat?.lastRunStatus;
+  if (chat?.retry && !chat.busy && (cut === 'interrupted' || cut === 'expired')) {
+    const tail = rows[end];
+    if (tail?.kind === 'stopped') rows[end] = { ...tail, cut };
+    else if (tail?.kind === 'user' || tail?.kind === 'bot')
+      rows.splice(end + 1, 0, {
+        kind: 'stopped',
+        key: `cut-${chat.retry.runId}`,
+        latest: true,
+        cut,
+        ...(tail.kind === 'user' ? { alone: true } : {}),
+      });
   }
   const setup = liveSetupMode(state, chatId, botId);
   if (setup) rows.push({ kind: 'card', key: 'setup', card: { kind: 'setup', mode: setup } });

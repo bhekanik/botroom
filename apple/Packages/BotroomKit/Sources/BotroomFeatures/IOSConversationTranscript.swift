@@ -58,7 +58,8 @@ struct IOSConversationTranscript: View {
       if case .message(let message) = row, message.failure != nil {
         result[message.id] = TranscriptRetryControl(retryable: composer?.replyRetry.isRetryableFailure(message) ?? false,
                                                    enabled: composer?.replyRetry.canRetry(message) ?? false,
-                                                   busy: composer?.replyRetry.busy ?? false)
+                                                   busy: composer?.replyRetry.busy ?? false,
+                                                   moment: .of(message, in: conversation.window?.messages ?? [], working: working))
       }
     }
     let stopDisabled: Bool
@@ -212,7 +213,7 @@ struct TranscriptCollectionControls: Equatable {
   var acknowledgement: String? = nil
 }
 
-struct TranscriptRetryControl: Equatable { var retryable: Bool; var enabled: Bool; var busy = false }
+struct TranscriptRetryControl: Equatable { var retryable: Bool; var enabled: Bool; var busy = false; var moment = FailureMoment.current }
 
 private final class TranscriptCollectionView: UICollectionView {
   var didLayout: (() -> Void)?

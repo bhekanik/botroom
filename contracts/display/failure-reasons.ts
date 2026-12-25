@@ -39,7 +39,7 @@ const table = {
     families: MODEL,
     retryClass: 'unknown',
     sentence:
-      'Botroom restarted while this was running and could not tell whether the model had started answering, so it did not send it again',
+      'The connection to the model was cut off, and Botroom can’t tell whether it had started answering',
     step: { text: 'Retry it if you still want an answer.' },
   },
   refusal: {
