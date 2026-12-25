@@ -9101,3 +9101,11 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Not changed:** a release still runs the full suite on the VPS (D-544).
 - **Add a test that reads one of those folders** outside `test/scripts/` to the `reader-tests` job in `.github/workflows/ci.yml`.
 - **Verification:** `test/scripts/ci-scope.test.ts`.
+
+### D-1275. Apple releases share one compiler cache between checkouts (2026-12-25)
+
+- **Why:** the compiler cache stayed in the build folder of one checkout, so each new worktree compiled everything again. The queue log of the release Mac holds 203 archives in 70 build folders. The median first archive in a folder took 764 s for iPhone and 958 s for Mac. A repeat took 352 s and 611 s.
+- **Rule:** `apple/scripts/release.mjs` passes `apple/Config/CompileCache.xcconfig` to both archives. The file keeps the cache in `~/Library/Caches/botroom-compile-cache`, with a 20 GB limit. A person can use the same file with `xcodebuild -xcconfig`.
+- **Why the path mapping:** a cached result must not depend on the folder of the checkout. Without mapping, a second checkout of `BotroomCore` reused only the SDK modules (41% of its tasks). Xcode does not map the working directory for package targets, so the file also maps the parent of `WORKSPACE_DIR`.
+- **Option rejected:** put the settings in `Config/Base.xcconfig`. Ordinary builds would then lose real paths in `#filePath` and in the debugger.
+- **Verification:** two Mac Release archives in two checkouts with different build numbers, on Xcode 27.2. The second reused 1,080 of 1,094 tasks and took 572 s, not 883 s. Its app binary is identical to the first one. The pull request holds the iPhone result.

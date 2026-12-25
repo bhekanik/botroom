@@ -102,7 +102,7 @@ for (const [platform, destination] of [['ios', 'generic/platform=iOS'], ['macos'
   const archive = join(out, `Botroom-${platform}-${stamp}.xcarchive`);
   if (!reuse) runXcodebuild(['archive', '-project', 'Botroom.xcodeproj', '-scheme', 'Botroom', '-configuration', 'Release',
     '-destination', destination, '-archivePath', archive, '-derivedDataPath', join(out, 'dd'), '-jobs', '5', '-skipPackagePluginValidation',
-    'COMPILATION_CACHE_ENABLE_CACHING=YES', `BOTROOM_DEVELOPMENT_TEAM=${TEAM_ID}`, `BOTROOM_APP_BUNDLE_ID=${BUNDLE_ID}`,
+    '-xcconfig', join(apple, 'Config', 'CompileCache.xcconfig'), `BOTROOM_DEVELOPMENT_TEAM=${TEAM_ID}`, `BOTROOM_APP_BUNDLE_ID=${BUNDLE_ID}`,
     `CURRENT_PROJECT_VERSION=${stamp}`, ...authArgs]);
   if (platform === 'macos') {
     const bin = join(archive, 'Products', 'Applications', 'Botroom.app', 'Contents', 'Resources', 'bin');
