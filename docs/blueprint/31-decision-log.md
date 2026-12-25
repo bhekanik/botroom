@@ -6748,7 +6748,7 @@ The formatter skips generated contracts, generated face geometry, lockfiles, doc
 
 BK chose to split oversized modules and format the full source tree instead of enforcing formatting only on changed files. Keep the existing 500-line guards and empty size baselines. Preserve public exports, behavior, state-machine ownership records, and test coverage when extracting files.
 
-BK separately approved the measured faster compiler, including its TypeScript 7.1 beta compatibility. Both packages pin `tsrs@7.1.0-beta.tsrs2`. Root, test and web checks use `tsrs --noEmit` with their existing strict tsconfigs. The web build checks types with tsrs before Vite. Default compiler mode preserves compatibility settings. No fast-mode flag or weaker checking option is added. The earlier measured root, test and web total was 22.748 seconds for native TypeScript 7.0.2 and 5.627 seconds for tsrs, before this latest-main rebase.
+BK separately approved the measured faster compiler, including its TypeScript 7.1 beta compatibility. Both packages pin `tsrs@7.1.0` (D-1278). Root, test and web checks use `tsrs --noEmit` with their existing strict tsconfigs. The web build checks types with tsrs before Vite. Default compiler mode preserves compatibility settings. No fast-mode flag or weaker checking option is added. The earlier measured root, test and web total was 22.748 seconds for native TypeScript 7.0.2 and 5.627 seconds for tsrs, before this latest-main rebase.
 
 The installed package includes `tsdk/tsgo`. The TypeScript 7 editor extension uses `js/ts.experimental.useTsgo` and `js/ts.tsdk.path` to select it. The workspace points at `./node_modules/tsrs/tsdk`. The old `typescript` dependency is removed from both packages. No repository code imports its API, and tsrs supplies the compiler and editor SDK.
 
@@ -9132,3 +9132,11 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
   7. The doctor does not change. It retries only `failed` turns, and never after a tool that is not safe to repeat.
 - **Option rejected:** continue the ended turn from its last step. The person's own words stay the request (D-136), and the tool results are already in the conversation.
 - **Verification:** `test/conversation/retry-failed.test.ts`, `web/test/transcript/transcript-retry-latest.test.ts`, `web/test/workspace/retry-failed.test.tsx`, `web/e2e/retry-failed.spec.ts`, `TranscriptNerdViewTests.swift`, `MessageActionAvailabilityTests.swift` and `ReplyRetryTests.swift`.
+
+### D-1278. The type checker leaves beta: both packages pin `tsrs@7.1.0` (BK, 2026-12-25)
+
+- **Amends:** D-918.
+- **Rule:** `package.json` and `web/package.json` pin the same exact `tsrs` version. Raise them in one change, because `npm run check` runs both.
+- **Why now:** 7.1.0 is the first release that is not a beta or a release candidate, and it passed the seven-day age rule on 25 December 2026. The strict options do not change.
+- **Also in this change:** `@tanstack/react-virtual` 3.15.2, which lays out the conversation transcript, and `@vitejs/plugin-react` 6.3.1. The "Services & technology" list now names `tsrs`. It still named the `typescript` package, which D-918 removed.
+- **Verification:** type checks of the root, the tests and the web app; the server and web suites; the browser journeys that scroll a conversation.
