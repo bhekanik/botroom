@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFile, type ExecFileException } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { execFile, spawn, type ExecFileException } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { shardCount } from '../../scripts/test.ts';
+import { runShard, shardCount } from '../../scripts/test.ts';
 
 const exec = promisify(execFile);
 const command = fileURLToPath(new URL('../../scripts/test.ts', import.meta.url));
@@ -78,4 +78,26 @@ test('a sharded run adds the totals of its shards and fails when one shard fails
     assert.match(String(error.stdout), /expected fixture failure/);
     return error.code === 1;
   });
+});
+
+test('a shard ends although a process that it left behind still holds its output open', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'botroom-test-command-'));
+  const pidFile = join(directory, 'pid');
+  t.after(async () => {
+    process.kill(Number(await readFile(pidFile, 'utf8')), 'SIGKILL');
+    await rm(directory, { recursive: true, force: true });
+  });
+  const leaveOneBehind = `
+    const { spawn } = require('node:child_process');
+    const { writeFileSync } = require('node:fs');
+    const left = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60_000)'], { stdio: 'inherit' });
+    writeFileSync(${JSON.stringify(pidFile)}, String(left.pid));
+    process.exit(3);
+  `;
+  const child = spawn(process.execPath, ['-e', leaveOneBehind], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const { code } = await runShard(child, '1/1', 100);
+  assert.equal(code, 3);
+  process.kill(Number(await readFile(pidFile, 'utf8')), 0);
 });

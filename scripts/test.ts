@@ -9,6 +9,7 @@ const GIB = 1024 ** 3;
 const RAM_NEEDED = 2 * GIB;
 const MEMORY_PER_SHARD = 3 * GIB;
 const MAX_SHARDS = 4;
+const OUTPUT_GRACE_MS = 5_000;
 const SUITE = ['test/**/*.test.mjs', 'test/**/*.test.ts'];
 const TOTAL_LINES = /^ℹ (?:tests|suites|pass|fail|cancelled|skipped|todo|duration_ms) [0-9.]+\n/gm;
 const FLAGS = ['--test', '--test-isolation=none', '--test-force-exit'];
@@ -51,14 +52,17 @@ export function shardCount(
   return Math.max(1, Math.min(MAX_SHARDS, cpus, Math.floor(memory / MEMORY_PER_SHARD)));
 }
 
-async function runShard(child: ChildProcess, label: string) {
+export async function runShard(child: ChildProcess, label: string, graceMs = OUTPUT_GRACE_MS) {
   const chunks: Buffer[] = [];
   child.stdout!.on('data', (chunk: Buffer) => chunks.push(chunk));
   child.stderr!.on('data', (chunk: Buffer) => chunks.push(chunk));
   const code = await new Promise<number>((resolve, reject) => {
     child.on('error', reject);
     child.on('close', (status) => resolve(status ?? 1));
+    child.on('exit', (status) => setTimeout(() => resolve(status ?? 1), graceMs).unref());
   });
+  child.stdout!.destroy();
+  child.stderr!.destroy();
   const output = Buffer.concat(chunks).toString('utf8');
   process.stdout.write(
     `\n=== shard ${label} (exit ${code}) ===\n${output.replace(TOTAL_LINES, '')}`,
