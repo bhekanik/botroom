@@ -9069,3 +9069,10 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Rule:** `clearPiConversation` keeps each task in the owner chain of a chat that stays. It removes the input, the result and all other content of that task, and keeps only its IDs, kind, version, owner and times. All other tasks go, as before.
 - **Option rejected:** remove the owner link from the chat. Pi keeps 4,096 conversation records in memory but only 256 ended tasks, so a cached chat would still name a task that is gone.
 - **Verification:** `test/conversation/conversation-clear-owners.test.ts` runs the scheduler in its own process, because the loop also stops the timers of the test. `test/conversation/conversation-clear.test.ts` checks the links and the erased content.
+
+### D-1271. `npm test` runs the root suite in up to four shards at once (2026-12-25)
+
+- **Why:** `npm test` used one process. The tests spend much of their time on timers, restarts and child processes, so one process held a CI runner or a machine's heavy build slot for 13 to 17 minutes while most of its CPUs did nothing. The CI limit is 20 minutes.
+- **Rule:** `scripts/test.ts` starts one shard for each CPU, up to four, with at least 3 GiB of host memory for each. A run that names files or options stays in one process. `BOTROOM_TEST_SHARDS` sets the count. Each shard prints its output when it ends, without its own totals. The last lines are one set of totals for the whole run, and the run fails when a shard prints no totals (D-019).
+- **Not changed:** the release pipeline, which already runs two shards and runs them one after the other on a host with two CPUs or fewer.
+- **Verification:** `test/scripts/test-command.test.ts`, and the CI server job on the pull request.
