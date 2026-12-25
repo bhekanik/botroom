@@ -9091,3 +9091,13 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Rule:** `scripts/test.ts` kills its test processes at the limit, removes its temp folder, says why, and exits with 124. `BOTROOM_TEST_DEADLINE_MINUTES` changes the limit.
 - **Why 60:** the longest successful run in the queue logs of three machines took 35.5 minutes, on a busy machine and in one process. The release pipeline has its own limit of 75 minutes.
 - **Verification:** `test/scripts/test-command.test.ts`.
+
+### D-1273. CI runs only the jobs that a change can affect (2026-12-25)
+
+- **Why:** the server tests took 13 to 17 minutes of each CI run in one process, and take about 6 minutes in four shards (D-1271). Of the last 100 merged pull requests, 22 changed only the apps, the docs or the website. Of the last 60 pushes to `main`, 34 had exactly the same files as the pull request that CI had already tested.
+- **Rule for a pull request:** when every changed file is in `apple/`, `docs/` or `site/`, or is a Markdown file or the licence at the root, CI runs only the server tests that read those files (`test/scripts/` and `test/notifications/needs-kinds.test.ts`) and builds no Docker image. A change only to those files, `evals/`, `ops/` or `test/` (not `test/support/`) also builds no image. The checks and web job always runs.
+- **Rule for `main`:** CI skips the server tests only when the `Server tests` job passed on the merged pull request and the Git trees are identical. A skipped job is not a pass, so `main` runs the full suite after a pull request that ran only the reader tests.
+- **When in doubt:** CI runs everything if `scripts/ci-scope.ts` cannot read the change.
+- **Not changed:** a release still runs the full suite on the VPS (D-544).
+- **Add a test that reads one of those folders** outside `test/scripts/` to the `reader-tests` job in `.github/workflows/ci.yml`.
+- **Verification:** `test/scripts/ci-scope.test.ts`.
