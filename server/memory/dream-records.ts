@@ -251,4 +251,5 @@ export type DreamOptions = {
   timeoutMs?: number;
   fault?: (point: string) => void;
   directory?: string;
+  rehearsal?: boolean;
 };

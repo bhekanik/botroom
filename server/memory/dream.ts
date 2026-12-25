@@ -86,6 +86,7 @@ export class Dream {
   declare guidance: (job: DreamJob) => unknown;
   declare timer: NodeJS.Timeout;
   declare lastPrune?: number;
+  declare rehearsal: boolean;
   constructor(
     store: Store,
     knowledge: Knowledge,
@@ -108,6 +109,7 @@ export class Dream {
       timeoutMs = 45000,
       fault = () => {},
       directory = join(dirname(knowledge.directory), 'dream'),
+      rehearsal = false,
     }: DreamOptions = {} as DreamOptions,
   ) {
     this.directory = directory;
@@ -136,6 +138,7 @@ export class Dream {
     this.homeChat =
       homeChat ?? ((botId) => this.store.chats().find((c) => c.botId === botId && !c.parentId));
     this.guidance = guidance;
+    this.rehearsal = rehearsal;
     this.db
       .exec(`CREATE TABLE IF NOT EXISTS dream_jobs(id TEXT PRIMARY KEY,botId TEXT NOT NULL,chatId TEXT NOT NULL,requestId TEXT NOT NULL,status TEXT NOT NULL,created INTEGER NOT NULL,deadline INTEGER NOT NULL,authority TEXT NOT NULL,window TEXT,proposal TEXT,report TEXT NOT NULL,UNIQUE(botId,requestId));
       CREATE UNIQUE INDEX IF NOT EXISTS dream_one_active ON dream_jobs(botId) WHERE status='running';
@@ -157,11 +160,13 @@ export class Dream {
     this.db.exec(
       'CREATE TABLE IF NOT EXISTS dream_staging(jobId TEXT PRIMARY KEY,generation INTEGER NOT NULL,verifier TEXT,stagingPath TEXT,beforePath TEXT)',
     );
-    for (const { id } of this.db
-      .prepare("SELECT id FROM dream_jobs WHERE status='running'")
-      .all() as { id: string }[])
-      this.moveJob(id, { type: 'interrupt' });
-    this.reconcile();
+    if (!rehearsal) {
+      for (const { id } of this.db
+        .prepare("SELECT id FROM dream_jobs WHERE status='running'")
+        .all() as { id: string }[])
+        this.moveJob(id, { type: 'interrupt' });
+      this.reconcile();
+    }
     this.prune();
     this.timer = setInterval(() => {
       void this.tick();

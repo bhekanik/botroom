@@ -9109,3 +9109,11 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Why the path mapping:** a cached result must not depend on the folder of the checkout. Without mapping, a second checkout of `BotroomCore` reused only the SDK modules (41% of its tasks). Xcode does not map the working directory for package targets, so the file also maps the parent of `WORKSPACE_DIR`.
 - **Option rejected:** put the settings in `Config/Base.xcconfig`. Ordinary builds would then lose real paths in `#filePath` and in the debugger.
 - **Verification:** two Mac Release archives in two checkouts with different build numbers, on Xcode 27.2. The second reused 1,080 of 1,094 tasks and took 572 s, not 883 s. Its app binary is identical to the first one. The pull request holds the iPhone result.
+
+### D-1276. A release rehearsal starts no dreams and leaves copied dreams alone (2026-12-25)
+
+- **Why:** a rehearsal copied the live data at 03:01, while the nightly dreams ran. Its two starts went on with the dreams on the copy, so `dream_jobs`, `dream_settings`, `dream_requests`, `dream_staging` and `cost_events` changed and the release was held for a person. Nothing was wrong with the release.
+- **Rule:** with `BOTROOM_REHEARSAL=1`, `dispatchNightly` starts nothing, and a start does not interrupt, expire or resume the dreams it finds. A normal start does both, as before.
+- **Not changed:** the guard in `ops/release/rehearsal.ts`. Every table is as strict as before, `dream_jobs` too.
+- **Cost:** the rehearsal no longer runs the recovery of an unfinished dream. The tests in `test/memory/dream.test.ts` cover it.
+- **Verification:** `test/memory/dream-nightly-journey.test.ts`.

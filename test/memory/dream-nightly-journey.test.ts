@@ -185,3 +185,43 @@ test('bots due in the same minute dream one at a time, and a long reason does no
     assert.equal((JSON.parse(job.report) as { reason: string }).reason.length, 240);
   }
 });
+
+test('a rehearsal start leaves due and unfinished dreams as they were, and a normal start does not', async (t) => {
+  const n = nightly(t, '2026-12-24T12:00:00Z');
+  const preview = n.dream.preview(n.bot.id);
+  n.dream.configure({ botId: n.bot.id, previewId: preview.id, confirmed: true });
+  const copied = n.store.db.prepare(
+    "INSERT INTO dream_jobs VALUES (?,?,'a',?,?,?,?,'{\"kind\":\"nightly\"}','{}','{}','{}')",
+  );
+  const deadline = Date.parse('2026-12-25T03:00:45Z');
+  copied.run('running-at-copy', n.bot.id, 'nightly:one', 'running', 1, deadline);
+  copied.run('partial-at-copy', n.bot.id, 'nightly:two', 'partial', 2, deadline);
+  n.at('2026-12-25T03:01:33Z');
+  const rows = () =>
+    ['dream_jobs', 'dream_settings', 'dream_staging', 'dream_effects'].map((table) =>
+      n.store.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all(),
+    );
+  const before = rows();
+  const started = (rehearsal: boolean) =>
+    new Dream(n.store, n.dream.knowledge, {
+      entries: n.dream.entries,
+      generate: n.dream.generate,
+      now: n.now,
+      rehearsal,
+    });
+  for (let start = 1; start <= 2; start++) {
+    const dream = started(true);
+    await dream.tick();
+    await dream.close();
+    assert.deepEqual(rows(), before, `rehearsal start ${start} changes no row`);
+  }
+  const live = started(false);
+  await live.tick();
+  await live.close();
+  const status = (id: string) =>
+    (n.store.db.prepare('SELECT status FROM dream_jobs WHERE id=?').get(id) as { status: string })
+      .status;
+  assert.equal(status('running-at-copy'), 'expired');
+  assert.equal(status('partial-at-copy'), 'expired');
+  assert.equal(n.dream.settings(n.bot.id).nextDue, Date.parse('2026-12-26T03:00:00Z'));
+});
