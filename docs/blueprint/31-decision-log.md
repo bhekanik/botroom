@@ -9077,3 +9077,10 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Rule:** `web/e2e/needed-fixtures.ts` reads each named spec and its local imports, and starts the main fixture and the fixture for each `<NAME>_PORT` it finds. It selects specs the way Playwright does. A run that names no `.spec.ts` file, a filter that is not a valid expression, or a port that no fixture has starts every fixture. `E2E_FIXTURES` still wins.
 - **Not changed:** release journeys, which name no spec.
 - **Verification:** `web/test/e2e/needed-fixtures.test.ts`, and `home-search.spec.ts` with `voice.spec.ts` on two fixtures (6 passed, 0.68 GiB).
+
+### D-1271. `npm test` runs the root suite in up to four shards at once (2026-12-25)
+
+- **Why:** `npm test` used one process. The tests spend much of their time on timers, restarts and child processes, so one process held a CI runner or a machine's heavy build slot for 13 to 17 minutes while most of its CPUs did nothing. The CI limit is 20 minutes.
+- **Rule:** `scripts/test.ts` starts one shard for each CPU, up to four, with at least 3 GiB of host memory for each. A run that names files or options stays in one process. `BOTROOM_TEST_SHARDS` sets the count. Each shard prints its output when it ends, without its own totals. The last lines are one set of totals for the whole run, and the run fails when a shard prints no totals (D-019).
+- **Not changed:** the release pipeline, which already runs two shards and runs them one after the other on a host with two CPUs or fewer.
+- **Verification:** `test/scripts/test-command.test.ts`, and the CI server job on the pull request.
