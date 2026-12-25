@@ -9069,3 +9069,11 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Rule:** `clearPiConversation` keeps each task in the owner chain of a chat that stays. It removes the input, the result and all other content of that task, and keeps only its IDs, kind, version, owner and times. All other tasks go, as before.
 - **Option rejected:** remove the owner link from the chat. Pi keeps 4,096 conversation records in memory but only 256 ended tasks, so a cached chat would still name a task that is gone.
 - **Verification:** `test/conversation/conversation-clear-owners.test.ts` runs the scheduler in its own process, because the loop also stops the timers of the test. `test/conversation/conversation-clear.test.ts` checks the links and the erased content.
+
+### D-1272. A browser run that names spec files starts only the fixture servers those specs use (2026-12-25)
+
+- **Extends:** D-945.
+- **Why:** each fixture server is a full runtime of about 330 MB. A run of one spec started 23 of them. The build queue logs of three machines hold 1,430 browser runs that named their specs since 29 October, and only 210 of them set `E2E_FIXTURES`.
+- **Rule:** `web/e2e/needed-fixtures.ts` reads each named spec and its local imports, and starts the main fixture and the fixture for each `<NAME>_PORT` it finds. It selects specs the way Playwright does. A run that names no `.spec.ts` file, a filter that is not a valid expression, or a port that no fixture has starts every fixture. `E2E_FIXTURES` still wins.
+- **Not changed:** release journeys, which name no spec.
+- **Verification:** `web/test/e2e/needed-fixtures.test.ts`, and `home-search.spec.ts` with `voice.spec.ts` on two fixtures (6 passed, 0.68 GiB).
