@@ -120,3 +120,24 @@ test('a settings page that does not load says so and fills itself in', async ({ 
     timeout: 30_000,
   });
 });
+
+test('past requests load in Logs, and a list that did not load fills itself in', async ({
+  page,
+  freshBot,
+}) => {
+  test.slow();
+  const { bot } = await open(page, freshBot);
+  await send(page, 'Save that as a skill');
+  await page.getByRole('button', { name: 'Dismiss', exact: true }).click({ timeout: 20_000 });
+  await expect(page.getByText('Skill draft dismissed')).toBeVisible();
+  await page.route('**/requests?**', broken);
+  await page.goto(`${BASE}/logs?tab=requests&bot=${bot.id}`);
+  await expect(page.getByText('Could not load past requests')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(RAW)).toHaveCount(0);
+  await page.unroute('**/requests?**');
+  await expect(page.getByRole('button', { name: /Weekly review.*Skill · Declined/ })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByText('Could not load past requests')).toHaveCount(0);
+  await expect(page.getByText('Loading past requests…')).toHaveCount(0);
+});

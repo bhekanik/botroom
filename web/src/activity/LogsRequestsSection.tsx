@@ -1,13 +1,14 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ArrowUpRight, LockKeyhole, MessageCircle, ShieldCheck } from 'lucide-react';
-import { getV1, panelSnapshot, type Bot } from '@/data';
+import { getV1, type Bot } from '@/data';
 import { useWorkspace } from '@/workspace-context';
 import { Group, Row } from '@/forms';
 import { UserRequestPageSchema } from '../../../contracts/generated/client.generated.mjs';
 import type { PanelClientRequest } from '../../../contracts/generated/api-types.generated.ts';
 import { QuestionFeedback } from './QuestionFeedback';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field';
 
 const statusWords: Record<string, string> = {
   pending: 'Waiting for you',
@@ -16,6 +17,7 @@ const statusWords: Record<string, string> = {
   approved: 'Approved',
   allowed: 'Allowed',
   denied: 'Declined',
+  rejected: 'Declined',
   cancelled: 'Cancelled',
   expired: 'Expired',
   withdrawn: 'Withdrawn',
@@ -98,7 +100,6 @@ function PastRequestItem({
 
 function usePastRequests(botId: string | null, bots: readonly Bot[]) {
   const { state } = useWorkspace();
-  const available = panelSnapshot(state).userRequests?.available === true;
   const targetBotId = botId ?? bots[0]?.id ?? null;
   const desk = targetBotId
     ? (state.chats.find((c) => c.botId === targetBotId && c.kind === 'desk') ??
@@ -110,7 +111,7 @@ function usePastRequests(botId: string | null, bots: readonly Bot[]) {
 
   const query = useInfiniteQuery({
     queryKey: ['logs-requests', account, chatId],
-    enabled: !!chatId && available && !!botId,
+    enabled: !!chatId && !!botId,
     initialPageParam: 0,
     queryFn: async ({ pageParam, signal }) =>
       UserRequestPageSchema.parse(
@@ -128,7 +129,10 @@ function usePastRequests(botId: string | null, bots: readonly Bot[]) {
     ).values(),
   ].filter((item) => !item.answerable);
 
-  return { chatId, query, requests };
+  const loading = !!chatId && query.isPending;
+  const available = query.data?.pages[0]?.available !== false;
+
+  return { chatId, query, requests, loading, available };
 }
 
 function PastRequestsBody({
@@ -136,14 +140,16 @@ function PastRequestsBody({
   chatId,
   requests,
   error,
-  pending,
+  loading,
+  available,
   onRetry,
 }: {
   botId: string;
   chatId: string | null;
   requests: readonly PanelClientRequest[];
   error: Error | null;
-  pending: boolean;
+  loading: boolean;
+  available: boolean;
   onRetry: () => void;
 }) {
   if (error) {
@@ -164,12 +170,12 @@ function PastRequestsBody({
       </>
     );
   }
+  if (loading) return <Row label="Loading past requests…" />;
+  if (!available) return <Row label="Past requests aren’t available for this bot" />;
   return (
     <Row
-      label={pending ? 'Loading past requests…' : 'No past requests'}
-      help={
-        pending ? undefined : 'Answered questions, approvals, and expired requests appear here.'
-      }
+      label="No past requests"
+      help="Answered questions, approvals, and expired requests appear here."
     />
   );
 }
@@ -183,7 +189,8 @@ export function LogsRequestsSection({
   bots: readonly Bot[];
   showEmpty: boolean;
 }) {
-  const { chatId, query, requests } = usePastRequests(botId, bots);
+  const { chatId, query, requests, loading, available } = usePastRequests(botId, bots);
+  const olderFailed = query.isFetchNextPageError;
 
   if (!botId) {
     if (!showEmpty) return null;
@@ -206,11 +213,13 @@ export function LogsRequestsSection({
           botId={botId}
           chatId={chatId}
           requests={requests}
-          error={query.error}
-          pending={query.isPending}
+          error={query.data ? null : query.error}
+          loading={loading}
+          available={available}
           onRetry={() => void query.refetch()}
         />
       </Group>
+      {olderFailed && <FieldError>Couldn’t load older requests.</FieldError>}
       {query.hasNextPage && (
         <Button
           disabled={query.isFetching}
@@ -218,7 +227,7 @@ export function LogsRequestsSection({
           variant="outline"
           className="self-start"
         >
-          {query.isFetching ? 'Loading…' : 'Load older requests'}
+          {query.isFetching ? 'Loading…' : olderFailed ? 'Try again' : 'Load older requests'}
         </Button>
       )}
     </div>
