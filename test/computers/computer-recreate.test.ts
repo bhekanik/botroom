@@ -281,3 +281,28 @@ test('D-716: a stopped primary whose image is no longer the host’s current one
   assert.equal(kept.id, copy.id);
   assert.equal(kept.imageRecreated, undefined);
 });
+
+test('D-1282: a stopped primary made before Chrome could use its sandbox starts again in a container that allows it, with the same home', async (t) => {
+  const { fake, before } = hosts(t);
+  const first = await before('create', {
+    operationId: 'op-one',
+    labels: labels(),
+    timeoutMs: 60_000,
+    checkpointId: null,
+    home: HOME,
+  });
+  assert.deepEqual(fake.state().containers[first.id]!.EffectiveCaps, ['CAP_SYS_CHROOT']);
+  await before('pause', { id: first.id });
+  fake.update((state) => {
+    state.containers[first.id]!.EffectiveCaps = null;
+  });
+  const next = await before('resume', { id: first.id, timeoutMs: 60_000 });
+  assert.notEqual(next.id, first.id);
+  assert.equal(next.imageRecreated, undefined, 'the image did not change');
+  const { containers, volumes } = fake.state();
+  assert.equal(containers[first.id], undefined, 'the old container is gone');
+  assert.deepEqual(containers[next.id]!.EffectiveCaps, ['CAP_SYS_CHROOT']);
+  assert.ok(Object.hasOwn(volumes, `botroom-home-${WS}-${HOME}`), 'the bot’s home is kept');
+  await before('pause', { id: next.id });
+  assert.equal((await before('resume', { id: next.id, timeoutMs: 60_000 })).id, next.id);
+});

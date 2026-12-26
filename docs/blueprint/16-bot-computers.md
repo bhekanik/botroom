@@ -136,7 +136,7 @@ The browsing rows of the same file (downloads, incognito, background mode, the n
 
 (spike S31: whether each managed-policy key applies to the pinned Chrome. `DeveloperToolsAvailability: 2` blocks CDP: measured on Chrome 157, D-622)
 
-**Chrome's own sandbox stays on.** If user namespaces are refused and Chrome falls back to `--no-sandbox`, that is recorded on the computer, shown in the panel and audited as a state change. A silent downgrade is a second undocumented boundary (D-380). On today's Linux hosts the container refuses it every time: Podman's default seccomp profile refuses the `clone` with namespace flags that Chrome's sandbox makes. A plain `unshare -U` passes, and with `seccomp=unconfined` Chrome keeps its sandbox, but that would drop a container limit, so the refusal is recorded and shown instead (D-655, [17](17-browser-and-desktop-use.md)).
+**Chrome's own sandbox stays on.** If user namespaces are refused and Chrome falls back to `--no-sandbox`, that is recorded on the computer, shown in the panel and audited as a state change. A silent downgrade is a second undocumented boundary (D-380). The sandbox needs `chroot`, which Podman's default seccomp profile refuses to a container without `CAP_SYS_CHROOT`. So the worker drops every capability and gives back that one (D-1282). A host that still refuses is recorded and shown (D-655, [17](17-browser-and-desktop-use.md)).
 
 **What the image must not contain:** no SSH keys, no worker credentials, no native-agent logins, no vault values, no owner browser profile, no extensions. A checkpoint of this machine must never carry a reusable identity (D-315).
 
@@ -446,7 +446,7 @@ Motion is the room's: one settle of 240 ms, and nothing translates under reduced
 ## Facts we state rather than hide
 
 - A bot computer is a container on a shared kernel, not a virtual machine. The microVM is the target, not the state (D-383).
-- Chrome's own sandbox is tried at every start. On today's Linux hosts the container refuses it, and then the computer says so: "Browser sandbox unavailable on this computer" on the Computer tab, the card's boundary line, and one audit row per start (D-380, D-655).
+- Chrome's own sandbox is tried at every start, and the container allows it (D-1282). If a host refuses it, the computer says so: "Browser sandbox unavailable on this computer" on the Computer tab, the card's boundary line, and one audit row per start (D-380, D-655).
 - Every host that hosts bot computers loads a guard, and a host on current code proves it at start or does not host. A uid-form rule can watch an account that is not hosting and report drops while protecting nothing; the probe sees through that, and a host that fails it is a host to fix, not a rule to relax (D-379, D-568).
 - Worker-hosted minutes cost nothing today and are still metered, because the answer to "what did this bot use" must not change when hosting starts to cost money (D-312). They do not ration the bot (D-682).
 - The viewer is evidence and a takeover surface, never an approval surface (D-317, D-381).

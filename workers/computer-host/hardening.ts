@@ -6,10 +6,15 @@ export const PIDS_LIMIT = 512;
 const CPU_PERIOD = 100_000;
 const RUNTIME_SOCKET =
   /(?:^|\/)(?:docker|podman|containerd|crio|cri-dockerd)\.sock$|^\/run\/(?:docker|podman|containerd|crio)(?:\/|$)|^\/var\/run\/(?:docker|podman|containerd|crio)(?:\/|$)/;
+export const BROWSER_SANDBOX_CAP = 'SYS_CHROOT';
 const ESCAPE_CAPS = new Set(['SYS_ADMIN', 'SYS_MODULE', 'DAC_READ_SEARCH']);
 const isHost = (value: unknown) => typeof value === 'string' && value.toLowerCase() === 'host';
 const capName: (value: unknown) => string = (value) =>
   String(value).toUpperCase().replace(/^CAP_/, '');
+
+export function hasCap(container: PodmanContainer, cap: string): boolean {
+  return (container.EffectiveCaps ?? []).some((value) => capName(value) === cap);
+}
 
 export function hardeningFailure(container: PodmanContainer | null | undefined): string | null {
   const host = container?.HostConfig;
