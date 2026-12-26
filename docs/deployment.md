@@ -106,7 +106,7 @@ See [computers](computers.md) and [workers](workers.md) for isolation boundaries
 
 A new coordinator does not update the workers on your computer hosts. Update each host when a release changes `workers/`.
 
-If you release with [the pipeline](../ops/release/README.md), update hosts before the release starts or after it is live. During the health check, a worker that goes quiet and does not come back rolls the release back.
+If you release with [the pipeline](../ops/release/README.md), update hosts before the release starts or after it is live. The health check rolls the release back if a worker that was connected before the switch has not checked in again by the end of it.
 
 In a checkout of the release, build the archive:
 
