@@ -301,7 +301,7 @@ A held, failed or rolled-back release notifies the owner's devices, and so does 
 ## Dependency updates
 
 - Install with `min-release-age=7` and `save-exact`: a package published in the last seven days is not eligible, because a solo maintainer cannot audit a fresh release before it is in a lockfile.
-- `--ignore-scripts` everywhere; a package that needs an install script needs a named approval, recorded in config.
+- `--ignore-scripts` everywhere; a package that needs an install script needs a named approval in `allowScripts`, in `package.json` or `web/package.json`. `false` records a refusal. With npm's `strict-allow-scripts` on, `npm ci` stops at an install script that is not listed.
 - Dependabot opens weekly update PRs (`.github/dependabot.yml`). Its `cooldown` of 7 days applies the age rule to version updates; GitHub does not apply it to security updates. PRs only: no auto-merge, no deploy credentials and no install scripts.
 - A security advisory may justify an age-rule exception. That is a reviewed decision in the open, never a bypass.
 - Recompute versions and advisories at implementation time. A version recorded in a research note is history, not an approval.
