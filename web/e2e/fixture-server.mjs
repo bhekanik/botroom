@@ -1065,7 +1065,7 @@ if (process.env.FIXTURE_BOTCOMPUTERS === '1') {
         return {
           status: 200,
           contentType: 'application/octet-stream',
-          body: Buffer.from(LIVE_SOCKET[path] ?? ''),
+          body: Buffer.from(VIEWER_CODE[path] ?? ''),
         };
       const page = `<!doctype html><meta name="viewport" content="width=device-width"><body style="margin:0;background:#405c8c"><img alt="" style="display:block;width:100%" src="data:image/png;base64,${viewerScreen}"><script src="client.js"></script>`;
       return { status: 200, contentType: 'text/html; charset=utf-8', body: Buffer.from(page) };
@@ -1080,10 +1080,11 @@ if (process.env.FIXTURE_BOTCOMPUTERS === '1') {
   });
 }
 const viewerScreen = desktopPng();
-const LIVE_SOCKET =
-  process.env.FIXTURE_LIVE_SOCKET === '1'
-    ? { '/client.js': 'new Worker();', '/worker.js': 'new WebSocket();' }
-    : {};
+const VIEWER_CODE = {
+  '/client.js':
+    'new Worker().addEventListener("message", ({ data }) => (document.body.dataset.decoder = data));',
+  '/worker.js': `self.postMessage(typeof VideoDecoder);${process.env.FIXTURE_LIVE_SOCKET === '1' ? ' new WebSocket();' : ''}`,
+};
 if (USAGE) {
   options.cloudConfig = {
     enabled: true,

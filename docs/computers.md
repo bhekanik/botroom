@@ -137,7 +137,7 @@ For the initial baseline, configure `templateApprovalId` only after the owner ha
 3. Choose **Take over** and confirm. Check for **You have control** and verify that input reaches the same computer.
 4. Choose **Hand back**. Check that the viewer returns to the live watch view on the same computer. Close the viewer and ask the bot to release its computer.
 
-The sandboxed viewer uses the parent app's authenticated stream (D-1184). Reloading the frame replaces its connection and resets the trackpad setting. Desktop and phone fixtures passed for PR 1212. The deployed viewer still needs the worker-host walk above.
+The sandboxed viewer uses the parent app's authenticated stream (D-1184). Reloading the frame replaces its connection and resets the trackpad setting. The frame decodes the picture itself, because Chrome gives a worker with an opaque origin no `VideoDecoder` (D-1281). The deployed viewer still needs the worker-host walk above.
 
 ## Host computers on a paired worker
 
