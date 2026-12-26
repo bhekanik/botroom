@@ -103,6 +103,7 @@
   },
   "allowScripts": {
     "@google/genai@2.21.0": false,
+    "baileys@7.2.4": false,
     "esbuild@0.28.2": false,
     "protobufjs@7.6.6": false
   },
