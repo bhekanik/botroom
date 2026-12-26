@@ -5,6 +5,7 @@ import { botWaitingSections } from '@/panel/requests/waiting-rows';
 import { HeartbeatSection } from '@/panel/details/HeartbeatSection';
 import { LogsHeartbeatsSection } from '@/activity/LogsHeartbeatsSection';
 import { LogsPage } from '@/activity/LogsPage';
+import { LogsRequestsSection } from '@/activity/LogsRequestsSection';
 import {
   BOT,
   renderInRouter,
@@ -130,6 +131,65 @@ test('a delayed reply for the previous Logs filter cannot replace the selected b
   });
   expect(screen.getByText('Latest check')).toBeTruthy();
   expect(screen.queryByText('Old filter')).toBeNull();
+});
+
+const past = (id: number) => ({
+  id: `request-${id}`,
+  kind: 'approval',
+  response: 'decide',
+  title: `Past request ${id}`,
+  status: 'approved',
+  answerable: false,
+  created: id,
+  deadline: null,
+  delivery: null,
+});
+const pageOf = (requests: unknown[], nextOffset: number | null, available = true) => ({
+  available,
+  requests,
+  total: requests.length,
+  counts: {},
+  nextOffset,
+});
+const pastRequests = (state = snapshot()) =>
+  renderInRouter(
+    <LogsRequestsSection botId={bot.id} bots={[bot]} showEmpty />,
+    workspaceValue(state, { chatId: null }),
+    '/logs',
+  );
+
+test('Logs asks for past requests with no chat open, and a failed next page keeps the list', async () => {
+  let down = false;
+  const { calls } = stubFetch((path) => {
+    if (down) return v1Error('Internal error', 500, 'internal');
+    return path.includes('offset=0') ? pageOf([past(1)], 40) : pageOf([past(2)], null);
+  });
+  await pastRequests(snapshot({ userRequests: null }));
+  expect(await screen.findByText('Past request 1')).toBeTruthy();
+  expect(calls.map((c) => c.path)).toEqual(['/api/v1/chats/here/requests?offset=0&limit=40']);
+
+  down = true;
+  fireEvent.click(screen.getByRole('button', { name: 'Load older requests' }));
+  expect(await screen.findByText('Couldn’t load older requests.')).toBeTruthy();
+  expect(screen.getByText('Past request 1')).toBeTruthy();
+
+  down = false;
+  retry();
+  expect(await screen.findByText('Past request 2')).toBeTruthy();
+  expect(screen.getByText('Past request 1')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Load older requests' })).toBeNull();
+});
+
+test('Logs says when past requests are not available, and never waits for a bot with no chat', async () => {
+  const { calls } = stubFetch(() => pageOf([], null, false));
+  const view = await pastRequests();
+  expect(await screen.findByText('Past requests aren’t available for this bot')).toBeTruthy();
+  view.unmount();
+  calls.length = 0;
+
+  await pastRequests(snapshot({ chats: [] }));
+  expect(await screen.findByText('No past requests')).toBeTruthy();
+  expect(calls).toEqual([]);
 });
 
 test('Details recovers Pause after a failed read and can still pause the right bot', async () => {
