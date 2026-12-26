@@ -278,10 +278,15 @@ export async function sendMessage(input: {
     throw new Error('Could not confirm your message. Reload to check before sending again.');
 }
 
+const SEND_CHECK_MS = 15_000;
+
 export async function sendFate(operationId: string): Promise<SendFate> {
   try {
     const receipt = parseOperationReceipt(
-      await getV1(`/api/v1/operations/${encodeURIComponent(operationId)}`),
+      await getV1(
+        `/api/v1/operations/${encodeURIComponent(operationId)}`,
+        AbortSignal.timeout(SEND_CHECK_MS),
+      ),
     );
     return receipt.operationId === operationId.toLowerCase() ? 'landed' : 'unknown';
   } catch (error) {
