@@ -8208,6 +8208,7 @@ See the [roster contract](23-application-contract.md#every-client-shares-persona
 
 BK approved isolating the live viewer during the React Doctor cleanup on 2026-12-03. The viewer framed under D-852 shares the app's origin. Applying an opaque sandbox alone blocks the script, the worker and the owner's socket.
 
+- **Amended by:** D-1281. The frame runs the viewer's worker code itself; a blob worker cannot decode here.
 - The coordinator checks the owner and lease before it retrieves the pinned voxl client, worker, font and icon. It checks the session and lease again before it returns the document. The HTML response and iframe both require `sandbox allow-scripts`. The frame can run the nonce-marked client and a blob worker. Its policy blocks direct network connections.
 - The viewer asks the parent for one `MessagePort`. The parent checks the frame window, opaque origin, per-mount key, job and mode. The worker's socket adapter uses the port. The parent opens the existing authenticated socket for that chat and includes the expected job and mode. The server compares both to the authorized current lease before it contacts the host.
 - A frame can hold one socket at a time. The parent limits message size and queued bytes. Leaving, replacing or reloading the frame closes its old port and socket. The opaque frame resets the viewer’s trackpad setting on reload. The server still ends a view when the owner session, lease or mode ends. voxl still refuses input in watch mode.
@@ -9166,3 +9167,10 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
   3. The working banner has a Hide button. It hides the banner until that use ends or the person opens another bot. A request for the person still shows.
 - **No change:** when a computer starts, stops or is reclaimed. D-760 stands.
 - **Verification:** `test/computers/bot-computers.test.ts`, `test/application/surface-http.test.ts`, `web/test/chat/bot-computer-bar.test.tsx`, `web/e2e/takeover.spec.ts` and `LiveScreenTests.swift`.
+
+### D-1281. The live viewer decodes the picture in its frame, not in a worker (Claude, 2026-12-26, amends D-1184 and D-1195)
+
+- **Why:** the live screen was black in Chrome. D-1184 gave the viewer's frame an opaque origin. Chrome does not treat a blob worker made there as a secure context, so the worker has no `VideoDecoder`, and voxl's client drops every frame. Measured on 26 December 2026 in Chrome 148, 155, 157 and 160. The frame's own window does have `VideoDecoder`. In Apple's WebKit the worker had it too, so the iPhone and Mac apps were not affected.
+- **Rule:** `viewerWorker` in `server/http/computer-view-worker.ts` runs voxl's worker code in the page, with a message port in place of the worker. The web and the apps use the same code. The policy now says `worker-src 'none'`. The opaque origin, the nonce, the closed network and the one-socket rule of D-1184 stand. The page refuses worker code that contains a script tag, as it already did for client code.
+- **Option rejected:** `allow-same-origin` on the frame. The viewer's code comes from the bot's computer, so it must not share the app's origin.
+- **Verification:** the bot image's own voxl, through this page, drew the desktop on five of five loads in Chrome 157, and in WebKit on macOS. Before the change it drew none. `test/http/computer-view-app.test.ts` and `web/e2e/takeover.spec.ts` check that the viewer's code can decode.

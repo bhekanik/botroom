@@ -1,6 +1,9 @@
+import type { viewerWorker } from './computer-view-worker.ts';
+
 export function runViewerFrame(
-  workerSource: string,
-  runClient: (worker: new () => Worker) => void,
+  makeWorker: typeof viewerWorker,
+  runWorker: Parameters<typeof viewerWorker>[1],
+  runClient: (worker: ReturnType<typeof viewerWorker>) => void,
   job: string,
   mode: string,
 ) {
@@ -17,22 +20,7 @@ export function runViewerFrame(
     )
       return;
     window.removeEventListener('message', receive);
-    const relay = port;
-
-    class ViewerWorker extends Worker {
-      constructor() {
-        const blob = new Blob([workerSource], { type: 'text/javascript' });
-        const url = URL.createObjectURL(blob);
-        try {
-          super(url);
-        } finally {
-          URL.revokeObjectURL(url);
-        }
-        this.postMessage(null, [relay]);
-      }
-    }
-
-    runClient(ViewerWorker);
+    runClient(makeWorker(port, runWorker));
   };
   window.addEventListener('message', receive);
   window.parent.postMessage({ key, job, mode }, location.origin);
