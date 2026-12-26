@@ -102,6 +102,73 @@ BOTROOM_CLOUD_BUDGET_MINUTES=600
 
 See [computers](computers.md) and [workers](workers.md) for isolation boundaries and pairing details.
 
+### Update a host worker
+
+A new coordinator does not update the workers on your computer hosts. Update each host when a release changes `workers/`.
+
+If you release with [the pipeline](../ops/release/README.md), update hosts before the release starts or after it is live. During the health check, a worker that goes quiet and does not come back rolls the release back.
+
+In a checkout of the release, build the archive:
+
+```sh
+npm ci --ignore-scripts
+git rev-parse --short=12 HEAD
+tar -cf release.tar contracts package.json workers node_modules/ws
+```
+
+Use the printed commit as `<release>` below.
+
+#### Linux
+
+Copy `release.tar` to the host. Put these three files from `workers/host/` in one folder there: `update-host-worker.sh`, `setup-linux-host.sh` and `botroom-computers-firewall.service`. Then run:
+
+```sh
+sudo bash update-host-worker.sh release.tar <release>
+```
+
+Add the account name as a third argument if it is not `botcomputers`. The script backs up the worker, checks that the new release accepts the config, reloads the egress guard and restarts the worker. Bot computers that are on stay on. If the worker does not start, the script puts the old release back.
+
+It is done when it prints `guard proven`. Exit code 2 means that the worker runs but its guard is not proven, so it offers no bot computers. The script prints the evidence and the rollback commands.
+
+#### macOS
+
+There is no script for a Mac host. The LaunchAgent names the release folder in two places, and both must change. Do this when `podman ps` shows no bot computer.
+
+1. Unpack the archive beside the running release:
+
+   ```sh
+   app=~/.local/share/botroom/releases/<release>/app
+   mkdir -p "$app" && tar -xf release.tar -C "$app"
+   ```
+
+2. Check that the new release accepts the config. Use the Node binary and the config path from the LaunchAgent:
+
+   ```sh
+   cd "$app" && <node> --input-type=module -e "const { loadConfig } = await import('./workers/agent.mjs'); loadConfig('<config.json>'); console.log('accepted')"
+   ```
+
+3. Copy the LaunchAgent plist and the worker's state folder to a backup.
+4. In the plist, change the release in `ProgramArguments[1]` and in `WorkingDirectory`. Check the file:
+
+   ```sh
+   plutil -lint ~/Library/LaunchAgents/<label>.plist
+   ```
+
+5. Restart only this worker. If `bootstrap` fails, the old process is still stopping. Wait a few seconds and run it again.
+
+   ```sh
+   launchctl bootout gui/$(id -u)/<label>
+   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<label>.plist
+   ```
+
+6. Read the log that `StandardOutPath` names. The update is done when a new line says `guard proven` and `Offering computer:host`.
+
+To go back, restore the plist from the backup and repeat step 5.
+
+#### After the update
+
+A bot computer that is already on keeps its old container settings. It gets the new ones at its next stop and start. If the release changes `workers/image` or `workers/protocol/computer-browse.ts`, [build the desktop image](computers.md#build-the-desktop-image) on the host too.
+
 ## Inspect and restart
 
 ```sh

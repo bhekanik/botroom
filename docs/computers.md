@@ -245,11 +245,11 @@ It does not protect against:
 - Chrome's own sandbox, on a host that refuses it. Chrome starts with it at every start. It needs user namespaces and `chroot`. The worker drops every capability and gives back only `SYS_CHROOT`, because Podman's default seccomp profile refuses `chroot` without it (D-1282). A host worker from before D-1282 does not, and a host may refuse user namespaces outright. Then Chrome exits at once with the namespace error, and `botroom-desktop` starts it again with `--no-sandbox`. Any other early exit keeps Chrome down and the computer is not ready. The managed policy `CommandLineFlagSecurityWarningsEnabled: false` hides Chrome's own `--no-sandbox` bar. `botroom-ready` reads the state from the arguments of the browser that runs, so a step cannot change it by rewriting a file. The Computer tab then shows "Browser sandbox unavailable on this computer". The approval card for a bot-computer step says "This bot’s browser runs without its own sandbox. The container is the boundary." Settings → Advanced → Commands on your computers has one `computer_sandbox_refused` row per container start. A resume of a container that kept running writes no row (`recordSandbox` in `server/computers/manager.ts`, `auditSandboxRefused` in `cloud.ts`, D-655).
 - Anything typed into the desktop. Shell access is arbitrary code inside the container.
 
-Run the computer host as its own worker under a dedicated Linux account. The egress guard then matches only the containers, and a container escape lands in an account without your files or native agent logins. Workbox does this: `botcomputers` (uid 1001, subuid `165536-231071`, lingering, no SSH keys) runs the worker that offers `computer:host`, while `bk`'s worker keeps general execution and offers no hosting at all. BuildHost's earlier proof used the system account `botcomputers`, with subordinate IDs, lingering, and its user `dbus.socket` started. That last one matters: without a user session bus, rootless Podman starts containers but silently skips their CPU and memory limits, and the handler refuses to run them. See [deployment](deployment.md#worker-hosted-bot-computers).
+Run the computer host as its own worker under a dedicated Linux account. The egress guard then matches only the containers, and a container escape lands in an account without your files or native agent logins. Workbox does this: `botcomputers` (uid 1001, subuid `165536-231071`, lingering, no SSH keys) runs the worker that offers `computer:host`, while the owner's own worker keeps general execution and offers no hosting at all. BuildHost's earlier proof used the system account `botcomputers`, with subordinate IDs, lingering, and its user `dbus.socket` started. That last one matters: without a user session bus, rootless Podman starts containers but silently skips their CPU and memory limits, and the handler refuses to run them. See [deployment](deployment.md#worker-hosted-bot-computers).
 
 ### Check a host release for the time zone and `computer_unavailable`
 
-Run this after a host has the new worker source and a rebuilt image (D-727). Each Linux host needs BK's `sudo` password; MacBook needs the LaunchAgent restart from [deployment](deployment.md). Use a throwaway bot and set the workspace time zone to one that is not the host's own, such as `Pacific/Auckland`, in Settings, General.
+Run this after a host has the new worker source and a rebuilt image (D-727). To install the worker source, follow [Update a host worker](deployment.md#update-a-host-worker). A Linux host needs a `sudo` password. Use a throwaway bot and set the workspace time zone to one that is not the host's own, such as `Pacific/Auckland`, in Settings, General.
 
 1. The image has the time zone data. On the host, as the computers' account (both Workbox and LinuxBox use `/run/user/1001`):
 
@@ -262,7 +262,7 @@ Run this after a host has the new worker source and a rebuilt image (D-727). Eac
 2. Ask the throwaway bot to run `date +%Z` on its computer, and to open `about:blank` in its browser and report `new Date().toString()`. Expected: `NZDT` or `NZST` from the shell, and a `GMT+13` or `GMT+12` string from Chrome. Then read the container:
 
    ```sh
-   ssh workbox 'sudo runuser -u botcomputers -- env XDG_RUNTIME_DIR=/run/user/1003 podman ps --format "{{.ID}} {{index .Labels \"botroomTimezone\"}}"'
+   ssh workbox 'sudo runuser -u botcomputers -- env XDG_RUNTIME_DIR=/run/user/1001 podman ps --format "{{.ID}} {{index .Labels \"botroomTimezone\"}}"'
    ```
 
    Expected: the container's line ends in `Pacific/Auckland`. A running computer keeps its zone until it next starts, so pause the bot's computer first and let the next task start it.
@@ -270,13 +270,13 @@ Run this after a host has the new worker source and a rebuilt image (D-727). Eac
 3. A start that cannot happen says why. Remove the image's name, then ask the bot for a task that needs its computer:
 
    ```sh
-   ssh workbox 'sudo runuser -u botcomputers -- env XDG_RUNTIME_DIR=/run/user/1003 sh -c "podman tag localhost/botroom-computer:latest localhost/botroom-computer:keep && podman untag localhost/botroom-computer:latest"'
+   ssh workbox 'sudo runuser -u botcomputers -- env XDG_RUNTIME_DIR=/run/user/1001 sh -c "podman tag localhost/botroom-computer:latest localhost/botroom-computer:keep && podman untag localhost/botroom-computer:latest"'
    ```
 
    Expected: the bot says its computer could not start because the image is missing (`computer_unavailable`, reason `image_missing`), once, and goes on another way or ends `blocked`; the app says "{bot}'s computer isn't answering". Put the name back afterwards, and the check is over only when this prints the image again:
 
    ```sh
-   ssh workbox 'sudo runuser -u botcomputers -- env XDG_RUNTIME_DIR=/run/user/1003 sh -c "podman tag localhost/botroom-computer:keep localhost/botroom-computer:latest && podman image exists localhost/botroom-computer:latest && echo restored"'
+   ssh workbox 'sudo runuser -u botcomputers -- env XDG_RUNTIME_DIR=/run/user/1001 sh -c "podman tag localhost/botroom-computer:keep localhost/botroom-computer:latest && podman image exists localhost/botroom-computer:latest && echo restored"'
    ```
 
 Repeat on LinuxBox. On MacBook, run the same `podman` commands against its rootless Podman in the VM, with no `runuser`. Record the host, the release and the three results.
@@ -386,7 +386,9 @@ A host can stop hosting for good, for example when its probe fails (D-568) and t
 
 Household bot computers have no lifetime cutoff (D-760). Long work, approval waits and coordinator restarts keep the same running computer. Stop and explicit release still pause it. A later acquisition can reclaim an idle computer once its work ends. Pending turns, results, cards and open or waiting work items prevent that cleanup.
 
-A computer that is on is not always in use. The apps say that a bot is using its computer only while its current request has used it (`inUse`, D-1280). Otherwise the Computer tab says "On, not in use".
+A computer that is on is not always in use. The apps say that a bot is using its computer only while its current request has used it (`inUse`, D-1280). Otherwise the Computer tab says "On, not in use" and still shows the screen.
+
+While the bot uses its computer, a bar above the composer says so. **Watch live** opens the Computer tab. **Hide** (the X) removes the bar until the bot stops. The next time the bot uses its computer, the bar comes back. A bar that needs you, or that says you have control, has no **Hide**.
 
 Network tokens still expire and refresh from current grants. Their numeric deadline is not a shutdown time on a computer marked `persistent`. A coordinator outage can leave the computer running while network access expires. Free computer time is recorded without consuming the rented-computer minute allowance.
 
@@ -401,7 +403,7 @@ A person's own session (the Computer tab's Start a computer; before D-1091 Take 
 
 Either refusal leaves the person's session waiting with "This computer's host needs an update before you can open the bot's computer yourself. The bot can still use it." The bot's own sessions are not affected. To roll out, update the worker (`workers/host/update-host-worker.sh`) and rebuild the image (`npm run build:computer-image`) on each host that runs bot computers: Workbox, MacBook and LinuxBox. On each host, as the account that runs the worker (`botcomputers` on a Linux host):
 
-1. Update the worker.
+1. [Update the worker](deployment.md#update-a-host-worker).
 2. Tag the current image as a rollback point, for example `podman tag localhost/botroom-computer:latest localhost/botroom-computer:pre-d851-<date>`.
 3. Run `npm run build:computer-image` in the release directory, or `bash workers/host/build-computer-image.sh` where npm is not installed. The first run makes the host's key and prints the extension id.
 4. Start one bot's computer, and check that `botroom-ready` passes and that `browse status` shows `chrome-extension://<that id>` connected.
