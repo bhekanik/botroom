@@ -411,6 +411,41 @@ test('only the bot’s owner opens its screen or stops it, and the owner pays fo
   );
 });
 
+test('a computer is in use only while the bot’s current request has used it, not while it is merely on', async (t) => {
+  const f = cloudFixture(t);
+  f.provider.persistentComputers = true;
+  const inUse = () => {
+    const bot = f.cloud.botComputers('owner', [f.a.id])[f.a.id]!;
+    const job = f.cloud.status('chat-a', 'owner').jobs.find((j) => j.id === lease.jobId)!;
+    const live = f.cloud.liveJobs().find((j) => j.id === lease.jobId)!;
+    assert.equal(bot.state, 'running');
+    assert.deepEqual([job.inUse, live.inUse], [bot.inUse, bot.inUse]);
+    return bot.inUse;
+  };
+  const first = f.store.beginRun('chat-a', 'book')!;
+  const lease = (await f.cloud.acquire({ chatId: 'chat-a', requestId: 'work' })) as CloudLease;
+  const computer = f.cloud.manager.data.computers.find((c) => c.lease?.jobId === lease.jobId)!;
+  assert.equal(inUse(), true, 'the request that started it is using it');
+  f.store.finishRun(first.id, 'completed');
+  assert.equal(inUse(), false, 'the request ended and the computer stayed on');
+
+  computer.lastActivity = Date.now() - 5 * 86_400_000;
+  const second = f.store.beginRun('chat-a', 'calendar')!;
+  assert.equal(inUse(), false, 'a later request that never touches it is not using it');
+  await f.cloud.act({ chatId: 'chat-a', jobId: lease.jobId, action: { type: 'screenshot' } });
+  assert.equal(inUse(), true, 'the later request used it');
+
+  f.store.finishRun(second.id, 'completed');
+  computer.actionPending = { id: 'step', type: 'shell', generation: computer.generation };
+  assert.equal(inUse(), true, 'a step still in flight is use');
+  computer.actionPending = null;
+
+  f.store.beginRun('chat-a', 'more');
+  computer.lastActivity = Date.now();
+  computer.control = { by: 'person:owner' } as ComputerRecord['control'];
+  assert.equal(inUse(), false, 'a person holds it, so the bot is not using it');
+});
+
 test('deleting a bot deletes its computers and home volumes; an offline host gets it when it reconnects', async (t) => {
   const hosts = [
     { id: 'mac', name: 'Mac', online: true, running: 0, max: 2 },

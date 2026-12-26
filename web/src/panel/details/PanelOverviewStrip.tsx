@@ -1,5 +1,6 @@
 import { Brain, CheckCircle2, ChevronRight, Clock3, Monitor } from 'lucide-react';
 import { panelSnapshot, type Bot } from '@/data';
+import { computerActive } from '../computer/computer-active';
 import { cn } from '@/lib';
 import type { PanelTab } from '@/routes';
 import { useWorkspace } from '@/workspace-context';
@@ -40,7 +41,7 @@ export function PanelOverviewStrip({ bot, onTab }: { bot: Bot; onTab?: (tab: Pan
     (s) => s.botId === bot.id && s.spec.type !== 'arrival_watch' && s.enabled,
   ).length;
   const computer = snapshot.botComputers.get(bot.id);
-  const computerLive = computer?.state === 'running' || computer?.controlledBy === 'bot';
+  const computerLive = computerActive(computer);
 
   return (
     <Card

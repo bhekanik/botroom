@@ -10,6 +10,7 @@ import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { FaceSpec } from '@/faces';
 import { panelSnapshot, type Bot } from '@/data';
+import { computerActive } from './computer/computer-active';
 import { KeepPdfLayout } from '@/components';
 import { useWorkspace, useWorkspaceLayout } from '@/workspace-context';
 import { lastInputWasKeyboard } from '@/shortcuts';
@@ -231,7 +232,7 @@ function PanelBody({
     0,
   );
   const computer = snapshot.botComputers.get(bot.id);
-  const computerLive = computer?.state === 'running' || computer?.controlledBy === 'bot';
+  const computerLive = computerActive(computer);
 
   return (
     <div

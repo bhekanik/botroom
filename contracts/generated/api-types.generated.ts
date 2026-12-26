@@ -1382,6 +1382,7 @@ export interface StateEnvelope {
         state: "none" | "starting" | "running" | "stopped" | "needs_review";
         host: string | null;
         controlledBy?: ("you" | "bot") | null;
+        inUse?: boolean;
         needsYou?: boolean;
         needsReason?: string | null;
       };
@@ -9364,6 +9365,7 @@ export interface PanelClientCloudJob {
   state: string;
   computerId: string | null;
   view?: boolean;
+  inUse?: boolean;
   heldByYou?: boolean;
   needsYou?: boolean;
   needsReason?: string | null;
@@ -9411,6 +9413,7 @@ export interface PanelClientCloud {
     state: string;
     computerId: string | null;
     view?: boolean;
+    inUse?: boolean;
     heldByYou?: boolean;
     needsYou?: boolean;
     needsReason?: string | null;
@@ -9433,6 +9436,7 @@ export interface PanelClientBotComputer {
   }[];
   minutesThisMonth: number | null;
   controlledBy?: ("you" | "bot") | null;
+  inUse: boolean;
   needsYou?: boolean;
   needsReason?: string | null;
   privateRange: {
@@ -9784,6 +9788,7 @@ export interface PanelClientSnapshot {
       state: string;
       computerId: string | null;
       view?: boolean;
+      inUse?: boolean;
       heldByYou?: boolean;
       needsYou?: boolean;
       needsReason?: string | null;
@@ -9804,6 +9809,7 @@ export interface PanelClientSnapshot {
       }[];
       minutesThisMonth: number | null;
       controlledBy?: ("you" | "bot") | null;
+      inUse: boolean;
       needsYou?: boolean;
       needsReason?: string | null;
       privateRange: {

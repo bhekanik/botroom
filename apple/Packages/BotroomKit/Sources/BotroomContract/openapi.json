@@ -21635,6 +21635,9 @@
               "null"
             ]
           },
+          "inUse": {
+            "type": "boolean"
+          },
           "minutesThisMonth": {
             "type": [
               "number",
@@ -21699,7 +21702,8 @@
         },
         "required": [
           "state",
-          "passedOver"
+          "passedOver",
+          "inUse"
         ],
         "type": "object"
       },
@@ -21869,6 +21873,9 @@
                 "id": {
                   "type": "string"
                 },
+                "inUse": {
+                  "type": "boolean"
+                },
                 "needsReason": {
                   "type": [
                     "string",
@@ -21937,6 +21944,9 @@
           },
           "id": {
             "type": "string"
+          },
+          "inUse": {
+            "type": "boolean"
           },
           "needsReason": {
             "type": [
@@ -22960,6 +22970,9 @@
                         "null"
                       ]
                     },
+                    "inUse": {
+                      "type": "boolean"
+                    },
                     "minutesThisMonth": {
                       "type": [
                         "number",
@@ -23024,7 +23037,8 @@
                   },
                   "required": [
                     "state",
-                    "passedOver"
+                    "passedOver",
+                    "inUse"
                   ],
                   "type": "object"
                 }
@@ -23177,6 +23191,9 @@
                     },
                     "id": {
                       "type": "string"
+                    },
+                    "inUse": {
+                      "type": "boolean"
                     },
                     "needsReason": {
                       "type": [
@@ -33321,6 +33338,9 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "inUse": {
+                      "type": "boolean"
                     },
                     "needsReason": {
                       "type": [

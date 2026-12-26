@@ -12,6 +12,7 @@ struct ConversationView<Composer: View>: View {
   @State private var details: RunDetailsSelection?
   @State private var modelExplanationPresented = false
   @State private var computerSheet: ComputerSheet?
+  @State private var computerBarHidden = false
   @State private var peekingChat = false
   #if os(macOS)
   @AppStorage(BotPanel.openKey) private var profilePresented = false
@@ -213,7 +214,8 @@ struct ConversationView<Composer: View>: View {
     .task(id: room.chatIds[bot.id]) { if let chatId = room.chatIds[bot.id] { await room.cards(chatId: chatId).refresh() } }
     .task(id: contextKey) { await room.readConversationContext(botId: bot.id) }
     .onChange(of: composer.acceptedSendCount) { notifications?.noteSend() }
-    .onChange(of: bot.id) { old, _ in room.composer(forBot: old).flushDraft(); desk.clear(); outputs.opened = nil }
+    .onChange(of: bot.id) { old, _ in room.composer(forBot: old).flushDraft(); desk.clear(); outputs.opened = nil; computerBarHidden = false }
+    .onChange(of: room.botComputers[bot.id]?.isWorking) { _, working in if working != true { computerBarHidden = false } }
     .onChange(of: scenePhase) { _, phase in if phase != .active { composer.flushDraft() } }
     .onDisappear { ownPlayer.stop() }
     .onChange(of: isCallActiveForThisBot) { _, active in if !active { peekingChat = false } }
@@ -348,11 +350,12 @@ struct ConversationView<Composer: View>: View {
         }
         MessagePlaybackBar(player: player)
         if let actions { MessageActionNoticeBar(context: actions) }
-        if let computer = room.botComputers[bot.id], computer.isActive {
+        if let computer = room.botComputers[bot.id], computer.isActive, !computerBarHidden || computer.needsPerson {
           ConversationComputerBar(
             bot: headerBot,
             status: computer,
             store: room.botProfiles.computer(forBot: bot.id),
+            hidden: $computerBarHidden,
             openLive: { computerSheet = .live(headerBot) },
             onChanged: { Task { await room.read() } }
           )

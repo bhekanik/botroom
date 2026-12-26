@@ -73,7 +73,7 @@ struct LiveScreenView: View {
   }
 
   private var label: some View {
-    Text(shown?.label(botName: name) ?? name).font(Typography.body.weight(.medium)).foregroundStyle(Palette.foreground)
+    Text(shown?.label(botName: name, inUse: cloud?.bots?.inUse ?? true) ?? name).font(Typography.body.weight(.medium)).foregroundStyle(Palette.foreground)
       .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("computer.live.label")
   }
 

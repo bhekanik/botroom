@@ -893,6 +893,7 @@ test('state.read includes botComputers takeover state for the bot owner and omit
     state: 'running',
     host: null,
     controlledBy: 'bot',
+    inUse: false,
     needsYou: true,
     needsReason: 'Sign into Zoho Mail with your admin account.',
   });

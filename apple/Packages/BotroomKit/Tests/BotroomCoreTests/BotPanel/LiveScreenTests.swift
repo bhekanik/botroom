@@ -14,14 +14,15 @@ import Testing
   @Test func theLiveScreenFollowsTheWebsRules() throws {
     let watching = try #require(Self.cloud(Self.job("bot", owner: false))?.live)
     #expect(watching == LiveTarget(jobId: "bot", mode: .watch, owner: false, needsYou: false))
-    #expect(watching.label(botName: "Planner") == "Planner is working · live")
+    #expect(watching.label(botName: "Planner", inUse: true) == "Planner is working · live")
+    #expect(watching.label(botName: "Planner", inUse: false) == "On, not in use")
     #expect(watching.note(botName: "Planner") == nil)
 
     let asking = try #require(Self.cloud(Self.job("bot", owner: false, state: "waiting_controller", needsYou: true))?.live)
-    #expect(asking.label(botName: "Planner") == "Needs you at the keyboard")
+    #expect(asking.label(botName: "Planner", inUse: true) == "Needs you at the keyboard")
 
     let held = try #require(Self.cloud(Self.job("bot", owner: false, held: true))?.live)
-    #expect(held.mode == .control && held.label(botName: "Planner") == "You have control")
+    #expect(held.mode == .control && held.label(botName: "Planner", inUse: true) == "You have control")
     #expect(held.note(botName: "Planner") == "Planner is waiting while you have control. Click and type on the screen. Never type passwords here.")
 
     let mine = try #require(Self.cloud([Self.job("mine", owner: true), Self.job("bot", owner: false)].joined(separator: ","))?.live)

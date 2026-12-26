@@ -11,6 +11,7 @@ import {
   type CloudJob,
   type WorkspaceState,
 } from '@/data';
+import { IconTip } from '@/components';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib';
 import { usePanelRoute, useSettingsNavigation } from '@/routes';
@@ -27,9 +28,15 @@ function describeBar(bot: Bot, chatId: string | null, state: WorkspaceState) {
     snap.cloud?.jobs.find(
       (job) => !job.owner && (job.state === 'leased' || job.state === 'waiting_controller'),
     ) ?? null;
-  const active =
-    botJob !== null || botComputer?.state === 'running' || botComputer?.state === 'starting';
-  if (!active) {
+  const held = botJob?.heldByYou === true || botComputer?.controlledBy === 'you';
+  const hasPendingCredential = Boolean(
+    chatId &&
+    state.credentialRequests?.some((card) => card.chatId === chatId && card.status === 'pending'),
+  );
+  const needsYou =
+    !held && !hasPendingCredential && (botJob?.needsYou === true || botComputer?.needsYou === true);
+  const working = botComputer?.inUse === true || botComputer?.state === 'starting';
+  if (!held && !needsYou && !working) {
     const waitingJob = chatId
       ? snap.jobs.find(
           (job) =>
@@ -50,13 +57,6 @@ function describeBar(bot: Bot, chatId: string | null, state: WorkspaceState) {
     return null;
   }
 
-  const held = botJob?.heldByYou === true || botComputer?.controlledBy === 'you';
-  const hasPendingCredential = Boolean(
-    chatId &&
-    state.credentialRequests?.some((card) => card.chatId === chatId && card.status === 'pending'),
-  );
-  const needsYou =
-    !held && !hasPendingCredential && (botJob?.needsYou === true || botComputer?.needsYou === true);
   const mode: BarMode = needsYou ? 'needs-you' : held ? 'held' : 'working';
   const reason = botJob?.needsReason || botComputer?.needsReason || null;
   const still = stillOf(snap.cloud, bot.id);
@@ -107,6 +107,7 @@ function BarActions({
   onTakeOver,
   onHandBack,
   onDismiss,
+  onHide,
   onSetupComputer,
 }: {
   mode: BarMode;
@@ -117,6 +118,7 @@ function BarActions({
   onTakeOver: () => void;
   onHandBack: () => void;
   onDismiss: () => void;
+  onHide: () => void;
   onSetupComputer: () => void;
 }) {
   if (mode === 'no-computer') {
@@ -175,10 +177,23 @@ function BarActions({
     );
   }
   return (
-    <Button variant="outline" size="sm" onClick={onWatch}>
-      <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-      Watch live
-    </Button>
+    <>
+      <Button variant="outline" size="sm" onClick={onWatch}>
+        <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+        Watch live
+      </Button>
+      <IconTip label="Hide">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Hide computer banner"
+          className="ml-auto pointer-coarse:size-11 sm:ml-0"
+          onClick={onHide}
+        >
+          <X className="size-3.5" strokeWidth={1.75} aria-hidden />
+        </Button>
+      </IconTip>
+    </>
   );
 }
 
@@ -262,7 +277,10 @@ export function BotComputerBar({
   const info = describeBar(bot, chatId, state);
   const actions = useComputerBarActions(chatId, info?.botJob ?? null);
   const settings = useSettingsNavigation();
-  if (!info) return null;
+  const [hidden, setHidden] = useState(false);
+  const working = info?.mode === 'working';
+  if (hidden && !working) setHidden(false);
+  if (!info || (hidden && working)) return null;
 
   return (
     <div className="mx-auto mb-2 w-full max-w-[720px] shrink-0 px-4 sm:px-6">
@@ -305,6 +323,7 @@ export function BotComputerBar({
             onTakeOver={() => void actions.takeOver()}
             onHandBack={() => void actions.handBack()}
             onDismiss={() => void actions.dismiss()}
+            onHide={() => setHidden(true)}
             onSetupComputer={() => settings.open('computers')}
           />
         </div>

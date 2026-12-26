@@ -116,6 +116,7 @@ export const BotComputerState = z.object({
   state: z.enum(['none', 'starting', 'running', 'stopped', 'needs_review']),
   host: z.string().nullable(),
   controlledBy: z.enum(['you', 'bot']).nullable().optional(),
+  inUse: z.boolean().optional(),
   needsYou: z.boolean().optional(),
   needsReason: z.string().nullable().optional(),
 });

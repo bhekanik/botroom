@@ -9156,3 +9156,13 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
   9. A lost send has one running check, shared by everything that asks for it (`web/src/data/composer-files.ts`). Before, each workspace refresh started the check again and dropped the answer, so a busy workspace could show "Checking whether your last message went through…" without end. The check ends after 15 seconds without an answer, so the person can ask again.
 - **Option rejected:** an interval refetch for failed pages. It put the page back into its loading state, so "Try again" disappeared and came back.
 - **Verification:** `web/e2e/off-happy-path.spec.ts`, `web/test/data/plain-errors.test.ts`, `web/test/live/quiet-recovery.test.ts`, `web/test/live/refresh-failure.test.tsx`, `web/test/app/workspace-loading.test.tsx`, `web/test/chat/composer-send.test.tsx`, `test/conversation/retry-failed.test.ts`, `ServerReplyTests.swift`, `TranscriptPagingRunTests.swift` and `TranscriptNerdViewTests.swift`. After the change, all 68 runs had full marks.
+
+### D-1280. "Using its computer" means the current request has used it, not that the computer is on (Claude, 2026-12-26, follows D-760)
+
+- **Why:** D-760 keeps a household computer on after its work ends. The apps read "on" as "in use". BK saw "ButlerBot is using its computer" on an idle bot whose computer had done nothing for five days, and the banner had no way to close it.
+- **Rules:**
+  1. The server says whether a computer is in use (`computerInUse` in `server/computers/cloud-bindings.ts`). It is in use while a step is in flight, or while the chat that holds it has a running request that has already used it. A computer that a person controls is not in use by the bot.
+  2. `inUse` is on each bot computer and each computer job. The banner above the composer, the live screen's label, the green dot on the Computer tab, the "Live" cell in Details and the Stop question all read it. A computer that is on and idle says "On, not in use".
+  3. The working banner has a Hide button. It hides the banner until that use ends or the person opens another bot. A request for the person still shows.
+- **No change:** when a computer starts, stops or is reclaimed. D-760 stands.
+- **Verification:** `test/computers/bot-computers.test.ts`, `test/application/surface-http.test.ts`, `web/test/chat/bot-computer-bar.test.tsx`, `web/e2e/takeover.spec.ts` and `LiveScreenTests.swift`.

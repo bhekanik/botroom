@@ -1471,3 +1471,7 @@ BK asked a bot something, and the Lock Screen still said **Working** 71 minutes 
 - **App:** `BotWorkLiveActivityController` picks up an activity that an earlier launch started, and sign-out removes them all. `BotWorkPlan` decides what to show. A bot that waits for a computer is still working, not finished.
 - **How long an ending stays:** 15 seconds for **Reply ready** and 2 minutes for the other two, as the app already did. The 5 minutes in B4 never shipped.
 - **When pushes cannot arrive:** after 15 minutes without an update the clock stops, and the line reads "Not updated for a while".
+
+### D-NAT-228. The computer bar shows only while the bot uses its computer, and it can be hidden (Claude, 2026-12-26)
+
+This amends D-NAT-206 and follows D-1280. `BotComputerStatus.isWorking` and `CloudJob.inUse` read the server's `inUse`. A server that does not send it keeps the old behaviour. The working bar has a Hide button (`conversation.computer.hide`). `LiveTarget` does not carry `inUse`, because a changed target makes `LiveScreenController` connect again.

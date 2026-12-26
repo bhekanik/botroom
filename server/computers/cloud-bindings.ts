@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { BrowseAction } from './manager.ts';
+import type { ComputerRecord } from './records.ts';
 
 export function computerNeeded(db: DatabaseSync, jobId: string): boolean {
   const binding = db
@@ -32,6 +33,26 @@ export function computerNeeded(db: DatabaseSync, jobId: string): boolean {
   )
     return true;
   return false;
+}
+
+export function computerInUse(
+  db: DatabaseSync,
+  computer: Pick<ComputerRecord, 'lease' | 'control' | 'actionPending' | 'lastActivity'>,
+): boolean {
+  if (!computer.lease || computer.control) return false;
+  const binding = db
+    .prepare('SELECT chatId,owner FROM cloud_bindings WHERE id=?')
+    .get(computer.lease.jobId) as Pick<BindingRow, 'chatId' | 'owner'> | undefined;
+  if (!binding || binding.owner) return false;
+  if (computer.actionPending) return true;
+  const request = db
+    .prepare(
+      `SELECT MIN(created) started FROM runs WHERE chatId=? AND rootRunId=(
+        SELECT rootRunId FROM runs WHERE chatId=? AND status='running' AND deadline>?
+        ORDER BY created DESC,rowid DESC LIMIT 1)`,
+    )
+    .get(binding.chatId, binding.chatId, Date.now()) as { started: number | null };
+  return request.started !== null && (computer.lastActivity ?? 0) >= request.started;
 }
 
 export function controllerMatches(binding: { owner: unknown }, owner: boolean): boolean {

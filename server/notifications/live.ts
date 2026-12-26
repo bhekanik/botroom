@@ -31,7 +31,13 @@ type ChatMark = [
   attempts: number,
 ];
 type JobMark = [chatId: string, status: string, reason: unknown];
-type CloudJobMark = [chatId: string, status: string, sandbox: unknown, still: unknown];
+type CloudJobMark = [
+  chatId: string,
+  status: string,
+  sandbox: unknown,
+  still: unknown,
+  inUse: unknown,
+];
 
 export class LiveUpdates {
   declare bus: EventBus;
@@ -375,7 +381,9 @@ export class LiveUpdates {
     for (const jobId of new Set([...leases.keys(), ...f.cloudJobs.keys()])) {
       const job = leases.get(jobId);
       if (job) {
-        if (changed(f.cloudJobs, jobId, [job.chatId, job.status, job.sandbox, job.still]))
+        if (
+          changed(f.cloudJobs, jobId, [job.chatId, job.status, job.sandbox, job.still, job.inUse])
+        )
           publish('jobs.changed', { chatId: job.chatId, jobId }, chatAudience(job.chatId));
         continue;
       }

@@ -21,7 +21,7 @@ final class NativeLiveScreenTests: XCTestCase {
       let app = launch(theme)
       let live = openLive(app, "computer-tab-\(theme)")
       capture(app, "live-watch-\(theme)")
-      XCTAssertTrue(live.label.contains("ButlerBot is working · live"), live.label)
+      XCTAssertTrue(live.label.contains("On, not in use"), live.label)
 
       app.buttons["computer.live.takeOver"].tap()
       let confirm = app.buttons["confirm.run"]
@@ -36,7 +36,7 @@ final class NativeLiveScreenTests: XCTestCase {
       capture(app, "live-control-\(theme)")
 
       app.buttons["computer.live.handBack"].tap()
-      wait(element("computer.live.label", in: app), "label == 'ButlerBot is working · live'")
+      wait(element("computer.live.label", in: app), "label == 'On, not in use'")
       XCTAssertTrue(app.buttons["computer.live.takeOver"].waitForExistence(timeout: 10))
       app.buttons["computer.live.done"].tap()
       XCTAssertTrue(app.buttons["computer.openLive"].waitForExistence(timeout: 10), app.debugDescription)
