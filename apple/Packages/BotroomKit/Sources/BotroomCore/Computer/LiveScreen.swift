@@ -14,10 +14,10 @@ public struct LiveTarget: Equatable, Hashable, Sendable {
 
   init(_ job: CloudJob, mode: Mode) { self.init(jobId: job.id, mode: mode, owner: job.owner, needsYou: job.needsYou) }
 
-  public func label(botName: String) -> String {
+  public func label(botName: String, inUse: Bool) -> String {
     switch mode {
     case .control: "You have control"
-    case .watch: needsYou ? "Needs you at the keyboard" : "\(botName) is working · live"
+    case .watch: needsYou ? "Needs you at the keyboard" : inUse ? "\(botName) is working · live" : "On, not in use"
     }
   }
 

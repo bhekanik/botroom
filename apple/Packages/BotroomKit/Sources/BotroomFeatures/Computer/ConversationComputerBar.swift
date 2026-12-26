@@ -6,6 +6,7 @@ struct ConversationComputerBar: View {
   let bot: RosterBot
   let status: BotComputerStatus
   let store: BotComputerStore
+  @Binding var hidden: Bool
   let openLive: () -> Void
   let onChanged: () -> Void
   @State private var problem: String?
@@ -96,6 +97,7 @@ struct ConversationComputerBar: View {
         Spacer(minLength: 4)
         if !needsYou && !held {
           watchButton("Watch live")
+          hideButton
         }
       }
       if needsYou || held {
@@ -136,6 +138,16 @@ struct ConversationComputerBar: View {
     .buttonStyle(GroupButtonStyle(prominent: false))
     .disabled(isBusy)
     .accessibilityIdentifier("conversation.computer.watch")
+  }
+
+  private var hideButton: some View {
+    Button { hidden = true } label: {
+      Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted)
+        .frame(width: 44, height: 44).contentShape(Rectangle()).padding(-9)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Hide computer banner")
+    .accessibilityIdentifier("conversation.computer.hide")
   }
 
   private var takeControlButton: some View {

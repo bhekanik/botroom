@@ -22,12 +22,15 @@ public struct BotComputerStatus: Decodable, Equatable, Sendable {
   public let state: String
   public let host: String?
   public let controlledBy: String?
+  public let inUse: Bool?
   public let needsYou: Bool?
   public let needsReason: String?
 
-  public var isActive: Bool {
-    state == "running" || state == "starting" || needsYou == true || controlledBy == "you"
-  }
+  public var isWorking: Bool { state == "starting" || (inUse ?? (state == "running")) }
+
+  public var needsPerson: Bool { needsYou == true || controlledBy == "you" }
+
+  public var isActive: Bool { isWorking || needsPerson }
 }
 
 public struct RunRetry: Decodable, Equatable, Sendable {

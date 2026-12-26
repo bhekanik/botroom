@@ -386,6 +386,8 @@ A host can stop hosting for good, for example when its probe fails (D-568) and t
 
 Household bot computers have no lifetime cutoff (D-760). Long work, approval waits and coordinator restarts keep the same running computer. Stop and explicit release still pause it. A later acquisition can reclaim an idle computer once its work ends. Pending turns, results, cards and open or waiting work items prevent that cleanup.
 
+A computer that is on is not always in use. The apps say that a bot is using its computer only while its current request has used it (`inUse`, D-1280). Otherwise the Computer tab says "On, not in use".
+
 Network tokens still expire and refresh from current grants. Their numeric deadline is not a shutdown time on a computer marked `persistent`. A coordinator outage can leave the computer running while network access expires. Free computer time is recorded without consuming the rented-computer minute allowance.
 
 Update host workers before deploying the coordinator. Supporting workers advertise `computer:persistent` and accept `timeoutMs: null` to remove a shutdown timer. An older worker refuses the request as `computer_host_update_required`. The coordinator removes an existing timer on a supporting host without restarting the computer. Keep the coordinator and worker source compatible when recovering a release. Old coordinators can still stop persistent computers at the old lease deadline, so use a forward fix to preserve running work.

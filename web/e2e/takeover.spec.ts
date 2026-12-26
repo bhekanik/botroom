@@ -88,10 +88,11 @@ test(
     };
 
     await page.goto(`${BASE}/b/${bot.id}/c/${chat.id}?panel=computer`);
-    await expect(panel.getByText('ButlerBot is working · live')).toBeVisible();
+    await expect(panel.getByText('On, not in use')).toBeVisible();
     const screen = panel.frameLocator('iframe[title="ButlerBot’s cloud computer"]');
     await expect(screen.locator('img')).toBeVisible();
     expect(await screen.locator('body').evaluate(() => window.origin)).toBe('null');
+    await expect(page.locator('[data-bot-computer-bar]')).toHaveCount(0);
     await accessible(page, '[data-bot-panel]');
     await shot(page, info, 'watching');
 
@@ -135,7 +136,7 @@ test(
 
     await page.goto(`${BASE}/b/${bot.id}/c/${chat.id}?panel=computer`);
     await panel.getByRole('button', { name: 'Hand back' }).click();
-    await expect(panel.getByText('ButlerBot is working · live')).toBeVisible();
+    await expect(panel.getByText('On, not in use')).toBeVisible();
     expect(handed).toEqual([{ jobId: (taken[0] as { jobId: string }).jobId }]);
     await shot(page, info, 'handed-back');
 

@@ -5,6 +5,7 @@ public struct CloudJob: Equatable, Identifiable, Sendable {
   public let owner: Bool
   public let state: String
   public let view: Bool
+  public let inUse: Bool
   public let heldByYou: Bool
   public let needsYou: Bool
   public let needsReason: String?
@@ -17,6 +18,7 @@ public struct CloudJob: Equatable, Identifiable, Sendable {
     self.id = id; self.state = state
     owner = row["owner"] as? Bool ?? false
     view = row["view"] as? Bool ?? false
+    inUse = row["inUse"] as? Bool ?? true
     heldByYou = row["heldByYou"] as? Bool ?? false
     needsYou = row["needsYou"] as? Bool ?? false
     needsReason = JSON.string(row["needsReason"])
@@ -55,7 +57,7 @@ public struct CloudComputer: Equatable, Sendable {
   public func caption(botName: String, hasPicture: Bool) -> String? {
     guard let picture else { return nil }
     var words: [String] = []
-    if bots != nil { if let line = picture.line { words.append("\(botName) is \(line)") } }
+    if bots?.inUse == true { if let line = picture.line { words.append("\(botName) is \(line)") } }
     else if hasPicture { words.append("This is what \(botName) last saw") }
     if bots?.needsYou != true, picture.waiting { words.append("Waiting for you") }
     return words.isEmpty ? nil : words.joined(separator: " · ")

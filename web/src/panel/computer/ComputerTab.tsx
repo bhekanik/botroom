@@ -97,7 +97,7 @@ function BotComputerHostControls({ bot }: { bot: Bot }) {
           title={`Stop ${bot.name}’s computer?`}
           confirmLabel="Stop"
           description={
-            botComputer.controlledBy === 'bot'
+            botComputer.inUse
               ? `${bot.name} is using it right now; that task stops. Its files, browser and tools are kept for next time.`
               : 'Its files, browser and tools are kept for next time.'
           }

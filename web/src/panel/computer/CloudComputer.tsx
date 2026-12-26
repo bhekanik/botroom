@@ -72,7 +72,7 @@ function LastSeen({ bot, cloud, botJob }: { bot: Bot; cloud: Cloud; botJob: Clou
       version={still.version}
       line={still.line}
       waiting={still.waiting}
-      working={!!botJob}
+      working={botJob?.inUse === true}
       needsYou={botJob?.needsYou === true}
     />
   );

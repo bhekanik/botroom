@@ -1,6 +1,7 @@
 import { Keyboard, RefreshCw, SquareTerminal, Type } from 'lucide-react';
 import { handBackBotComputer, type Bot, type CloudJob } from '@/data';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib';
 import { useWorkspace } from '@/workspace-context';
 import type { Control } from './CloudComputerControls';
 import { LiveScreen } from './LiveScreen';
@@ -49,17 +50,22 @@ function ControlDot() {
   return <span aria-hidden className="size-2 shrink-0 rounded-full bg-foreground/70" />;
 }
 
-function LiveDot({ needsYou }: { needsYou?: boolean }) {
+function JobDot({ job }: { job: CloudJob }) {
   return (
     <span
       aria-hidden
-      className={
-        needsYou
-          ? 'size-2 shrink-0 rounded-full bg-amber-500'
-          : 'size-2 shrink-0 rounded-full bg-emerald-500'
-      }
+      className={cn(
+        'size-2 shrink-0 rounded-full',
+        job.needsYou ? 'bg-amber-500' : job.inUse ? 'bg-emerald-500' : 'bg-muted-foreground/50',
+      )}
     />
   );
+}
+
+function jobLabel(job: CloudJob, working: string): string {
+  if (job.heldByYou) return 'You have control';
+  if (job.needsYou) return 'Needs you at the keyboard';
+  return job.inUse ? working : 'On, not in use';
 }
 
 function ShellButton({ onControl }: { onControl: (control: Control) => void }) {
@@ -102,14 +108,8 @@ function BotScreen({
         jobId={job.id}
         mode={held ? 'control' : 'watch'}
         botName={bot.name}
-        label={
-          held
-            ? 'You have control'
-            : job.needsYou
-              ? 'Needs you at the keyboard'
-              : `${bot.name} is working · live`
-        }
-        lead={held ? <ControlDot /> : <LiveDot needsYou={job.needsYou} />}
+        label={jobLabel(job, `${bot.name} is working · live`)}
+        lead={held ? <ControlDot /> : <JobDot job={job} />}
         action={
           held ? (
             <Button variant="outline" size="sm" disabled={action.busy} onClick={handBack}>
@@ -158,13 +158,9 @@ function BotAway({
   return (
     <>
       <div className="flex items-center gap-2.5">
-        {held ? <ControlDot /> : <LiveDot needsYou={job.needsYou} />}
+        {held ? <ControlDot /> : <JobDot job={job} />}
         <p className="min-w-0 flex-1 truncate text-sm font-medium">
-          {held
-            ? 'You have control'
-            : job.needsYou
-              ? 'Needs you at the keyboard'
-              : `${bot.name} has control`}
+          {jobLabel(job, `${bot.name} has control`)}
         </p>
         {held ? (
           <Button variant="outline" size="sm" disabled={action.busy} onClick={handBack}>

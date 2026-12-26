@@ -175,6 +175,7 @@ export function composeChatApplications({
                       state: computer.state,
                       host: computer.host,
                       controlledBy: computer.controlledBy,
+                      inUse: computer.inUse,
                       ...(computer.needsYou ? { needsYou: true } : {}),
                       ...(computer.needsReason ? { needsReason: computer.needsReason } : {}),
                     },

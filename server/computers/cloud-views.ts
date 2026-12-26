@@ -1,6 +1,7 @@
 import type { ActedEvent, ManagerStatus, ViewMode } from './manager.ts';
 import type { PrivateRange } from './private-ranges.ts';
 import type { Cloud } from './cloud.ts';
+import { computerInUse } from './cloud-bindings.ts';
 import type { BindingRow } from './cloud-bindings.ts';
 
 const TERMINAL_JOB = ['completed', 'failed', 'cancelled', 'needs_review'];
@@ -11,6 +12,7 @@ export type BotComputerView = {
   passedOver: { name: string; reason: 'full' | 'offline' }[];
   minutesThisMonth: number;
   controlledBy: 'you' | 'bot' | null;
+  inUse: boolean;
   needsYou?: true;
   needsReason?: string;
   privateRange: PrivateRange | null;
@@ -98,6 +100,9 @@ export function botComputers(
           ? 'you'
           : 'bot'
         : null,
+      inUse: cloud.manager.data.computers.some(
+        (c) => c.botId === botId && computerInUse(cloud.db, c),
+      ),
       ...(live?.needsHuman
         ? {
             needsYou: true as const,
@@ -143,6 +148,7 @@ export function status(cloud: Cloud, chatId?: string | null, account?: string | 
           state: status.jobs.find((j) => j.id === binding.id)?.status || 'unknown',
           computerId: status.computers.find((c) => c.lease?.jobId === binding.id)?.id,
           ...heldAndNeeded(status.computers.find((c) => c.lease?.jobId === binding.id)),
+          inUse: jobInUse(cloud, binding.id),
           ...(seesScreen &&
           viewable(
             cloud,
@@ -156,6 +162,11 @@ export function status(cloud: Cloud, chatId?: string | null, account?: string | 
     notice:
       'Cloud is opt-in. Copies use the latest owner-confirmed clean checkpoint; released copies pause with their files retained. For an authorized saved login, use browse secret_fill on a protected computer within its existing vault scope. Never put a secret in chat or a shell.',
   };
+}
+
+function jobInUse(cloud: Cloud, jobId: string): boolean {
+  const computer = cloud.manager.data.computers.find((c) => c.lease?.jobId === jobId);
+  return !!computer && computerInUse(cloud.db, computer);
 }
 
 function heldAndNeeded(
@@ -217,6 +228,7 @@ export function liveJobs(cloud: Cloud) {
         status: job.status,
         sandbox: computer?.sandbox?.state ?? null,
         still: computer ? cloud.stillOf(computer) : null,
+        inUse: computer ? computerInUse(cloud.db, computer) : false,
       },
     ];
   });

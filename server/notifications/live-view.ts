@@ -38,6 +38,7 @@ type LiveCloudJob = {
   status: string;
   sandbox?: unknown;
   still?: unknown;
+  inUse?: boolean;
 };
 type LivePrivacy = {
   chatAudience(chatId: string): Iterable<string>;
