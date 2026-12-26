@@ -87,7 +87,7 @@ export function useRetry(
         }
       } catch (error) {
         if (error instanceof ApiError && error.outcome === 'not_accepted') advance('discard');
-        if (mounted.current) setProblem(errorMessage(error));
+        if (mounted.current) setProblem(`Couldn’t retry. ${errorMessage(error)}`);
         await refresh().catch(() => {});
       } finally {
         advance('release');

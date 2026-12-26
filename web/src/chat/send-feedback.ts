@@ -32,8 +32,7 @@ export function sendFeedback({
       chatId,
       sending: sendingHere,
       acceptedAt: sentText.findLast((send) => send.accepted)?.started ?? null,
-      connectionLost: error?.network === true,
-      statusProblem: error && !error.network ? error.message : '',
+      stale: !!error,
     },
   };
 }

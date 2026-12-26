@@ -7,6 +7,7 @@ export { renderReply } from './markdown';
 export { useKatex } from './math';
 export { Conversation, loadConversation, preloadChatParts } from './lazy';
 export { FailureActions } from './FailureActions';
+export { PastFailure } from './MessageFailureRows';
 export { Section as SheetSection } from './HowSheet';
 export {
   MessageInteractionScope,

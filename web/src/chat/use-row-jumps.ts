@@ -29,10 +29,11 @@ export function useRowJumps({
     },
     [list, scroller],
   );
+  const failure =
+    history.findLast((row) => (row.kind === 'failure' || row.kind === 'stopped') && row.latest)
+      ?.key ?? null;
   const showFailure = useCallback(() => {
-    const key = history.findLast(
-      (row) => (row.kind === 'failure' || row.kind === 'stopped') && row.latest,
-    )?.key;
+    const key = failure;
     if (!key) return;
     let frames = 0;
     const attempt = () => {
@@ -47,6 +48,6 @@ export function useRowJumps({
       if (++frames < JUMP_FRAMES) requestAnimationFrame(attempt);
     };
     attempt();
-  }, [history, list, scroller]);
-  return { showNewer, showFailure };
+  }, [failure, list, scroller]);
+  return { showNewer, showFailure, failure };
 }

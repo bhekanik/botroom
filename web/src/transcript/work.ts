@@ -151,6 +151,7 @@ export type Feedback = {
   active: boolean;
   elapsed: string;
   failed?: true;
+  ended?: true;
   job?: { id: string; kind: 'waiting' | 'no_eligible_computer' };
   activity?: true;
   pending?: PendingFeedback;
@@ -164,8 +165,7 @@ export type FeedbackInput = {
   chatId: string | null;
   sending?: { started: number } | null;
   acceptedAt?: number | null;
-  connectionLost?: boolean;
-  statusProblem?: string;
+  stale?: boolean;
   now?: number;
 };
 
@@ -196,25 +196,12 @@ export function workFeedback({
   chatId,
   sending = null,
   acceptedAt = null,
-  connectionLost = false,
-  statusProblem = '',
+  stale = false,
   now = Date.now(),
 }: FeedbackInput): Feedback {
   const chat = state?.chats.find((c) => c.id === chatId);
-  if (connectionLost)
-    return {
-      label: 'Connection lost. Work may still be running; reconnecting…',
-      active: false,
-      elapsed: '',
-      failed: true,
-    };
-  if (statusProblem)
-    return {
-      label: 'Status unavailable. Work state cannot be confirmed.',
-      active: false,
-      elapsed: '',
-      failed: true,
-    };
+  if (stale)
+    return { label: chat?.busy ? 'Work may still be running' : '', active: false, elapsed: '' };
   if (sending)
     return {
       label: 'Sending your request',
@@ -302,16 +289,17 @@ export function workFeedback({
 function outcomeFeedback(
   chat: Chat | undefined,
   unconfirmed: boolean,
-): Pick<Feedback, 'label' | 'failed'> {
+): Pick<Feedback, 'label' | 'failed' | 'ended'> {
   switch (chat?.lastRunStatus) {
     case 'failed':
       if (unconfirmed) return { label: 'Couldn’t confirm this is done' };
-      if (chat.doctor?.status === 'waiting') return { label: 'Will try again by itself' };
-      return { label: 'Couldn’t finish', failed: true };
+      if (chat.doctor?.status === 'waiting')
+        return { label: 'Will try again by itself', ended: true };
+      return { label: 'Couldn’t finish', failed: true, ended: true };
     case 'interrupted':
-      return { label: 'The reply was cut off', failed: true };
+      return { label: 'The reply was cut off', failed: true, ended: true };
     case 'expired':
-      return { label: 'Ran out of time', failed: true };
+      return { label: 'Ran out of time', failed: true, ended: true };
     case 'cancelled':
       return { label: 'Stopped' };
     default:

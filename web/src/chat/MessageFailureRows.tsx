@@ -60,10 +60,7 @@ export function FailureRow({
     return (
       <div {...received} data-failure="past" className="flex gap-3 pt-3">
         <div className="w-5 shrink-0" />
-        <FailureDetails
-          text={text}
-          label={failure ? `${PAST_FAILURE}: ${failure.text}` : PAST_FAILURE}
-        />
+        <PastFailure text={text} failure={failure} />
       </div>
     );
   const scheduled = latest && chat?.id === chatId && chat?.doctor?.status === 'waiting';
@@ -101,6 +98,21 @@ export function FailureRow({
         </div>
       </div>
     </div>
+  );
+}
+
+export function PastFailure({
+  text,
+  failure,
+}: {
+  text: string;
+  failure: Pick<Failure, 'text'> | null;
+}) {
+  return (
+    <FailureDetails
+      text={text}
+      label={failure ? `${PAST_FAILURE}: ${failure.text}` : PAST_FAILURE}
+    />
   );
 }
 

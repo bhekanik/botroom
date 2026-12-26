@@ -56,21 +56,31 @@ function useHeldLabel(label: string, live: boolean, ms: number, scope: string | 
   return label || (ms > 0 && held.scope === scope ? held.label : '');
 }
 
-function feedbackFlags(feedback: ReturnType<typeof workFeedback>, hasBot: boolean) {
+function feedbackFlags(
+  feedback: ReturnType<typeof workFeedback>,
+  hasBot: boolean,
+  failureSeen: boolean,
+) {
   const failed =
     !feedback.active && (feedback.job?.kind === 'no_eligible_computer' || feedback.failed === true);
-  return { failed, performing: feedback.active && !failed && hasBot };
+  return {
+    failed,
+    performing: feedback.active && !failed && hasBot,
+    told: failureSeen && feedback.ended === true,
+  };
 }
 
 export function StatusLine({
   input,
   onShowFailure,
+  failureSeen = false,
   onShowAsk,
   acknowledging = null,
   notice = null,
 }: {
   input: FeedbackInput;
   onShowFailure?: (() => void) | undefined;
+  failureSeen?: boolean;
   onShowAsk?: (() => void) | undefined;
   acknowledging?: string | null;
   notice?: string | null;
@@ -80,7 +90,7 @@ export function StatusLine({
   const reduced = usePrefersReducedMotion();
   const [, tick] = useState(0);
   const feedback = workFeedback({ ...input, now: Date.now() });
-  const { failed, performing } = feedbackFlags(feedback, !!bot);
+  const { failed, performing, told } = feedbackFlags(feedback, !!bot, failureSeen);
   useEffect(() => {
     if (!feedback.active) return;
     const timer = setInterval(() => tick((n) => n + 1), 1000);
@@ -106,27 +116,17 @@ export function StatusLine({
         'transition-opacity duration-[120ms] motion-reduce:transition-none',
       )}
     >
-      {bot && label && <StatusFace words={feedback.label} performing={performing} />}
+      {bot && label && !told && <StatusFace words={feedback.label} performing={performing} />}
       <StatusAnnouncement
         label={label}
+        told={told}
         failed={failed}
         performing={performing}
         paused={stream === 'down'}
         acknowledging={acknowledging}
         notice={notice}
       />
-      {retry && (
-        <span
-          data-model-retry
-          className={cn(
-            'min-w-0 truncate text-sm text-muted-foreground',
-            feedback.label && 'hidden sm:inline',
-          )}
-          title={retry}
-        >
-          {feedback.label ? `· ${retry}` : retry}
-        </span>
-      )}
+      <ModelRetry retry={retry} label={feedback.label} />
       <StatusElapsed elapsed={feedback.elapsed} reduced={reduced} />
       <StatusActions
         job={feedback.job}
@@ -134,9 +134,22 @@ export function StatusLine({
         showActivity={feedback.activity === true}
         hasLabel={!!label}
         onShowAsk={onShowAsk}
-        onShowFailure={onShowFailure}
+        onShowFailure={told ? undefined : onShowFailure}
       />
     </div>
+  );
+}
+
+function ModelRetry({ retry, label }: { retry: string | null; label: string }) {
+  if (!retry) return null;
+  return (
+    <span
+      data-model-retry
+      className={cn('min-w-0 truncate text-sm text-muted-foreground', label && 'hidden sm:inline')}
+      title={retry}
+    >
+      {label ? `· ${retry}` : retry}
+    </span>
   );
 }
 
@@ -164,6 +177,7 @@ function StatusFace({ words, performing }: { words: string; performing: boolean 
 
 function StatusAnnouncement({
   label,
+  told,
   failed,
   performing,
   paused,
@@ -171,6 +185,7 @@ function StatusAnnouncement({
   notice,
 }: {
   label: string;
+  told: boolean;
   failed: boolean;
   performing: boolean;
   paused: boolean;
@@ -180,7 +195,7 @@ function StatusAnnouncement({
   return (
     <span
       role="status"
-      title={label || undefined}
+      title={(!told && label) || undefined}
       className={cn(
         'min-w-0 truncate text-base font-medium',
         failed ? 'text-destructive' : 'text-muted-foreground',
@@ -192,7 +207,7 @@ function StatusAnnouncement({
         <span
           key={label}
           data-band={performing ? (paused ? 'paused' : 'running') : undefined}
-          className={cn('animate-fade-in', performing && 'status-band')}
+          className={cn(told ? 'sr-only' : 'animate-fade-in', performing && 'status-band')}
         >
           {label}
           {performing && <BandLight words={label} />}

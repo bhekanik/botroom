@@ -101,21 +101,27 @@ test('Retry posts once per click burst, reuses its action id after a lost or unc
   const button = screen.getByRole('button', { name: 'Retry' });
   fireEvent.click(button);
   fireEvent.click(button);
-  await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/Cannot connect/));
+  await waitFor(() =>
+    expect(screen.getByRole('alert').textContent).toMatch(/^Couldn’t retry\. Can’t reach Botroom/),
+  );
   expect(posts()).toHaveLength(1);
   retry();
   await waitFor(() =>
     expect(screen.getByRole('alert').textContent).toBe(
-      'Could not confirm the retry. Reload before trying again.',
+      'Couldn’t retry. Botroom didn’t confirm it. Try again.',
     ),
   );
   retry();
   await waitFor(() =>
-    expect(screen.getByRole('alert').textContent).toBe('The retry outcome is unknown.'),
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Couldn’t retry. The retry outcome is unknown.',
+    ),
   );
   retry();
   await waitFor(() =>
-    expect(screen.getByRole('alert').textContent).toBe('Only the latest reply can be retried.'),
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Couldn’t retry. Only the latest reply can be retried.',
+    ),
   );
   const ids = posts().map((c) => (c.body as { operationId: string }).operationId);
   expect(new Set(ids).size).toBe(1);

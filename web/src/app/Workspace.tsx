@@ -106,7 +106,13 @@ export function Workspace() {
   });
 
   if (!value)
-    return <WorkspaceLoading error={chatGone ? null : error} retry={() => void query.refetch()} />;
+    return (
+      <WorkspaceLoading
+        error={chatGone ? null : error}
+        chat={!!route.routeChat}
+        retry={() => void query.refetch()}
+      />
+    );
 
   return (
     <WorkspaceContext.Provider value={value}>

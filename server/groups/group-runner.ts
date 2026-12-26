@@ -217,13 +217,20 @@ export function createGroupRunner({
             .get(requestId, chatId) as RunRow | undefined);
       if ((retryOf && !prior) || (prior && requesters.root(prior.rootRunId) !== account))
         return null;
-      const saved = prior
-        ? (store.db.prepare('SELECT * FROM group_run_inputs WHERE runId=?').get(prior.id) as
+      const asked =
+        prior && prior.id !== prior.rootRunId
+          ? (store.db
+              .prepare('SELECT * FROM runs WHERE id=? AND chatId=?')
+              .get(prior.rootRunId, chatId) as RunRow | undefined)
+          : prior;
+      if (prior && !asked) return null;
+      const saved = asked
+        ? (store.db.prepare('SELECT * FROM group_run_inputs WHERE runId=?').get(asked.id) as
             | GroupRunInputRow
             | undefined)
         : null;
       const match = /^group-([1-9]\d*)$/.exec(
-        saved ? `group-${saved.queueId}` : (prior?.requestId ?? requestId),
+        saved ? `group-${saved.queueId}` : (asked?.requestId ?? requestId),
       );
       if (!match || !Number.isSafeInteger(Number(match[1]))) return null;
       const item = store.db

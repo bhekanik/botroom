@@ -1,4 +1,4 @@
-import { ApiError, errorMessage } from './api';
+import { ApiError, errorMessage, unexplained } from './api';
 
 const CONFLICTS: readonly (readonly [RegExp, string])[] = [
   [/^Account session changed\b/, 'Your session'],
@@ -57,10 +57,13 @@ export function sendFailure(error: unknown): SendFailure {
     return { text: changedLine('Your session', 'this chat'), retry: true, refetch: true };
   if (error instanceof ApiError && error.code === 'unavailable')
     return { text: error.message, retry: true, refetch: false };
-  if (
-    error instanceof ApiError &&
-    ((error.status ?? 0) >= 500 || /^Request failed\b/.test(error.message))
-  )
+  if (error instanceof ApiError && error.status === 429)
+    return {
+      text: 'Botroom is busy. Your message is still here. Wait a moment, then send it again.',
+      retry: true,
+      refetch: false,
+    };
+  if (error instanceof ApiError && unexplained(error))
     return { text: 'Couldn’t send. Your message is still here.', retry: true, refetch: false };
   return {
     text: errorMessage(error, 'Couldn’t send. Your message is still here.'),
@@ -77,11 +80,6 @@ export function undoFailure(error: unknown): string {
 }
 
 export function statusReason(error: unknown): string {
-  if (isNetworkFailure(error)) return 'Botroom can’t be reached.';
-  if (
-    error instanceof ApiError &&
-    ((error.status ?? 0) >= 500 || /^Request failed\b/.test(error.message))
-  )
-    return 'Botroom couldn’t load the latest state.';
-  return errorMessage(error, 'Botroom couldn’t load the latest state.');
+  const stale = 'Botroom couldn’t load the latest. This may be out of date.';
+  return error instanceof ApiError && !unexplained(error) ? errorMessage(error, stale) : stale;
 }

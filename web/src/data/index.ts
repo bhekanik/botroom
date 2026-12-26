@@ -497,3 +497,4 @@ export {
   undoStandingAction,
 } from './work-api';
 export { controlWorkItem } from './work-controls-api';
+export { unexplained, unreachable, unreadable, worthRetrying } from './api';

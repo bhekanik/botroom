@@ -60,7 +60,7 @@ enum MemoryFixture {
     let server = NerdServer([MemoryFixture.workspace(), ScriptedTranscripts.missing, MemoryFixture.notes([]), MemoryFixture.workspace()])
     let memory = store(server)
     await memory.refresh()
-    #expect(await memory.save(draft("Car"), editing: nil, openedIn: "chat-1") == .refused("x"))
+    #expect(await memory.save(draft("Car"), editing: nil, openedIn: "chat-1") == .refused("Something went wrong on the Botroom server. Try again."))
     #expect(await server.posts.count == 1 && memory.canChange)
   }
 

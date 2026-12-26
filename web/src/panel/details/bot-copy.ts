@@ -1,11 +1,11 @@
-import { ApiError, v1Failure, botCopyUrl } from '@/data';
+import { unreachable, v1Failure, botCopyUrl } from '@/data';
 
 export async function downloadBotCopy(botId: string): Promise<string> {
   let response: Response;
   try {
     response = await fetch(botCopyUrl(botId));
   } catch {
-    throw new ApiError('Cannot connect to Botroom.', { network: true });
+    throw unreachable();
   }
   if (!response.ok) throw v1Failure(response.status, await response.json().catch(() => undefined));
   const filename = /filename\*=UTF-8''([^;]+)/.exec(

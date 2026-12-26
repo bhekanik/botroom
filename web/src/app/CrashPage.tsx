@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ErrorComponentProps } from '@tanstack/react-router';
 import { BotroomIcon } from '@/components';
+import { ApiError } from '@/data';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { buttonVariants } from '@/components/ui/button-variants';
@@ -17,6 +18,7 @@ function errorDetails(
     `Time: ${now.toISOString()}`,
     `Page: ${path}`,
     `Message: ${problem?.message || String(error ?? 'Unknown error')}`,
+    ...(error instanceof ApiError && error.detail ? [`Server: ${error.detail}`] : []),
     ...(problem?.stack ? ['', problem.stack] : []),
   ].join('\n');
 }

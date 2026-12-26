@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { openLiveConnection } from './live-connection';
-import { connectionNotice, LiveContext, type LiveValue } from './live-status';
+import {
+  connectionNotice,
+  ConnectionNoticeOwner,
+  LiveContext,
+  type LiveValue,
+} from './live-status';
 import {
   BACKOFF_MS,
   initialLiveStream,
@@ -50,6 +55,7 @@ export function LiveProvider({
     setView((current) => (sameView(current, next) ? current : next));
     return outcome.effects;
   }, []);
+  const [owned, setOwned] = useState(false);
   const retry = useRef<() => void>(() => {});
   const reconnect = useRef<() => void>(() => {});
   const signedOut = useRef(onSignedOut);
@@ -99,13 +105,13 @@ export function LiveProvider({
   );
   return (
     <LiveContext.Provider value={value}>
-      {children}
-      <ConnectionBar value={value} />
+      <ConnectionNoticeOwner.Provider value={setOwned}>{children}</ConnectionNoticeOwner.Provider>
+      <ConnectionBar value={value} owned={owned} />
     </LiveContext.Provider>
   );
 }
 
-function ConnectionBar({ value }: { value: LiveValue }) {
+function ConnectionBar({ value, owned }: { value: LiveValue; owned: boolean }) {
   const { status, retryAt, retryNow, offline, catchingUp } = value;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -115,7 +121,7 @@ function ConnectionBar({ value }: { value: LiveValue }) {
     return () => clearInterval(tick);
   }, [status, retryAt]);
   const seconds = retryAt ? Math.max(0, Math.ceil((retryAt - now) / 1000)) : 0;
-  const notice = connectionNotice(status, offline, seconds, catchingUp);
+  const notice = owned ? null : connectionNotice(status, offline, seconds, catchingUp);
   return (
     <div
       role="status"

@@ -48,7 +48,8 @@ export function useComposerSend({
   const { state, bot, chatId, setSending, refresh } = useWorkspace();
   const context = state.attention?.context ?? null;
   const client = useQueryClient();
-  const live = useLive().status === 'live';
+  const { status, offline } = useLive();
+  const live = status === 'live' && !offline;
   const lostSend = useRef<string | null>(null);
   const [problem, setProblem] = useState('');
   const [failed, setFailed] = useState<FailedSend>(null);
@@ -78,7 +79,7 @@ export function useComposerSend({
   }, [bot, chatId, context, files, refresh]);
   useEffect(() => {
     if (chatId && files.context === context && files.unsettledSend(chatId)) void recoverSend();
-  }, [chatId, context, files, files.context, recoverSend]);
+  }, [chatId, context, files, files.context, recoverSend, live]);
   useEffect(() => {
     if (!live || !chatId || lostSend.current !== chatId) return;
     setProblem('');
@@ -172,5 +173,5 @@ export function useComposerSend({
   const checkSend = useCallback(async () => {
     await recoverSend();
   }, [recoverSend]);
-  return { send, failed, problem, setProblem, recovery, recoverSend: checkSend };
+  return { send, failed, problem, setProblem, recovery, recoverSend: checkSend, live };
 }

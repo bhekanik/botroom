@@ -8,6 +8,7 @@ import {
   MessageActions,
   MessageBody,
   FailureActions,
+  PastFailure,
   QuotedSource,
   BandLight,
   StopRunButton,
@@ -78,6 +79,12 @@ export const Items = memo(function Items({
                 item.failed && item.botId && lastFailure.get(item.botId) === item.id
                   ? (transcript.retry.find((r) => r.botId === item.botId) ?? null)
                   : null
+              }
+              past={
+                !!item.failed &&
+                !!item.botId &&
+                (lastFailure.get(item.botId) !== item.id ||
+                  transcript.status.some((row) => row.botId === item.botId))
               }
               groupId={transcript.group.id}
               singleBot={singleBot}
@@ -172,6 +179,7 @@ function Item({
   botName,
   time,
   retry,
+  past,
   groupId,
   singleBot,
   onReply,
@@ -184,6 +192,7 @@ function Item({
   botName: string;
   time: string;
   retry: GroupRetry | null;
+  past: boolean;
   groupId: string;
   singleBot: boolean;
 }) {
@@ -242,6 +251,7 @@ function Item({
       botName={botName}
       time={time}
       retry={retry}
+      past={past}
       groupId={groupId}
       onReply={onReply}
       writable={writable}
@@ -255,6 +265,7 @@ function BotItem({
   botName,
   time,
   retry,
+  past,
   groupId,
   onReply,
   writable,
@@ -266,6 +277,7 @@ function BotItem({
   botName: string;
   time: string;
   retry: GroupRetry | null;
+  past: boolean;
   groupId: string;
 }) {
   const katex = useKatex();
@@ -291,7 +303,9 @@ function BotItem({
         {first && (
           <span className="block pb-1 text-xs font-medium text-muted-foreground">{botName}</span>
         )}
-        {item.failed ? (
+        {item.failed && past ? (
+          <PastFailure text={item.failed} failure={item.failure ?? null} />
+        ) : item.failed ? (
           <>
             <p className="text-body">
               <span className="font-medium text-destructive">Couldn’t finish</span>

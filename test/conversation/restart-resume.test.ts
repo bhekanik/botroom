@@ -99,7 +99,7 @@ if (process.argv[2] === 'child') {
         assert.ok(!resumed.calls.includes('long task'), 'the cut model call was not sent again');
         assert.match(
           resumed.calls.find((call) => call.startsWith('Botroom slice 2')) ?? '',
-          /server restarted/,
+          /A restart or a lost connection cut the last slice off/,
         );
         const [first, slice] = runtime.store.db
           .prepare(

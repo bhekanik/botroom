@@ -33,7 +33,9 @@ test('the first message creates the group once; a failed try can be sent again',
   fireEvent.change(message, { target: { value: 'plan dinners' } });
   const start = screen.getByRole('button', { name: 'Start the group' }) as HTMLButtonElement;
   fireEvent.click(start);
-  expect((await screen.findByRole('alert')).textContent).toContain('Cannot connect');
+  expect((await screen.findByRole('alert')).textContent).toContain(
+    'Something went wrong on the Botroom server',
+  );
   expect(start.disabled).toBe(false);
   fail = false;
   fireEvent.keyDown(message, { key: 'Enter' });

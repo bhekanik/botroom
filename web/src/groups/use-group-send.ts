@@ -1,5 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { ApiError, errorMessage, groupActions, mentioned, newRequestId, type Group } from '@/data';
+import {
+  ApiError,
+  groupActions,
+  isNetworkFailure,
+  mentioned,
+  newRequestId,
+  sendFailure,
+  type Group,
+} from '@/data';
 import { composerBridge } from '@/voice';
 import { boxText, reduceGroupDraft, type SavedGroupDraft } from './group-draft-recovery';
 import type { GroupSendEvent } from './SentInGroup';
@@ -14,6 +22,12 @@ const refusedByServer = (error: unknown) =>
   !error.network &&
   (error.status ?? 0) >= 400 &&
   (error.status ?? 0) < 500;
+
+function groupSendProblem(error: unknown): string {
+  if (isNetworkFailure(error))
+    return 'Can’t reach Botroom. Your message is still here. Send it again when you’re back.';
+  return sendFailure(error).text;
+}
 
 function beginPost(draft: SavedGroupDraft, mentions: string[]): Begun | null {
   const begun = reduceGroupDraft(draft, { type: 'begin', operationId: newRequestId(), mentions });
@@ -75,7 +89,7 @@ export function useGroupSend({
       if (unsent !== null) show(boxText({ text: unsent, next: draft.typedNext.current }));
     }
     draft.setRefused(refusedByServer(error));
-    draft.setProblem(errorMessage(error));
+    draft.setProblem(groupSendProblem(error));
   };
 
   const send = async (words?: string): Promise<boolean> => {

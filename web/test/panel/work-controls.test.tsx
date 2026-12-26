@@ -115,7 +115,7 @@ test('uncertain retry preserves the operation, revision and desired pause across
   fireEvent.click(screen.getByRole('button', { name: 'Pause Compare fares' }));
   expect(await screen.findByRole('alert')).toHaveProperty(
     'textContent',
-    'Cannot connect to Botroom.',
+    'Can’t reach Botroom. Check your connection, then try again.',
   );
   view.unmount();
   renderWorkspace(

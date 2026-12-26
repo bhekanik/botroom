@@ -9125,7 +9125,7 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Rules:**
   1. A failed step in a turn that still runs reads "<reason>. Trying again…" with no red and no buttons.
   2. A failure that something follows is one quiet line that opens the provider's error. This replaces the disabled Retry of D-136.
-  3. The person who asked can retry a turn that ended `failed`, `interrupted` or `expired`. In a one-to-one chat this includes a request that ended in a later slice. The retry sends the first message of that request. Group chats keep the first-slice rule.
+  3. The person who asked can retry a turn that ended `failed`, `interrupted` or `expired`. In a one-to-one chat this includes a request that ended in a later slice. The retry sends the first message of that request. D-1279 extends this to group chats.
   4. When the ended turn used a tool that is not safe to repeat, the retry view carries `startedWork`, the row says it, and the retried turn gets an `earlier_attempt` prompt section that tells the bot to check before it repeats a step. Both look back through every unfinished attempt at the same request.
   5. An error inside a request does not count as a failure in the sidebar, badges or Needs you while that request still runs, or after it completed (`requestCarriedOn` in `server/notifications/attention-chat.ts`).
   6. An unanswered model request that follows an error stays in that error's row. Its plain words no longer say that Botroom restarted, because the same record is also written without a restart.
@@ -9140,3 +9140,19 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Why now:** 7.1.0 is the first release that is not a beta or a release candidate, and it passed the seven-day age rule on 25 December 2026. The strict options do not change.
 - **Also in this change:** `@tanstack/react-virtual` 3.15.2, which lays out the conversation transcript, and `@vitejs/plugin-react` 6.3.1. The "Services & technology" list now names `tsrs`. It still named the `typescript` package, which D-918 removed.
 - **Verification:** type checks of the root, the tests and the web app; the server and web suites; the browser journeys that scroll a conversation.
+
+### D-1279. When something fails, the app says it once, in plain words, and gets back to normal by itself (Claude, 2026-12-26, amends D-1277)
+
+- **Why:** 34 failures were caused on purpose in the web app, on desktop and phone. Each was scored on five checks: it says what happened, it offers a next step, it keeps the person's work, it says it once, and it recovers. The mean was 7.8 out of 10, and 18 of 68 runs had full marks. Raw server text reached the screen, two or three notices described one fault, and some pages stayed failed after the server was back.
+- **Rules:**
+  1. A server fault never shows the server's raw text. `web/src/data/api.ts` and `ServerReply.swift` give plain words. On the web, "Copy error details" keeps the raw text. A refusal that carries a reason keeps the server's own words.
+  2. A read that fails for a passing reason is tried once more, then the page shows the error with "Try again". While the page is open, Botroom reads again quietly after 8 seconds, then at longer gaps up to a minute (`web/src/live/quiet-recovery.ts`). The error stays in place until a read succeeds.
+  3. A failed refresh of an open chat stays on record until a real read succeeds (`web/src/live/refresh-failures.ts`). A live update no longer hides it.
+  4. One fault has one notice. The status line leaves the reason to the failure row while that row is in view. A page that owns the connection notice hides the bar. A lost send shows no "Check" button while Botroom is out of reach.
+  5. In a group chat, the person who asked can retry a request that ended in a later slice. An old group failure is one quiet line, as in a one-to-one chat.
+  6. A turn that was cut off is told that a restart or a lost connection cut it off, because Botroom does not know which.
+  7. The apps read an error that was saved before failure kinds existed as part of the same failed request.
+  8. Each transcript page in the apps carries the run it ended on, and joined pages pass it on. Without it, a failure that arrived in a later page than its question had no run, so the iPhone and Mac apps showed no Retry.
+  9. A lost send has one running check, shared by everything that asks for it (`web/src/data/composer-files.ts`). Before, each workspace refresh started the check again and dropped the answer, so a busy workspace could show "Checking whether your last message went through…" without end.
+- **Option rejected:** an interval refetch for failed pages. It put the page back into its loading state, so "Try again" disappeared and came back.
+- **Verification:** `web/e2e/off-happy-path.spec.ts`, `web/test/data/plain-errors.test.ts`, `web/test/live/quiet-recovery.test.ts`, `web/test/live/refresh-failure.test.tsx`, `web/test/app/workspace-loading.test.tsx`, `web/test/chat/composer-send.test.tsx`, `test/conversation/retry-failed.test.ts`, `ServerReplyTests.swift`, `TranscriptPagingRunTests.swift` and `TranscriptNerdViewTests.swift`. After the change, all 68 runs had full marks.

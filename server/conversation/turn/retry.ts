@@ -119,7 +119,7 @@ export function createRetry(deps: RetryDeps) {
     return receipt ? { run, receipt, asker: requesters.root(run.rootRunId) } : null;
   }
   const personRetryState = (chat: Pick<ChatRow, 'id' | 'parentId'>, latest?: RunRow | null) =>
-    retryState(chat, RETRY_BY_PERSON, { slices: !groups.groupOfChat(chat.id), latest });
+    retryState(chat, RETRY_BY_PERSON, { slices: true, latest });
   function retryView(
     chat: Pick<ChatRow, 'id' | 'parentId'>,
     account: string,

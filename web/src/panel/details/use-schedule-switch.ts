@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import {
   ApiError,
+  errorMessage,
+  unexplained,
   enableSchedule,
   runSchedule,
   skipSchedule,
@@ -16,13 +18,7 @@ export type ScheduleFailure =
   | { kind: 'switch'; next: boolean; reason: string | null };
 
 function scheduleSwitchReason(error: Error): string | null {
-  if (
-    !(error instanceof ApiError) ||
-    error.network ||
-    (error.status ?? 0) >= 500 ||
-    /^Request failed\b/.test(error.message)
-  )
-    return null;
+  if (!(error instanceof ApiError) || error.network || unexplained(error)) return null;
   return error.message || null;
 }
 
@@ -46,7 +42,7 @@ export function useScheduleSwitch(schedule: Schedule) {
         await refresh();
         return null;
       } catch (problem) {
-        return { problem: problem instanceof Error ? problem : new Error('Request failed.') };
+        return { problem: problem instanceof Error ? problem : new Error(errorMessage(problem)) };
       }
     });
     if (failed) {

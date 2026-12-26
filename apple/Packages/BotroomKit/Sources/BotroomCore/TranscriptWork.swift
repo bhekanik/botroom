@@ -3,7 +3,7 @@ import Foundation
 public struct TranscriptWorkFact: Codable, Hashable, Sendable, Identifiable {
   public enum Kind: String, Codable, Sendable { case input, call, result }
   public let id: String
-  public let runId: String?
+  public internal(set) var runId: String?
   public let kind: Kind
   public let callId: String?
   public let name: String?

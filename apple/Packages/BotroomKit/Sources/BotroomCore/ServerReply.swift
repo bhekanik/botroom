@@ -7,6 +7,10 @@ public enum ServerReply: Equatable, Sendable {
   case notBotroom(status: Int)
 
   struct V1Envelope: Decodable { struct Body: Decodable { let code: String; let message: String }; let error: Body }
+  static let serverFault = "Something went wrong on the Botroom server."
+  private static func plainWords(_ error: V1Envelope.Body) -> String {
+    error.code == "internal" ? "\(serverFault) Try again." : error.message
+  }
   struct AuthEnvelope: Decodable { let message: String?; let code: String? }
 
   public static func v1(status: Int, body: Data) -> ServerReply {
@@ -15,7 +19,7 @@ public enum ServerReply: Equatable, Sendable {
       return (try? JSONDecoder().decode(Success.self, from: body)) != nil ? .ok(body) : .notBotroom(status: status)
     }
     if let envelope = try? JSONDecoder().decode(V1Envelope.self, from: body) {
-      return .botroomError(status: status, code: envelope.error.code, message: envelope.error.message)
+      return .botroomError(status: status, code: envelope.error.code, message: plainWords(envelope.error))
     }
     return .notBotroom(status: status)
   }
@@ -26,7 +30,7 @@ public enum ServerReply: Equatable, Sendable {
       return .authError(status: status, code: envelope.code, message: message)
     }
     if let envelope = try? JSONDecoder().decode(V1Envelope.self, from: body) {
-      return .botroomError(status: status, code: envelope.error.code, message: envelope.error.message)
+      return .botroomError(status: status, code: envelope.error.code, message: plainWords(envelope.error))
     }
     return .notBotroom(status: status)
   }

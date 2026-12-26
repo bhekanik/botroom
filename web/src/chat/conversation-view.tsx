@@ -67,6 +67,9 @@ export function renderConversation({
   acknowledging,
   feedbackInput,
   showFailure,
+  failureSeen,
+  checkFailureSeen,
+  outOfDate,
   showAsk,
   arrivalNotice,
   sending,
@@ -89,12 +92,12 @@ export function renderConversation({
           <h1 className="sr-only">{bot.name}</h1>
           <ChatHeader />
           <div className="pointer-events-none absolute inset-x-0 top-16 z-10 flex flex-col items-center gap-2 px-4">
-            {error && !error.network && (
+            {outOfDate && (
               <p
                 role="alert"
                 className="pointer-events-auto flex max-w-full items-center gap-2 rounded-full bg-accent py-1 pr-1 pl-3 text-sm text-foreground"
               >
-                <span className="min-w-0">Status unavailable. {statusReason(error)}</span>
+                <span className="min-w-0">{statusReason(error)}</span>
                 <Button
                   onClick={() => void retryStatus()}
                   disabled={retryingStatus}
@@ -127,6 +130,7 @@ export function renderConversation({
               nearBottom.current = following.current || gap < NEAR_BOTTOM;
               scheduleReceipts();
               countEarlierUnread();
+              checkFailureSeen();
             }}
             onWheel={markIntent}
             onTouchStart={markIntent}
@@ -254,6 +258,7 @@ export function renderConversation({
           <StatusLine
             input={feedbackInput}
             onShowFailure={showFailure}
+            failureSeen={failureSeen}
             onShowAsk={showAsk}
             acknowledging={acknowledging}
             notice={arrivalNotice}
