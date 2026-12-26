@@ -20,6 +20,7 @@ export class ApiError extends Error {
   readonly network: boolean;
   readonly code: string | null;
   readonly outcome: AdmissionOutcome | null;
+  readonly detail: string | null;
   constructor(
     message: string,
     {
@@ -27,11 +28,13 @@ export class ApiError extends Error {
       network = false,
       code = null,
       outcome = null,
+      detail = null,
     }: {
       status?: number | null;
       network?: boolean;
       code?: string | null;
       outcome?: AdmissionOutcome | null;
+      detail?: string | null;
     } = {},
   ) {
     super(message);
@@ -40,8 +43,37 @@ export class ApiError extends Error {
     this.network = network;
     this.code = code;
     this.outcome = outcome;
+    this.detail = detail;
   }
 }
+
+const SERVER_FAULT = 'Something went wrong on the Botroom server. Try again.';
+const TOO_MANY = 'Botroom is getting too many requests. Wait a moment, then try again.';
+const UNREADABLE = 'Botroom’s answer couldn’t be read. Try again.';
+const UNEXPLAINED = 'That didn’t work. Try again.';
+
+export const unreachable = () =>
+  new ApiError('Can’t reach Botroom. Check your connection, then try again.', { network: true });
+
+function plainWords(status: number, code: string | null, said: string | null): string {
+  if (status === 429) return TOO_MANY;
+  if (status >= 500 && (!said || code === null || code === 'internal')) return SERVER_FAULT;
+  return said || UNEXPLAINED;
+}
+
+export const unreadable = (status: number, ok: boolean) =>
+  new ApiError(ok ? UNREADABLE : plainWords(status, null, null), {
+    status,
+    detail: `HTTP ${status}, unreadable body`,
+  });
+
+export const unexplained = (error: ApiError) =>
+  ((error.status ?? 0) >= 500 && error.code !== 'unavailable') || error.message === UNEXPLAINED;
+
+const passing = (error: unknown) =>
+  !(error instanceof ApiError) || error.network || (error.status ?? 0) >= 500;
+
+export const worthRetrying = (failures: number, error: unknown) => failures < 1 && passing(error);
 
 let unauthorized: () => void = () => {};
 export function onUnauthorized(handler: () => void) {
@@ -67,25 +99,24 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
     response = await fetch(path, init);
   } catch (error) {
     if ((error as Error)?.name === 'AbortError') throw error;
-    throw new ApiError('Cannot connect to Botroom.', { network: true });
+    throw unreachable();
   }
   return readJson<T>(response);
 }
 
 export async function readJson<T>(response: Response): Promise<T> {
   const data = (await response.json().catch(() => undefined)) as unknown;
-  if (data === undefined)
-    throw new ApiError(
-      response.ok ? 'Botroom sent an unreadable response.' : `Request failed (${response.status}).`,
-      { status: response.status },
-    );
+  if (data === undefined) throw unreadable(response.status, response.ok);
   if (!response.ok) {
     if (response.status === 401) unauthorized();
     const record =
       data && typeof data === 'object' ? (data as { error?: unknown; code?: unknown }) : {};
-    throw new ApiError(typeof record.error === 'string' ? record.error : 'Request failed.', {
+    const said = typeof record.error === 'string' ? record.error : null;
+    const code = typeof record.code === 'string' ? record.code : null;
+    throw new ApiError(plainWords(response.status, code, said), {
       status: response.status,
-      code: typeof record.code === 'string' ? record.code : null,
+      code,
+      detail: said,
     });
   }
   return data as T;
@@ -124,23 +155,21 @@ export async function accessRequest<T = unknown>(
           },
     );
   } catch {
-    throw new ApiError('Cannot connect to Botroom.', { network: true });
+    throw unreachable();
   }
   if (!response.ok) {
     const result: unknown = await response.json().catch(() => ({}));
     const r = (result ?? {}) as { message?: unknown; error?: unknown };
-    const message =
-      typeof r.message === 'string'
-        ? r.message
-        : typeof r.error === 'string'
-          ? r.error
-          : r.error &&
-              typeof r.error === 'object' &&
-              'message' in r.error &&
-              typeof r.error.message === 'string'
-            ? r.error.message
-            : 'Could not sign in. Try again.';
-    throw new ApiError(message, { status: response.status });
+    const said =
+      [r.message, r.error, (r.error as { message?: unknown } | undefined)?.message].find(
+        (value): value is string => typeof value === 'string' && !!value,
+      ) ?? null;
+    throw new ApiError(
+      response.status >= 500 || response.status === 429
+        ? plainWords(response.status, null, said)
+        : (said ?? 'Couldn’t sign in. Try again.'),
+      { status: response.status, detail: said },
+    );
   }
   if (input !== undefined && changesSession(path)) accountChanged();
   return (await response.json().catch(() => ({}))) as T;
@@ -169,11 +198,8 @@ export function v1Failure(status: number, body: unknown): ApiError {
     record.outcome === 'unknown'
       ? record.outcome
       : null;
-  return new ApiError(typeof record.message === 'string' ? record.message : 'Request failed.', {
-    status,
-    code,
-    outcome,
-  });
+  const said = typeof record.message === 'string' ? record.message : null;
+  return new ApiError(plainWords(status, code, said), { status, code, outcome, detail: said });
 }
 
 export type V1Envelope<T> = {
@@ -203,7 +229,7 @@ export async function postV1<T>(path: string, body: unknown, signal?: AbortSigna
       signal,
     });
   } catch {
-    throw new ApiError('Cannot connect to Botroom.', { network: true });
+    throw unreachable();
   }
   if (!response.ok) throw v1Failure(response.status, await response.json().catch(() => undefined));
   const data: unknown = await response.json().catch(() => undefined);
@@ -224,13 +250,12 @@ export async function getV1<T>(
     });
   } catch (error) {
     if ((error as Error)?.name === 'AbortError') throw error;
-    throw new ApiError('Cannot connect to Botroom.', { network: true });
+    throw unreachable();
   }
   if (!response.ok) throw v1Failure(response.status, await response.json().catch(() => undefined));
   if (prefetch && response.status === 204) throw new ApiError('Chat not found.', { status: 404 });
   const data: unknown = await response.json().catch(() => undefined);
-  if (data === undefined)
-    throw new ApiError('Botroom sent an unreadable response.', { status: response.status });
+  if (data === undefined) throw unreadable(response.status, true);
   return (data as V1Envelope<T>).data;
 }
 

@@ -13,6 +13,7 @@ type ComposerNoticesProps = {
   elsewhereName: string;
   recovery: ReturnType<ComposerFiles['recovery']> | null;
   recoverSend: () => Promise<void>;
+  live: boolean;
 };
 
 export function composerNotices({
@@ -25,6 +26,7 @@ export function composerNotices({
   elsewhereName,
   recovery,
   recoverSend,
+  live,
 }: ComposerNoticesProps) {
   return (
     <>
@@ -48,12 +50,14 @@ export function composerNotices({
           Send is waiting for your message to {elsewhereName} to go.
         </p>
       )}
-      {recovery && (
+      {recovery && !(problem && !live) && (
         <p role="status" className="mb-2 px-2 text-sm text-muted-foreground">
           {recovery === 'checking' ? (
             'Checking whether your last message went through…'
           ) : recovery === 'not_landed' ? (
             'Your last message didn’t go through. It’s still here to send.'
+          ) : !live ? (
+            'Your last message may have gone through. Botroom checks when you’re back.'
           ) : (
             <>
               Your last message may have gone through.{' '}

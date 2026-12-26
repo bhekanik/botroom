@@ -827,7 +827,7 @@ test('a request interrupted by a restart reuses its published page in a checked 
   );
   assert.match(
     inputs.at(-1)!,
-    /server restarted while the last slice ran|stopped without run_outcome/,
+    /A restart or a lost connection cut the last slice off|stopped without run_outcome/,
   );
   if (inputs.at(-1)!.includes('stopped without run_outcome')) {
     assert.equal(

@@ -130,7 +130,7 @@ private actor SpeechServer: HTTPClient {
     let server = SpeechServer([.lost(.unreachable), .lost(.offline), SpeechServer.words("hello")])
     let store = store(server)
     await dictate(store)
-    #expect(store.notice(for: "pa")?.message == "Cannot connect to Botroom. Your recording is kept.")
+    #expect(store.notice(for: "pa")?.message == "Can’t reach Botroom. Your recording is kept.")
     #expect(store.keepsRecording(for: "pa") && drafts.text["pa"] == nil)
     try await Task.sleep(for: .milliseconds(100))
     #expect(await server.requests.count == 1)
@@ -148,8 +148,8 @@ private actor SpeechServer: HTTPClient {
   }
 
   @Test func anUnreadableReplyIsLostToo() async {
-    for (answer, message) in [(SpeechServer.Answer.reply(HTTPResult(status: 502, headers: [:], body: Data("<html>".utf8))), "Request failed (502). Your recording is kept."),
-                              (.reply(HTTPResult(status: 200, headers: [:], body: Data("<html>".utf8))), "Botroom sent an unreadable response. Your recording is kept.")] {
+    for (answer, message) in [(SpeechServer.Answer.reply(HTTPResult(status: 502, headers: [:], body: Data("<html>".utf8))), "Something went wrong on the Botroom server. Your recording is kept."),
+                              (.reply(HTTPResult(status: 200, headers: [:], body: Data("<html>".utf8))), "Botroom’s answer couldn’t be read. Your recording is kept.")] {
       let store = store(SpeechServer([answer]))
       await dictate(store)
       #expect(store.notice(for: "pa")?.message == message && store.keepsRecording(for: "pa"))

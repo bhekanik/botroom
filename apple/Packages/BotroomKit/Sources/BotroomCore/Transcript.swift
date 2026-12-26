@@ -10,7 +10,7 @@ public struct TranscriptMessage: Identifiable, Hashable, Sendable, Codable {
   public let text: String
   public private(set) var failure: String?
   public let date: Date?
-  public let runId: String?
+  public internal(set) var runId: String?
   public let model: String?
   public let retryOf: String?
   public let reference: MessageReference?
@@ -56,8 +56,9 @@ public struct TranscriptPage: Sendable, Equatable, Codable {
   public let workFacts: [TranscriptWorkFact]?
   public let preferenceCalls: [PreferenceCall]?
   public var searchSetups: [SearchSetupMark]? = nil
+  public internal(set) var lastRun: String?
 
-  public init(entryIds: [String], messages: [TranscriptMessage], window: Window, liveText: String?, receipts: [TranscriptReceipt]? = nil, workFacts: [TranscriptWorkFact]? = nil, preferenceCalls: [PreferenceCall]? = nil, searchSetups: [SearchSetupMark]? = nil) {
+  public init(entryIds: [String], messages: [TranscriptMessage], window: Window, liveText: String?, receipts: [TranscriptReceipt]? = nil, workFacts: [TranscriptWorkFact]? = nil, preferenceCalls: [PreferenceCall]? = nil, searchSetups: [SearchSetupMark]? = nil, lastRun: String? = nil) {
     self.entryIds = entryIds
     self.messages = messages
     self.window = window
@@ -66,6 +67,7 @@ public struct TranscriptPage: Sendable, Equatable, Codable {
     self.workFacts = workFacts
     self.preferenceCalls = preferenceCalls
     self.searchSetups = searchSetups
+    self.lastRun = lastRun
   }
 
   static func decode(_ body: Data, view: TranscriptView = .standard) -> TranscriptPage? {
@@ -129,7 +131,7 @@ public struct TranscriptPage: Sendable, Equatable, Codable {
       window: Window(start: window.start, total: window.total, firstId: window.firstId?.text, lastId: window.lastId?.text,
                      hasEarlier: window.hasEarlier, hasLater: window.hasLater),
       liveText: bodies.data.docs?.live?.text, receipts: bodies.data.receipts, workFacts: view == .nerd ? workFacts : nil,
-      preferenceCalls: calls.isEmpty ? nil : calls, searchSetups: setups.isEmpty ? nil : setups)
+      preferenceCalls: calls.isEmpty ? nil : calls, searchSetups: setups.isEmpty ? nil : setups, lastRun: currentRun)
   }
 
   struct Bodies: Decodable {
@@ -382,8 +384,12 @@ public struct CardSlot: Hashable, Sendable {
 }
 
 extension TranscriptMessage {
+  private var lostRequest: Bool {
+    failureKind == "restart" || (failureKind == nil && failureDetail?.localizedCaseInsensitiveContains("original model request may have been sent") == true)
+  }
+
   func continuing(_ cause: TranscriptMessage?) -> TranscriptMessage {
-    guard failureKind == "restart", let cause, let reason = cause.failure else { return self }
+    guard lostRequest, let cause, let reason = cause.failure else { return self }
     var joined = self
     joined.failure = reason
     joined.failureKind = cause.failureKind

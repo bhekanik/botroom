@@ -112,7 +112,7 @@ export function Composer({ history = [] }: { history?: readonly string[] }) {
   const stopRetry = stopRetryOf(chat);
   const attachmentsBusyRef = useRef<() => boolean>(() => false);
 
-  const { send, failed, problem, setProblem, recovery, recoverSend } = useComposerSend({
+  const { send, failed, problem, setProblem, recovery, recoverSend, live } = useComposerSend({
     draftKey: key,
     text,
     opening,
@@ -209,6 +209,7 @@ export function Composer({ history = [] }: { history?: readonly string[] }) {
         elsewhereName,
         recovery,
         recoverSend,
+        live,
       })}
       above={
         <>

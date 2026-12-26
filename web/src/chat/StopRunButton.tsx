@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Square } from 'lucide-react';
-import { ApiError, stopRun } from '@/data';
+import { ApiError, stopRun, unexplained } from '@/data';
 import { useOnceAction } from './use-once-action';
 import { Button } from '@/components/ui/button';
 
@@ -15,9 +15,12 @@ export function StopRunButton({
   retry?: { operationId: string; expectedRevision?: number } | null;
   refresh: () => Promise<void>;
 }) {
-  const { run, pending } = useOnceAction(
-    (error) => !(error instanceof ApiError) || (error.status ?? 0) >= 500,
-  );
+  const reason = useRef('');
+  const { run, pending } = useOnceAction((error) => {
+    const plain = error instanceof ApiError && !error.network && !unexplained(error);
+    reason.current = plain ? error.message : 'Stop didn’t go through.';
+    return !(error instanceof ApiError) || (error.status ?? 0) >= 500;
+  });
   const [problem, setProblem] = useState('');
   const [finished, setFinished] = useState<{ runId: string; operationId: string } | null>(null);
   const message = problem || (!pending && retry ? 'Stop didn’t finish.' : '');
@@ -39,7 +42,7 @@ export function StopRunButton({
       retry?.operationId,
     );
     if (result && !result.ok) {
-      setProblem(result.error);
+      setProblem(reason.current || result.error);
       await refresh().catch(() => {});
     }
   };

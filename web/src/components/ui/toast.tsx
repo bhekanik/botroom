@@ -12,7 +12,7 @@ function ToastRegion({
       align="center"
       expanded
       className={cn(
-        'pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+5rem)] bottom-auto m-0 flex w-auto flex-col items-center gap-2 overflow-visible border-0 bg-transparent px-4 py-0 outline-none',
+        'pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+5rem)] bottom-auto m-0 [translate:none] flex w-auto flex-col items-center gap-2 overflow-visible border-0 bg-transparent px-4 py-0 outline-none',
         className,
       )}
       {...props}

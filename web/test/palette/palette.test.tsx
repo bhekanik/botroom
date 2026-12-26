@@ -196,3 +196,18 @@ test('the palette finds settings by task and puts an exact page before a keyword
   ] as const)
     expect(pages(query), query).toContain(page);
 });
+
+test('a search that fails offers to try again, and the results come back', async () => {
+  let down = true;
+  stubFetch((path) =>
+    path.includes('search') && down
+      ? new Response(JSON.stringify({ error: { code: 'internal', message: 'x' } }), { status: 500 })
+      : { query: 'sourdough', results: [] },
+  );
+  await renderInRouter(<CommandPalette />, workspaceValue(state));
+  await openPaletteWith('sourdough');
+  expect(await screen.findByText('Search didn’t load.', {}, { timeout: 4_000 })).toBeTruthy();
+  down = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByText('Nothing matches that.')).toBeTruthy();
+});

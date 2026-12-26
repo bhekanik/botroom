@@ -503,8 +503,8 @@ models.streamSimple = (model, context, streamOptions) => {
         );
       else if (/Plan week/.test(input)) step = fail('403 usage_not_included', 300);
       else if (/Odd week/.test(input)) step = fail('Something odd happened', 300);
-      else if (/Flaky/.test(input) && !flaky.has(input)) {
-        flaky.add(input);
+      else if (/Flaky/.test(input) && !flaky.has(words(input))) {
+        flaky.add(words(input));
         step = fail('402 Insufficient credits. Add more at your provider’s billing page.', 300);
       }
     }

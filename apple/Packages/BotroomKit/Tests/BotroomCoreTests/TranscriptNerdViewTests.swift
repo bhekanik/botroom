@@ -53,6 +53,22 @@ import Testing
     #expect(TranscriptRow.rows([messages[0], answer, messages[1]], calendar: .current).filter { if case .message = $0 { true } else { false } }.count == 3)
   }
 
+  @Test func aSavedChatFromBeforeFailureKindsStillShowsOneRow() {
+    func saved(_ id: String, _ failure: String, _ detail: String) -> TranscriptMessage {
+      var message = TranscriptMessage(id: id, entryId: id, speaker: .bot, text: "", failure: failure)
+      message.failureDetail = detail
+      return message
+    }
+    let busy = saved("8", "The provider is busy", "503")
+    let lost = saved("9", "A restart cut it short", "The original model request may have been sent. Recover its native outcome before starting new work.")
+    let other = saved("9", "Out of credits", "402")
+    func shown(_ messages: [TranscriptMessage]) -> [TranscriptMessage] {
+      TranscriptRow.rows(messages, calendar: .current).compactMap { row in if case .message(let message) = row { message } else { nil } }
+    }
+    #expect(shown([busy, lost]).map(\.failure) == ["The provider is busy"])
+    #expect(shown([busy, other]).count == 2)
+  }
+
   @Test func aFailureRecoversWhileTheBotWorksAndIsPastOnceSomethingFollowsIt() {
     let asked = TranscriptMessage(id: "1", entryId: "1", speaker: .person, text: "Plan my week")
     let failed = TranscriptMessage(id: "2", entryId: "2", speaker: .bot, text: "", failure: "The provider is busy")

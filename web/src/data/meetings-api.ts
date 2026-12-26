@@ -1,4 +1,4 @@
-import { ApiError, getV1, newRequestId, postV1, v1Failure } from '@/data/api';
+import { getV1, newRequestId, postV1, unreachable, unreadable, v1Failure } from '@/data/api';
 import type {
   MeetingCreated,
   MeetingDeleted,
@@ -52,14 +52,14 @@ export const uploadMeetingAudio = async (input: {
       body: input.blob,
     });
   } catch {
-    throw new ApiError('Cannot connect to Botroom.', { network: true });
+    throw unreachable();
   }
   if (!response.ok) {
     const failed = (await response.json().catch(() => null)) as unknown;
     throw v1Failure(response.status, failed);
   }
   const body = (await response.json().catch(() => null)) as { data?: MeetingCreated } | null;
-  if (!body?.data) throw new ApiError('Botroom sent an unreadable response.');
+  if (!body?.data) throw unreadable(response.status, true);
   return body.data;
 };
 

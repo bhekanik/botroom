@@ -53,9 +53,8 @@ test('out of credits: the reason is plain, the raw error is one click away, and 
   await expect(page.getByRole('button', { name: 'Set a backup model' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Open OpenAI billing' })).toBeVisible();
 
-  await expect(page.getByRole('status').filter({ hasText: 'Couldn’t finish' })).toBeVisible();
-  await page.getByRole('button', { name: 'Show', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Show', exact: true })).toHaveCount(0);
 
   const trigger = page.getByRole('button', { name: /Try another model/ });
   await trigger.focus();

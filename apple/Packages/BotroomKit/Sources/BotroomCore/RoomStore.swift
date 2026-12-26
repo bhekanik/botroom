@@ -1170,7 +1170,7 @@ public final class RoomStore {
     durationSec: Int
   ) async -> Result<String, WatchVoiceTranscriptionFailure> {
     guard isCurrent(), !stopped, let context = accountContext else {
-      return .failure(.failed("Cannot connect to Botroom.", keep: true))
+      return .failure(.failed("Can’t reach Botroom.", keep: true))
     }
     let clip = DictationClip(data: audio, milliseconds: Double(max(durationSec, 1)) * 1000)
     switch await VoiceClient(http: client.http).transcribe(

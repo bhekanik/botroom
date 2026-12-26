@@ -5,7 +5,7 @@ import {
   type VoicePrepared,
   type VoiceTranscript,
 } from '../../../contracts/generated/client.generated.mjs';
-import { ApiError, v1Failure } from '@/data';
+import { ApiError, unreachable, unreadable, v1Failure } from '@/data';
 import { BrowserVoiceFallback } from './player';
 
 async function send(path: string, init: RequestInit): Promise<Response> {
@@ -13,7 +13,7 @@ async function send(path: string, init: RequestInit): Promise<Response> {
     return await fetch(path, init);
   } catch (error) {
     if ((error as Error)?.name === 'AbortError') throw error;
-    throw new ApiError('Cannot connect to Botroom.', { network: true });
+    throw unreachable();
   }
 }
 const scope = (chatId: string | null) => (chatId ? `?chat=${encodeURIComponent(chatId)}` : '');
@@ -23,11 +23,7 @@ async function readV1(response: Response): Promise<unknown> {
     if (error instanceof Error && error.name === 'AbortError') throw error;
     return undefined;
   });
-  if (data === undefined)
-    throw new ApiError(
-      response.ok ? 'Botroom sent an unreadable response.' : `Request failed (${response.status}).`,
-      { status: response.status },
-    );
+  if (data === undefined) throw unreadable(response.status, response.ok);
   if (!response.ok) throw v1Failure(response.status, data);
   return data && typeof data === 'object' && 'data' in data ? data.data : undefined;
 }

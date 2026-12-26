@@ -406,3 +406,43 @@ test('a send whose answer stays unknown keeps its notice and is checked again at
   expect(await screen.findByText(/may have gone through/)).toBeTruthy();
   expect(calls.filter((call) => isSend(call.path))).toHaveLength(1);
 });
+
+test('while Botroom is out of reach, a lost send shows one notice and nothing that cannot work', async () => {
+  stubFetch((path) => {
+    if (isSend(path)) throw new TypeError('network down');
+    return {};
+  });
+  const { Connected } = connection();
+  await renderInRouter(<Connected />, workspaceValue(state()));
+  sendHeld();
+  expect(await screen.findByText(/Can’t reach Botroom/)).toBeTruthy();
+  expect(screen.queryByText(/may have gone through/)).toBeNull();
+  expect(screen.queryByRole('button', { name: /Check/ })).toBeNull();
+  expect(field().value).toBe('Plant the beans');
+});
+
+test('a workspace that keeps refreshing does not restart the check on a lost send', async () => {
+  let answer!: (value: unknown) => void;
+  const { calls } = stubFetch((path) => {
+    if (isSend(path)) throw new TypeError('network down');
+    if (!path.startsWith('/api/v1/operations/')) return {};
+    const operationId = decodeURIComponent(path.slice('/api/v1/operations/'.length));
+    return new Promise((resolve) => {
+      answer = () =>
+        resolve({ data: acceptedSend('/api/v1/chats/here/messages', { operationId }) });
+    });
+  });
+  const checks = () => calls.filter((call) => call.path.startsWith('/api/v1/operations/'));
+  const { Connected, setStatus } = connection();
+  const view = await renderInRouter(<Connected />, workspaceValue(state()));
+  sendHeld();
+  await screen.findByText(/Can’t reach Botroom/);
+  await act(async () => setStatus('live'));
+  expect(await screen.findByText(/Checking whether/)).toBeTruthy();
+  const first = answer;
+  for (let refresh = 0; refresh < 3; refresh++) view.update(workspaceValue(state()));
+  await act(async () => first(null));
+  await waitFor(() => expect(field().value).toBe(''));
+  expect(screen.queryByText(/Checking whether/)).toBeNull();
+  expect(checks()).toHaveLength(1);
+});

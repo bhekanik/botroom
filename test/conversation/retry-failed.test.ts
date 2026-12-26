@@ -73,6 +73,24 @@ const retryOf = async (h: Household, chatId: string) =>
     (c: { id: string }) => c.id === chatId,
   ).retry;
 
+test('the bot list says a first reply did not finish instead of showing an empty conversation', async () => {
+  const h = await house();
+  const bot = h.runtime.createBot({
+    name: `Bot${randomUUID().slice(0, 4)}`,
+    provider: 'openai',
+    model: 'gpt-6-astra',
+  });
+  const opened = await h.owner.post('/api/v1/desks', { botId: bot.id });
+  const { chatId } = opened.body.data;
+  const preview = async () =>
+    (await h.owner.get('/api/state')).chats.find((c: { id: string }) => c.id === chatId).preview;
+  assert.equal(await preview(), null);
+  h.script.current = () => ({ error: OUT_OF_CREDITS });
+  await h.send('owner', chatId, 'plan my week');
+  await settled(h, chatId);
+  assert.match(await preview(), /^Couldn’t finish/);
+});
+
 test('Retry runs the same message again: one new run, no second copy of the message, and the old attempt stays', async () => {
   const h = await house();
   const { chat } = await failedChat(h);
@@ -242,6 +260,62 @@ test('a long request that fails after its first slice is retried from the person
   await settled(h, chat.id);
   assert.equal((await inputs(h, chat.id)).at(-1)!.model![0]!.content, 'plan my whole year');
   assert.equal((await texts(h, chat.id)).at(-1), 'gpt-6-astra: Done.');
+});
+
+test('a long group request that fails after its first slice is retried by its asker only', async () => {
+  const h = await house();
+  h.script.current = (call) => {
+    if (!call.input.includes('plan our whole year')) return { error: OUT_OF_CREDITS };
+    return call.step <= SLICE_TOOL_CALLS
+      ? { tool: ['calculate', { expression: `${call.step}+1` }] }
+      : { text: 'Carrying on.' };
+  };
+  const bot = h.runtime.createBot({ name: 'Year Planner', instructions: 'Plan.' });
+  const groupId = h.runtime.groupRunner.create({
+    account: 'owner',
+    name: null,
+    people: [B],
+    botIds: [bot.id],
+    persistent: true,
+    actionId: randomUUID(),
+  }).id;
+  await h.runtime.groupRunner.post({
+    groupId,
+    account: 'owner',
+    content: 'plan our whole year',
+    addressed: [bot.id],
+    requestId: randomUUID(),
+  });
+  await until(() => !!h.runtime.groups.backingChat(groupId, bot.id));
+  const backing = h.runtime.groups.backingChat(groupId, bot.id)!;
+  await until(() => h.runtime.store.latestRun(backing)?.status === 'failed', 20_000);
+  const last = h.runtime.store.latestRun(backing)!;
+  assert.notEqual(last.id, last.rootRunId, 'the request failed in a later slice');
+  const offer = async (account: string) =>
+    (
+      (await h.runtime.groupRunner.transcript(groupId, account)).retry as {
+        runId?: string;
+        canRetry?: boolean;
+      }[]
+    ).map((row) => [row.runId, row.canRetry]);
+  assert.deepEqual(await offer('owner'), [[last.id, true]]);
+  assert.deepEqual(await offer(B), [[last.id, false]]);
+  h.script.current = () => undefined;
+  await assert.rejects(
+    h.runtime.retryTurn(backing, { account: B, actionId: randomUUID(), expectedRunId: last.id }),
+    /Only the person who sent this can retry it/,
+  );
+  await h.runtime.retryTurn(backing, {
+    account: 'owner',
+    actionId: randomUUID(),
+    expectedRunId: last.id,
+  });
+  await until(() => h.runtime.store.latestRun(backing)?.status === 'completed', 20_000);
+  assert.match(
+    String((await inputs(h, backing)).at(-1)!.model![0]!.content),
+    /plan our whole year/,
+  );
+  assert.deepEqual(await offer('owner'), []);
 });
 
 test('a model the account cannot run, or a person who cannot see the chat, is refused before anything starts, and the failed turn stays retryable', async () => {

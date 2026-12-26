@@ -1,4 +1,4 @@
-import { ApiError, getV1, postV1, v1Failure } from '@/data/api';
+import { getV1, postV1, unreachable, v1Failure } from '@/data/api';
 import {
   parseAboutYou,
   parseAboutYouEntry,
@@ -136,7 +136,7 @@ export async function importSkillZip(zip: Blob): Promise<SkillImportPreview> {
       body: zip,
     });
   } catch {
-    throw new ApiError('Cannot connect to Botroom.', { network: true });
+    throw unreachable();
   }
   if (!response.ok) throw v1Failure(response.status, await response.json().catch(() => undefined));
   const data: unknown = await response.json().catch(() => undefined);

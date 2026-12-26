@@ -41,7 +41,7 @@ export function Attachments({
         return (
           <li
             key={item.id}
-            className="flex h-14 max-w-64 items-center gap-2.5 rounded-[10px] border border-border bg-background py-1.5 pr-1.5 pl-1.5"
+            className="flex min-h-14 max-w-72 items-center gap-2.5 rounded-[10px] border border-border bg-background py-1.5 pr-1.5 pl-1.5"
           >
             {image ? (
               <img
@@ -58,8 +58,10 @@ export function Attachments({
               <span className="truncate text-sm text-foreground">{item.name}</span>
               <span
                 className={cn(
-                  'truncate text-xs',
-                  item.status === 'error' ? 'text-destructive' : 'text-muted-foreground',
+                  'text-xs',
+                  item.status === 'error'
+                    ? 'line-clamp-2 text-destructive'
+                    : 'truncate text-muted-foreground',
                 )}
               >
                 {status}

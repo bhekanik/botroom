@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect } from 'react';
 
 export type LiveStatus = 'connecting' | 'live' | 'down';
 export type LiveValue = {
@@ -34,4 +34,14 @@ export function connectionNotice(
     return { text: 'Reconnecting…', seconds: seconds > 0 ? seconds : null, retry: true };
   if (catchingUp) return { text: 'Updating…', seconds: null, retry: false };
   return null;
+}
+
+export const ConnectionNoticeOwner = createContext<(owned: boolean) => void>(() => {});
+
+export function useOwnConnectionNotice() {
+  const own = useContext(ConnectionNoticeOwner);
+  useEffect(() => {
+    own(true);
+    return () => own(false);
+  }, [own]);
 }

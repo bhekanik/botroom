@@ -1,7 +1,7 @@
 export { latestChat } from './bot-activity';
 export { useArrivalPulse, useChangePulse } from './change-pulse';
 export { LiveProvider } from './live';
-export { useLive, type LiveStatus } from './live-status';
+export { useLive, useOwnConnectionNotice, type LiveStatus } from './live-status';
 export { chatUnavailable, refreshState, useWarmConversation, useWorkspaceState } from './state';
 export {
   STATE_CACHE_BUSTER,
@@ -16,4 +16,5 @@ export {
   stateCachePersister,
 } from './state-cache';
 export { expectReceiptEcho, refetchSoon as refreshStateSoon } from './live-events';
+export { recoverQuietly } from './quiet-recovery';
 export { useActivities } from './use-activities';

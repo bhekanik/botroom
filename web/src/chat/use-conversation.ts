@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
 import { useWorkspace, type WorkspaceValue } from '@/workspace-context';
 import { useFreshKeys } from '@/decision-cards';
+import { useLive } from '@/live';
 import { sendFeedback, sendingInto } from './send-feedback';
 import { useSetupContinuation } from './use-setup-continuation';
 import { useMessageReveal } from './use-message-reveal';
@@ -16,6 +17,7 @@ import { useUnreadVisit } from './use-unread-visit';
 import { useEarlierUnread } from './use-earlier-unread';
 import { useConversationRows } from './use-conversation-rows';
 import { useRowJumps } from './use-row-jumps';
+import { useFailureSeen } from './use-failure-seen';
 import { useTranscriptScroll } from './use-transcript-scroll';
 import { useCardLanding } from './use-card-landing';
 import { useLiveAsk } from './use-live-ask';
@@ -57,7 +59,9 @@ export function useConversation() {
     hasConversation,
     hasEarlier,
   } = useConversationRows({ ws, anchor, grantTarget });
-  const { showNewer, showFailure } = useRowJumps({ history, list, scroller });
+  const { showNewer, showFailure, failure } = useRowJumps({ history, list, scroller });
+  const { failureSeen, checkFailureSeen } = useFailureSeen({ failure, scroller, placed: rows });
+  const { status: connection, offline } = useLive();
   const frame = useRef<HTMLElement>(null);
   const { retryingStatus, retryStatus } = useRetryStatus(refresh);
   const freshCards = useFreshKeys(
@@ -180,6 +184,9 @@ export function useConversation() {
     acknowledging,
     feedbackInput,
     showFailure,
+    failureSeen,
+    checkFailureSeen,
+    outOfDate: !!error && (!error.network || (connection === 'live' && !offline)),
     showAsk,
     arrivalNotice,
     sending,

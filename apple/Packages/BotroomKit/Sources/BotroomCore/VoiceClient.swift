@@ -93,12 +93,12 @@ public struct VoiceClient: Sendable {
     request.setValue(address.originHeader, forHTTPHeaderField: "Origin")
     request.httpBody = clip.data
     guard let result = try? await http.send(request) else {
-      return .failed(.init(message: "Cannot connect to Botroom.", keep: true))
+      return .failed(.init(message: "Can’t reach Botroom.", keep: true))
     }
     switch ServerReply.v1(status: result.status, body: result.body) {
     case .ok(let data):
       guard let transcript = try? JSONDecoder().decode(Components.Schemas.VoiceTranscriptEnvelope.self, from: data).data else {
-        return .failed(.init(message: "Botroom sent an unreadable response.", keep: true))
+        return .failed(.init(message: Self.unreadable, keep: true))
       }
       return .words(transcript.text)
     case .botroomError(let status, let code, let message):
@@ -107,10 +107,11 @@ public struct VoiceClient: Sendable {
       return .failed(.init(message: message, keep: code != "invalid_input" || reason == "timeout", action: Self.action(reason), code: reason))
     default:
       let unreadable = (200..<300).contains(result.status)
-      return .failed(.init(message: unreadable ? "Botroom sent an unreadable response." : "Request failed (\(result.status)).", keep: true))
+      return .failed(.init(message: unreadable ? Self.unreadable : ServerReply.serverFault, keep: true))
     }
   }
 
+  private static let unreadable = "Botroom’s answer couldn’t be read."
   private static let transcriptionTimeout: TimeInterval = 150
 
   private static func action(_ reason: String) -> DictationNotice.Action? {

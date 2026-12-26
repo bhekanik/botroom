@@ -195,6 +195,7 @@ export type { ArtifactObservation } from './turn/artifact-evidence.ts';
 export { createInputEvidence } from './turn/input-evidence.ts';
 export type { InputEvidenceDeps } from './turn/input-evidence.ts';
 export { notifyAdmission } from './turn/native-admission.ts';
+export { RETRY_BY_PERSON } from './turn/unfinished-attempt.ts';
 export type { AdmissionNotification, NativeAdmission } from './turn/native-admission.ts';
 export type {
   AcceptedSubmission,

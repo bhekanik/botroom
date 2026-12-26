@@ -1,5 +1,5 @@
 import { parseAttachmentReceipt } from '../../../contracts/generated/client.generated.mjs';
-import { v1Failure } from './api';
+import { ApiError, unexplained, unreachable, v1Failure } from './api';
 import { assertFileLimits, defaultFileName, resolveMime } from './composer-file-limits';
 import type {
   MessageQuote,
@@ -51,6 +51,7 @@ export type MessageInput = {
   replyTo?: MessageTarget;
 };
 export type SendFate = 'landed' | 'not_landed' | 'unknown';
+type RecoveredSend = { fate: SendFate; text: string; cleared: boolean };
 export type SendRecovery = 'checking' | Exclude<SendFate, 'landed'>;
 
 const SENDABLE_FILE_STATUSES: readonly string[] = ['ready', 'linked'];
@@ -131,6 +132,7 @@ export class ComposerFiles {
   context: string | null = null;
   private drafts = new Map<string, Draft>();
   private receipts = new Map<string, { state: SendReceiptState }>();
+  private checks = new Map<string, Promise<RecoveredSend | null>>();
   private uploadTail: Promise<void> | null = null;
   private readonly storage: StorageLike;
   readonly request: FileRequest;
@@ -161,6 +163,7 @@ export class ComposerFiles {
     this.context = context;
     this.drafts.clear();
     this.receipts.clear();
+    this.checks.clear();
     try {
       const saved = JSON.parse(this.storage.getItem(STORAGE_KEY) || '{}') as {
         context?: string;
@@ -323,7 +326,11 @@ export class ComposerFiles {
         this.apply(item, {
           type: 'failed',
           aborted: (error as Error).name === 'AbortError',
-          message: (error as Error).message,
+          message:
+            error instanceof ApiError &&
+            (error.network || error.status === 429 || unexplained(error))
+              ? 'Didn’t upload.'
+              : (error as Error).message,
         });
       }
     } finally {
@@ -401,10 +408,23 @@ export class ComposerFiles {
     return state && state !== 'unsettled' ? state : null;
   }
 
-  async recover(
+  recover(
     scope: FileScope,
     check: (operationId: string) => Promise<SendFate>,
-  ): Promise<{ fate: SendFate; text: string; cleared: boolean } | null> {
+  ): Promise<RecoveredSend | null> {
+    const operation = this.draft(scope.chatId).pending?.requestId;
+    if (!operation || scope.context !== this.context) return this.checkSend(scope, check);
+    const running = this.checks.get(operation);
+    if (running) return running;
+    const next = this.checkSend(scope, check).finally(() => this.checks.delete(operation));
+    this.checks.set(operation, next);
+    return next;
+  }
+
+  private async checkSend(
+    scope: FileScope,
+    check: (operationId: string) => Promise<SendFate>,
+  ): Promise<RecoveredSend | null> {
     if (scope.context !== this.context) return null;
     const draft = this.draft(scope.chatId);
     const pending = draft.pending;
@@ -445,7 +465,7 @@ export const fileRequest: FileRequest = async (path, init) => {
     response = await fetch(path, init);
   } catch (error) {
     if ((error as Error)?.name === 'AbortError') throw error;
-    throw new Error('Cannot connect to Botroom.');
+    throw unreachable();
   }
   if (!response.ok) {
     const failure: unknown = await response.json().catch(() => undefined);

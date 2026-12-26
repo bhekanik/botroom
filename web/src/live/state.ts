@@ -16,6 +16,7 @@ import { confirmAccount, isRestored, markFetched, markViewed } from './state-cac
 import { accountBase, withAccount } from './chat-scope';
 import { takeEarlyRead } from './early-read';
 import { useLive } from './live-status';
+import { noteRefresh, useRefreshFailure } from './refresh-failures';
 import {
   parseState,
   WORKSPACE_ACCOUNT_FIELDS,
@@ -133,6 +134,7 @@ function latestState(client: QueryClient): WorkspaceState | undefined {
 }
 
 const LIVE_FRESH_MS = 15_000;
+const CATCH_UP_MS = 10_000;
 
 export function useWorkspaceState(
   chatId: string | null,
@@ -141,9 +143,20 @@ export function useWorkspaceState(
   const { status } = useLive();
   const client = useQueryClient();
   useEffect(() => markViewed(chatId), [chatId]);
-  return useQuery({
+  const behind = useRefreshFailure(chatId);
+  const query = useQuery({
     queryKey: stateKey(chatId),
-    queryFn: ({ signal }) => fetchState(chatId, signal, client, { streamLive: status === 'live' }),
+    queryFn: async ({ signal }) => {
+      try {
+        const state = await fetchState(chatId, signal, client, { streamLive: status === 'live' });
+        noteRefresh(chatId, null);
+        return state;
+      } catch (error) {
+        noteRefresh(chatId, error);
+        throw error;
+      }
+    },
+    refetchInterval: behind && status === 'live' && !chatUnavailable(behind) ? CATCH_UP_MS : false,
     notifyOnChangeProps: isRestored(chatId) ? 'all' : undefined,
     retry: false,
     staleTime: status === 'live' ? LIVE_FRESH_MS : 0,
@@ -153,6 +166,12 @@ export function useWorkspaceState(
       return base ? withoutChatScope(base) : undefined;
     },
   });
+  return {
+    data: query.data,
+    isPlaceholderData: query.isPlaceholderData,
+    refetch: query.refetch,
+    error: query.error ?? behind,
+  };
 }
 
 export function useWarmConversation() {

@@ -107,7 +107,9 @@ it('checks labels after a lost reply and keeps the draft when saved hours differ
     return reads.shift();
   });
   await add();
-  expect(await screen.findByText('Cannot connect to Botroom.')).toBe(document.activeElement);
+  expect(
+    await screen.findByText('Can’t reach Botroom. Check your connection, then try again.'),
+  ).toBe(document.activeElement);
   expect(screen.getByDisplayValue(draft.label)).toBeTruthy();
   expect(writes()).toEqual([{ quietWindows: [draft], expectedQuietWindows: [] }]);
 });

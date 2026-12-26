@@ -14,6 +14,7 @@ public struct TranscriptWindow: Sendable, Equatable {
   public internal(set) var total: Int
   public internal(set) var hasEarlier: Bool
   public internal(set) var liveText: String?
+  private var lastRun: String?
 
   init(page: TranscriptPage) {
     workFacts = page.workFacts ?? []
@@ -27,6 +28,31 @@ public struct TranscriptWindow: Sendable, Equatable {
     total = page.window.total
     hasEarlier = page.window.hasEarlier
     liveText = page.liveText
+    lastRun = Self.lastRun(of: page)
+  }
+
+  private static func lastRun(of page: TranscriptPage) -> String? {
+    page.lastRun ?? page.messages.last { $0.runId != nil }?.runId
+  }
+
+  private static func continuing(_ messages: [TranscriptMessage], run: String?) -> [TranscriptMessage] {
+    guard let run else { return messages }
+    var joined = messages
+    for index in joined.indices {
+      guard joined[index].runId == nil else { break }
+      if joined[index].output == nil { joined[index].runId = run }
+    }
+    return joined
+  }
+
+  private static func continuing(_ facts: [TranscriptWorkFact], run: String?) -> [TranscriptWorkFact] {
+    guard let run else { return facts }
+    var joined = facts
+    for index in joined.indices {
+      guard joined[index].runId == nil else { break }
+      joined[index].runId = run
+    }
+    return joined
   }
 
   enum Merge: Equatable { case merged(TranscriptWindow), rewritten }
@@ -48,8 +74,8 @@ public struct TranscriptWindow: Sendable, Equatable {
         return .merged(next)
       }
       guard page.window.start < start else { return .rewritten }
-      next.workFacts = freshFacts + workFacts
-      next.messages = fresh + messages
+      next.workFacts = freshFacts + Self.continuing(workFacts, run: Self.lastRun(of: page))
+      next.messages = fresh + Self.continuing(messages, run: Self.lastRun(of: page))
       next.start = page.window.start
       next.firstId = page.window.firstId
       next.hasEarlier = page.window.hasEarlier
@@ -60,8 +86,9 @@ public struct TranscriptWindow: Sendable, Equatable {
         if end == nil, page.window.start < start { return .rewritten }
         next.lastId = page.window.lastId ?? lastId
       }
-      next.workFacts = workFacts + freshFacts
-      next.messages = messages + fresh
+      next.workFacts = workFacts + Self.continuing(freshFacts, run: lastRun)
+      next.messages = messages + Self.continuing(fresh, run: lastRun)
+      next.lastRun = Self.lastRun(of: page) ?? lastRun
       next.end = page.window.hasLater ? nil : page.window.total
       next.total = page.window.total
     }
@@ -158,7 +185,7 @@ public final class ConversationStore {
     } else if let saved = cache?.load(chatId: chatId, view: view == .nerd ? .standard : .nerd) {
       if view == .standard {
         cachedPages = saved.pages.map {
-          TranscriptPage(entryIds: $0.entryIds, messages: $0.messages, window: $0.window, liveText: nil, receipts: $0.receipts, preferenceCalls: $0.preferenceCalls, searchSetups: $0.searchSetups)
+          TranscriptPage(entryIds: $0.entryIds, messages: $0.messages, window: $0.window, liveText: nil, receipts: $0.receipts, preferenceCalls: $0.preferenceCalls, searchSetups: $0.searchSetups, lastRun: $0.lastRun)
         }
         var projected = saved.window
         projected.workFacts = []
@@ -617,7 +644,7 @@ public final class ConversationStore {
           if window != next { window = next }
           phase = .loaded
           cachedPages = TranscriptCache.bounded(pages.map {
-            TranscriptPage(entryIds: $0.entryIds, messages: $0.messages, window: $0.window, liveText: nil, receipts: $0.receipts, workFacts: $0.workFacts, preferenceCalls: $0.preferenceCalls, searchSetups: $0.searchSetups)
+            TranscriptPage(entryIds: $0.entryIds, messages: $0.messages, window: $0.window, liveText: nil, receipts: $0.receipts, workFacts: $0.workFacts, preferenceCalls: $0.preferenceCalls, searchSetups: $0.searchSetups, lastRun: $0.lastRun)
           })
           if let cache { cacheWriteFailed = !cache.save(cachedPages, chatId: chatId, view: target) }
           return
@@ -649,7 +676,7 @@ public final class ConversationStore {
     if case .after = cursor, cachedPages.isEmpty, page.entryIds.isEmpty { return }
     var pages = cursor == .tail ? [] : cachedPages
     if pages.last?.entryIds.isEmpty == true, page.entryIds.isEmpty { pages.removeLast() }
-    pages.append(TranscriptPage(entryIds: page.entryIds, messages: page.messages, window: page.window, liveText: nil, receipts: page.receipts, workFacts: page.workFacts, preferenceCalls: page.preferenceCalls, searchSetups: page.searchSetups))
+    pages.append(TranscriptPage(entryIds: page.entryIds, messages: page.messages, window: page.window, liveText: nil, receipts: page.receipts, workFacts: page.workFacts, preferenceCalls: page.preferenceCalls, searchSetups: page.searchSetups, lastRun: page.lastRun))
     pages = TranscriptCache.bounded(pages)
     guard pages != cachedPages || cacheWriteFailed else { return }
     cachedPages = pages

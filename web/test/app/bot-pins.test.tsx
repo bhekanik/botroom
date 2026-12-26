@@ -151,7 +151,9 @@ test('an unconfirmed save rolls back, and Try again repeats the same operation',
   });
   await view.choose('Pin to top');
   const alert = await within(view.sidebar).findByRole('alert');
-  expect(alert.textContent).toContain('Cannot connect to Botroom.');
+  expect(alert.textContent).toContain(
+    'Can’t reach Botroom. Check your connection, then try again.',
+  );
   expect(view.order()).toEqual(['News', 'Calm']);
   fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }));
   await waitFor(() => expect(view.posts()).toHaveLength(2));

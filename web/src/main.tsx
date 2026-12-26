@@ -6,13 +6,14 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { RouterProvider } from '@tanstack/react-router';
 import { createAppRouter } from '@/app';
 import { signInHref } from '@/auth';
-import { onUnauthorized } from '@/data';
+import { onUnauthorized, worthRetrying } from '@/data';
 import {
   STATE_CACHE_BUSTER,
   STATE_CACHE_MAX_AGE_MS,
   STATE_GC_MS,
   afterStateRestore,
   followSignOutElsewhere,
+  recoverQuietly,
   forgetStateCache,
   shouldCacheQuery,
   stateCachePersister,
@@ -23,10 +24,18 @@ import { followMotionElsewhere } from '@/settings';
 import './index.css';
 
 const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 0, refetchOnWindowFocus: true } },
+  defaultOptions: {
+    queries: {
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+      retry: worthRetrying,
+      retryDelay: 800,
+    },
+  },
 });
 queryClient.setQueryDefaults(['state'], { gcTime: STATE_GC_MS });
 followSignOutElsewhere(queryClient);
+recoverQuietly(queryClient);
 followMotionElsewhere();
 const router = createAppRouter(queryClient);
 router.subscribe('onResolved', ({ toLocation }) => {

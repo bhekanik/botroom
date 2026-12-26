@@ -28,7 +28,7 @@ export function buildSlicePrompt(input: {
         : input.reason === 'budget'
           ? 'The last slice ended at its 50 tool calls and the request is not done.'
           : input.reason === 'restart'
-            ? 'The server restarted while the last slice ran, so its last step may or may not have happened: check before you repeat anything that has an effect.'
+            ? 'A restart or a lost connection cut the last slice off, so its last step may or may not have happened: check before you repeat anything that has an effect.'
             : `The last slice ended at its ${SLICE_MS / 60_000} minutes and the request is not done.`;
   return `Botroom slice ${input.sliceNumber} of the person's request (automatic continuation, not a new request). ${why} You have the same authority as before and nothing wider.${from} Carry on from where this conversation stops: do not start again, repeat finished steps or ask the person to confirm what they already asked. Do not mention slices to the person.${input.followsOutcome ? ' If the person has since changed or cancelled this work, follow what they said last.' : ''} If the request is already complete, answer it once; if your last reply already gave the complete answer, end with no reply text.${input.repair ? ' Record run_outcome (and call cloud_release if a computer is still open) and output no duplicate summary text when your previous reply already answered the person.' : ''}`;
 }

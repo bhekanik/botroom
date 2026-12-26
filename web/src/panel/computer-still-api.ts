@@ -1,4 +1,4 @@
-import { ApiError } from '@/data';
+import { ApiError, unreachable } from '@/data';
 
 const bot = (botId: string) => `/api/v1/bots/${encodeURIComponent(botId)}`;
 
@@ -14,7 +14,7 @@ export async function readBotComputerStill(
     });
   } catch (error) {
     if ((error as Error)?.name === 'AbortError') throw error;
-    throw new ApiError('Cannot connect to Botroom.', { network: true });
+    throw unreachable();
   }
   if (response.status === 404) return null;
   if (!response.ok)

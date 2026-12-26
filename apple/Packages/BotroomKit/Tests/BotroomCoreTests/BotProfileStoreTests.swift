@@ -164,7 +164,7 @@ import Testing
     let profile = store(server, desk: desk)
     await profile.refresh()
     let outcome = await profile.clearConversation(operationId: "11111111-1111-4111-8111-111111111111")
-    #expect(outcome == (empty ? .done : .refused("x")))
+    #expect(outcome == (empty ? .done : .refused("Something went wrong on the Botroom server. Try again.")))
     #expect(await server.posts == ["/api/v1/bots/b/conversation/clear"])
     #expect(try await server.posted(1)["operationId"] as? String == "11111111-1111-4111-8111-111111111111")
   }
@@ -178,8 +178,8 @@ import Testing
     await profile.refresh()
     await profile.save(.rename("Garden"), opened: try #require(profile.value))
     let chosen = try #require(profile.renamed).mentions
-    #expect(await profile.applyMentions(chosen) == .refused("x"))
-    #expect(profile.problem(for: .mentions) == "x" && profile.renamed?.editable == 1)
+    #expect(await profile.applyMentions(chosen) == .refused("Something went wrong on the Botroom server. Try again."))
+    #expect(profile.problem(for: .mentions) == "Something went wrong on the Botroom server. Try again." && profile.renamed?.editable == 1)
     #expect(await profile.applyMentions(chosen) == .done)
     #expect(profile.renamed == nil && profile.notice == ProfileNotice(words: "Updated 1 mention", canUndo: false))
     #expect(await server.posts.filter { $0.hasSuffix("/apply") }.count == 2)
