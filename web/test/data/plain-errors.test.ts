@@ -1,6 +1,6 @@
 import { readJson, unexplained, v1Failure, worthRetrying } from '@/data/api';
 import { statusReason } from '@/data/recovery';
-import { ApiError } from '@/data';
+import { ApiError, sendFate } from '@/data';
 
 const failure = (status: number, code: string, message: string) =>
   v1Failure(status, { error: { code, message } });
@@ -49,4 +49,25 @@ test('an old page says it may be out of date', () => {
   expect(statusReason(failure(500, 'internal', 'x'))).toBe(
     'Botroom couldn’t load the latest. This may be out of date.',
   );
+});
+
+test('a check on a lost send that never gets an answer ends by itself, so it can be asked again', async () => {
+  const limit = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+  vi.stubGlobal(
+    'fetch',
+    (_path: string, { signal }: { signal: AbortSignal }) =>
+      new Promise((_answer, refuse) => {
+        signal.addEventListener('abort', () => refuse(signal.reason));
+      }),
+  );
+  try {
+    const fate = sendFate('1b4e28ba-2fa1-41d2-883f-0016d3cca427');
+    limit.abort(new DOMException('Timed out', 'TimeoutError'));
+    await expect(fate).resolves.toBe('unknown');
+    expect(timeout).toHaveBeenCalledWith(15_000);
+  } finally {
+    timeout.mockRestore();
+    vi.unstubAllGlobals();
+  }
 });

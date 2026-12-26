@@ -1,4 +1,4 @@
-import { skipToken, type Query, type QueryClient, type QueryFunction } from '@tanstack/react-query';
+import { QueryClient, skipToken, type Query, type QueryFunction } from '@tanstack/react-query';
 import { worthRetrying } from '@/data';
 
 const FIRST_MS = 8_000;
@@ -7,15 +7,23 @@ const LONGEST_MS = 60_000;
 function readAgain(client: QueryClient, query: Query): Promise<unknown> | null {
   const read = query.options.queryFn;
   if (!read || read === skipToken) return null;
-  const { signal } = new AbortController();
-  return Promise.resolve(
-    (read as QueryFunction<unknown>)({
-      client,
-      queryKey: query.queryKey,
-      signal,
-      meta: query.meta,
-    } as Parameters<QueryFunction<unknown>>[0]),
-  );
+  const aside = new QueryClient();
+  const queryFn: QueryFunction<unknown> = (context) => read({ ...context, client });
+  return aside
+    .getQueryCache()
+    .build(
+      aside,
+      {
+        ...query.options,
+        queryKey: query.queryKey,
+        queryFn,
+        retry: false,
+        networkMode: 'always',
+      },
+      { ...query.state, fetchStatus: 'idle' },
+    )
+    .fetch()
+    .finally(() => aside.clear());
 }
 
 export function recoverQuietly(client: QueryClient): () => void {

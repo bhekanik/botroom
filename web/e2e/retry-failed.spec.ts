@@ -80,7 +80,7 @@ test('out of credits: the reason is plain, the raw error is one click away, and 
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Retry', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /— model for this chat$/ })).toHaveCount(0);
-  expect((await runs(page, chat.id)).lastRunStatus).toBe('completed');
+  await expect.poll(async () => (await runs(page, chat.id)).lastRunStatus).toBe('completed');
   expect(problems).toEqual([]);
 });
 
@@ -110,6 +110,6 @@ test('a provider that stumbles mid-reply: the row says it is trying again, and o
     attention: { items: { chatId: string; kind: string }[] };
   }>(page, `?chat=${chat.id}`, BASE);
   expect(attention.items.filter((i) => i.chatId === chat.id && i.kind === 'failure')).toEqual([]);
-  expect((await runs(page, chat.id)).lastRunStatus).toBe('completed');
+  await expect.poll(async () => (await runs(page, chat.id)).lastRunStatus).toBe('completed');
   expect(problems).toEqual([]);
 });
