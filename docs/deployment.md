@@ -148,10 +148,12 @@ There is no script for a Mac host. The LaunchAgent names the release folder in t
    ```
 
 3. Copy the LaunchAgent plist and the worker's state folder to a backup.
-4. In the plist, change the release in `ProgramArguments[1]` and in `WorkingDirectory`. Check the file:
+4. In the plist, change the release in `ProgramArguments[1]` and in `WorkingDirectory`, and check the file. Use the real folder, not a symlink: through a symlink the worker can exit with no message.
 
    ```sh
-   plutil -lint ~/Library/LaunchAgents/<label>.plist
+   plist=~/Library/LaunchAgents/<label>.plist
+   /usr/libexec/PlistBuddy -c "Set :ProgramArguments:1 $app/workers/agent.mjs" -c "Set :WorkingDirectory $app" "$plist"
+   plutil -lint "$plist"
    ```
 
 5. Restart only this worker. If `bootstrap` fails, the old process is still stopping. Wait a few seconds and run it again.
