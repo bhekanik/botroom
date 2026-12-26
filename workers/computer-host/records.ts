@@ -106,7 +106,7 @@ export type PodmanContainer = {
   Config?: { Labels?: LabelRecord; Env?: unknown[] };
   NetworkSettings?: { Networks?: Record<string, { IPAddress?: unknown }> };
   HostConfig?: PodmanHostConfig;
-  EffectiveCaps?: unknown[];
+  EffectiveCaps?: unknown[] | null;
   Mounts?: ({ Type?: unknown; Source?: unknown } | null)[];
 };
 export type LabelledContainer = PodmanContainer & { Config: { Labels: LabelRecord } };

@@ -186,6 +186,7 @@ if (command === 'run') {
     Config: { Labels: { ...base.Labels, ...labels }, Env: env },
     HostConfig: { Memory: state.recordLimits ? memory : 0, NanoCpus: state.recordLimits ? Math.round(cpus * 1e9) : 0, PidsLimit: state.recordLimits ? Number(flags['--pids-limit']) : 0,
       Privileged: false, CapAdd: [], PidMode: 'private', ...(image === state.hostConfigImage ? state.hostConfig : {}) },
+    EffectiveCaps: flags['--cap-add'] ? ['CAP_' + flags['--cap-add']] : null,
     Mounts: volume ? [{ Type: 'volume', Name: volume, Source: '/fake/volumes/' + volume + '/_data', Destination: '/home/botroom' }] : [],
     cgroup: enforced ? { memory: String(memory), cpu: Math.round(cpus * 100000) + ' 100000', pids: flags['--pids-limit'] } : { memory: 'max', cpu: 'max 100000', pids: 'max' } };
   save(); out(id + '\\n'); exit(0);
@@ -327,6 +328,7 @@ export type PodmanContainer = {
   NetworkSettings: { Networks: Record<string, { IPAddress: string }> };
   Config: { Labels: Labels; Env: string[] };
   HostConfig: Record<string, unknown>;
+  EffectiveCaps: string[] | null;
   Mounts: { Type: string; Name: string; Source: string; Destination: string }[];
   cgroup: { memory: string; cpu: string; pids: unknown };
 };

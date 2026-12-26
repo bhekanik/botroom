@@ -2,7 +2,7 @@ import { imageStartsPersonDesktop } from '../person-desktop.ts';
 import { NETWORKS } from './config.ts';
 import { timeout } from './deadlines.ts';
 import { fail } from './errors.ts';
-import { PIDS_LIMIT } from './hardening.ts';
+import { BROWSER_SANDBOX_CAP, hasCap, PIDS_LIMIT } from './hardening.ts';
 import { CONTAINER_ID, HOME, HOME_PATH, identityOf, LABEL_KEYS, labelsOf } from './labels.ts';
 import type { ComputerHost } from '../computer-host.ts';
 import type {
@@ -156,6 +156,7 @@ export function runArgs(
     '--user=1000:1000',
     '--hostname=botroom-computer',
     '--cap-drop=ALL',
+    `--cap-add=${BROWSER_SANDBOX_CAP}`,
     '--security-opt=no-new-privileges',
     `--memory=${host.config.memory}`,
     `--cpus=${host.config.cpus}`,
@@ -310,12 +311,10 @@ export async function resume(
       host.recreatable(container) && (await host.imageChanged(container, deadline));
     const zoneRecreated =
       host.recreatable(container) && !!zone && container.Config?.Labels?.botroomTimezone !== zone;
-    await host.personDesktop(
-      args,
-      egress?.recreate || imageRecreated || zoneRecreated ? host.config.image : container.Image,
-      deadline,
-    );
-    if (egress?.recreate || imageRecreated)
+    const sandboxRecreated = host.recreatable(container) && !hasCap(container, BROWSER_SANDBOX_CAP);
+    const recreated = egress?.recreate || imageRecreated || zoneRecreated || sandboxRecreated;
+    await host.personDesktop(args, recreated ? host.config.image : container.Image, deadline);
+    if (recreated)
       return {
         ...(await host.recreate(
           container as RecreatableContainer,
@@ -326,20 +325,8 @@ export async function resume(
           zone,
         )),
         ...(imageRecreated ? { imageRecreated } : {}),
+        ...(zoneRecreated ? { timezoneRecreated: true } : {}),
       };
-    if (zoneRecreated) {
-      return {
-        ...(await host.recreate(
-          container as RecreatableContainer,
-          workspace,
-          egress,
-          timeoutMs,
-          deadline,
-          zone,
-        )),
-        timezoneRecreated: true,
-      };
-    }
     const status = container.State?.Status;
     if (status !== 'running') {
       if ((await host.capacity(deadline)).running >= host.config.maxRunning)

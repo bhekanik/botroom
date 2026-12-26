@@ -129,6 +129,7 @@ test('create runs one locked-down container with exact flags, no host mounts and
     '--user=1000:1000',
     '--hostname=botroom-computer',
     '--cap-drop=ALL',
+    '--cap-add=SYS_CHROOT',
     '--security-opt=no-new-privileges',
     '--memory=2g',
     '--cpus=1',
@@ -153,7 +154,7 @@ test('create runs one locked-down container with exact flags, no host mounts and
     /^--userns=host/,
     /^--pid=host/,
     /^--ipc=host/,
-    /^--cap-add/,
+    /^--cap-add(?!=SYS_CHROOT$)/,
   ]) {
     assert.equal(
       run.some((arg) => forbidden.test(arg)),

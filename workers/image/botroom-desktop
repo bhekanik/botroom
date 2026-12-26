@@ -132,8 +132,8 @@ CHROME=(env "${OWN_HOME[@]}" HOME="$RUN/chrome-home" google-chrome-stable --no-f
   --user-data-dir="$PROFILE" "${PROXY_ARGS[@]}" "${QUIET_ARGS[@]}" --window-position=0,0 --window-size=1024,768)
 SANDBOX=${BOTROOM_SANDBOX_STATE:-/tmp/botroom-sandbox}
 SANDBOX_ARGS=()
-# What Chrome 157 says when Podman's default seccomp profile refuses the clone with namespace flags its sandbox makes,
-# measured in a worker's container on BuildHost and LinuxBox on 12 November 2026. It is one refusal in either of two lines,
+# What Chrome 157 says when Podman's default seccomp profile refuses the chroot its sandbox makes, because the container
+# has no CAP_SYS_CHROOT (D-1282): a container from a worker older than that decision. It is one refusal in either of two lines,
 # whichever Chrome notices first: "Zygote process exited prematurely with exit code -1 (namespace sandbox)" or "Failed
 # to receive hello message from zygote". The other two are its words when the host refuses user namespaces outright,
 # as Ubuntu's AppArmor rule does.
