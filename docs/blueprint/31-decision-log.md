@@ -9029,6 +9029,7 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 ### D-1267. A conversation opens at its latest message, and a pill counts the earlier unread ones (BK, 2026-12-24)
 
 - **Amends:** the landing rule of D-1137 for unread replies. Cards, questions and links to one message keep their landing.
+- **Amended by:** D-1286. The pill marks the conversation read.
 - **Why:** a conversation with unread replies opened at the first of them. A person who wanted only the newest message had to scroll through all the others. Other messaging apps open at the newest message and offer the way back up.
 - **Rules:**
   1. A bot's conversation opens at its latest message, also when it has unread replies.
@@ -9222,6 +9223,17 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Verification:** `test/workers/worker-computers.test.ts` runs each step through the coordinator and a worker. `test/computers/browse-action.test.ts` reads unlabelled fields. In Chrome, the same script showed typed values in `read`, `click` and `fill` before the change and none after it.
 - **Not covered:** the page's own text. If a page prints a typed value as text, the bot reads it.
 
+### D-1286. The earlier-unread pill marks the whole conversation read (BK, 2026-12-27, amends D-1267)
+
+- **Why:** the pill took the person to the first unread reply, but only the replies on screen were marked read. The person left, the dot was still there, and the next visit showed the pill again with a slightly smaller number. In other messaging apps, choosing the pill means "I have seen these".
+- **Rules:**
+  1. Choosing the pill marks every unread message in that conversation read, up to the newest one the page knew about. A reply that arrives later stays unread.
+  2. This includes failures. The pill counts them, so one that stayed unread would bring the pill back. `read-through` still never marks a failure. The client leaves receipts for them.
+  3. Scrolling up without the pill does not change: each reply is read when it is on screen.
+  4. The "New messages" divider stays for the rest of the visit.
+  5. If the request fails, the web says "Couldn’t mark them as read." with "Try again". The apps send it again after the next read of the conversation.
+- **Where:** `web/src/chat/use-read-all.ts`. The apps follow in D-NAT-229.
+- **Verification:** `web/test/chat/read-all.test.tsx`, `web/test/chat/unread-landing.test.tsx` and `web/e2e/unread-landing.spec.ts`.
 ### D-1287. People can dismiss failed sends and other notices without losing their drafts (2026-12-27, amends D-739 and D-1141)
 
 - **Why:** on the iPhone, a message that did not send stayed above the message box with only **Send again**. The person no longer wanted to send it and had no way to remove it. A search of both apps found the same fault in other notices.

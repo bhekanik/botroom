@@ -20,6 +20,7 @@ type Input = {
   scroller: RefObject<HTMLDivElement | null>;
   moved: RefObject<boolean>;
   landOnDivider: () => void;
+  readAll: () => void;
 };
 
 const receivedOf = (row: Row) =>
@@ -35,6 +36,7 @@ export function useEarlierUnread({
   scroller,
   moved,
   landOnDivider,
+  readAll,
 }: Input) {
   const [counted, setCounted] = useState<{ chat: string | null; count: number }>(NOTHING);
   const reached = useRef<string | null>(null);
@@ -80,6 +82,7 @@ export function useEarlierUnread({
     setCounted({ chat: chatId, count: 0 });
     showBoundary();
     landOnDivider();
+    readAll();
     scroller.current?.focus({ preventScroll: true });
   };
   return {

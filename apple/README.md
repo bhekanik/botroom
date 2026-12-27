@@ -433,9 +433,10 @@ ABOUT_USAGE_OUTPUT=/tmp/about-usage-mac ABOUT_USAGE_ORIGIN=http://127.0.0.1:3595
 Open a conversation with unread replies. It opens at the latest message.
 The New messages divider stays fixed for that visit.
 A pill at the top counts the unread replies above the view and goes to the first one, also when it lies above the loaded window.
+Choosing the pill marks the whole conversation read.
 Jump to latest reads the tail before scrolling there.
 
-A receipt requires an active, uncovered conversation and at least 48 pt of the reply on screen.
+Without the pill, a receipt requires an active, uncovered conversation and at least 48 pt of the reply on screen.
 The whole reply must fit when it is shorter than 48 pt. Reads alone send no receipt.
 The native probes measure bubble bounds without publishing geometry through SwiftUI observation.
 
@@ -448,7 +449,7 @@ agent-work run -- swift test --package-path apple/Packages/BotroomKit --jobs 5 -
 The Debug argument `--conversation-unread-fixture` opens 500 synthetic messages without loading an account.
 Use a separate app bundle for UI checks. `UnreadConversationMacTests` requires that isolated bundle,
 `BOTROOM_UNREAD_MAC_CHECK=1` and a `BOTROOM_UNREAD_MAC_LOG` path that the test runner can write to.
-It checks the landing at the latest reply, visible-only receipts, earlier-source navigation, the return to the latest reply and a reply that arrives behind Details.
+It checks the landing at the latest reply, visible-only receipts, the pill's navigation and its read of the whole conversation, the return to the latest reply and a reply that arrives behind Details.
 These fixture checks do not prove installed TestFlight or physical-device acceptance.
 
 ## Check conversation scrolling

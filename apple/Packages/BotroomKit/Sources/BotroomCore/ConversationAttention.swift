@@ -42,6 +42,7 @@ public final class ConversationAttention {
   private var unread: [TranscriptReceipt] = []
   public private(set) var received: [TranscriptReceipt] = []
   var known: [TranscriptReceipt] { received + unread }
+  private var unreadFailures: Set<Int> = []
   private var unreadCount = 0
   private var confirmed: Set<Int> = []
   private var active = false
@@ -53,6 +54,8 @@ public final class ConversationAttention {
   private var prepared = false
   private var pendingVisible: Set<String> = []
   private var pendingPageReceipts: [Int: TranscriptReceipt] = [:]
+  private var pendingThrough: Int?
+  private var readingThrough = false
   private var visitPrepared = false
   private var newestAtVisit = 0
   private var seen: Set<String> = []
@@ -113,7 +116,7 @@ public final class ConversationAttention {
     pendingPageReceipts = [:]
   }
 
-  public func invalidate() { close(); invalidated = true }
+  public func invalidate() { close(); pendingThrough = nil; invalidated = true }
 
   public func refresh(window: TranscriptWindow?, onlyIfWindowChanged: Bool = false) async {
     guard active, !invalidated, isCurrent() else { return }
@@ -140,6 +143,7 @@ public final class ConversationAttention {
       if context != response.data.context { confirmed = [] }
       context = response.data.context
       unread = response.data.unread.map { TranscriptReceipt(id: $0.eventId, messageKey: $0.messageKey) }
+      unreadFailures = Set(response.data.unread.filter { $0.kind == "failure" }.map(\.eventId))
       received = response.data.received.map { TranscriptReceipt(id: $0.eventId, messageKey: $0.messageKey) }
       unreadCount = response.data.chats.first { $0.chatId == chatId }?.unread ?? 0
       if !visitPrepared, let messages = self.window?.messages {
@@ -158,6 +162,7 @@ public final class ConversationAttention {
     } while readAgain && active
     reading = false
     if readAgain, active, !invalidated { Task { await refresh(window: self.window) } }
+    await flushReadThrough(allowContextRetry: false)
     if active, !invalidated, isCurrent(), context != nil, !pendingVisible.isEmpty {
       await flushPendingVisible(allowContextRetry: false)
     }
@@ -197,6 +202,51 @@ public final class ConversationAttention {
     earlier = nil
     reachedFirstUnread = true
     return target
+  }
+
+  public func readAll() async {
+    guard !invalidated, isCurrent(), let newest = unread.map(\.id).max() else { return }
+    pendingThrough = newest
+    await flushReadThrough(allowContextRetry: true)
+  }
+
+  private func flushReadThrough(allowContextRetry: Bool) async {
+    guard !readingThrough, !invalidated, isCurrent(), let context, let through = pendingThrough else { return }
+    readingThrough = true
+    let ids = unread.map(\.id).filter { $0 <= through }
+    let failures = unreadFailures.filter { $0 <= through }.sorted()
+    let result = await sendReadThrough(through, failures: failures, context: context)
+    readingThrough = false
+    guard !invalidated, isCurrent() else { return }
+    if case .ok = result {
+      if pendingThrough == through { pendingThrough = nil }
+      confirmed.formUnion(ids)
+      receiptFailed = false
+      revision &+= 1
+      onReceipt(ids)
+      return
+    }
+    signedOut(result)
+    receiptFailed = true
+    guard case .botroomError(let status, _, _) = result, status == 409, self.context == context else { return }
+    self.context = nil
+    if allowContextRetry { await refresh(window: window) }
+  }
+
+  private func sendReadThrough(_ through: Int, failures: [Int], context: String) async -> ServerReply {
+    guard let body = try? JSONEncoder().encode(Components.Schemas.AttentionReadThroughInput(chatId: chatId, context: context, through: through)) else {
+      return .notBotroom(status: 0)
+    }
+    var result = await request("/api/v1/attention/read-through", body: body)
+    for start in stride(from: 0, to: failures.count, by: 100) {
+      guard case .ok = result else { return result }
+      let ids = Array(failures[start..<min(start + 100, failures.count)])
+      guard let body = try? JSONEncoder().encode(Components.Schemas.AttentionReceiptInput(chatId: chatId, context: context, eventIds: ids)) else {
+        return .notBotroom(status: 0)
+      }
+      result = await request("/api/v1/attention/receipts", body: body)
+    }
+    return result
   }
 
   public func recordVisible(_ messageIDs: Set<String>, pageReceipts: [TranscriptReceipt], allowed: Bool) async {

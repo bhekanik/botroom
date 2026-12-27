@@ -50,6 +50,17 @@ actor UnreadConversationHTTP: HTTPClient {
       batches.append(ids)
       read.formUnion(ids)
       data = ["saved": true]
+    case "/api/v1/attention/read-through":
+      guard releaseFile == nil else {
+        return HTTPResult(status: 503, headers: [:], body: Data(#"{"error":{"code":"unavailable","message":"This fixture reads only what the view shows."}}"#.utf8))
+      }
+      guard request.httpMethod == "POST", let body = request.httpBody,
+            let input = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+            input["chatId"] as? String == "scroll", input["context"] as? String == "unread-fixture",
+            let through = input["through"] as? Int else { throw .unreachable }
+      let marked = unread.filter { $0 <= through }
+      read.formUnion(marked)
+      data = ["saved": true, "marked": marked.count]
     case "/api/v1/chats/scroll/transcript":
       if value("entry") != nil {
         if let releaseFile {

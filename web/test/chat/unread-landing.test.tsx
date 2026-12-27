@@ -72,6 +72,7 @@ function open({
 }) {
   const { el, list } = transcript(rows);
   const showBoundary = vi.fn();
+  const readAll = vi.fn();
   const visit = { boundary: String(unread[0]), boundaryAboveWindow, showBoundary };
   const seen = attention(unread, total);
   const view = renderHook(() => {
@@ -100,6 +101,7 @@ function open({
       scroller,
       moved: scroll.moved,
       landOnDivider: scroll.landOnDivider,
+      readAll,
     });
     return { ...scroll, ...earlier };
   });
@@ -112,7 +114,7 @@ function open({
       el.scrollTop = top;
       view.result.current.countEarlierUnread();
     });
-  return { el, view, showBoundary, scrollTo };
+  return { el, view, showBoundary, readAll, scrollTo };
 }
 
 const five = [divider, reply(1), reply(2), reply(3), reply(4), reply(5)];
@@ -138,9 +140,13 @@ describe('opening a conversation with unread replies', () => {
   });
 
   it('goes to the divider when asked and offers nothing more in that visit', () => {
-    const { el, view, showBoundary, scrollTo } = open({ rows: five, unread: [1, 2, 3, 4, 5] });
+    const { el, view, showBoundary, readAll, scrollTo } = open({
+      rows: five,
+      unread: [1, 2, 3, 4, 5],
+    });
     act(() => view.result.current.jumpToEarlier());
     expect(showBoundary).toHaveBeenCalledOnce();
+    expect(readAll).toHaveBeenCalledOnce();
     expect(el.scrollTop).toBe(0);
     expect(view.result.current.earlierUnread).toBe(0);
     scrollTo(five.length * ROW);
@@ -148,13 +154,14 @@ describe('opening a conversation with unread replies', () => {
   });
 
   it('counts down as the person scrolls up and stops at the divider', () => {
-    const { view, scrollTo } = open({ rows: five, unread: [1, 2, 3, 4, 5] });
+    const { view, readAll, scrollTo } = open({ rows: five, unread: [1, 2, 3, 4, 5] });
     scrollTo(ROW * 2);
     expect(view.result.current.earlierUnread).toBe(1);
     scrollTo(0);
     expect(view.result.current.earlierUnread).toBe(0);
     scrollTo(five.length * ROW);
     expect(view.result.current.earlierUnread).toBe(0);
+    expect(readAll).not.toHaveBeenCalled();
   });
 
   it('offers nothing when every unread reply is in view', () => {

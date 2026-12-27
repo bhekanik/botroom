@@ -270,6 +270,59 @@ extension ConversationAttentionTests {
     #expect(value.earlier == nil && value.earlierUnreadCount == 0)
   }
 
+  private static let readThrough = "POST /api/v1/attention/read-through"
+  private static let receipts = "POST /api/v1/attention/receipts"
+  private static let marked = ScriptedCommands.ok(200, #"{"data":{"saved":true,"marked":2},\#(ScriptedCommands.meta)}"#)
+  private static let saved = ScriptedCommands.ok(200, #"{"data":{"saved":true},\#(ScriptedCommands.meta)}"#)
+
+  private func sent(_ http: ScriptedCommands, _ route: String) throws -> [[String: Any]] {
+    try http.bodies(route).map { try #require(JSONSerialization.jsonObject(with: $0) as? [String: Any]) }
+  }
+
+  @Test func readingAllMarksTheConversationThroughItsNewestUnreadEventAndItsFailures() async throws {
+    let http = ScriptedCommands()
+    let page = body([(1, "a"), (2, "b"), (9, "z")], count: 41).replacingOccurrences(of: #""messageKey":"[\"b\",0]","kind":"reply""#, with: #""messageKey":"[\"b\",0]","kind":"failure""#)
+    http.replies["GET /api/v1/attention"] = [ScriptedCommands.ok(200, page)]
+    http.replies[Self.readThrough] = [Self.marked]
+    http.replies[Self.receipts] = [Self.saved]
+    var confirmed: [[Int]] = []
+    let value = ConversationAttention(chatId: "chat", address: try BotroomAddress.parse("https://botroom.example"), cookie: "session", http: http,
+                                      onReceipt: { confirmed.append($0) })
+    await value.open(window: window(["z"]))
+    #expect(value.showFirstUnread() == MessageReference(entryId: "a", messageIndex: 0))
+    await value.readAll()
+    let through = try sent(http, Self.readThrough)
+    #expect(through.count == 1 && through[0]["through"] as? Int == 9 && through[0]["chatId"] as? String == "chat")
+    #expect(try sent(http, Self.receipts).map { $0["eventIds"] as? [Int] } == [[2]])
+    #expect(confirmed == [[1, 2, 9]])
+    #expect(value.divider == MessageReference(entryId: "a", messageIndex: 0), "The divider stays for the visit.")
+  }
+
+  @Test func aReadingAllThatFailsIsSentAgainAfterTheNextRead() async throws {
+    let http = ScriptedCommands()
+    let page = body([(1, "a"), (2, "b")])
+    http.replies["GET /api/v1/attention"] = [ScriptedCommands.ok(200, page), ScriptedCommands.ok(200, body([(1, "a"), (2, "b"), (3, "c")]))]
+    http.replies[Self.readThrough] = [.failure(.unreachable), Self.marked]
+    let value = make(http)
+    await value.open(window: window(["a", "b"]))
+    await value.readAll()
+    #expect(value.receiptFailed)
+    value.close()
+    await value.open(window: window(["a", "b", "c"]))
+    #expect(try sent(http, Self.readThrough).map { $0["through"] as? Int } == [2, 2], "A reply that came later stays unread.")
+    #expect(!value.receiptFailed)
+  }
+
+  @Test func aReadingAllWithAnOldSessionReadsAgainAndRetriesOnce() async throws {
+    let http = ScriptedCommands()
+    http.replies["GET /api/v1/attention"] = [ScriptedCommands.ok(200, body([(1, "a")])), ScriptedCommands.ok(200, body([(1, "a")], context: "new"))]
+    http.replies[Self.readThrough] = Array(repeating: ScriptedCommands.error(409, "stale_cursor"), count: 3)
+    let value = make(http)
+    await value.open(window: window(["a"]))
+    await value.readAll()
+    #expect(try sent(http, Self.readThrough).map { $0["context"] as? String } == ["session", "new"])
+  }
+
   @Test func unreadEventPostsEvenWhenOmittedFromReceivedAndPageReceipts() async throws {
     let http = ScriptedCommands()
     let unreadOnly = #"{"data":{"context":"session","chats":[{"chatId":"chat","botId":"bot","unread":1,"replies":1,"failures":0,"pending":0,"actionable":0}],"items":[],"unread":[{"eventId":7,"chatId":"chat","messageKey":"[\"a\",0]","kind":"reply","at":null}],"received":[]},\#(ScriptedCommands.meta)}"#

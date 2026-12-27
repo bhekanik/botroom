@@ -1276,6 +1276,7 @@ struct EarlierUnreadPill: View {
         Button {
           Haptics.play(.tap)
           if let target = attention.showFirstUnread() { show(target) }
+          Task { await attention.readAll() }
         } label: {
           Label(Copy.earlierUnread(count), systemImage: "arrow.up")
             .font(Typography.caption)
