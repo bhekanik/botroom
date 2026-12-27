@@ -9245,3 +9245,11 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Guided setup:** **Skip setup** no longer puts the bot in Needs you. The person had already answered. The row in the bot panel still resumes it. This amends D-739.
 - **Not covered:** [the dead ends that need new server behaviour](../issues/dead-ends-that-need-the-server.md).
 - **Verification:** `web/test/chat/composer-send.test.tsx`, `web/test/attachments/composer-files.test.ts`, `web/test/groups/`, `web/test/web-search/search-setup-card.test.tsx` and `test/notifications/attention-runtime.test.ts`.
+
+### D-1288. Full access uses the computer owner's CLI profiles (2026-12-27, amends D-570)
+
+The coordinator selects the personal profile only when placement and dispatch both have Full access. The worker also requires general execution. Ask every time retains the separate home even for an approved command. Older workers and coordinators keep the previous behaviour.
+
+A separate home on a full-access computer hid installed tools' sign-ins without preventing access to their files. Full access now uses the person's home and login path directly. The worker still filters environment variables. Page uploads stay inside the bot home.
+
+Auto-review checks the underlying command for a single literal Python version or doctor check with optional JSON output filtering. Dynamic subprocesses and other risky code still need review.

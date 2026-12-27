@@ -373,3 +373,43 @@ test('a configured command still runs as the person, with their HOME', async (t)
   for (const key of ['SSH_AUTH_SOCK', 'GH_TOKEN', 'GITHUB_TOKEN', 'AWS_PROFILE'])
     assert.equal(env[key], undefined, key);
 });
+
+test('Full access uses the personal profile for unlisted tools without forwarding tokens', async (t) => {
+  const { agent, dir, state } = worker(t);
+  const config = join(dir, 'custom');
+  mkdirSync(config);
+  writeFileSync(join(config, 'profile'), 'personal');
+  writeFileSync(
+    join(dir, 'sample-cli'),
+    '#!/bin/sh\necho "profile=$(cat "$XDG_CONFIG_HOME/profile")"\nenv\n',
+    { mode: 0o700 },
+  );
+  agent.personHome = () => dir;
+  agent.loginPath = async () => dir + ':/usr/bin:/bin';
+  withEnv(t, { ...CREDENTIALS, XDG_CONFIG_HOME: config });
+  await agent.execute({ ...shell('personal', 'sample-cli'), personalProfile: true }, 1);
+  const env = envOf(agent, 'personal');
+  assert.equal(env.HOME, dir);
+  assert.equal(env.profile, 'personal');
+  assert.equal(env.PATH, await agent.loginPath());
+  assert.equal(env.BOTROOM_BOT_HOME, join(state, 'bot-homes', 'bot-a'));
+  for (const key of Object.keys(CREDENTIALS)) assert.equal(env[key], undefined);
+  for (const engine of ['claude', 'codex'] as const) {
+    const job = {
+      id: 'native',
+      workspaceId: '~',
+      kind: 'agent' as const,
+      botId: 'bot-a',
+      engine,
+      fullAccess: true,
+      deadline: Date.now() + 5000,
+      prompt: 'check',
+    };
+    const native = await agent.nativeEnvironment({ ...job, personalProfile: true });
+    assert.equal(native.HOME, dir);
+    assert.equal(native.XDG_CONFIG_HOME, config);
+    assert.notEqual((await agent.nativeEnvironment(job)).HOME, dir);
+  }
+  await agent.execute({ ...shell('invalid', 'env', '../escape'), personalProfile: true }, 1);
+  assert.equal(agent.row('invalid')!.status, 'failed');
+});

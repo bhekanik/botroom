@@ -1,7 +1,13 @@
 import { existsSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import { runProcess, sanitizedEnv } from '../process.ts';
-import { botEnvironment, botHome, claudeHome, writeBotBin } from '../bot-home.ts';
+import {
+  botEnvironment,
+  botHome,
+  claudeHome,
+  personalEnvironment,
+  writeBotBin,
+} from '../bot-home.ts';
 import { INSTALLED_CLIS } from './inventory.ts';
 import type { WorkerAgent } from '../agent.ts';
 import type { AgentJob, ShellJob } from './messages.ts';
@@ -55,6 +61,8 @@ function miseEnv(personHome: string): Record<string, string> {
 
 export async function shellEnvironment(agent: WorkerAgent, job: ShellJob) {
   const home = botHome(agent.config.stateDir, job.botId);
+  if (job.personalProfile === true && agent.config.generalExecution)
+    return personalEnvironment(agent.personHome(), await agent.loginPath(), home);
   return botEnvironment(
     home,
     `${await agent.botBin()}:${await agent.loginPath()}`,
@@ -64,6 +72,10 @@ export async function shellEnvironment(agent: WorkerAgent, job: ShellJob) {
 }
 
 export async function nativeEnvironment(agent: WorkerAgent, job: AgentJob) {
+  if (job.personalProfile === true && job.fullAccess === true && agent.config.generalExecution) {
+    const home = botHome(agent.config.stateDir, job.botId);
+    return personalEnvironment(agent.personHome(), await agent.loginPath(), home);
+  }
   const path = `${await agent.botBin()}:${process.env.PATH || '/usr/bin:/bin'}`;
   const mise = miseEnv(agent.personHome());
   if (job.engine === 'claude')
