@@ -90,6 +90,10 @@ function renderSvgToPng(svg: string, width: number | undefined, cid: string): Bu
   return png;
 }
 
+export function renderSafeSvgToPng(svg: string, width?: number, label = 'svg'): Buffer {
+  return renderSvgToPng(svg, width, label);
+}
+
 export function resolveGmailInlineImages(
   images: readonly GmailInlineImageInput[] | undefined,
 ): ResolvedInlineImage[] {

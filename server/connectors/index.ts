@@ -70,6 +70,7 @@ export {
   parseMxrComposeOutput,
 } from './managed/mxr-fallback.ts';
 export {
+  renderSafeSvgToPng,
   resolveGmailInlineImages,
   rewriteCidImages,
   type ResolvedInlineImage,

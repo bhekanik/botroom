@@ -297,14 +297,21 @@ export async function resume(
     throw fail('invalid_person', true);
   const container = await host.owned(args.id, workspace, deadline);
   if (!container) throw fail('computer_not_found', true);
-  const egress = await host.prepareEgress(
-    args,
-    workspace,
-    container.Config?.Labels?.botroomHome ?? null,
-    deadline,
-    container,
-    { recreate: true },
-  );
+  const home = container.Config?.Labels?.botroomHome;
+  if (
+    container.State?.Status !== 'running' &&
+    typeof home === 'string' &&
+    HOME.test(home) &&
+    (await host.find(workspace, { botroomHome: home }, deadline)).some(
+      (other) =>
+        other.Id !== container.Id &&
+        (other.State?.Status === 'running' || other.State?.Status === 'paused'),
+    )
+  )
+    throw fail('computer_home_in_use', true);
+  const egress = await host.prepareEgress(args, workspace, home ?? null, deadline, container, {
+    recreate: true,
+  });
   return host.withDenials(egress, async () => {
     const zone = zoneOf(args.timezone) ?? zoneOf(container.Config?.Labels?.botroomTimezone);
     const imageRecreated =
@@ -337,7 +344,6 @@ export async function resume(
           ['exited', 'stopped'].includes(status as string) &&
           (await host.pauseMode()) === 'stop'
         ) {
-          const home = container.Config?.Labels?.botroomHome;
           if (typeof home === 'string' && HOME.test(home))
             await host.homeRoom(workspace, home, deadline);
           await host.podman(['start', args.id as string], { deadline });

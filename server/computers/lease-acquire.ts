@@ -176,6 +176,36 @@ export function acquire(
       )
     )
       return manager.wait(job, 'provider_operation_needs_review');
+    const botId = job.botId ?? null;
+    const mine = manager.data.computers.filter(
+      (item) =>
+        item.role === 'primary' &&
+        (item.botId ?? null) === botId &&
+        (item.profile ?? 'general') === (job.profile ?? 'general'),
+    );
+    const busy = mine.find((item) => item.lease) ?? null;
+    const primaryBusy = !!busy;
+    if (!primaryBusy && botId) {
+      const targetHome = homeOf(manager.data.workspaceId, botId, job.profile);
+      const sharedPeers = manager.data.computers.filter(
+        (item) =>
+          item.role === 'primary' &&
+          (item.botId ?? null) === botId &&
+          (item.profile ?? 'general') !== (job.profile ?? 'general') &&
+          homeOf(manager.data.workspaceId, botId, item.profile) === targetHome &&
+          ACTIVE.has(item.state),
+      );
+      for (const peer of sharedPeers) {
+        const peerBusy = Boolean(
+          peer.actionPending ||
+          peer.control ||
+          (peer.jobId && manager.awaiting(peer.jobId) === true),
+        );
+        if (peerBusy) return manager.wait(job, 'computer_home_in_use');
+        const paused = await manager.pause(peer, 'idle_or_recovery_or_budget');
+        if (!paused) return manager.wait(job, 'computer_home_in_use');
+      }
+    }
     if (manager.data.computers.filter((c) => ACTIVE.has(c.state)).length >= manager.concurrency)
       return manager.wait(job, 'concurrency_limit');
     const spent = manager.used(jobId);
@@ -186,7 +216,6 @@ export function acquire(
     if (duration < MINUTE) return manager.wait(job, 'cloud_budget_exhausted');
     const refused = manager.admit({ jobId, durationMs: duration, running: manager.running() });
     if (refused) return manager.wait(job, refused);
-    const botId = job.botId ?? null;
     let egress: string[];
     try {
       egress = manager.egressFor({ botId, account: manager.accountOf(jobId) });
@@ -194,12 +223,6 @@ export function acquire(
       if (error instanceof ComputerError) return manager.wait(job, error.code);
       throw error;
     }
-    const mine = manager.data.computers.filter(
-      (item) =>
-        item.role === 'primary' &&
-        (item.botId ?? null) === botId &&
-        (item.profile ?? 'general') === (job.profile ?? 'general'),
-    );
     if (
       mine.some((item) =>
         manager.data.checkpoints.some((cp) => cp.sourceId === item.id && cp.state === 'pending'),
@@ -207,7 +230,6 @@ export function acquire(
     ) {
       return manager.wait(job, 'checkpoint_outcome_unknown');
     }
-    const busy = mine.find((item) => item.lease) ?? null;
     let placement: Placement | null = null;
     if (!busy && botId && typeof manager.provider.place === 'function') {
       try {
@@ -233,7 +255,6 @@ export function acquire(
       (placement
         ? mine.find((item) => hostOf(item) === placement.hostId)
         : mine[0])) as ComputerRecord;
-    const primaryBusy = !!busy;
     if (primaryBusy && !manager.baseline(botId, job.profile))
       return manager.wait(job, 'no_committed_clone_safe_checkpoint');
     if (
@@ -424,7 +445,20 @@ export function acquire(
       c.problem = 'allocation_unconfirmed';
       manager.save();
       if (c.providerId && !c.identityMismatch) await manager.pause(c, 'allocation_unconfirmed');
-      return manager.wait(job, 'allocation_unconfirmed_reconcile_required');
+      const fault = error as ComputerFault | undefined;
+      const detail =
+        typeof fault?.reason === 'string' && fault.reason
+          ? fault.reason
+          : typeof fault?.code === 'string' && fault.code
+            ? fault.code
+            : error instanceof Error && error.message
+              ? error.message
+              : undefined;
+      return manager.wait(
+        job,
+        'allocation_unconfirmed_reconcile_required',
+        detail ? { ...fault, reason: detail } : null,
+      );
     }
   });
 }
