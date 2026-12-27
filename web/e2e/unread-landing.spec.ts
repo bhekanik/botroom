@@ -46,4 +46,14 @@ test('a conversation with unread replies opens at the latest one and offers the 
   await expect(page.getByText('New messages', { exact: true })).toBeInViewport();
   await expect(pill).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath('earlier.png') });
+
+  await expect.poll(() => unreadOf(page, chatId)).toBe(0);
+  await expect(page.getByText('New messages', { exact: true })).toBeInViewport();
+  await page.goto('/');
+  const row = page.locator('[data-bot-row]').filter({ hasText: name });
+  await expect(row).toBeVisible();
+  await expect(row.getByRole('img', { name: 'New reply' })).toHaveCount(0);
+  await row.click();
+  await expect(latest).toBeInViewport();
+  await expect(pill).toHaveCount(0);
 });

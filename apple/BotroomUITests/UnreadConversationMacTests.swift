@@ -32,9 +32,8 @@ final class UnreadConversationMacTests: XCTestCase {
     XCTAssertTrue(reply499.waitForExistence(timeout: 5))
     XCTAssertTrue(jump.waitForNonExistence(timeout: 5))
     capture(app, "mac-unread-latest")
-    let final = try waitForReceipt(499, path: log)
-    XCTAssertTrue(final.contains(499))
-    XCTAssertFalse(final.contains(101), "Replies never displayed must stay unread.")
+    let final = try waitForReceipt(101, path: log)
+    XCTAssertEqual(final, Set(stride(from: 1, to: 500, by: 2)), "The pill reads every unread reply, also those never displayed.")
   }
 
   @MainActor func testAReplyBehindDetailsStaysUnreadUntilDismissal() throws {

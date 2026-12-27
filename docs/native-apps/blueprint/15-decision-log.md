@@ -1454,7 +1454,7 @@ This amends D-NAT-026. After Apple approved 1.0 for the App Store on 21 December
 
 ### D-NAT-226. The apps open a conversation at its latest message and count the earlier unread ones (BK, 2026-12-24)
 
-This amends D-NAT-179 and D-NAT-202, and follows D-1267. Opening a bot that has unread replies no longer goes to the first of them.
+This amends D-NAT-179 and D-NAT-202, and follows D-1267. D-NAT-229 amends it. Opening a bot that has unread replies no longer goes to the first of them.
 
 - **Landing:** `RoomStore.openWaiting` still goes to a waiting card. With only unread replies it clears a saved reading place and opens at the latest message. A notification of one reply still opens at that reply.
 - **Pill:** `EarlierUnreadPill` floats at the top of the transcript on iPhone and Mac. `ConversationAttention.earlierUnreadCount` takes the server's count for the chat, less the replies seen in this visit and the replies that arrived during it. The pill shows only after the first measurement of the view, so it does not flash when the first unread reply is already in view.
@@ -1475,3 +1475,7 @@ BK asked a bot something, and the Lock Screen still said **Working** 71 minutes 
 ### D-NAT-228. The computer bar shows only while the bot uses its computer, and it can be hidden (Claude, 2026-12-26)
 
 This amends D-NAT-206 and follows D-1280. `BotComputerStatus.isWorking` and `CloudJob.inUse` read the server's `inUse`. A server that does not send it keeps the old behaviour. The working bar has a Hide button (`conversation.computer.hide`). `LiveTarget` does not carry `inUse`, because a changed target makes `LiveScreenController` connect again.
+
+### D-NAT-229. The earlier-unread pill marks the whole conversation read (BK, 2026-12-27)
+
+This amends D-NAT-226 and follows D-1286. `EarlierUnreadPill` calls `ConversationAttention.readAll()` after `showFirstUnread()`. It sends one `attention.readThrough` for the conversation, then receipts for its unread failures. A request that fails stays pending and is sent again after the next read of the conversation, also in a later visit.

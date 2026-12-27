@@ -59,7 +59,9 @@ final class NativeBotListTests: XCTestCase {
     try await see(text("Answer 12.", app), in: app)
     XCTAssertTrue(earlier.waitForNonExistence(timeout: 5))
     capture(app, "landing-earlier-unread-light")
+    try await until { try await Self.posts(at: self.origin).contains { $0.path.hasSuffix("/read-through") && $0.body["chatId"] as? String == "chat-news" } }
     back(app)
+    try await until { !self.row(app, "News").label.contains("New reply") }
     row(app, "Chef").tap()
     XCTAssertTrue(app.buttons["thread.close"].waitForExistence(timeout: 15), app.debugDescription)
     XCTAssertTrue(text("tiles@example.com", app).waitForExistence(timeout: 15))

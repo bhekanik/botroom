@@ -15,6 +15,7 @@ import { useSentText } from './use-sent-text';
 import { useConversationReceipts } from './use-conversation-receipts';
 import { useUnreadVisit } from './use-unread-visit';
 import { useEarlierUnread } from './use-earlier-unread';
+import { useReadAll } from './use-read-all';
 import { useConversationRows } from './use-conversation-rows';
 import { useRowJumps } from './use-row-jumps';
 import { useFailureSeen } from './use-failure-seen';
@@ -83,6 +84,7 @@ export function useConversation() {
       card,
       at,
     });
+  const readAll = useReadAll({ state, chatId, context, refresh });
   const { earlierUnread, countEarlierUnread, jumpToEarlier } = useEarlierUnread({
     chatId: openChat,
     ready: ready && !card && !at,
@@ -93,6 +95,7 @@ export function useConversation() {
     scroller,
     moved,
     landOnDivider,
+    readAll,
   });
   useCardLanding({ ws, grantTarget, anchorPending, rows, list, scroller, begin: beginLanding });
   const revealMessage = useMessageReveal({
