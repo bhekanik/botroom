@@ -123,20 +123,26 @@ export function wireToolExtension(before: ToolsInput, late: Late, extra: Extra) 
           currentModel: (chat) => currentModel(chat),
           appGuide: (chat) => appGuide(recordedAccount(chat.id)),
           accountOf: (chat) => accountOf(chat),
-          localMailAvailable: (chat) => {
+          pairedTools: (chat) => {
             const account = accountOf(chat);
-            return execution
+            const workers = execution
               .workers()
-              .some(
+              .filter(
                 (worker) =>
                   worker.account === account &&
                   !worker.revoked &&
                   worker.generalExecution &&
-                  (worker.inventory?.connectors?.mxr || worker.capabilities.includes('tool:mxr')) &&
                   [...chat.lineage, chat.botId].every(
                     (id) => worker.botIds.includes('*') || worker.botIds.includes(id),
                   ),
               );
+            return {
+              localMail: workers.some(
+                (worker) =>
+                  worker.inventory?.connectors?.mxr || worker.capabilities.includes('tool:mxr'),
+              ),
+              personalProfile: workers.some((worker) => worker.access === 'full'),
+            };
           },
           codingHarnessAvailable: (account) => hasCodingHarnessWorker(execution.workers(), account),
           routineScriptsFor: (botId, account) => routineScripts.promptIndex(botId, account),

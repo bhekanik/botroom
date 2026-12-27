@@ -67,7 +67,7 @@ export function pageTools<Tool>({
               minLength: 1,
               maxLength: 1000,
               description:
-                'A folder (with an index.html) or one .html or .md file in your bot home on your computer.',
+                'A folder (with an index.html) or one .html or .md file in your home on your computer.',
             }),
           ),
           computer: Type.Optional(
