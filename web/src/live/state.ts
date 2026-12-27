@@ -41,7 +41,7 @@ export function fetchState(
   const base = client ? accountBase(client) : undefined;
   const knownChat = !!chatId && !!base?.chats.some((chat) => chat.id === chatId);
   const scoped =
-    !whole && !forced && !!chatId && !!base && (prefetch || (streamLive && !prev && knownChat));
+    !whole && !!chatId && !!base && (prefetch || (!forced && streamLive && !prev && knownChat));
   const query = chatId
     ? `?chat=${encodeURIComponent(chatId)}${skip ? '&transcript=none' : ''}${scoped ? '&scope=chat' : ''}`
     : '';
@@ -178,7 +178,9 @@ export function useWarmConversation() {
   const { status } = useLive();
   const client = useQueryClient();
   return (chatId: string): Promise<void> => {
-    if (status !== 'live' || client.getQueryState(stateKey(chatId))) return Promise.resolve();
+    const held = client.getQueryState(stateKey(chatId));
+    if (status !== 'live' || held?.data !== undefined || held?.fetchStatus === 'fetching')
+      return Promise.resolve();
     return client.prefetchQuery({
       queryKey: stateKey(chatId),
       queryFn: ({ signal }) =>

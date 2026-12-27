@@ -169,6 +169,7 @@ export function apnsNotification(
         ? `chat:${hash(input.chatId)}`
         : `bot:${hash(botId)}`;
   notification.mutableContent = true;
+  if (!test && input.chatId && !input.groupId) notification.contentAvailable = true;
   notification.interruptionLevel = prio.level;
   if (prio.sound) notification.sound = prio.sound;
   notification.aps['relevance-score'] = prio.relevance;

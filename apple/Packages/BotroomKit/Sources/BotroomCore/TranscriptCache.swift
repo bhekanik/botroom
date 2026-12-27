@@ -3,7 +3,7 @@ import Foundation
 
 public struct TranscriptCache: Sendable {
   static let maximumEntries = 150
-  static let maximumConversations = 10
+  static let maximumConversations = 24
   private let directory: URL
 
   public init(directory: URL) { self.directory = directory }
@@ -21,9 +21,20 @@ public struct TranscriptCache: Sendable {
     return saved
   }
 
-  func heldWindow(chatId: String) -> TranscriptWindow? {
-    (stored(chatId: chatId, view: .standard) ?? stored(chatId: chatId, view: .nerd))?.window
+  struct Saved {
+    let pages: [TranscriptPage]
+    let window: TranscriptWindow
+    let view: TranscriptView
   }
+
+  func saved(chatId: String) -> Saved? {
+    for view in [TranscriptView.standard, .nerd] {
+      if let found = stored(chatId: chatId, view: view) { return Saved(pages: found.pages, window: found.window, view: view) }
+    }
+    return nil
+  }
+
+  var hasRoom: Bool { ((try? files().count) ?? 0) < Self.maximumConversations }
 
   private func stored(chatId: String, view: TranscriptView) -> (pages: [TranscriptPage], window: TranscriptWindow)? {
     guard let data = try? Data(contentsOf: file(chatId)),
@@ -72,6 +83,13 @@ public struct TranscriptCache: Sendable {
   func remove(chatId: String) { try? FileManager.default.removeItem(at: file(chatId)) }
 
   func wipe() { try? FileManager.default.removeItem(at: directory) }
+
+  static func appending(_ page: TranscriptPage, to pages: [TranscriptPage]) -> [TranscriptPage] {
+    var pages = pages
+    if pages.last?.entryIds.isEmpty == true, page.entryIds.isEmpty { pages.removeLast() }
+    pages.append(page.settled)
+    return bounded(pages)
+  }
 
   static func bounded(_ pages: [TranscriptPage]) -> [TranscriptPage] {
     var pages = pages

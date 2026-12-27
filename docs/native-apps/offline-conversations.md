@@ -1,11 +1,18 @@
-# Recently opened conversations remain readable offline
+# Conversations stay current while closed and remain readable offline
 
 Open a bot's conversation while connected. Quit Botroom, then reopen that bot while offline.
 The saved messages draw before the transcript read and remain readable when the read fails.
 Send and Stop wait for a fresh accepted workspace snapshot and a live connection.
 An unfinished live reply never becomes a saved message.
 
-The app keeps up to ten recently read conversations, with at most 150 transcript entries each.
+The app keeps up to 24 conversations, with at most 150 transcript entries each.
+It fills them before the person opens them (D-1283, `ClosedConversationUpdates.swift`):
+
+- When the app starts, returns to the front or reconnects, it reads what each bot's conversation missed, four at a time.
+- When a message arrives for a conversation that is not open, the app reads it at once.
+- When a notification for a bot's conversation reaches an iPhone, iOS can wake the app for a moment to read that conversation. iOS decides if and when. It does not wake an app that the person swiped away.
+- After more than one page of missed entries, the app keeps the newest page and drops the older saved ones.
+
 An entry can contain several messages. Whole-page checkpoints preserve server positions when the default view filters entries.
 Older checkpoints leave the saved tail first. The open in-memory conversation can still page beyond the saved limit while connected.
 

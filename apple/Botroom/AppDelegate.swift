@@ -7,7 +7,7 @@ import UIKit
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
   static let refreshTaskIdentifier = "xyz.planetaryescape.Botroom.refresh"
-  @MainActor static var onBackgroundRefresh: (@MainActor () async -> Void)?
+  @MainActor static var onBackgroundRefresh: (@MainActor (_ chatId: String?) async -> Void)?
   @MainActor static var onMemoryWarning: (@MainActor () -> Void)?
 
   private static let waitingActionType = "xyz.planetaryescape.Botroom.quick.waiting"
@@ -69,6 +69,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
   ) {
     let payload = PushPayload(userInfo: userInfo)
+    if [.input, .escalation, .result].contains(payload.kind), let chatId = payload.resolvedChatId,
+       application.applicationState != .active {
+      nonisolated(unsafe) let finish = completionHandler
+      Task { @MainActor in
+        await Self.onBackgroundRefresh?(chatId)
+        finish(.newData)
+      }
+      return
+    }
     guard payload.kind == .clear || payload.kind == .badge else {
       completionHandler(.noData)
       return
@@ -98,7 +107,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
   private static func handleBackgroundRefresh(_ task: BGAppRefreshTask) {
     scheduleBackgroundRefresh()
     let work = Task { @MainActor in
-      await onBackgroundRefresh?()
+      await onBackgroundRefresh?(nil)
     }
     task.expirationHandler = {
       work.cancel()

@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { stateKey, type WorkspaceState } from '@/data';
+import { patchState, stateKey, type WorkspaceState } from '@/data';
 
 const KEEP_MS = 120_000;
 type ProgressPatch = {
@@ -32,9 +32,8 @@ export function applyProgressPatch(
   if (known && known.cursor !== null && cursor !== null && cursor < known.cursor) return;
   const next: ProgressPatch = { progress, cursor, at };
   patches.set(chatId, next);
-  client.setQueryData<WorkspaceState>(stateKey(chatId), (state) =>
-    state ? patchProgress(state, next) : state,
-  );
+  const query = client.getQueryCache().find({ queryKey: stateKey(chatId), exact: true });
+  if (query) patchState(client, query, (state) => patchProgress(state, next));
 }
 
 export function withProgressPatches(

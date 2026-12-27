@@ -9184,3 +9184,17 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Options rejected:** (a) `seccomp=unconfined`, for D-655's reason; (b) a copy of the seccomp profile that allows `chroot`: it worked too, but each host, and the virtual machine on a Mac, would need the file and its updates.
 - **Verification:** the current bot image on Podman 6.1.4 with the worker's flags. Without the capability Chrome stopped with the namespace error. With it, `botroom-ready` said `sandbox: on`, and a page's process had its own user, process and network namespaces. `test/workers/worker-computers.test.ts` and `test/computers/computer-recreate.test.ts`.
 - **Not covered:** a host gets this only with a host worker release. Until then it says "Browser sandbox unavailable on this computer". A host that refuses user namespaces still says so.
+
+### D-1283. Every bot's conversation stays current while it is closed (Claude, 2026-12-26, amends D-1170, D-1175 and D-1190)
+
+- **Why:** BK opened a bot and saw old messages for about a second, so the first message on screen could not be trusted. Both apps got the event for a new message at once, but used it only for the open conversation. The web marked the others out of date and read them when they were opened. The iPhone and Mac apps ignored it.
+- **Three faults made it worse:**
+  1. On the web, a change in any bot's activity marked every held chat as current again. A chat opened in the next 15 seconds then showed old messages and read nothing.
+  2. The web dropped a warmed chat after an hour and never warmed it again, so a tab that stayed open went back to a loading skeleton.
+  3. The iPhone's background refresh called `RoomStore.read()`, which discards its answer once the app is in the background. It did nothing.
+- **Rule, web:** a new message in a held chat is read at once, and the rest of that chat (cards, jobs, receipts) one second after its events stop (`web/src/live/held-chats.ts`). After a reconnect or a stream reset, every held chat that is out of date is read, four at a time, at most 24. A live patch never makes an out-of-date chat count as current (`patchState` in `web/src/data/state-key.ts`). Roster chats stay in memory while the tab is open. The six chats kept for the next visit are the last six the person viewed, because background reads now change when a chat was last read.
+- **Rule, iPhone and Mac:** `ClosedConversationUpdates` replaces the check that only looked for cleared conversations. It reads what each closed conversation missed on start, on reconnect and on each new message, and saves it. It also fills conversations that were never opened. The cache holds 24 conversations, not ten.
+- **Rule, push:** an alert for a bot's own conversation carries `content-available: 1`. The iPhone reads that conversation in the background. The 15-minute background refresh now reads every bot's conversation. A background read never makes the app count as connected, so Send still waits for a live connection.
+- **Trade-off:** each message now costs one small read on every connected app, open or not. A start costs up to two small reads per bot.
+- **Not covered:** group conversations keep their old behaviour. The web app reads nothing while it is closed.
+- **Verification:** `web/e2e/held-chats.spec.ts` blocks every chat read before it opens the bot: it fails on `0b0af8c4f` and passes with this change. `web/test/live/held-chats.test.ts`, `ClosedConversationUpdateTests.swift` and `test/notifications/apns.test.ts`.

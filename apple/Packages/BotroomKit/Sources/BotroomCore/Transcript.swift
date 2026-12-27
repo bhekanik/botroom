@@ -70,6 +70,11 @@ public struct TranscriptPage: Sendable, Equatable, Codable {
     self.lastRun = lastRun
   }
 
+  var settled: TranscriptPage {
+    TranscriptPage(entryIds: entryIds, messages: messages, window: window, liveText: nil, receipts: receipts, workFacts: workFacts,
+                   preferenceCalls: preferenceCalls, searchSetups: searchSetups, lastRun: lastRun)
+  }
+
   static func decode(_ body: Data, view: TranscriptView = .standard) -> TranscriptPage? {
     let decoder = JSONDecoder()
     guard let bodies = try? decoder.decode(Bodies.self, from: body) else { return nil }

@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { applyLiveEvent, LIVE_EVENT_TYPES } from './live-events';
+import { catchUpHeldChats } from './held-chats';
 import { refreshAfterFirstOpen } from './open-refresh';
 import type { LiveStreamEffect, LiveStreamEvent, StreamProbe } from './live-stream';
 
@@ -59,6 +60,7 @@ export function openLiveConnection(
           : refreshAfterFirstOpen(client, stop.signal);
         if (effect.hold)
           void refreshed.finally(() => send({ type: 'snapshot', generation: effect.generation }));
+        void refreshed.then(() => catchUpHeldChats(client, stop.signal));
       } else if (effect.type === 'probe') {
         void probe(url, stop.signal).then((outcome) =>
           send({ type: 'probed', outcome, now: Date.now() }),

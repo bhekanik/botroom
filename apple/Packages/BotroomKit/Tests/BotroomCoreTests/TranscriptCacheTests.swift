@@ -30,19 +30,20 @@ import Testing
     #expect(cache.load(chatId: "c")?.window.messages.count == 300)
   }
 
-  @Test func theLeastRecentlyReadConversationLeavesTheTenConversationCache() throws {
+  @Test func theLeastRecentlyReadConversationLeavesTheFullCache() throws {
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: directory) }
     let cache = TranscriptCache(directory: directory)
-    for index in 0..<10 { #expect(cache.save([page(0..<1, start: 0, total: 1)], chatId: "c\(index)")) }
+    let limit = TranscriptCache.maximumConversations
+    for index in 0..<limit { #expect(cache.save([page(0..<1, start: 0, total: 1)], chatId: "c\(index)")) }
     #expect(cache.load(chatId: "c0") != nil)
-    #expect(cache.save([page(0..<1, start: 0, total: 1)], chatId: "c10"))
+    #expect(cache.save([page(0..<1, start: 0, total: 1)], chatId: "c\(limit)"))
     #expect(cache.load(chatId: "c0") != nil)
     #expect(cache.load(chatId: "c1") == nil)
     let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-    #expect(files.filter { $0.pathExtension == "json" }.count == 10)
+    #expect(files.filter { $0.pathExtension == "json" }.count == limit)
     #expect(cache.save([page(0..<1, start: 0, total: 1)], chatId: String(repeating: "../long-id/", count: 40)))
-    #expect(try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil).count == 10)
+    #expect(try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil).count == limit)
   }
 
   @Test(arguments: [false, true])

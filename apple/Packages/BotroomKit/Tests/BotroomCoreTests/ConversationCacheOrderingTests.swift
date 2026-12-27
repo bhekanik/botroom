@@ -138,8 +138,10 @@ private enum CheckTrigger: CaseIterable, Sendable { case connect, chatUpdated }
     defer { try? FileManager.default.removeItem(at: setup.directory) }
     setup.room.handle(.opened)
     #expect(await eventually { setup.cache.load(chatId: "z-cleared") == nil })
-    #expect(await server.asked == ["a-kept", "z-cleared"])
-    #expect(setup.cache.load(chatId: "a-kept")?.window.messages.last?.text == "Old words")
+    let kept = answer == .newMessage ? "New" : "Old words"
+    #expect(await eventually { setup.cache.load(chatId: "a-kept")?.window.messages.last?.text == kept })
+    #expect(await Set(server.asked) == ["a-kept", "z-cleared"])
+    #expect(setup.cache.load(chatId: "a-kept")?.window.messages.first?.text == "Old words")
     await setup.room.stop()
   }
 
