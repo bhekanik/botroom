@@ -33,7 +33,7 @@ async function as(page: Page, who: 'owner' | 'naledi') {
     await page.context().addCookies([{ name: 'fixture-account', value: 'naledi', url: BASE }]);
 }
 
-test('the owner starts a group from +; the bot names Naledi; her row of the group opens the reply; she asks the bot, and her answer clears the wait', async ({
+test('the owner starts a group from +; the bot names Naledi; her row of the group opens the reply; she dismisses the reminder and can still answer', async ({
   page,
 }, info) => {
   test.setTimeout(60_000);
@@ -98,6 +98,15 @@ test('the owner starts a group from +; the bot names Naledi; her row of the grou
   await expect(asked).toBeFocused();
   await expect(page.getByText('mushroom risotto')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Bots' }).getByText('InvestBot')).toHaveCount(0);
+
+  const dismiss = page.getByRole('button', { name: 'Not now', exact: true });
+  await dismiss.click();
+  await expect(dismiss).toHaveCount(0);
+  await expect(page).toHaveTitle('Botroom');
+  await page.reload();
+  await expect(asked).toBeVisible();
+  await expect(dismiss).toHaveCount(0);
+  await expect(page.getByLabel('InvestBot said')).toHaveCount(2);
 
   await page.getByLabel(`Message ${name}`).fill('swap Thursday for something quick');
   await page.getByLabel(`Message ${name}`).press('Enter');

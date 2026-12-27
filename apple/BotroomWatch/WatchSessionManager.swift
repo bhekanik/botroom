@@ -44,9 +44,23 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
   private(set) var botId: String?
   private(set) var botName = "Botroom"
   private(set) var bots: [WatchBot] = []
-  private(set) var waitingItems: [WatchWaitingItem] = []
+  private var waiting: [WatchWaitingItem] = []
+  private var hidden = UserDefaults.standard.stringArray(forKey: "watch.hidden") ?? []
+  var waitingItems: [WatchWaitingItem] { waiting.filter { !hidden.contains($0.id) } }
+
+  func showsNeed(for bot: WatchBot) -> Bool {
+    guard bot.needsYou else { return false }
+    return !waiting.contains { $0.botId == bot.id } || waitingItems.contains { $0.botId == bot.id }
+  }
+
+  func dismiss(_ item: WatchWaitingItem) {
+    hidden = Array((hidden + [item.id]).suffix(200))
+    UserDefaults.standard.set(hidden, forKey: "watch.hidden")
+    syncWidgetSnapshot()
+  }
   private(set) var selectedBotId: String?
-  private(set) var needsYouCount = 0
+  private var totalNeeds = 0
+  var needsYouCount: Int { max(0, totalNeeds - (waiting.count - waitingItems.count)) }
   private(set) var activeCallBot: String?
   private(set) var pendingCount = 0
   private(set) var pendingMessages: [WatchPendingMessage] = []
@@ -139,7 +153,7 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     }
     if let data = UserDefaults.standard.data(forKey: "watch.waiting"),
        let decoded = try? JSONDecoder().decode([WatchWaitingItem].self, from: data) {
-      waitingItems = decoded
+      waiting = decoded
     }
     if let data = UserDefaults.standard.data(forKey: "watch.pendingMessages"),
        let decoded = try? JSONDecoder().decode([WatchPendingMessage].self, from: data) {
@@ -442,8 +456,8 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
         UserDefaults.standard.set(data, forKey: "watch.bots")
       }
     }
-    waitingItems = snapshot.waiting
-    if let data = try? JSONEncoder().encode(waitingItems) {
+    waiting = snapshot.waiting
+    if let data = try? JSONEncoder().encode(waiting) {
       UserDefaults.standard.set(data, forKey: "watch.waiting")
     }
     if let currentSelected = selectedBotId, !bots.contains(where: { $0.id == currentSelected }) {
@@ -453,7 +467,7 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
       selectedBotId = snapshot.botId ?? bots.first(where: \.pinned)?.id ?? bots.first?.id
       UserDefaults.standard.set(selectedBotId, forKey: "watch.selectedBotId")
     }
-    needsYouCount = max(0, snapshot.needsYouCount)
+    totalNeeds = max(0, snapshot.needsYouCount)
     activeCallBot = snapshot.activeCallBot?.isEmpty == false ? snapshot.activeCallBot : nil
     UserDefaults.standard.set(signedIn, forKey: "watch.signedIn")
     UserDefaults.standard.set(botId, forKey: "watch.botId")

@@ -1,5 +1,5 @@
 import { chatPreferenceRecords, preferenceToolSpans } from './preference-records';
-import type { WorkspaceState } from '@/data';
+import { cardDismissalKey, type WorkspaceState } from '@/data';
 import { coordinatorInput } from '../../../contracts/display/transcript-input';
 import { textOf } from './work';
 import { RESET_ENTRY, messageKeys } from './transcript-messages';
@@ -31,10 +31,11 @@ export function askQueue(
   state: WorkspaceState,
   chatId: string,
   placed = chatCards(state, chatId),
+  dismissed?: ReadonlySet<string>,
 ): AskQueue {
   const pending = waitingCards(state);
   const keys = placed
-    .filter((card) => pending.has(card.key))
+    .filter((card) => pending.has(card.key) && !dismissed?.has(cardDismissalKey(chatId, card.key)))
     .sort((a, b) => (a.created ?? Infinity) - (b.created ?? Infinity))
     .map((card) => card.key);
   return { live: keys[0] ?? null, waiting: keys.slice(1) };

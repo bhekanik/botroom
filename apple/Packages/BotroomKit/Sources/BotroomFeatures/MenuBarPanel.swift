@@ -80,6 +80,7 @@ public struct MenuBarPanel: View {
         PanelWaitingRow(item: item, bot: item.botId.flatMap { id in room.bots.first(where: { $0.id == id }) }) {
           openWaitingItem(item, in: room)
         }
+        if item.dismissalTarget != nil { DismissReminder(row: item, room: room) }
       }
       if !glance.working.isEmpty || !unread.isEmpty {
         Divider().padding(.vertical, 4)

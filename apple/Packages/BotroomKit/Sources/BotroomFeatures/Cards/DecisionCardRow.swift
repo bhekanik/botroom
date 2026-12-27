@@ -75,6 +75,9 @@ struct DecisionCardRow: View {
           #if DEBUG
           .task { await pressForFixture(store, card) }
           #endif
+        if card.isReadOnly {
+          Button("Dismiss") { store.dismissReadOnly(card) }.buttonStyle(.borderless)
+        }
       } else if activity.undone {
         RecordLineView(record: CardRecordLine(text: card.undoneWords(context.bot.name), symbol: .denied, undoCapabilityIds: []))
       } else if let record = card.record(bot: context.bot.name, botId: context.bot.id, zone: context.zone) {

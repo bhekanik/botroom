@@ -99,6 +99,7 @@ public final class DecisionCardStore {
     self.chatId = chatId
     self.profile = profile
     self.cookie = cookie
+    hidden = Set(UserDefaults.standard.stringArray(forKey: "hiddenCards." + profile.partition) ?? [])
     self.client = CardsClient(notifications: notifications)
     self.answerer = answerer ?? ApprovalAnswerer(client: notifications)
     self.commands = commands
@@ -109,7 +110,20 @@ public final class DecisionCardStore {
     records.refresh = { [weak self] in await self?.refresh() ?? false }
   }
 
-  public var pending: [DecisionCard] { cards.filter { $0.isPending && settledHere[$0.id] == nil } }
+  private var hidden: Set<String> = []
+  private var hiddenKey: String { "hiddenCards." + profile.partition }
+
+  public var pending: [DecisionCard] {
+    let available = cards.filter { $0.isPending && settledHere[$0.id] == nil }
+    return available.filter { !$0.isReadOnly } + available.filter { $0.isReadOnly && !hidden.contains($0.id) }
+  }
+
+  public func dismissReadOnly(_ card: DecisionCard) {
+    guard card.isReadOnly, card.isPending else { return }
+    let recent = (UserDefaults.standard.stringArray(forKey: hiddenKey) ?? []).filter { $0 != card.id } + [card.id]
+    UserDefaults.standard.set(Array(recent.suffix(200)), forKey: hiddenKey)
+    hidden.insert(card.id)
+  }
   public func settleArrival(_ id: String) { arrivals.remove(id) }
   public func card(_ id: String) -> DecisionCard? { cards.first { $0.id == id } ?? (setup?.id == id ? setup : nil) }
   public func activity(for id: String) -> CardActivity { activity[id] ?? CardActivity() }

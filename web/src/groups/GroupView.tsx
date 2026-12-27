@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { DismissReminder } from '@/decision-cards';
 import { MessageInteractionScope, ReactionRecoveryNotice } from '@/chat';
 import { PlayerBarSlot, VoiceModeDriver } from '@/voice';
 import { composerKey, groupKey, useGroupTranscript, type TranscriptItem } from '@/data';
@@ -27,6 +28,9 @@ export function GroupView({ groupId }: { groupId: string }) {
   const title = useGroupTitle(group);
   const transcript = query.data;
   const items = transcript?.items ?? noItems;
+  const mention = state.attention?.items.find(
+    (item) => item.kind === 'escalation' && item.groupId === groupId,
+  );
   const context = state.attention?.context ?? null;
   const composer = useRef<GroupComposerHandle>(null);
   const position = useGroupPosition(groupId, transcript);
@@ -86,6 +90,17 @@ export function GroupView({ groupId }: { groupId: string }) {
         />
         <ReactionRecoveryNotice />
         <PlayerBarSlot />
+        {mention && (
+          <div className="flex items-center justify-center gap-2 text-sm">
+            <span>
+              {bots.find(
+                (bot) => bot.id === state.chats.find((chat) => chat.id === mention.chatId)?.botId,
+              )?.name ?? 'A bot'}{' '}
+              asked for you
+            </span>
+            <DismissReminder key={mention.target} chatId={mention.chatId} target={mention.target} />
+          </div>
+        )}
         <GroupComposer
           key={`${context}:${groupId}`}
           ref={composer}

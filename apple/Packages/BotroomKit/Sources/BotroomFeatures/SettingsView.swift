@@ -187,6 +187,9 @@ public struct SettingsView: View {
   @ViewBuilder private var personalSection: some View {
     if let room {
       Section("Personal") {
+        #if os(iOS)
+        WatchRecordingLink()
+        #endif
         SettingsPageLink {
           AboutYouView(settings: room.aboutYou, bots: room.bots, address: profile.address)
         } label: {

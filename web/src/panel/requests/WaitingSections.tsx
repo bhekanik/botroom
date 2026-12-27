@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { AlertCircle, ChevronRight } from 'lucide-react';
 import { useWorkspace } from '@/workspace-context';
+import { DismissReminder } from '@/decision-cards';
 import { age, dateInfo } from '@/data';
 import { sectionCount, type WaitingRow, type WaitingSection } from './waiting-rows';
 import { Badge } from '@/components/ui/badge';
@@ -97,6 +98,9 @@ function Row({ row, action }: { row: WaitingRow; action?: ReactNode }) {
         >
           {body}
         </Link>
+      )}
+      {(row.target.startsWith('escalation-') || row.target.startsWith('reconnect-')) && (
+        <DismissReminder chatId={row.chatId} target={row.target} />
       )}
       {action}
     </li>

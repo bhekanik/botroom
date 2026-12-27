@@ -65,6 +65,7 @@ export function buildTranscript(
   botId: string,
   newMessagesKey: string | null,
   grantTarget?: string,
+  dismissed?: ReadonlySet<string>,
 ): Row[] {
   const zone = state.settings.timezone;
   const messages = messageKeys(state.view);
@@ -84,7 +85,7 @@ export function buildTranscript(
     : null;
   const waiting = unloadedBefore === null ? null : waitingCards(state);
   const placed = chatCards(state, chatId);
-  const queue = askQueue(state, chatId, placed);
+  const queue = askQueue(state, chatId, placed, dismissed);
   if (grantTarget && queue.live && queue.waiting.includes(grantTarget)) {
     queue.waiting = [queue.live, ...queue.waiting.filter((key) => key !== grantTarget)];
     queue.live = grantTarget;

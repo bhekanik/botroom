@@ -18,6 +18,7 @@ struct BotroomApp: App {
   @State private var settingsSelection = MacSettingsSelection()
   #endif
   #if os(iOS)
+  @State private var recordings = WatchRecordingInbox()
   @State private var liveActivity = CallLiveActivityController()
   @State private var recordingActivity = RecordingLiveActivityController()
   @State private var workActivity = BotWorkLiveActivityController()
@@ -319,9 +320,17 @@ struct BotroomApp: App {
       }
       return chosenBotId
     }
+    WatchSessionBridge.shared.onUnclaimed = { items in
+      recordings.notes = items.map { item in
+        WatchRecordingInbox.Note(id: item.id, startedAt: item.startedAt, audio: item.audioURL) {
+          try FileManager.default.removeItem(at: item.audioURL)
+          try FileManager.default.removeItem(at: item.metadataURL)
+        }
+      }
+    }
     WatchSessionBridge.shared.isBotGone = { botId in
-      guard let profile = account.currentProfile, let room = rooms.room(for: profile), room.hasFreshSnapshot, !room.bots.isEmpty else { return false }
-      return pickTargetBot(id: botId) == nil
+      guard let profile = account.currentProfile, let room = rooms.room(for: profile), room.hasFreshSnapshot else { return false }
+      return !room.bots.contains { $0.id == botId } && !room.rosterBots.contains { $0.id == botId }
     }
     WatchSessionBridge.shared.onSubmitWatchMessage = { botId, text in
       await submitWatchText(botId, text) != nil
@@ -601,6 +610,7 @@ struct BotroomApp: App {
         .environment(notifications)
         .environment(calls)
         .environment(appLock)
+        .environment(recordings)
         .onAppear { wireAppIntegrations() }
         .onOpenURL { handleDeepLink($0) }
         .onContinueUserActivity(CSSearchableItemActionType) { handleUserActivity($0) }

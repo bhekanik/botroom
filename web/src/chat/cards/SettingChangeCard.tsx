@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { dismiss, useDismissed } from '@/lib';
 import { useNavigate } from '@tanstack/react-router';
 import {
+  cardDismissalKey,
   answerSettingCard,
   cancelSettingCard,
   configureAppleHealth,
@@ -177,7 +178,10 @@ export function SettingChangeCard({ card }: { card: SettingCard }) {
   const settings = useSettingsNavigation();
   const navigate = useNavigate();
   const decision = useDecision(`setting-${card.id}`);
-  const [appliedLocally, setAppliedLocally] = useState(false);
+  const saved = useDismissed();
+  const hiddenKey = cardDismissalKey(card.chatId, 'setting-' + card.id);
+  const appliedKey = 'applied:' + hiddenKey;
+  const appliedLocally = saved.has(appliedKey);
   const change = card.change!;
   const id = `setting-${card.id}`;
   const time = shortTime(card.created, state.settings.timezone);
@@ -201,13 +205,41 @@ export function SettingChangeCard({ card }: { card: SettingCard }) {
       />
     );
   }
+  if (appliedLocally && saved.has(hiddenKey))
+    return (
+      <CardRecord
+        id={id}
+        verb="Setting changed"
+        detail={decision.problem}
+        what={change.title}
+        time={time}
+        after={
+          <Button
+            variant="link"
+            disabled={decision.busy}
+            onClick={() =>
+              void decision.run(() => answerSettingCard(card.chatId, card.id, { applied: true }))
+            }
+          >
+            Finish confirming
+          </Button>
+        }
+      />
+    );
   const isOpenOnly = change.setting === 'open_settings';
   const apply = APPLY[change.setting];
   const canApply = isOpenOnly ? !!home : !!apply;
   const warning = IRREVERSIBLE_NOTE[change.setting];
   const actions = [
     ...(appliedLocally
-      ? []
+      ? [
+          {
+            label: 'Dismiss',
+            tone: 'secondary' as const,
+            disabled: decision.busy,
+            onClick: () => dismiss(hiddenKey),
+          },
+        ]
       : [
           {
             label: 'Cancel',
@@ -229,7 +261,7 @@ export function SettingChangeCard({ card }: { card: SettingCard }) {
           }
           if (!appliedLocally) {
             await apply!(change.input as Input, state);
-            setAppliedLocally(true);
+            dismiss(appliedKey);
           }
           await answerSettingCard(card.chatId, card.id, { applied: true });
           if (change.setting === 'apple_health' && change.input.enabled === true) {
@@ -246,9 +278,11 @@ export function SettingChangeCard({ card }: { card: SettingCard }) {
       time={time}
       title={change.title}
       request={{
-        instruction: isOpenOnly
-          ? 'Open this setting right here to finish connecting it, or Cancel to leave everything as it is.'
-          : 'Review the change. Apply makes it now; Cancel leaves everything as it is.',
+        instruction: appliedLocally
+          ? 'Dismiss keeps your change. You can finish confirming later.'
+          : isOpenOnly
+            ? 'Open this setting right here to finish connecting it, or Cancel to leave everything as it is.'
+            : 'Review the change. Apply makes it now; Cancel leaves everything as it is.',
         purpose: change.reason,
       }}
       problem={decision.problem}

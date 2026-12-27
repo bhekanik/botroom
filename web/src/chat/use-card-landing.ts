@@ -1,3 +1,4 @@
+import { useDismissed } from '@/lib';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -134,11 +135,12 @@ export function useCardLanding({
   useLayoutEffect(() => {
     linkOrigin.current = card ? document.activeElement : null;
   }, [card, chatId]);
+  const dismissed = useDismissed();
   const linkedCard = useMemo(() => {
     if (!card || !chat || !bot || grantTarget) return card;
-    const queue = askQueue(state, chat.id);
+    const queue = askQueue(state, chat.id, undefined, dismissed);
     return queue.waiting.includes(card) ? queue.live : card;
-  }, [card, state, chat, bot, grantTarget]);
+  }, [card, state, chat, bot, grantTarget, dismissed]);
   const requested = useRef<string | null>(null);
   const loadingCard = useRef(false);
   const landedCard = useRef<string | null>(null);

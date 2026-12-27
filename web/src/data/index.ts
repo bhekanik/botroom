@@ -8,13 +8,7 @@ export {
   useAccess,
   viewerIsOwner,
 } from './access';
-export {
-  ACCOUNT_EPOCH_KEY,
-  accountChanged,
-  changesSession,
-  onAccountChanged,
-  readAccountEpoch,
-} from './account-epoch';
+export * from './account-epoch';
 export {
   ApiError,
   accessRequest,

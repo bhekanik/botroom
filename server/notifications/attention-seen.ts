@@ -43,6 +43,24 @@ export function seeFailure(
     typeof runId !== 'string'
   )
     throw new Error('Name the chat and the run that failed.');
+  if (runId.startsWith('escalation-') || runId.startsWith('reconnect-')) {
+    const owned = runId.startsWith('escalation-')
+      ? db
+          .prepare("SELECT 1 FROM group_escalations WHERE id=? AND account=? AND status='open'")
+          .get(runId.slice('escalation-'.length), account)
+      : db
+          .prepare(
+            "SELECT 1 FROM app_reconnect_requests WHERE id=? AND account=? AND status='pending'",
+          )
+          .get(runId.slice('reconnect-'.length), account);
+    if (
+      !owned ||
+      !attention.pending().some((item) => item.chatId === chatId && item.target === runId)
+    )
+      return { saved: false };
+    markFailure(db, account, runId);
+    return { saved: true };
+  }
   if (runId.startsWith('job-')) {
     const job = db
       .prepare('SELECT status FROM execution_jobs WHERE id=? AND chatId=?')

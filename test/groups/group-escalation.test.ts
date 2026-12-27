@@ -363,6 +363,17 @@ test('rung 8: an escalation clears when the group closes, and a person who left 
   h.state.says.push(['zq-owner', '@Alex which bed gets the tomatoes?']);
   await ask('@Sprig where do the tomatoes go zq-owner', h.naledi);
   await until(async () => (await escalations(h, h.owner)).length === 1);
+  const [mention] = await escalations(h, h.owner);
+  const context = (await h.json('/api/v1/attention', null, h.owner)).body.data.context;
+  const result = await h.json(
+    '/api/v1/attention/seen',
+    { context, chatId: mention.chatId, runId: mention.target },
+    h.owner,
+  );
+  assert.equal(result.body.data.saved, true);
+  assert.deepEqual(await escalations(h, h.owner), []);
+  assert.equal((await groupRow(h, groupId, h.owner)).waiting, null);
+  assert.equal(h.runtime.groups.openEscalations(groupId).length, 1);
   h.runtime.store.db
     .prepare('UPDATE groups SET lastActivity=? WHERE id=?')
     .run(Date.now() - 4 * 86_400_000, groupId);

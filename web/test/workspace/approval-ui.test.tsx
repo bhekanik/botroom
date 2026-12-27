@@ -1,8 +1,11 @@
+import { cardDismissalKey } from '@/data';
+import { askQueue } from '@/transcript';
+import { SettingChangeCard } from '@/chat/cards/SettingChangeCard';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { Composer } from '@/chat/Composer';
 import { canStopChat } from '@/transcript/work';
 import { ApprovalCard } from '@/chat/cards/ApprovalCards';
-import { resetDecisions } from '@/decision-cards';
+import { DismissReminder, resetDecisions } from '@/decision-cards';
 import { ScheduleCard } from '@/chat/cards/ScheduleProposalCard';
 import {
   CHAT,
@@ -135,3 +138,80 @@ test('Don’t run posts a deny bound to the card’s fingerprint, and the chat w
   );
   expect(canStopChat(state.chats[0], state)).toBe(true);
 });
+
+test('dismissing a read-only approval sends no decision and lets the next question through', async () => {
+  const { posts } = stubFetch();
+  const state = snapshot({
+    approvals: [
+      {
+        id: 'read-only',
+        jobId: 'j',
+        workerId: 'not-mine',
+        status: 'pending',
+        created: 1,
+        updated: 1,
+        payload: { kind: 'command', details: {}, deadline: 1893492000000 },
+      },
+    ],
+    intentQuestions: [{ id: 'next', chatId: 'here', status: 'pending', created: 2 }],
+  });
+  const key = cardDismissalKey('here', 'approval-read-only');
+  expect(askQueue(state, 'here').live).toBe('approval-read-only');
+  renderWorkspace(<ApprovalCard approval={state.approvals[0]!} />, workspaceValue(state));
+  fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  expect(screen.queryByRole('article')).toBeNull();
+  expect(posts()).toEqual([]);
+  expect(JSON.parse(localStorage.getItem('botroom.dismissed') ?? '[]')).toContain(key);
+  expect(askQueue(state, 'here', undefined, new Set([key])).live).toBe('intent-next');
+});
+
+test('closing a changed setting after confirmation failed never reapplies or cancels it', async () => {
+  const { posts } = stubFetch((path) =>
+    path.endsWith('/access')
+      ? { changed: true, before: 'full', after: 'ask' }
+      : new Response('', { status: 503 }),
+  );
+  const state = snapshot({
+    settingCards: [
+      {
+        id: 'saved',
+        chatId: 'here',
+        created: 1,
+        status: 'pending',
+        setting: 'change',
+        change: {
+          setting: 'computer_access',
+          input: { workerId: 'w', access: 'ask' },
+          title: 'Ask first',
+          reason: 'Review access',
+        },
+      },
+    ],
+  });
+  await renderInRouter(<SettingChangeCard card={state.settingCards[0]!} />, workspaceValue(state));
+  fireEvent.click(await screen.findByRole('button', { name: 'Apply' }));
+  const close = await screen.findByRole('button', { name: 'Dismiss' });
+  await waitFor(() => expect(close.hasAttribute('disabled')).toBe(false));
+  fireEvent.click(close);
+  expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Finish confirming' }));
+  await waitFor(() => expect(posts()).toHaveLength(3));
+  expect(posts().map((p) => p.path.split('/').at(-1))).toEqual(['access', 'answer', 'answer']);
+});
+
+test.each(['escalation-2', 'reconnect-next'])(
+  'Not now acknowledges %s without replying',
+  async (target) => {
+    const { posts } = stubFetch(() => ({ saved: true }));
+    const value = workspaceValue(snapshot());
+    renderWorkspace(<DismissReminder chatId="here" target={target} />, value);
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    await waitFor(() => expect(value.refresh).toHaveBeenCalledTimes(1));
+    expect(posts()).toEqual([
+      expect.objectContaining({
+        path: '/api/v1/attention/seen',
+        body: { chatId: 'here', context: 'session-a', runId: target },
+      }),
+    ]);
+  },
+);

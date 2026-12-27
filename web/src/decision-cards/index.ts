@@ -63,3 +63,4 @@ export { dollars, taskPlan } from './task/data';
 export { TaskCard } from './task/TaskCard';
 export { GoalCard, GoalNoticeRow } from './task/GoalCard';
 export { goalDay } from './task/goal-copy';
+export { DismissReminder } from './DismissReminder';

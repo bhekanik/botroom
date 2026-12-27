@@ -91,7 +91,7 @@ struct WatchHomeView: View {
         HStack(spacing: 8) {
           WatchBotFaceBadge(
             name: session.selectedBotName,
-            needsYou: session.selectedBot?.needsYou == true,
+            needsYou: session.selectedBot.map { session.showsNeed(for: $0) } ?? false,
             active: session.awaitingReplyBotId != nil || speaker.isSpeaking,
             size: 30
           )
@@ -172,7 +172,7 @@ struct WatchHomeView: View {
               HStack(spacing: 8) {
                 WatchBotFaceBadge(
                   name: bot.name,
-                  needsYou: bot.needsYou,
+                  needsYou: session.showsNeed(for: bot),
                   active: session.activeBotId == bot.id,
                   size: 26
                 )
@@ -183,7 +183,7 @@ struct WatchHomeView: View {
                   if let line = botRowSubtitle(bot) {
                     Text(line)
                       .font(.caption2)
-                      .foregroundStyle(bot.needsYou ? .orange : .secondary)
+                      .foregroundStyle(session.showsNeed(for: bot) ? .orange : .secondary)
                       .lineLimit(1)
                   }
                 }
@@ -201,7 +201,7 @@ struct WatchHomeView: View {
               )
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(bot.needsYou ? "\(bot.name), needs you" : bot.name)
+            .accessibilityLabel(session.showsNeed(for: bot) ? "\(bot.name), needs you" : bot.name)
           }
         }
       }
@@ -333,6 +333,9 @@ struct WatchHomeView: View {
           .disabled(recorder.isStarting)
           .accessibilityLabel("Speak a reply to \(item.botName): \(item.body)")
 
+          Button("Dismiss on Watch") { session.dismiss(item) }
+            .font(.caption2)
+            .controlSize(.mini)
           HStack(spacing: 6) {
             ForEach(["Yes", "Approved", "Later"], id: \.self) { reply in
               Button(reply) {

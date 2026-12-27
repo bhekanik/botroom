@@ -217,23 +217,34 @@ function detectClientSurface(): 'mobile-web' | 'desktop-web' {
 }
 
 export async function postV1<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
-  let response: Response;
+  const timeout = AbortSignal.timeout(60_000);
+  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
   try {
-    response = await fetch(path, {
+    const response = await fetch(path, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'X-Botroom-Surface': detectClientSurface(),
       },
       body: JSON.stringify(body),
-      signal,
+      signal: combined,
     });
-  } catch {
+    if (!response.ok)
+      throw v1Failure(response.status, await response.json().catch(() => undefined));
+    const data: unknown = await response.json().catch(() => undefined);
+    combined.throwIfAborted();
+    if (!data || typeof data !== 'object' || !('data' in data))
+      throw unreadable(response.status, true);
+    return (data as V1Envelope<T>).data;
+  } catch (error) {
+    if (timeout.aborted && !signal?.aborted)
+      throw new ApiError(
+        'Botroom took too long to respond. Check whether the change went through before trying again.',
+        { network: true, outcome: 'unknown' },
+      );
+    if (error instanceof ApiError) throw error;
     throw unreachable();
   }
-  if (!response.ok) throw v1Failure(response.status, await response.json().catch(() => undefined));
-  const data: unknown = await response.json().catch(() => undefined);
-  return (data as V1Envelope<T>).data;
 }
 
 export async function getV1<T>(

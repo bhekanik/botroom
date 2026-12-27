@@ -57,7 +57,7 @@ Four kinds of item exist. Each names the durable thing it stands for, so clearin
 | `input` | A card waiting for an answer | the card's own pending row | the card's decision, expiry or withdrawal | yes |
 | `failure` | A run or delivery that ended failed, interrupted or expired with no later run, or a computer job whose outcome is unknown | the run or job ending | seeing it, a later successful run, the doctor, dream's judgement, or a decision | yes |
 | `result` | A committed reply this account has not viewed | a committed assistant entry | a read receipt | no |
-| `escalation` | A bot in a group named a person by `@name` and needs that person | the group turn | that person's next message in the group, or the group closing | yes |
+| `escalation` | A bot in a group named a person by `@name` and needs that person | the group turn | that person choosing **Not now**, sending a group message or the group closing | yes |
 
 The `input` rows are the one card component of [19](19-approvals.md): execution approval, policy review, `ask_user` question, task-intent question, credential request, setting card, skill draft, schedule proposal, schedule change, timezone question and reminder. Because one card at a time may be live per conversation (D-189), a single run cannot stack five questions into this list: a conversation's waiting asks are one row that opens the live card, and the number still counts each ask ([19](19-approvals.md) "One card at a time"; `rosterSignals` in `server/bots/roster-signals.ts`).
 

@@ -11,6 +11,10 @@ export function readAccountEpoch(): string | null | undefined {
   }
 }
 
+export function cardDismissalKey(chatId: string, id: string) {
+  return JSON.stringify([readAccountEpoch(), chatId, id]);
+}
+
 export function changesSession(url: string | URL): boolean {
   return SESSION_PATH.test(new URL(url, 'http://botroom.invalid').pathname);
 }
