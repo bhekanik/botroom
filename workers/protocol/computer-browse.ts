@@ -88,6 +88,7 @@ const MAX_CONTROLS = 80;
 const MAX_LINK_CHARS = 200;
 const MAX_ERROR = 2000;
 const MAX_URL = 2048;
+export const BROWSE_LABELS_CAPABILITY = 'computer:browse-labels';
 export const FRAME_STEPS = ['open', 'read', 'click', 'fill', 'back'];
 export const MAX_FRAME_CHARS = 150_000;
 const FRAME_QUALITY = 50;
@@ -271,6 +272,42 @@ export const frameOf: (data: unknown) => Frame | null = (data) =>
 const bounded = (value: unknown, limit: number) =>
   typeof value === 'string' ? value.slice(0, limit) : undefined;
 
+export function browseControls(raw: unknown, limit = MAX_CONTROLS): BrowseControl[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, limit).flatMap((item) => {
+    if (!item || typeof item !== 'object') return [];
+    const entry = item as Record<string, unknown>;
+    const tag = bounded(entry.tag, 20) ?? '';
+    const label = bounded(entry.text, 240) ?? '';
+    const name = bounded(entry.name, 60) ?? null;
+    if (!tag || (!label && !name)) return [];
+    return [{ tag, role: bounded(entry.role, 30) ?? null, text: label, name }];
+  });
+}
+
+export function compactFields(
+  op: BrowseOp,
+  value: { text?: unknown; controls?: unknown; filled?: unknown; failed?: unknown },
+): Pick<PageDraft, 'text' | 'controls' | 'filled' | 'failed'> {
+  if (op !== 'open' && op !== 'click' && op !== 'fill' && op !== 'back') return {};
+  const text = bounded(value.text, COMPACT_TEXT);
+  const controls = browseControls(value.controls, COMPACT_CONTROLS);
+  const filled =
+    op === 'fill' && Number.isInteger(value.filled) && (value.filled as number) >= 0
+      ? (value.filled as number)
+      : undefined;
+  const failed =
+    op === 'fill' && Array.isArray(value.failed)
+      ? value.failed.slice(0, 15).map((entry) => String(entry).slice(0, 200))
+      : [];
+  return {
+    ...(text ? { text } : {}),
+    ...(controls.length ? { controls } : {}),
+    ...(filled === undefined ? {} : { filled }),
+    ...(failed.length ? { failed } : {}),
+  };
+}
+
 export function browseUnavailable(message = ''): boolean {
   return /relay_unavailable|not connected|no browser|extension|ECONNREFUSED|ENOENT|command not found/i.test(
     message,
@@ -345,25 +382,6 @@ export function browseOutcome(
       ? value.fields.slice(0, MAX_FIELDS).map((name) => String(name).slice(0, MAX_FIELD_NAME))
       : null;
   }
-  const parseControls = (raw: unknown, limit: number): BrowseControl[] => {
-    if (!Array.isArray(raw)) return [];
-    return raw.slice(0, limit).flatMap((item) => {
-      if (!item || typeof item !== 'object') return [];
-      const entry = item as Record<string, unknown>;
-      const tag = bounded(entry.tag, 20) ?? '';
-      const label = bounded(entry.text, 240) ?? '';
-      const name = bounded(entry.name, 60) ?? null;
-      if (!tag || (!label && !name)) return [];
-      return [
-        {
-          tag,
-          role: bounded(entry.role, 30) ?? null,
-          text: label,
-          name,
-        },
-      ];
-    });
-  };
   if (action.op === 'read') {
     const text = bounded(value.text, MAX_TEXT) ?? '';
     result.text = text;
@@ -380,24 +398,8 @@ export function browseOutcome(
           .filter((link) => typeof link === 'string' && link.length <= MAX_LINK_CHARS)
           .slice(0, MAX_LINKS)
       : [];
-    const controls = parseControls(value.controls, MAX_CONTROLS);
+    const controls = browseControls(value.controls, MAX_CONTROLS);
     if (controls.length) result.controls = controls;
-  } else if (
-    action.op === 'open' ||
-    action.op === 'click' ||
-    action.op === 'fill' ||
-    action.op === 'back'
-  ) {
-    if (typeof value.text === 'string' && value.text.length > 0)
-      result.text = bounded(value.text, COMPACT_TEXT);
-    const controls = parseControls(value.controls, COMPACT_CONTROLS);
-    if (controls.length) result.controls = controls;
-    if (action.op === 'fill') {
-      if (typeof value.filled === 'number' && Number.isInteger(value.filled) && value.filled >= 0)
-        result.filled = value.filled;
-      if (Array.isArray(value.failed) && value.failed.length)
-        result.failed = value.failed.slice(0, 15).map((entry) => String(entry).slice(0, 200));
-    }
-  }
+  } else Object.assign(result, compactFields(action.op, value));
   return result as BrowseSuccess;
 }

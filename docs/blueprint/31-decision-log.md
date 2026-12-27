@@ -9207,3 +9207,14 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Limit:** a reply that was already in progress when the copy was made, scheduled or not, still continues on the copy and can hold a release.
 - **Cost:** the rehearsal no longer runs the recovery of a prepared schedule. The test covers it.
 - **Verification:** `test/work/schedule-runtime.test.ts`.
+
+### D-1285. A browse step gives the bot the page's form controls, and a label never shows what was typed (Claude, 2026-12-27)
+
+- **Why:** the worker sends each control as `{tag, role, text, name}`. The coordinator kept only controls that were strings, so a bot on a host computer got none. After `open`, `click`, `fill` and `back` it also got no text and no count of filled fields, although the `cloud_action` description promises them. The fix would have exposed a second fault: a field with no label used its typed value as its label. A password that `secret_fill` or a person had typed would have reached the bot.
+- **Rules:**
+  1. The worker and the coordinator read controls, text, `filled` and `failed` with the same functions, `browseControls` and `compactFields` in `workers/protocol/computer-browse.ts`. The limits are there and nowhere else.
+  2. A field's value is never its label. The caption of a submit, button or reset input is not typed, so it stays. A date field still shows its date in brackets, because the bot must check it.
+  3. A worker with rule 2 advertises `computer:browse-labels`. For a host without it, the coordinator removes the label of every `input` and `textarea` and keeps the rest. The bot still gets the field's name.
+- **Option rejected:** pass labels from every host and rely on the vault's redaction. It replaces values that Botroom knows. It does not know what a person typed.
+- **Verification:** `test/workers/worker-computers.test.ts` runs each step through the coordinator and a worker. `test/computers/browse-action.test.ts` reads unlabelled fields. In Chrome, the same script showed typed values in `read`, `click` and `fill` before the change and none after it.
+- **Not covered:** the page's own text. If a page prints a typed value as text, the bot reads it.

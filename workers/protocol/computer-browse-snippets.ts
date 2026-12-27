@@ -114,13 +114,14 @@ export const DISMISS_COOKIES = `if (typeof page.evaluate === 'function') {
 
 export const CONTROL_LABEL = `  const labelFor = el => {
     const lbl = el.labels && el.labels[0] ? el.labels[0].innerText : '';
-    const raw = lbl || el.getAttribute('aria-label') || el.innerText || el.getAttribute('placeholder') || el.value || '';
+    const type = (el.getAttribute('type') || '').toLowerCase();
+    const caption = ['submit', 'button', 'reset'].includes(type) ? el.value : '';
+    const raw = lbl || el.getAttribute('aria-label') || el.innerText || el.getAttribute('placeholder') || caption || '';
     const base = String(raw).replace(/\\s+/g, ' ').trim().slice(0, 100);
     if (el.tagName.toLowerCase() === 'select') {
       const opts = [...el.options].map(o => String(o.text || o.value || '').trim()).filter(Boolean).slice(0, 12);
       return (base ? base + ' ' : '') + '[select: ' + opts.join(' | ') + ']';
     }
-    const type = (el.getAttribute('type') || '').toLowerCase();
     if (el.tagName.toLowerCase() === 'input' && (type === 'checkbox' || type === 'radio')) {
       return (base || el.value || type) + (el.checked ? ' [checked]' : ' [unchecked]');
     }

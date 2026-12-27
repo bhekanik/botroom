@@ -411,6 +411,70 @@ test('browse read supports offset pagination and compact interactive controls', 
   }
 });
 
+test('a control with no label never shows what was typed in it (D-1285)', async () => {
+  const element = (
+    tag: string,
+    attributes: Record<string, string>,
+    value: string,
+    more: Record<string, unknown> = {},
+  ) => ({
+    tagName: tag.toUpperCase(),
+    id: '',
+    innerText: '',
+    value,
+    getAttribute: (name: string) => attributes[name] ?? null,
+    getClientRects: () => [{}],
+    ...more,
+  });
+  const form = [
+    element('input', { type: 'password', name: 'pw' }, 'typed-secret'),
+    element('input', { type: 'text', name: 'code' }, 'typed-secret'),
+    element('input', { name: 'plain' }, 'typed-secret'),
+    element('input', { type: 'text', role: 'button', name: 'odd' }, 'typed-secret'),
+    element('textarea', { name: 'note' }, 'typed-secret'),
+    element('input', { type: 'password', placeholder: 'Password' }, 'typed-secret'),
+    element('input', { type: 'submit' }, 'Sign in'),
+    element('input', { type: 'radio', name: 'plan' }, 'gold', { checked: true }),
+    element('input', { type: 'text', 'aria-label': 'Start date' }, '01/02/2027'),
+  ];
+  const page = {
+    url: () => 'https://bank.example/login',
+    title: async () => 'Sign in',
+    goBack: async () => {},
+    evaluate: async (probe: () => unknown) =>
+      new Function('document', 'getComputedStyle', `return (${probe})()`)(
+        {
+          body: { innerText: 'Sign in' },
+          querySelectorAll: (selector: string) => (selector.startsWith('input:not') ? form : []),
+        },
+        () => ({ visibility: 'visible' }),
+      ),
+  };
+  for (const op of ['read', 'back'] as const) {
+    const raw = (await new AsyncFunction(
+      'page',
+      browseScript(fake<BrowseStep>({ op, timeoutMs: 5000, frameMs: 0 })),
+    )(page)) as string;
+    assert.equal(raw.includes('typed-secret'), false, op);
+    const { controls } = JSON.parse(raw) as { controls: { text: string; name: string | null }[] };
+    assert.deepEqual(
+      controls.map(({ text, name }) => [text, name]),
+      [
+        ['', 'pw'],
+        ['', 'code'],
+        ['', 'plain'],
+        ['', 'odd'],
+        ['', 'note'],
+        ['Password', null],
+        ['Sign in', null],
+        ['gold [checked]', 'plan'],
+        ['Start date [01/02/2027]', null],
+      ],
+      op,
+    );
+  }
+});
+
 test('browse fill handles select dropdowns and checkboxes/radios while click falls back to role/text', async () => {
   const actions: string[] = [];
   const selectLocator = {

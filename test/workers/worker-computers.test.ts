@@ -1461,6 +1461,95 @@ test('a host that has not said it runs a person’s shell safely is never sent o
   await manager.release(person);
 });
 
+test('a bot gets the page text, form controls and fill count from its host after each browse step (D-1285)', async (t) => {
+  const fake = createFakePodman();
+  const { manager } = await hostedManager(t, fake);
+  const bot = (await manager.acquire('bot-job', { botId: 'bot-1' })) as LeaseGrant;
+  const controls = [
+    { tag: 'input', role: 'text', text: 'Postcode', name: 'postcode' },
+    { tag: 'button', role: 'submit', text: 'Show prices', name: null },
+  ];
+  const page = { url: 'https://example.com/quote', title: 'Quote' };
+  const step = async (action: Record<string, unknown>, value: Record<string, unknown>) => {
+    fake.update((state) => {
+      state.browse = { ok: true, value: { ...page, ...value } };
+    });
+    return manager.act(bot, { type: 'browse', ...action });
+  };
+  assert.deepEqual(await step({ op: 'read' }, { text: 'hello', links: [], controls }), {
+    ok: true,
+    op: 'read',
+    ...page,
+    text: 'hello',
+    truncated: false,
+    links: [],
+    controls,
+  });
+  for (const action of [
+    { op: 'open', url: page.url },
+    { op: 'click', target: 'Show prices' },
+    { op: 'back' },
+  ])
+    assert.deepEqual(await step(action, { text: 'hello', controls }), {
+      ok: true,
+      op: action.op,
+      ...page,
+      text: 'hello',
+      controls,
+    });
+  const fields = [
+    { target: 'label=Postcode', text: 'AB1 2CD' },
+    { target: 'label=Town', text: 'Leeds' },
+  ];
+  assert.deepEqual(
+    await step(
+      { op: 'fill', fields },
+      { text: 'hello', controls, filled: 1, failed: ['label=Town: not found'] },
+    ),
+    {
+      ok: true,
+      op: 'fill',
+      ...page,
+      text: 'hello',
+      controls,
+      filled: 1,
+      failed: ['label=Town: not found'],
+    },
+  );
+  await manager.release(bot);
+});
+
+test('a host that has not said its labels leave out typed values has the labels of its input fields removed (D-1285)', async (t) => {
+  const fake = createFakePodman();
+  const { manager } = await hostedManager(t, fake, { withhold: ['computer:browse-labels'] });
+  const bot = (await manager.acquire('bot-job', { botId: 'bot-1' })) as LeaseGrant;
+  fake.update((state) => {
+    state.browse = {
+      ok: true,
+      value: {
+        url: 'https://example.com/login',
+        title: 'Sign in',
+        text: 'Sign in',
+        controls: [
+          { tag: 'input', role: 'password', text: 'typed-by-hand', name: 'pw' },
+          { tag: 'input', role: 'button', text: 'typed-by-hand', name: null },
+          { tag: 'textarea', role: null, text: 'typed-by-hand', name: 'note' },
+          { tag: 'button', role: 'submit', text: 'Continue', name: null },
+        ],
+      },
+    };
+  });
+  for (const op of ['read', 'back']) {
+    const outcome = (await manager.act(bot, { type: 'browse', op })) as { controls: unknown };
+    assert.deepEqual(outcome.controls, [
+      { tag: 'input', role: 'password', text: '', name: 'pw' },
+      { tag: 'textarea', role: null, text: '', name: 'note' },
+      { tag: 'button', role: 'submit', text: 'Continue', name: null },
+    ]);
+  }
+  await manager.release(bot);
+});
+
 const PERSON_DESKTOP = { 'org.botroom.person-desktop': '2' };
 const starts = (fake: FakePodman) =>
   fake

@@ -70,11 +70,11 @@ The typed `browse` action is the bot's whole browser interface. It is a closed o
 
 | op | own fields | constraints | returns |
 |---|---|---|---|
-| `open` | `url` | 1–2,048 characters; `http`/`https` only; no credentials in the URL; public host (`block_private`); inside the origin list on explicit controlled profiles only (D-763). `timeoutMs` 1–30,000, default 15,000 | `{ok, op, url, title}` |
+| `open` | `url` | 1–2,048 characters; `http`/`https` only; no credentials in the URL; public host (`block_private`); inside the origin list on explicit controlled profiles only (D-763). `timeoutMs` 1–30,000, default 15,000 | `{ok, op, url, title, text?, controls?}`, with `text` up to 4,500 characters and up to 60 controls |
 | `read` | `view`, `offset` | `text` (the default) or `elements`; optional `offset` for pagination | `text`: `{ok, op, url, title, text, truncated, nextOffset?, links?, controls?}`, with `text` up to 10,000 characters per call. `elements`: `{ok, op, url, title, elements, truncated}`, the page's interactive elements with `@eN` references (D-500) |
-| `click` | `target` | 1–200 characters; visible text (`Sign in`), a `css=` selector, a `label=` match, or an `@eN` reference from the last `read` with `view: elements` | `{ok, op, url, title}` |
-| `fill` | `target`, `text` | `target` 1–200; `text` 1–4,096 UTF-8 bytes, NUL-free | `{ok, op, url, title}` |
-| `back` | — | — | `{ok, op, url, title}` |
+| `click` | `target` | 1–200 characters; visible text (`Sign in`), a `css=` selector, a `label=` match, or an `@eN` reference from the last `read` with `view: elements` | as `open` |
+| `fill` | `target`, `text` | `target` 1–200; `text` 1–4,096 UTF-8 bytes, NUL-free | as `open`; a batch of `fields` adds `filled` and `failed?` |
+| `back` | — | — | as `open` |
 | `secret_fill` | `target`, `credential` | `target` 1–200; `credential` is a vault name, or `name.field` for a secret with several fields such as a login (`^[a-z][a-z0-9_]{0,47}(\.[a-z][a-z0-9_]{0,31})?$`); a bare name for a login fills nothing and names the field to send; the host receives the bare name, with the value; **there is no `text` field**, and sending one fails the action | `{ok: true, op: 'secret_fill', filled: true}` only |
 
 Desktop actions on the same computer are unchanged and equally closed: `screenshot`; `click{x,y,button}` with integer coordinates in the fixed 1024×768 desktop and `left`/`middle`/`right`; `type{text}` at most 4,096 bytes; `press{keys}` 1–4 keys from single alphanumerics plus a fixed modifier, navigation and F1–F12 list; `scroll{direction,ticks}` with 1–50 ticks; `shell{command,timeoutMs}` at most 8,192 bytes and 30,000 ms, on `general` only (D-307, D-308).

@@ -6,6 +6,7 @@ import {
   COMPUTER_FILES_CAPABILITY,
   COMPUTER_HOME_CLEAR_CAPABILITY,
 } from '../protocol/computer-files.ts';
+import { BROWSE_LABELS_CAPABILITY } from '../protocol/computer-browse.ts';
 import {
   COMPUTER_CONTAIN_CAPABILITY,
   COMPUTER_HOST_CAPABILITY,
@@ -141,6 +142,7 @@ export async function inventory(agent: WorkerAgent): Promise<WorkerInventory> {
         COMPUTER_HOME_CLEAR_CAPABILITY,
         COMPUTER_PERSON_SHELL_CAPABILITY,
         COMPUTER_PERSON_DESKTOP_CAPABILITY,
+        BROWSE_LABELS_CAPABILITY,
       );
     const computers = agent.computers;
     if (

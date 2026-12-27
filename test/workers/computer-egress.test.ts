@@ -394,7 +394,7 @@ test('host browse uses the live exact allowlist and denies a non-allowlisted red
 });
 
 test('provider browse checks and RPC use capabilities plus configured browse origins', async (t) => {
-  const execution = standIn<HostExecution>({});
+  const execution = standIn<HostExecution>({ workers: () => [] });
   const provider = new WorkerHostProvider({ execution, browseOrigins: ['configured.test'] });
   t.after(() => provider.close());
   const calls: { workerId: string; op: string; args: Record<string, unknown> }[] = [];

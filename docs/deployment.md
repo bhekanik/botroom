@@ -169,7 +169,7 @@ To go back, restore the plist from the backup and repeat step 5.
 
 #### After the update
 
-A bot computer that is already on keeps its old container settings. It gets the new ones at its next stop and start. If the release changes `workers/image` or `workers/protocol/computer-browse.ts`, [build the desktop image](computers.md#build-the-desktop-image) on the host too.
+A bot computer that is already on keeps its old container settings. It gets the new ones at its next stop and start. If the release changes `workers/image`, [build the desktop image](computers.md#build-the-desktop-image) on the host too.
 
 ## Inspect and restart
 
