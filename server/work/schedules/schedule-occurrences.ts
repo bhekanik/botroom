@@ -8,6 +8,7 @@ type OccurrenceOwner = Pick<
   Automation,
   | 'closed'
   | 'busy'
+  | 'rehearsal'
   | 'list'
   | 'now'
   | 'db'
@@ -22,7 +23,7 @@ type OccurrenceOwner = Pick<
 >;
 
 export async function tick(automation: OccurrenceOwner): Promise<void> {
-  if (automation.closed || automation.busy) return;
+  if (automation.closed || automation.busy || automation.rehearsal) return;
   automation.busy = true;
   try {
     for (const schedule of automation

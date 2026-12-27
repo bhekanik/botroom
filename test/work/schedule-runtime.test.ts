@@ -551,6 +551,46 @@ test(
 );
 
 test(
+  'a rehearsal start leaves due and prepared schedules as they were, and a normal start runs them',
+  { timeout: 20000 },
+  async (t) => {
+    const h = await workspace(t);
+    h.due();
+    h.runtime.store.db.exec(
+      "CREATE TEMP TRIGGER refuse_run BEFORE INSERT ON main.runs BEGIN SELECT RAISE(ABORT,'stopped before admission'); END",
+    );
+    await h.runtime.automation.tick();
+    assert.equal(binding(h.runtime)?.status, 'prepared');
+    h.due();
+    const rows = () =>
+      ['schedules', 'schedule_occurrences', 'schedule_runs', 'schedule_deliveries', 'runs'].map(
+        (table) => h.runtime.store.db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all(),
+      );
+    const before = rows();
+    t.after(() => {
+      delete process.env.BOTROOM_REHEARSAL;
+    });
+    process.env.BOTROOM_REHEARSAL = '1';
+    for (let start = 1; start <= 2; start++) {
+      await h.restart();
+      await h.runtime.automation.tick();
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      assert.deepEqual(rows(), before, `rehearsal start ${start} changes no row`);
+    }
+    assert.equal(h.calls.length, 0);
+    delete process.env.BOTROOM_REHEARSAL;
+    await h.restart();
+    await h.runtime.automation.tick();
+    const statuses = () =>
+      h.runtime.store.db
+        .prepare('SELECT status FROM schedule_runs')
+        .all()
+        .map((row) => row.status);
+    await until(() => statuses().join() === 'delivered,delivered');
+  },
+);
+
+test(
   'a restart after the passive reply commits repairs the journal without repeating execution or delivery',
   { timeout: 20000 },
   async (t) => {

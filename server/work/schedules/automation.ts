@@ -76,6 +76,7 @@ export class Automation {
   declare now: Clock;
   declare closed: boolean;
   declare busy: boolean;
+  declare rehearsal: boolean;
   declare suppressedBy: (scheduleId: string) => SuppressingRule | null;
   declare timer: NodeJS.Timeout;
   declare policy?: {
@@ -89,13 +90,18 @@ export class Automation {
   declare checkArrivalWatch?: ArrivalWatchCheck;
   declare onChanged?: (schedule: Schedule | null | undefined, removedId?: string) => void;
   declare mayRun?: (requester: string, chatId: string) => boolean;
-  constructor(store: Store, submit: ScheduleSubmit, { now = Date.now }: { now?: Clock } = {}) {
+  constructor(
+    store: Store,
+    submit: ScheduleSubmit,
+    { now = Date.now, rehearsal = false }: { now?: Clock; rehearsal?: boolean } = {},
+  ) {
     this.store = store;
     this.db = store.db;
     this.submit = submit;
     this.now = now;
     this.closed = false;
     this.busy = false;
+    this.rehearsal = rehearsal;
     this.suppressedBy = () => null;
     this.db
       .exec(`CREATE TABLE IF NOT EXISTS schedules (id TEXT PRIMARY KEY, botId TEXT NOT NULL,chatId TEXT NOT NULL,prompt TEXT NOT NULL,

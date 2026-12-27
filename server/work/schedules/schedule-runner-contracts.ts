@@ -82,6 +82,7 @@ export type ScheduleRunnerDeps = {
     occurrenceId: string;
     reason: string;
   }) => Promise<unknown>;
+  rehearsal?: boolean;
   readonly closing: boolean;
   readonly scripts: Pick<ScriptRuns, 'step'>;
   readonly automation: Automation;

@@ -128,6 +128,7 @@ export function wireConversationSchedules(before: ConversationInput, late: Late,
     scheduleAuthorityChanged,
     withdrawScheduleWrites,
   } = createScheduleRunner({
+    rehearsal: process.env.BOTROOM_REHEARSAL === '1',
     store,
     live,
     constraints,

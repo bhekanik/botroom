@@ -9198,3 +9198,12 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Trade-off:** each message now costs one small read on every connected app, open or not. A start costs up to two small reads per bot.
 - **Not covered:** group conversations keep their old behaviour. The web app reads nothing while it is closed.
 - **Verification:** `web/e2e/held-chats.spec.ts` blocks every chat read before it opens the bot: it fails on `0b0af8c4f` and passes with this change. `web/test/live/held-chats.test.ts`, `ClosedConversationUpdateTests.swift` and `test/notifications/apns.test.ts`.
+
+### D-1284. A release rehearsal starts no bot schedules (BK, 2026-12-27, follows D-1276)
+
+- **Why:** on 25 December 2026 a rehearsal ran from 19:59 to 20:01 UTC, and three schedules were due at 20:00. The schedules ran on the copy as well as in the live app. They changed `schedules`, `schedule_runs`, `runs` and other tables on the copy, so the release was held for a person. Nothing was wrong with the release.
+- **Rule:** with `BOTROOM_REHEARSAL=1`, the schedule clock starts nothing and moves no due time, and a start does not pick up a schedule that was prepared but not admitted. A normal start does both, as before.
+- **Not changed:** the guard in `ops/release/rehearsal.ts`. The schedule tables are as strict as before.
+- **Limit:** a reply that was already in progress when the copy was made, scheduled or not, still continues on the copy and can hold a release.
+- **Cost:** the rehearsal no longer runs the recovery of a prepared schedule. The test covers it.
+- **Verification:** `test/work/schedule-runtime.test.ts`.
