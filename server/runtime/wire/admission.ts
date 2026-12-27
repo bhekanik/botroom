@@ -131,6 +131,7 @@ export function wireAdmission(before: AdmissionInput, late: Late) {
     SECRET_IN_MESSAGE,
     groups,
     transcript,
+    monitor,
     conversation,
     scheduleEligible,
     policy,

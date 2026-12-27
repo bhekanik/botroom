@@ -160,6 +160,7 @@ export type AdmissionDeps<
     backingChats(): { has(chatId: string): boolean };
   };
   transcript: (chatId: string) => Promise<{ entries?: PiEntry[] | null }>;
+  monitor?: (chatId: string) => Promise<unknown>;
   conversation: (chatId: string) => Promise<TurnConversation>;
   scheduleEligible: (scheduled: Scheduled | null | undefined) => boolean;
   policy: {

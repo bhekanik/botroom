@@ -26,7 +26,7 @@ import {
 } from '../../conversation/index.ts';
 import { OPENROUTER } from '../../models/index.ts';
 import { EventBus, LiveUpdates } from '../../notifications/index.ts';
-import { openConversationView } from '../conversation-view.ts';
+import { createConversationMonitor } from '../conversation-view.ts';
 import type { Late } from './late.ts';
 
 export function wireConversation(before: ConversationInput, late: Late) {
@@ -307,13 +307,13 @@ export function wireConversation(before: ConversationInput, late: Late) {
     if (!c) throw new Error('Conversation not found.');
     return c;
   }
-  async function monitor(id: string) {
-    if (!views.has(id)) {
-      const view = await openConversationView(late.harness, id);
-      views.set(id, view);
-      live.watch(id, view);
-    }
-    return views.get(id)!.value;
+  const monitorView = createConversationMonitor({
+    harness: () => late.harness,
+    views,
+    watch: (id, view) => live.watch(id, view),
+  });
+  function monitor(id: string) {
+    return monitorView(id);
   }
 
   const { histories, transcript, rawEntries } = createTranscripts({ store, monitor, conversation });

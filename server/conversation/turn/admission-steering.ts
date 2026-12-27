@@ -284,6 +284,9 @@ export function createSteeringAdmission<
       const reduction = policy.conversationalRevoke(content, id, run);
       if (reduction?.payload?.kind === 'narrowing')
         deps.continuations.watchExternal('decision', reduction.id!, id, run);
+      const threadKind = store.thread(id)?.kind;
+      if (deps.monitor && threadKind !== 'task' && threadKind !== 'helper')
+        await deps.monitor(id).catch(() => {});
       const submission = await c.submit(
         {
           type: 'input',

@@ -95,3 +95,37 @@ export async function openConversationView(
     },
   };
 }
+
+export function createConversationMonitor({
+  harness,
+  views,
+  watch,
+}: {
+  harness: () => ViewSource;
+  views: Map<string, PiViewState>;
+  watch: (id: string, view: PiViewState) => void;
+}) {
+  const opening = new Map<string, Promise<unknown>>();
+  return async function monitor(id: string) {
+    if (!views.has(id)) {
+      let pending = opening.get(id);
+      if (!pending) {
+        pending = openConversationView(harness(), id)
+          .then((view) => {
+            if (views.has(id)) {
+              view.dispose();
+              return;
+            }
+            views.set(id, view);
+            watch(id, view);
+          })
+          .finally(() => {
+            if (opening.get(id) === pending) opening.delete(id);
+          });
+        opening.set(id, pending);
+      }
+      await pending;
+    }
+    return views.get(id)!.value;
+  };
+}

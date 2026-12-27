@@ -55,7 +55,11 @@ export type ConversationClearDeps = {
     delete(rootId: string): unknown;
   };
   desks: { current(botId: string, account: string): { id: string } | null | undefined };
-  live: { chatAudience(chatId: string): Iterable<string> | null; touch(): unknown };
+  live: {
+    chatAudience(chatId: string): Iterable<string> | null;
+    touch(): unknown;
+    unwatch?(chatId: string): void;
+  };
   stopTree: (chatId: string, options?: { scripts?: boolean }) => Promise<unknown>;
   withdrawQueuedWrites: (chatIds: readonly string[]) => Promise<unknown>;
   startAfresh: (chatId: string) => Promise<unknown>;
@@ -259,6 +263,7 @@ export function createConversationClear(deps: ConversationClearDeps) {
         return Number.isFinite(number) ? [...new Set([id, number, String(number)])] : [id];
       };
       for (const id of cleared.chatIds.flatMap(names)) {
+        live.unwatch?.(String(id));
         views.get(id)?.dispose();
         views.delete(id);
         deps.histories.delete(id);

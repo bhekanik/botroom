@@ -393,3 +393,130 @@ test(
     assert.equal(runtime.events.lastId, last);
   },
 );
+
+test(
+  'submitting a message publishes transcript.appended before the reply even on an unmonitored or cleared chat',
+  { timeout: 30000 },
+  async (t) => {
+    const dir = await mkdtemp(join(tmpdir(), 'botroom-events-unmonitored-'));
+    let releaseReply = () => {};
+    let gate = new Promise<void>((resolve) => {
+      releaseReply = resolve;
+    });
+    const models = createModels();
+    models.setProvider(openaiProvider());
+    models.streamSimple = (model) => {
+      const message: AssistantMessage = {
+        role: 'assistant',
+        api: model.api,
+        provider: model.provider,
+        model: model.id,
+        content: [{ type: 'text', text: 'Finished reply' }],
+        stopReason: 'stop',
+        timestamp: Date.now(),
+        usage: {
+          input: 1,
+          output: 1,
+          cacheRead: 0,
+          cacheWrite: 0,
+          totalTokens: 2,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+        },
+      };
+      const stream = createAssistantMessageEventStream();
+      void gate.then(() => {
+        stream.push({ type: 'start', partial: message });
+        stream.push({ type: 'done', reason: 'stop', message });
+        stream.end(message);
+      });
+      return stream;
+    };
+    const runtime = await createRuntime(dir, {
+      models,
+      modelChoices: [{ provider: 'openai', id: 'gpt-4.1', name: 'Fixture' }],
+    });
+    t.after(async () => {
+      releaseReply();
+      await runtime.close();
+      await rm(dir, { recursive: true, force: true });
+    });
+    const bot = runtime.createBot({ name: 'WhatsAppBot', instructions: 'Be helpful' });
+    const desk = await runtime.desks.ensure(bot.id, 'owner');
+    const { open, url, auth } = await fixture(t, { runtime });
+    const s = open();
+    await s.ready;
+
+    await runtime.submit(desk.id, 'Hello before monitor', `wa-${randomUUID()}`, null, {
+      source: 'owner',
+      words: 'person',
+      account: 'owner',
+    });
+    await s.next(
+      (f) => f.event === 'transcript.appended' && f.data.resources.chatId === desk.id,
+      5000,
+    );
+    const duringFirst = (
+      await (await fetch(`${url}/api/v1/chats/${desk.id}/transcript`, { headers: auth })).json()
+    ).data as {
+      entries: Array<{ kind?: string; model?: Array<{ role?: string; content?: string }> }>;
+    };
+    assert.equal(
+      duringFirst.entries.some(
+        (entry) =>
+          entry.kind === 'botroom.input' &&
+          entry.model?.some(
+            (message) => message.role === 'user' && message.content === 'Hello before monitor',
+          ),
+      ),
+      true,
+    );
+
+    releaseReply();
+    await s.next(
+      (f) =>
+        f.event === 'bot.activity' &&
+        f.data.resources.botId === bot.id &&
+        f.data.data.activity.state === 'idle',
+      5000,
+    );
+
+    await runtime.clearConversation({
+      botId: bot.id,
+      account: 'owner',
+      operationId: randomUUID(),
+    });
+    const clearCursor = runtime.events.lastId;
+    gate = new Promise<void>((resolve) => {
+      releaseReply = resolve;
+    });
+
+    await runtime.submit(desk.id, 'Hello after clear', `wa-${randomUUID()}`, null, {
+      source: 'owner',
+      words: 'person',
+      account: 'owner',
+    });
+    await s.next(
+      (f) =>
+        f.event === 'transcript.appended' &&
+        f.data.resources.chatId === desk.id &&
+        Number(f.data.cursor) > clearCursor,
+      5000,
+    );
+    const duringSecond = (
+      await (await fetch(`${url}/api/v1/chats/${desk.id}/transcript`, { headers: auth })).json()
+    ).data as {
+      entries: Array<{ kind?: string; model?: Array<{ role?: string; content?: string }> }>;
+    };
+    assert.equal(
+      duringSecond.entries.some(
+        (entry) =>
+          entry.kind === 'botroom.input' &&
+          entry.model?.some(
+            (message) => message.role === 'user' && message.content === 'Hello after clear',
+          ),
+      ),
+      true,
+    );
+    releaseReply();
+  },
+);
