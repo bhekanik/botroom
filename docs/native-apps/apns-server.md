@@ -58,7 +58,7 @@ A `release` alert is the exception: its title is `Botroom release`, its body is 
 A single waiting approval, policy card, setting card or question gets its own category with lock-screen actions. Results and escalations use `reply`. Multiple asks and other card kinds use `open`.
 Alerts play the default sound unless the item is `passive`. Badge-only pushes contain only `aps.badge` and use priority `5`.
 
-An alert for a bot's own conversation also carries `content-available: 1`, so iOS can wake the app to read that conversation before the person opens it (D-1283). Group, test and release alerts do not.
+An alert for a bot's own conversation also carries `content-available: 1`, so iOS can wake the app to read that conversation before the person opens it (D-1283). Group, test and release alerts do not. Apple describes `content-available` only for [silent pushes without an alert](https://developer.apple.com/documentation/usernotifications/generating-a-remote-notification), and it does not guarantee that a background push is delivered. So the app also reads what it missed when it opens. Do not make a feature depend on this wake-up.
 
 When an item stops waiting, expires, or its chat has no unread reply, the server sends each of the account's devices a background push with `kind: 'clear'` and priority `5`.
 It names the notification tags, card ids and chat ids to remove, and the app removes the matching delivered notifications.
