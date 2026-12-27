@@ -397,7 +397,7 @@ export {
   type WorkerDetail,
 } from './settings-data';
 export { continueSetup, useSetupResumed } from './setup-resume';
-export { stateKey } from './state-key';
+export { patchState, stateKey } from './state-key';
 export {
   addSecret,
   answerCredentialRequest,

@@ -53,6 +53,10 @@ public final class RoomStore {
   private var flow = RoomLiveState()
   private var stopped: Bool { flow.isStopped }
   private var streamDown: Bool { flow.isStreamDown }
+  @ObservationIgnored private var catchUps = 0
+  @ObservationIgnored private var connectionBeforeCatchUp: AccountStore.Connection = .live
+  @ObservationIgnored private var sessionEnded = false
+  private var mayRead: Bool { !sessionEnded && (!stopped || catchUps > 0) }
   public private(set) var activityEpoch = 0
   public private(set) var messageInteractionRevision = 0
   public private(set) var conversationContextRevision = 0
@@ -79,7 +83,7 @@ public final class RoomStore {
   @ObservationIgnored private var inFlightCalls: [String: Bool] = [:]
   public let commands: CommandClient
   private let storageBase: URL?
-  @ObservationIgnored private let closedCacheChecks: ClosedConversationCacheChecks
+  @ObservationIgnored private let closedUpdates: ClosedConversationUpdates
 
   public init(profile: ConnectionProfile, cookie: String, client: RosterClient = RosterClient(),
               cache: RosterCache = RosterCache(), isCurrent: @escaping @MainActor () -> Bool = { true },
@@ -87,7 +91,7 @@ public final class RoomStore {
               openStream: @escaping @Sendable (BotroomAddress, String) -> any LiveStream = { LiveConnection(address: $0, cookie: $1) },
               openPresenceStream: @escaping @Sendable (BotroomAddress, String, StreamPresence) -> any LiveStream = { LiveConnection(address: $0, cookie: $1, presence: $2) },
               commands: CommandClient = CommandClient(), storageBase: URL? = nil, groups: GroupClient? = nil,
-              closedCacheCheckSpacing: Duration = .seconds(10),
+              closedCheckSpacing: Duration = .seconds(10),
               onSignedOut: @escaping @MainActor () -> Void) {
     self.groups = GroupRoomStore(address: profile.address, cookie: cookie, partition: profile.partition, client: groups ?? GroupClient(http: client.http),
       cache: cache.groups(partition: profile.partition), storageBase: storageBase, isCurrent: isCurrent, onSignedOut: onSignedOut)
@@ -116,17 +120,24 @@ public final class RoomStore {
     self.client = client
     self.cache = cache
     self.onSignedOut = onSignedOut
-    self.closedCacheChecks = ClosedConversationCacheChecks(cache: cache.transcripts(partition: profile.partition), spacing: closedCacheCheckSpacing) { chatId, lastId in
-      await transcripts.read(profile.address, cookie: cookie, chatId: chatId, cursor: .after(lastId), limit: 1)
+    self.closedUpdates = ClosedConversationUpdates(cache: cache.transcripts(partition: profile.partition), spacing: closedCheckSpacing) { chatId, cursor, view in
+      await transcripts.read(profile.address, cookie: cookie, chatId: chatId, cursor: cursor, view: view)
     }
-    self.closedCacheChecks.isActive = { [weak self] in self?.isCurrent() == true && self?.stopped == false }
-    self.closedCacheChecks.isFollowed = { [weak self] chatId in
+    self.closedUpdates.mayRead = { [weak self] chatId in
+      guard let self, self.isCurrent(), self.mayRead else { return false }
+      return self.chatIds.values.contains(chatId) || self.keptChats[chatId] != nil
+    }
+    self.closedUpdates.view = { [weak self] in self?.viewSettings.confirmed == true ? .nerd : .standard }
+    self.closedUpdates.onUpdated = { [weak self] update in
+      self?.conversations.first { $0.chatId == update.chatId }?.adopt(update)
+    }
+    self.closedUpdates.isFollowed = { [weak self] chatId in
       self?.conversations.contains { $0.chatId == chatId && $0.isFollowing } ?? true
     }
-    self.closedCacheChecks.onRemoved = { [weak self] chatId in
+    self.closedUpdates.onRemoved = { [weak self] chatId in
       self?.conversations.first { $0.chatId == chatId }?.forgetClearedTranscript()
     }
-    self.closedCacheChecks.onSignedOut = { [weak self] in self?.onSignedOut() }
+    self.closedUpdates.onSignedOut = { [weak self] in self?.onSignedOut() }
     self.viewSettings.didConfirm = { [weak self] nerd in
       guard let self else { return }
       if self.hasLoaded {
@@ -152,7 +163,7 @@ public final class RoomStore {
     profileLinks.cleared = { [weak self] chatId in
       self?.messageInteractionRevision &+= 1
       self?.conversations.first { $0.chatId == chatId }?.followTail()
-      self?.closedCacheChecks.request([chatId])
+      self?.closedUpdates.request([chatId])
     }
     profileLinks.transcriptIsEmpty = { chatId in
       guard case .page(let page) = await transcripts.read(profile.address, cookie: cookie, chatId: chatId, cursor: .tail, limit: 1) else { return nil }
@@ -203,6 +214,7 @@ public final class RoomStore {
     for conversation in conversations where conversation.isOpen {
       conversation.followTail(immediate: true)
     }
+    closedUpdates.follow(deskChats)
     await read()
     guard !stopped, isCurrent() else { return }
     if live == nil {
@@ -295,6 +307,7 @@ public final class RoomStore {
   }
 
   public func endSession() {
+    sessionEnded = true
     groups.endSession()
     voicePreferences.suspend()
     timezonePreference.suspend()
@@ -318,7 +331,7 @@ public final class RoomStore {
     replySaves.removeAll()
     for conversation in conversations { conversation.attention?.invalidate(); conversation.close() }
     generation += 1
-    closedCacheChecks.stop()
+    closedUpdates.stop()
     apply(live: .sessionEnded)
     clearArrivals()
   }
@@ -339,7 +352,7 @@ public final class RoomStore {
     apply(live: .stopped)
     clearArrivals()
     generation += 1
-    closedCacheChecks.stop()
+    closedUpdates.stop()
     refetch?.cancel()
     refetch = nil
     grace?.cancel()
@@ -351,12 +364,32 @@ public final class RoomStore {
 
   public func read() async { await read(live: false) }
 
+  public func catchUp(chatId: String? = nil) async {
+    guard isCurrent(), !sessionEnded else { return }
+    if catchUps == 0 { connectionBeforeCatchUp = connection }
+    catchUps += 1
+    defer {
+      catchUps -= 1
+      if stopped, catchUps == 0 {
+        apply(live: .stopped)
+        connection = connectionBeforeCatchUp
+      }
+    }
+    await read()
+    for conversation in conversations where conversation.isOpen && (chatId == nil || conversation.chatId == chatId) {
+      await conversation.sync()
+    }
+    await closedUpdates.bringUpToDate(deskChats.filter { chatId == nil || $0 == chatId })
+  }
+
+  private var deskChats: [String] { bots.compactMap { chatIds[$0.id] } }
+
   @discardableResult private func read(live: Bool) async -> RosterSnapshot? {
     let started = generation
     let revision = stateRevision
     let readStarted = ContinuousClock.now
     let result = await client.read(profile.address, cookie: cookie)
-    guard started == generation, !stopped, !Task.isCancelled, isCurrent() else { return nil }
+    guard started == generation, mayRead, !Task.isCancelled, isCurrent() else { return nil }
     guard revision == stateRevision else { scheduleRead(); return nil }
     switch result {
     case .snapshot(let snapshot):
@@ -447,11 +480,9 @@ public final class RoomStore {
           Task { await conversation.attention?.refresh(window: conversation.window) }
         }
         refreshCards()
-        closedCacheChecks.request(chatIds.values)
         groups.follow()
-      } else {
-        closedCacheChecks.request(chatIds.values)
       }
+      closedUpdates.follow(deskChats)
     case .dropped:
       apply(live: .streamDropped)
       clearArrivals()
@@ -485,8 +516,8 @@ public final class RoomStore {
     if event.type == "chat.updated" || event.type == "reset" {
       messageInteractionRevision &+= 1
     }
-    if event.type == "chat.updated", let chatId = event.resources["chatId"]?.text { closedCacheChecks.request([chatId]) }
-    if event.type == "reset" { closedCacheChecks.request(chatIds.values) }
+    if event.type == "chat.updated", let chatId = event.resources["chatId"]?.text { closedUpdates.request([chatId]) }
+    if event.type == "reset" { closedUpdates.follow(deskChats) }
     if event.type == "bot.activity", let botId = event.botId, let activity = event.data?.activity,
        let index = sourceBots.firstIndex(where: { $0.id == botId }) {
       guard acceptActivityPosition(event) else { return }
@@ -509,6 +540,7 @@ public final class RoomStore {
         let isDeskChat = chatIds.values.contains(chatId)
         if !isDeskChat { groups.refreshConversations() }
         conversations.first { $0.chatId == chatId }?.followTail(immediate: immediate)
+        if immediate, isDeskChat { closedUpdates.follow([chatId]) }
       } else {
         groups.refreshConversations()
       }
@@ -598,6 +630,7 @@ public final class RoomStore {
       guard let self, !self.stopped, self.isCurrent() else { return }
       self.onSignedOut()
     }
+    made.closedBeforeReading = { [weak self] in self?.closedUpdates.follow([chatId]) }
     conversations.append(made)
     if conversations.count > Self.heldConversations, let oldest = conversations.firstIndex(where: { keptChats[$0.chatId] == nil }) {
       conversations.remove(at: oldest).close()

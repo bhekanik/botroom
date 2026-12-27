@@ -50,5 +50,8 @@ test('seeing a reply clears its bot’s unread dot and leaves another bot unread
   await expect(page.getByRole('article', { name: name + ' said' }).last()).toBeVisible();
   await expect(dot(name)).toHaveCount(0);
   await expect(dot(other)).toBeVisible();
-  expect(attempts).toBeGreaterThan(1);
+  await expect.poll(() => attempts).toBeGreaterThan(1);
+  await row(other).click();
+  await expect(page.getByRole('article', { name: other + ' said' }).last()).toBeVisible();
+  await expect(dot(name)).toHaveCount(0);
 });

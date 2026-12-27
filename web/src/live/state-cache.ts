@@ -32,7 +32,9 @@ const isState = (key: readonly unknown[]) => key[0] === 'state';
 const viewed = new Set<string>();
 
 export function markViewed(chatId: string | null) {
-  if (chatId) viewed.add(chatId);
+  if (!chatId) return;
+  viewed.delete(chatId);
+  viewed.add(chatId);
 }
 
 export function shouldCacheQuery(query: Pick<Query, 'queryKey' | 'state'>): boolean {
@@ -53,9 +55,11 @@ export function keepRecent(
   const current = queries.filter(
     (query) => now - query.state.dataUpdatedAt < STATE_CACHE_MAX_AGE_MS,
   );
+  const order = [...viewed];
+  const lastViewed = (query: Dehydrated) => order.indexOf(query.queryKey[1] as string);
   const chats = current
     .filter((query) => isState(query.queryKey) && query.queryKey[1] !== null)
-    .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)
+    .sort((a, b) => lastViewed(b) - lastViewed(a) || b.state.dataUpdatedAt - a.state.dataUpdatedAt)
     .slice(0, keep);
   const kept = new Set(chats);
   return current.filter(

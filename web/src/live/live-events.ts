@@ -6,7 +6,8 @@ import type { Query, QueryClient, QueryKey } from '@tanstack/react-query';
 import { patchBotActivity, recordActivity } from './activity-patches';
 import { applyChatPatch, resetChatPatches } from './chat-patches';
 import { applyProgressPatch, resetProgressPatches } from './progress-patches';
-import { ActivitySchema, stateKey, type WorkspaceState } from '@/data';
+import { catchUpHeldChats, catchUpWhenQuiet } from './held-chats';
+import { ActivitySchema, patchState, stateKey, type WorkspaceState } from '@/data';
 import { needFullSnapshot, syncTranscript } from '@/transcript';
 
 export const LIVE_EVENT_TYPES = [
@@ -49,10 +50,8 @@ export function applyLiveEvent(client: QueryClient, type: LiveEventType, raw: un
       const parsed = ActivitySchema.safeParse(data.activity);
       if (!botId || !parsed.success) return;
       recordActivity(botId, parsed.data);
-      client.setQueriesData<WorkspaceState>(
-        { queryKey: ALL_STATE },
-        (state) => state && patchBotActivity(state, botId, parsed.data),
-      );
+      for (const query of client.getQueryCache().findAll({ queryKey: ALL_STATE }))
+        patchState(client, query, (state) => patchBotActivity(state, botId, parsed.data));
       return;
     }
     case 'progress': {
@@ -75,6 +74,7 @@ export function applyLiveEvent(client: QueryClient, type: LiveEventType, raw: un
     case 'jobs.changed': {
       const oneChat = type === 'cards.changed' ? chatId : null;
       refetch(client, oneChat ? stateKey(oneChat) : ALL_STATE, !!oneChat);
+      if (oneChat) catchUpWhenQuiet(client, oneChat);
       refetch(client, ['group']);
       refetch(client, ['bot-webhooks']);
       refetch(client, ['webhook-deliveries']);
@@ -132,7 +132,7 @@ export function applyLiveEvent(client: QueryClient, type: LiveEventType, raw: un
       resetProgressPatches();
       for (const query of client.getQueryCache().findAll({ queryKey: ALL_STATE }))
         if (typeof query.queryKey[1] === 'string') needFullSnapshot(query.queryKey[1]);
-      void client.invalidateQueries();
+      void client.invalidateQueries().then(() => catchUpHeldChats(client));
       return;
   }
 }
@@ -153,6 +153,9 @@ function followTranscript(client: QueryClient, chatId: string, immediate = false
   if (!query) return;
   if (!query.isActive() || !query.state.data?.view) {
     refetch(client, stateKey(chatId), true);
+    if (!immediate || query.isActive()) return;
+    catchUpWhenQuiet(client, chatId);
+    if (query.state.data?.view) void syncTranscript(client, chatId);
     return;
   }
   void syncTranscript(client, chatId, { immediate });

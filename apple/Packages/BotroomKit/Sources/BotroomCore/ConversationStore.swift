@@ -158,6 +158,7 @@ public final class ConversationStore {
   private let cache: TranscriptCache?
   @ObservationIgnored private var cachedPages: [TranscriptPage] = []
   private let onSignedOut: @MainActor () -> Void
+  @ObservationIgnored var closedBeforeReading: @MainActor () -> Void = {}
   private var reading = false
   private var urgentRead = false
   private var intents = TranscriptReadIntents()
@@ -262,6 +263,7 @@ public final class ConversationStore {
   }
 
   public func close() {
+    let unfinished = !closed && (reading || intents.hasWork)
     closed = true
     isFresh = false
     attention?.close()
@@ -276,6 +278,7 @@ public final class ConversationStore {
     revealedMessage = nil
     setRevealError(nil)
     pulsedRow = nil
+    if unfinished { closedBeforeReading() }
   }
 
   static let alreadyHandled = "That item was already handled."
@@ -462,6 +465,23 @@ public final class ConversationStore {
     readingAnchor = nil
     readingAnchorOffset = 0
     phase = .idle
+  }
+
+  func adopt(_ update: ClosedConversationUpdates.Update) {
+    guard closed, update.saved.view == view, !detachedFromCache else { return }
+    if let window, update.cursor == window.lastId.map(TranscriptCursor.after),
+       case .merged(var next) = window.merge(update.page, cursor: update.cursor) {
+      next.liveText = update.page.liveText
+      self.window = next
+      let held = Set(receipts.map(\.id))
+      receipts += (update.page.receipts ?? []).filter { !held.contains($0.id) }
+    } else {
+      guard readingAnchor == nil else { return }
+      window = update.saved.window
+      receipts = update.saved.pages.flatMap { $0.receipts ?? [] }
+    }
+    cachedPages = update.saved.pages
+    phase = .loaded
   }
 
   public func followTail(immediate: Bool = false) {
@@ -674,10 +694,7 @@ public final class ConversationStore {
     case .after: if detachedFromCache { return }
     }
     if case .after = cursor, cachedPages.isEmpty, page.entryIds.isEmpty { return }
-    var pages = cursor == .tail ? [] : cachedPages
-    if pages.last?.entryIds.isEmpty == true, page.entryIds.isEmpty { pages.removeLast() }
-    pages.append(TranscriptPage(entryIds: page.entryIds, messages: page.messages, window: page.window, liveText: nil, receipts: page.receipts, workFacts: page.workFacts, preferenceCalls: page.preferenceCalls, searchSetups: page.searchSetups, lastRun: page.lastRun))
-    pages = TranscriptCache.bounded(pages)
+    let pages = TranscriptCache.appending(page, to: cursor == .tail ? [] : cachedPages)
     guard pages != cachedPages || cacheWriteFailed else { return }
     cachedPages = pages
     cacheWriteFailed = !cache.save(pages, chatId: chatId, view: view)

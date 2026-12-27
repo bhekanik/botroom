@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { parseTranscriptPage } from '../../../contracts/generated/client.generated.mjs';
 import type { TranscriptClientPage } from '../../../contracts/generated/api-types.generated.ts';
-import { getV1, transcriptPath, stateKey, type WorkspaceState } from '@/data';
+import { getV1, patchState, transcriptPath, stateKey, type WorkspaceState } from '@/data';
 
 export type View = NonNullable<WorkspaceState['view']>;
 export type Entry = View['entries'][number];
@@ -164,10 +164,9 @@ export async function fetchTranscript(
 
 function apply(client: QueryClient, chatId: string, page: Page, started: number) {
   const docs = takeDocs(chatId, started);
-  client.setQueryData<WorkspaceState>(
-    stateKey(chatId),
-    (state) => state && { ...state, view: mergePage(state.view, page, docs) },
-  );
+  const query = client.getQueryCache().find({ queryKey: stateKey(chatId), exact: true });
+  if (query)
+    patchState(client, query, (state) => ({ ...state, view: mergePage(state.view, page, docs) }));
 }
 
 export async function loadEarlier(client: QueryClient, chatId: string): Promise<void> {

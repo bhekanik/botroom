@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { conversationOf, type WorkspaceState } from '@/data';
+import { useQueryClient } from '@tanstack/react-query';
+import { conversationOf, stateKey, type WorkspaceState } from '@/data';
 import { useLive, useWarmConversation } from '@/live';
 import { rosterBots } from '@/sharing';
 
@@ -26,13 +27,14 @@ export function useWarmDesks(
   settled: boolean,
   current: string | null,
 ) {
+  const client = useQueryClient();
   const warm = useWarmConversation();
   const live = useLive().status === 'live';
   const latest = useRef({ state, current, warm });
   useLayoutEffect(() => {
     latest.current = { state, current, warm };
   });
-  const done = useRef(false);
+  const desks = state ? warmTargets(state, null).join() : '';
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -41,11 +43,11 @@ export function useWarmDesks(
     };
   }, []);
   useEffect(() => {
-    if (!settled || !live || done.current) return;
+    if (!settled || !live || !desks) return;
+    for (const id of desks.split(',')) client.setQueryDefaults(stateKey(id), { gcTime: Infinity });
     const timer = setTimeout(() => {
       const { state: now, current: open } = latest.current;
       if (!now) return;
-      done.current = true;
       void warmTargets(now, open).reduce<Promise<void>>(
         (previous, id) =>
           previous
@@ -55,5 +57,5 @@ export function useWarmDesks(
       );
     }, AFTER_MS);
     return () => clearTimeout(timer);
-  }, [settled, live]);
+  }, [settled, live, desks, client]);
 }

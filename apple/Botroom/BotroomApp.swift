@@ -57,6 +57,7 @@ struct BotroomApp: App {
     _account = State(initialValue: account)
     _rooms = State(initialValue: rooms)
     #if os(iOS)
+    AppDelegate.onBackgroundRefresh = { chatId in await rooms.ensureRoomForCall()?.catchUp(chatId: chatId) }
     let platform = "ios"
     #else
     let platform = "macos"
@@ -351,12 +352,11 @@ struct BotroomApp: App {
         chatId: target.room.chatIds[chosenBot.id]
       )
     }
-    AppDelegate.onBackgroundRefresh = {
-      if let profile = account.currentProfile, let room = rooms.room(for: profile) {
-        await room.read()
-        syncWorkActivity()
-        syncSharedIntegrations()
-      }
+    AppDelegate.onBackgroundRefresh = { chatId in
+      guard let room = rooms.ensureRoomForCall() else { return }
+      await room.catchUp(chatId: chatId)
+      syncWorkActivity()
+      syncSharedIntegrations()
     }
     AppDelegate.onMemoryWarning = {
       if let profile = account.currentProfile, let room = rooms.room(for: profile) {

@@ -44,6 +44,23 @@ test('the cache keeps the account view and only the most recently read chats und
   expect(kept.map((query) => query.queryKey[1]).sort()).toEqual([null, 'chat-2', 'chat-5'].sort());
 });
 
+test('a chat a background read refreshed does not push out the chat the person viewed last', async () => {
+  const { keepRecent, markViewed } = await freshTab();
+  const now = 1_000_000;
+  const client = new QueryClient();
+  for (const [id, age] of [
+    ['viewed-last', 500],
+    ['viewed-first', 1],
+  ] as const) {
+    client.setQueryData(['state', id], {}, { updatedAt: now - age });
+  }
+  for (const id of ['viewed-last', 'viewed-first', 'viewed-last']) markViewed(id);
+
+  const kept = keepRecent(dehydrate(client).queries, 1, now);
+
+  expect(kept.map((query) => query.queryKey[1])).toEqual(['viewed-last']);
+});
+
 test('only a successful, current read of a chat the person opened is cached', async () => {
   const { shouldCacheQuery, markViewed } = await freshTab();
   const client = new QueryClient();

@@ -143,6 +143,7 @@ test('payloads project explicit message previews, strip unknown fields, and set 
     );
     assert.equal(p.aps.badge, 3);
     assert.equal(p.aps['mutable-content'], 1);
+    assert.equal(p.aps['content-available'], kind === 'test' ? undefined : 1);
     assert.equal(p.aps.sound, 'default');
     assert.match(p.aps['thread-id'], /^chat:[A-Za-z0-9_-]{22}$/);
     assert.equal(p.aps['filter-criteria'], 'bot:b1');
@@ -225,6 +226,7 @@ test('payloads project explicit message previews, strip unknown fields, and set 
   );
   assert.match(groupPush.aps['thread-id'], /^group:[A-Za-z0-9_-]{22}$/);
   assert.equal(groupPush.aps['target-content-id'], 'group:g1');
+  assert.equal(groupPush.aps['content-available'], undefined);
   const badge = apnsNotification({ kind: 'badge', text: secret } as ApnsInput, {
     topic,
     badge: 0,
