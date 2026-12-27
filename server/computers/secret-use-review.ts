@@ -1,7 +1,7 @@
 import { reviewCommand } from './computer-review.ts';
 import { secretRefs } from '../vault/index.ts';
 import type { SecretRef } from '../vault/index.ts';
-import { networkDestinations } from './curl-destinations.ts';
+import { directJsonWrite, networkDestinations } from './curl-destinations.ts';
 
 type SecretUses = { hosts?: string[]; commands?: string[] };
 export type SecretUseReview = {
@@ -228,7 +228,7 @@ const VALUE_LONG = new Set([
   'max-redirs',
 ]);
 
-function destinationProblem(program: string, words: string[], directRead: boolean) {
+function destinationProblem(program: string, words: string[], directRequest: boolean) {
   const at = words.findIndex((w) => w === program || w.endsWith(`/${program}`));
   const args = words.slice(at + 1);
   if (words.some((w) => PROXY_ENV.test(w))) return 'sets a proxy or tool-configuration variable';
@@ -250,7 +250,7 @@ function destinationProblem(program: string, words: string[], directRead: boolea
     if (word.startsWith('--')) {
       const name = word.slice(2).split('=')[0]!;
       if (
-        directRead &&
+        directRequest &&
         program === 'curl' &&
         name === 'noproxy' &&
         (word === '--noproxy=*' || (word === '--noproxy' && args[i + 1] === '*'))
@@ -370,7 +370,13 @@ export function reviewSecretUse(command: string, uses: Map<string, SecretUses>):
   const label = names.map((n) => `“${n}”`).join(', ');
 
   const read = networkDestinations(command);
-  const directRead = read !== null;
+  const write = directJsonWrite(command);
+  const directRequest =
+    read !== null ||
+    (write !== null &&
+      names.every((name) =>
+        write.hosts.every((host) => declares(uses.get(name)?.hosts ?? [], host)),
+      ));
   const review = reviewCommand(stripped);
   const inlineInterpreter = review.segments.some(
     (segment) =>
@@ -400,7 +406,7 @@ export function reviewSecretUse(command: string, uses: Map<string, SecretUses>):
     const program = segment.programs.at(-1);
     if (!program || INERT.has(program)) continue;
     const moved = NETWORK.has(program)
-      ? destinationProblem(program, segment.words, directRead)
+      ? destinationProblem(program, segment.words, directRequest)
       : null;
     if (moved) {
       ask(`${program} ${moved}.`);

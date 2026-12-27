@@ -259,3 +259,88 @@ test('computer access ask or off still gates declared-use direct reads', (t) => 
     /General execution is off/,
   );
 });
+
+function recordsHarness(t: TestContext, access: 'full' | 'ask' = 'full') {
+  const h = harness(t, access);
+  h.vault.save(
+    'owner',
+    {
+      name: 'records_token',
+      label: 'Records',
+      purpose: 'Keep records current',
+      use: { hosts: ['api.example.com'] },
+      botId: h.bot.id,
+    },
+    { value: 'synthetic-records-token' },
+  );
+  return h;
+}
+
+const write =
+  "curl -q --noproxy '*' -fsS -X PUT -H 'Authorization: Bearer {{secret:records_token}}' -H 'Content-Type: application/json' --data-raw '{\"memo\":\"item\"}' 'https://api.example.com/api/v2/records/123'";
+
+function allowRecords(h: ReturnType<typeof harness>) {
+  return h.policy.grantCapability({
+    account: 'owner',
+    botId: h.bot.id,
+    sink: 'net.send',
+    scope: { hosts: ['api.example.com'], methods: ['PUT'], pathPrefix: '/api/v2/records' },
+    dataClass: 'private',
+    expiresAt: null,
+    createdBy: 'owner',
+  });
+}
+
+test('a private path grant permits a single direct JSON update after an unattended read', (t) => {
+  const h = recordsHarness(t);
+  const cap = allowRecords(h);
+  const job = h.shell(write, { unattended: true, untrusted: true, labels: PRIVATE_MARK });
+  assert.equal(job.status, 'running', job.reason);
+  assert.equal(job.capabilityId, cap.id);
+});
+
+test('direct JSON writes still require a grant and the declared credential host', (t) => {
+  const h = recordsHarness(t);
+  const marked = { unattended: true, untrusted: true, labels: PRIVATE_MARK };
+  assert.equal(h.shell(write, marked).status, 'cancelled');
+  allowRecords(h);
+  h.vault.save(
+    'owner',
+    {
+      name: 'another_token',
+      label: 'Other service',
+      purpose: 'Different destination',
+      use: { hosts: ['other.example.com'] },
+      botId: h.bot.id,
+    },
+    { value: 'synthetic-other-token' },
+  );
+  for (const command of [
+    write.replace('records/', 'records-extra/'),
+    write.replace('PUT', 'POST'),
+    write.replace('api.example.com', 'other.example.com'),
+    write.replace('records_token', 'another_token'),
+    write.replace('records/', 'records/../'),
+    write.replace('records/', 'records/%2E%2E/'),
+    write.replace('123', '123?other=1'),
+    write.replace(' -fsS', ' -L -fsS'),
+    write.replace(' -q ', ' '),
+    write.replace('item', '{{secret:records_token}}'),
+    write.replace('records/', 'records//'),
+    write + ' && echo extra',
+    write + " 'https://other.example.com/'",
+  ]) {
+    const job = h.shell(command, marked);
+    assert.ok(!job.dispatchedAt && job.status !== 'running', command);
+  }
+  assert.notEqual(h.shell(write, { ...marked, labels: SECRET_MARK }).status, 'running');
+});
+
+test('a direct JSON grant cannot override computer review', (t) => {
+  const h = recordsHarness(t, 'ask');
+  allowRecords(h);
+  assert.equal(
+    h.shell(write, { untrusted: true, labels: PRIVATE_MARK }).status,
+    'waiting_approval',
+  );
+});

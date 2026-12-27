@@ -162,3 +162,30 @@ export function networkDestinations(command: unknown): NetworkDestinations | nul
     hasQuery: urls.some((url) => url.search !== ''),
   };
 }
+
+const JSON_WRITE =
+  /^curl -q --noproxy '\*' -fsS -X (POST|PUT|PATCH) -H 'Authorization: Bearer \{\{secret:[a-z][a-z0-9_]{0,47}(?:\.[a-z][a-z0-9_]{0,31})?\}\}' -H 'Content-Type: application\/json' --data-raw '([^']+)' '(https:\/\/[a-z0-9.-]+\/[a-zA-Z0-9_./-]+)'$/;
+
+export function directJsonWrite(command: unknown) {
+  if (typeof command !== 'string' || /[\r\n\0]/.test(command)) return null;
+  const match = JSON_WRITE.exec(command);
+  if (!match) return null;
+  const [, method, body, target] = match;
+  if (!method || !body || !target || body.includes('{{secret:')) return null;
+  const url = httpsUrl(target);
+  if (!url || url.href !== target || url.pathname.includes('//')) return null;
+  try {
+    const value: unknown = JSON.parse(body);
+    if (!value || typeof value !== 'object') return null;
+  } catch {
+    return null;
+  }
+  return {
+    sink: 'net.send' as const,
+    hosts: [url.hostname],
+    methods: [method],
+    paths: [url.pathname],
+    grantPathPrefix: url.pathname,
+    bytes: Buffer.byteLength(body),
+  };
+}

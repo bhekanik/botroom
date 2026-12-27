@@ -1,7 +1,7 @@
 import { posix } from 'node:path';
 import type { CommandReview, NativePayload, ReviewSegment } from './computer-review.ts';
 import { reviewCommand, nativeReviewCommand } from './computer-review.ts';
-import { networkDestinations } from './curl-destinations.ts';
+import { directJsonWrite, networkDestinations } from './curl-destinations.ts';
 import type { NetworkDestinations } from './curl-destinations.ts';
 import { literalHeader, MAX_RULE_HOSTS } from '../trust/index.ts';
 import { exactHttpsHost } from '../../workers/protocol/computer-browse.ts';
@@ -440,6 +440,8 @@ export function shellCrossing(command: unknown, cwd: string | null | undefined =
   if (program) return { sink: 'credential.change', destination: program };
   if (localReadTarget(command)) return { sink: 'local_read', proven: true };
   if (sendsStoredDraft(command)) return { sink: 'net.send', opaque: true, unshown: true };
+  const write = directJsonWrite(command);
+  if (write) return write;
   const send = sendTarget(command);
   if (send) {
     const recipients = send.recipients ?? [],

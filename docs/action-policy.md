@@ -78,9 +78,21 @@ A marked shell card can save HTTPS GET/HEAD permission for this bot, or, for the
 
 The eligible command is one literal curl call, such as `curl -q --noproxy '*' -sS https://api.example.com/items`. The first `-q` (or `--disable`) suppresses implicit curl configuration; `--noproxy '*'` excludes ambient proxies. Every URL must name an exact HTTPS DNS host in the same saved rule. At most three hosts are offered. Unknown options, other programs, shell composition, expansions, redirects, destination overrides, alternate ports, header files, Host overrides and file output keep asking. Bodies, forms and uploads always fall outside read permission, even with explicit GET/HEAD or `-G`; put literal query parameters in a quoted URL instead.
 
-Deny, Always ask, Off, Ask every time, folder restrictions and secret-use review remain stronger. Declaring a secret's use-host does not grant network permission. In marked runs, writes to a declared secret host always ask. Conservatively, an account with any declared secret hosts must review every network command the read parser cannot prove, even with auto-review off. Host permission cannot clear local command or filesystem risk and is never supplied to native engines.
+Deny, Always ask, Off, Ask every time, folder restrictions and secret-use review remain stronger. Declaring a secret's use-host does not grant network permission. A write needs its own send permission, even with auto-review off. Host permission cannot clear local command or filesystem risk and is never supplied to native engines.
 
 Saving from a card rechecks its fingerprint, revision, deadline, current job input, lineage, computer level, requester, bot ownership and current secret use. The server derives the rule from that live offer; with Trust v2 on, `hostScope` is retired and capability grants send `grant: true`, `expiry` and `scope: "bot" | "account"`. Permission grants wait for server confirmation and preserve the existing pending/error/retry behavior. Settings → Safety lists the exact hosts, methods and bot/account scope under Allow without asking. Remove uses the current policy revision, invalidates outstanding reviews and restores the ask for future marked requests.
+
+### Limit routine writes to one service path
+
+For a service with a JSON API, give the bot a vault credential scoped to the service host. Grant that bot `net.send` for private data with the required HTTPS host, method and path prefix. For example, `{"hosts":["api.example.com"],"methods":["PUT"],"pathPrefix":"/records"}` covers `/records` and its children, excluding `/records-old`. Choose a service account that can perform only the intended work. The grant controls the destination. The service controls what each field can change.
+
+Use this exact argument order and quoting so Botroom can check the path before dispatch, including after reading outside data on a scheduled run.
+
+```sh
+curl -q --noproxy '*' -fsS -X PUT -H 'Authorization: Bearer {{secret:records_token}}' -H 'Content-Type: application/json' --data-raw '{"memo":"item"}' 'https://api.example.com/records/123'
+```
+
+Use POST, PUT or PATCH and one JSON object or array. Encode apostrophes inside JSON strings as `\u0027`. Use a plain path without a query, fragment, encoded characters or traversal. The path check excludes chained commands, redirects and file inputs. Other command forms still follow their existing review rules.
 
 ### With Trust v2 on
 
