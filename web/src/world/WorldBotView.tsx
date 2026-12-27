@@ -29,6 +29,7 @@ export type WorldProps = {
   bots: readonly WorldBot[];
   scene: Scene;
   onOpen: (bot: WorldBot) => void;
+  onWarm?: (bot: WorldBot) => void;
   still?: boolean;
   sky?: Sky;
   clockTime?: RoomClockTime;
@@ -75,6 +76,7 @@ export function WorldBotView({
   still,
   register,
   onOpen,
+  onWarm,
 }: {
   bot: WorldBot;
   botById: ReadonlyMap<string, WorldBot>;
@@ -82,6 +84,7 @@ export function WorldBotView({
   still?: boolean;
   register: (id: string, parts: Partial<Parts>) => void;
   onOpen: (bot: WorldBot) => void;
+  onWarm?: (bot: WorldBot) => void;
 }) {
   const [facing, setFacing] = useState<Facing>({
     flip: false,
@@ -137,20 +140,31 @@ export function WorldBotView({
             '--rise': `${rise * 100}%`,
           } as React.CSSProperties
         }
-        onPointerEnter={() => setWatching(true)}
+        onPointerEnter={() => {
+          setWatching(true);
+          onWarm?.(bot);
+        }}
         onPointerLeave={() => setWatching(false)}
-        onFocus={() => setWatching(true)}
+        onFocus={() => {
+          setWatching(true);
+          onWarm?.(bot);
+        }}
         onBlur={() => setWatching(false)}
         onPointerDown={(event) => {
           touched.current = null;
-          if (event.pointerType !== 'touch' || !event.isPrimary) return;
-          const button = event.currentTarget;
-          const hit = button.ownerDocument
-            .elementFromPoint(event.clientX, event.clientY)
-            ?.closest<HTMLButtonElement>('button[data-world-bot]');
-          if (hit && hit !== button && hit.parentElement === button.parentElement) {
-            touched.current = hit.dataset.worldBot ?? null;
+          let target = bot;
+          if (event.pointerType === 'touch' && event.isPrimary) {
+            const button = event.currentTarget;
+            const hit = button.ownerDocument
+              .elementFromPoint(event.clientX, event.clientY)
+              ?.closest<HTMLButtonElement>('button[data-world-bot]');
+            if (hit && hit !== button && hit.parentElement === button.parentElement) {
+              touched.current = hit.dataset.worldBot ?? null;
+              const matched = touched.current ? botById.get(touched.current) : undefined;
+              if (matched) target = matched;
+            }
           }
+          onWarm?.(target);
         }}
         onPointerCancel={() => {
           touched.current = null;

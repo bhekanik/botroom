@@ -2,10 +2,11 @@ import { useRef } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorkspaceState } from '@/data';
-import type { Row } from '@/transcript';
+import { buildTranscript, unreadEventsForChat, unreadLanding, type Row } from '@/transcript';
 import type { TranscriptHandle } from '@/chat/TranscriptList';
 import { useEarlierUnread } from '@/chat/use-earlier-unread';
 import { useTranscriptScroll } from '@/chat/use-transcript-scroll';
+import { BOT, CHAT, snapshot } from '../workspace/harness';
 
 const ROW = 300;
 const VIEW = 400;
@@ -170,5 +171,109 @@ describe('opening a conversation with unread replies', () => {
     const { el, view } = open({ rows: five, unread: [1, 2, 3, 4, 5], card: 'policy-1' });
     expect(el.scrollTop).toBe(0);
     expect(view.result.current.earlierUnread).toBe(0);
+  });
+
+  it('places the divider and earlier count from attention items before chat unread refreshes', () => {
+    const itemOnlyAttention: WorkspaceState['attention'] = {
+      context: 'session',
+      count: 4,
+      chats: [
+        {
+          chatId: 'c1',
+          botId: 'b1',
+          unread: 4,
+          replies: 4,
+          failures: 0,
+          pending: 0,
+          actionable: 0,
+        },
+      ],
+      items: [1, 2, 3, 4].map((id) => ({
+        chatId: 'c1',
+        kind: 'result',
+        target: `received-${id}`,
+        eventId: id,
+        messageKey: `["${id}",0]`,
+        at: id * 1000,
+      })),
+      received: [],
+      unread: [],
+    };
+    const events = unreadEventsForChat(itemOnlyAttention, 'c1');
+    expect(events.map((event) => event.id)).toEqual([1, 2, 3, 4]);
+    const landing = unreadLanding(events, new Set(['1', '2', '3', '4']));
+    expect(landing.oldest?.entryId).toBe('1');
+    expect(landing.anchor?.messageKey).toBe('["1",0]');
+
+    const state = snapshot({
+      bots: [{ ...BOT, id: 'b1' }],
+      chats: [{ ...CHAT, id: 'c1', botId: 'b1' }],
+      attention: itemOnlyAttention,
+      view: {
+        chatId: 'c1',
+        entries: [1, 2, 3, 4].map((id) => ({
+          id: String(id),
+          kind: 'botroom.reply',
+          model: [
+            {
+              role: 'assistant',
+              content: [{ type: 'text', text: `Reply ${id}` }],
+              timestamp: id * 1000,
+            },
+          ],
+        })),
+        window: { hasEarlier: false, hasLater: false },
+        docs: [],
+        receipts: [],
+      },
+    });
+    const built = buildTranscript(state, 'c1', 'b1', landing.anchor?.messageKey ?? null);
+    const botRows = built.filter((row) => row.kind === 'bot');
+    expect(built.some((row) => row.kind === 'new-messages')).toBe(true);
+    expect(botRows.map((row) => row.receivedId)).toEqual([1, 2, 3, 4]);
+
+    const keyRows: Row[] = [
+      divider,
+      ...[1, 2, 3, 4].map((id): Row => ({
+        kind: 'bot',
+        key: `["${id}",0]`,
+        entryId: id,
+        text: `Reply ${id}`,
+        date: null,
+        receivedId: null,
+        runStart: true,
+      })),
+    ];
+    const { el, list } = transcript(keyRows);
+    const view = renderHook(() => {
+      const scroller = useRef<HTMLDivElement | null>(el);
+      const handle = useRef<TranscriptHandle | null>(list);
+      const scroll = useTranscriptScroll({
+        scroller,
+        list: handle,
+        rows: keyRows,
+        chatId: 'c1',
+        botId: 'b1',
+        loadingChat: false,
+        anchor: '["1",0]',
+        anchorPending: false,
+        sending: null,
+        card: undefined,
+        at: undefined,
+      });
+      return useEarlierUnread({
+        chatId: 'c1',
+        ready: true,
+        attention: itemOnlyAttention,
+        visit: { boundary: '1', boundaryAboveWindow: false, showBoundary: vi.fn() },
+        rows: keyRows,
+        list: handle,
+        scroller,
+        moved: scroll.moved,
+        landOnDivider: scroll.landOnDivider,
+        readAll: vi.fn(),
+      });
+    });
+    expect(view.result.current.earlierUnread).toBe(2);
   });
 });

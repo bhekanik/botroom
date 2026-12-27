@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '@tanstack/react-router';
+import { loadConversation } from '@/chat';
 import { conversationOf } from '@/data';
 import { useWarmConversation } from '@/live';
 import { prefetchPanel } from '@/panel';
@@ -21,6 +22,7 @@ export function useWarmRow(botId: string) {
     stop();
     const desk = conversationOf(state, botId);
     if (!desk) return;
+    void loadConversation().catch(() => {});
     void warm(desk.id);
     if (panelOpen) void prefetchPanel(client, botId, desk.id).catch(() => {});
   };

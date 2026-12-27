@@ -374,6 +374,7 @@ export const AttentionSchema = z.looseObject({
       kind: text,
       target: text,
       eventId: num,
+      messageKey: optText.optional(),
       at: maybe(z.number().finite()).optional(),
       crossing: optText.optional(),
       body: optText.optional(),

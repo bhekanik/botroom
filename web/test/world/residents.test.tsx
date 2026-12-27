@@ -13,6 +13,7 @@ it('a nap changes the pose without changing availability or the chat target', ()
     activity: { state: 'idle', label: 'Free', chatId: null },
   };
   const open = vi.fn();
+  const warm = vi.fn();
   const parts: Parts = {};
   const view = render(
     <WorldBotView
@@ -20,12 +21,18 @@ it('a nap changes the pose without changing availability or the chat target', ()
       botById={new Map([[bot.id, bot]])}
       size={80}
       onOpen={open}
+      onWarm={warm}
       register={(_, update) => {
         Object.assign(parts, update);
       }}
     />,
   );
   const button = view.getByRole('button', { name: 'PA, Free' });
+  fireEvent.pointerEnter(button);
+  fireEvent.focus(button);
+  fireEvent.pointerDown(button);
+  expect(warm).toHaveBeenCalledTimes(3);
+  expect(warm).toHaveBeenCalledWith(bot);
   const face = button.querySelector('.wb-face svg')!;
   const outline = () => face.querySelector('[data-part="body"]')!.getAttribute('d');
   const standing = outline();

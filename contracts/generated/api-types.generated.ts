@@ -7503,6 +7503,7 @@ export interface WorkspaceClientAttention {
     kind: string;
     target: string;
     eventId: number | null;
+    messageKey?: string | null;
     at?: number | null;
     crossing?: string | null;
     body?: string | null;
@@ -8858,6 +8859,7 @@ export interface WorkspaceClient {
       kind: string;
       target: string;
       eventId: number | null;
+      messageKey?: string | null;
       at?: number | null;
       crossing?: string | null;
       body?: string | null;

@@ -3,7 +3,8 @@ import { Armchair, BookOpen, Coffee, Compass, Lamp } from 'lucide-react';
 
 import { useWorkspace } from '@/workspace-context';
 import { readLast } from '@/workspace-context';
-import { useLive } from '@/live';
+import { conversationOf } from '@/data';
+import { useLive, useWarmConversation } from '@/live';
 import { rosterBots } from '@/sharing';
 import { FaceSchema, seededFace } from '@/faces';
 import { cn } from '@/lib';
@@ -89,8 +90,9 @@ function summary(bots: readonly WorldBot[], needs: number): string {
 }
 
 export function Home({ compact = false, className }: { compact?: boolean; className?: string }) {
-  const { openBot } = useWorkspace();
+  const { state, openBot } = useWorkspace();
   const { status, offline } = useLive();
+  const warmConversation = useWarmConversation();
   const bots = useWorldBots();
   const { sky, day, clock } = useDaylight();
   const [selectedRoom, setSelectedRoom] = useState<string | null>(() => readStoredRoom());
@@ -113,6 +115,13 @@ export function Home({ compact = false, className }: { compact?: boolean; classN
     [bots, compact],
   );
   const open = useCallback((bot: WorldBot) => openBot(bot.id), [openBot]);
+  const warm = useCallback(
+    (bot: WorldBot) => {
+      const desk = conversationOf(state, bot.id);
+      if (desk) void warmConversation(desk.id);
+    },
+    [state, warmConversation],
+  );
 
   return (
     <section aria-label="Home: your bots" className={cn('relative min-h-0', className)} data-home>
@@ -136,6 +145,7 @@ export function Home({ compact = false, className }: { compact?: boolean; classN
         lightsOverride={lightsOverride}
         onToggleLights={toggleLights}
         onOpen={open}
+        onWarm={warm}
         still={status === 'down' || offline}
       />
       {hidden > 0 && (

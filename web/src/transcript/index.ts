@@ -56,7 +56,12 @@ export {
   wantsFullSnapshot,
   windowOf,
 } from './transcript-window';
-export { firstUnreadEntry, unreadLanding } from './unread-landing';
+export {
+  firstUnreadEntry,
+  unreadEventsForChat,
+  unreadItemEventsForChat,
+  unreadLanding,
+} from './unread-landing';
 export { ledgerRequests } from './pending-feedback';
 export {
   canStopChat,

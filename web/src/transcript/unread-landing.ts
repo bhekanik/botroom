@@ -1,3 +1,45 @@
+import type { Attention } from '@/data';
+
+export type UnreadEvent = { id: number; messageKey: string };
+
+export function unreadItemEventsForChat(
+  attention: Attention | null | undefined,
+  chatId: string | null | undefined,
+): UnreadEvent[] {
+  if (!attention || !chatId) return [];
+  const events: UnreadEvent[] = [];
+  for (const item of attention.items) {
+    if (item.chatId !== chatId) continue;
+    if (item.kind !== 'result' && item.kind !== 'failure') continue;
+    const eventId = item.eventId;
+    if (
+      typeof eventId !== 'number' ||
+      !Number.isSafeInteger(eventId) ||
+      eventId <= 0 ||
+      !item.messageKey
+    )
+      continue;
+    events.push({ id: eventId, messageKey: item.messageKey });
+  }
+  return events.sort((a, b) => a.id - b.id);
+}
+
+export function unreadEventsForChat(
+  attention: Attention | null | undefined,
+  chatId: string | null | undefined,
+): UnreadEvent[] {
+  if (!attention || !chatId) return [];
+  const direct = attention.unread;
+  const chatTotal = attention.chats.find((chat) => chat.chatId === chatId)?.unread ?? 0;
+  if (direct.length >= chatTotal) return direct;
+  const items = unreadItemEventsForChat(attention, chatId);
+  if (!items.length) return direct;
+  const byId = new Map<number, UnreadEvent>();
+  for (const event of items) byId.set(event.id, event);
+  for (const event of direct) byId.set(event.id, event);
+  return [...byId.values()].sort((a, b) => a.id - b.id);
+}
+
 export function firstUnreadEntry(
   unread: { messageKey: string }[],
 ): { messageKey: string; entryId: string } | null {
