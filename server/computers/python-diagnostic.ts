@@ -41,3 +41,90 @@ export function pythonDiagnostic(code: string) {
   if (!/^(?:--version|doctor(?: -f json| --json)?)$/.test(flags)) return;
   return binary + ' ' + flags;
 }
+
+const PYTHON_DISALLOWED_PROBE_MODULES = new Set([
+  'aiohttp',
+  'asyncio',
+  'builtins',
+  'code',
+  'ctypes',
+  'ftplib',
+  'http',
+  'httpx',
+  'imaplib',
+  'importlib',
+  'multiprocessing',
+  'os',
+  'paramiko',
+  'pip',
+  'pipx',
+  'poplib',
+  'pty',
+  'requests',
+  'runpy',
+  'shutil',
+  'smtplib',
+  'socket',
+  'socketserver',
+  'ssl',
+  'subprocess',
+  'urllib',
+  'urllib3',
+  'venv',
+  'webbrowser',
+  'xmlrpc',
+]);
+const SAFE_PRINT_ARG =
+  /^(?:"[^"\\\r\n]*"|'[^'\\\r\n]*'|[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)$/;
+
+export function isLocalPythonProbe(program: string | undefined, args: string[]): boolean {
+  if (!program || !/^python(?:3(?:\.\d+)?)?$/.test(program)) return false;
+  if (args.length !== 2 || args[0] !== '-c') return false;
+  const code = args[1] ?? '';
+  if (!code.trim() || code.length > 300 || /[\\\r\n]/.test(code)) return false;
+  const statements = code
+    .split(';')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (!statements.length || statements.length > 4) return false;
+  let hasImportOrPrint = false;
+  for (const stmt of statements) {
+    const imp =
+      /^import\s+([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)*)$/.exec(
+        stmt,
+      );
+    if (imp) {
+      const roots = imp[1]!.split(',').map((name) => name.trim().split('.')[0]!.toLowerCase());
+      if (roots.some((root) => PYTHON_DISALLOWED_PROBE_MODULES.has(root))) return false;
+      hasImportOrPrint = true;
+      continue;
+    }
+    const fromImp =
+      /^from\s+([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)\s+import\s+([A-Za-z_][A-Za-z0-9_]*(?:\s*,\s*[A-Za-z_][A-Za-z0-9_]*)*)$/.exec(
+        stmt,
+      );
+    if (fromImp) {
+      const root = fromImp[1]!.split('.')[0]!.toLowerCase();
+      if (PYTHON_DISALLOWED_PROBE_MODULES.has(root)) return false;
+      hasImportOrPrint = true;
+      continue;
+    }
+    const printed = /^print\s*\(([^()]*)\)$/.exec(stmt);
+    if (printed) {
+      const inner = printed[1]!.trim();
+      if (inner) {
+        const items = inner.split(',').map((item) => item.trim());
+        if (items.some((item) => !SAFE_PRINT_ARG.test(item))) return false;
+      }
+      hasImportOrPrint = true;
+      continue;
+    }
+    return false;
+  }
+  return hasImportOrPrint;
+}
+
+export const SYSTEM_BIN_PATH =
+  /^\/(?:bin|usr\/bin|usr\/local\/bin|opt\/homebrew\/bin)\/[A-Za-z0-9][A-Za-z0-9._+-]*$/;
+export const XMLNS_URI =
+  /\bxmlns(?::[A-Za-z0-9_-]+)?\s*=\s*(?:"https?:\/\/www\.w3\.org\/[^"\s]*"|'https?:\/\/www\.w3\.org\/[^'\s]*')/gi;

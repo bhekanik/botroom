@@ -5,6 +5,7 @@ import type { RunRow, Store } from '../../store/index.ts';
 import { extractReplyAfterRun } from '../../voice/index.ts';
 import type { TranscriptEntryLike } from '../../voice/index.ts';
 import type { WhatsAppApprovalBridge } from './whatsapp-approvals.ts';
+import { extractTurnHtmlCards, renderWhatsAppHtmlCards } from './whatsapp-html-cards.ts';
 
 const MAX_QUOTED_CONTEXT_CHARS = 500;
 const LONG_REPLY_LINK_THRESHOLD = 2_000;
@@ -281,16 +282,48 @@ export function createWhatsAppReplyDeliverer(deps: {
       sliceIds.at(-1) ?? primaryRunId,
       resultLinks?.removals(chatId),
     );
-    if (!reply && surfacedAsks.length) return;
+    const cards = extractTurnHtmlCards(after.entries, sliceSet);
+    if (!reply && !cards.length && surfacedAsks.length) return;
     const prepared = prepareAutoReply(reply, bot.name, chatUrl);
+    const runId = sliceIds.at(-1) ?? primaryRunId;
+    const { images, hasUnrenderedCards } = renderWhatsAppHtmlCards(cards);
+    const includeLink = prepared.includeLink || (Boolean(chatUrl) && hasUnrenderedCards);
+    if (images.length) {
+      try {
+        const firstCaption =
+          includeLink && chatUrl && !prepared.message.includes(chatUrl)
+            ? `${prepared.message}\n\nOpen in Botroom: ${chatUrl}`
+            : prepared.message;
+        for (let i = 0; i < images.length; i++) {
+          const image = images[i]!;
+          await whatsapp.sendMediaToOwner(account, {
+            bytes: image.png,
+            fileName: image.fileName,
+            caption: i === 0 ? firstCaption : image.title,
+            botId: bot.id,
+            botName: bot.name,
+            chatId,
+            runId,
+            priority: 'reply',
+          });
+        }
+        return;
+      } catch (error) {
+        store.log(
+          chatId,
+          'whatsapp',
+          `WhatsApp visual card image delivery fell back to text: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
     await whatsapp.sendToOwner(account, {
       message: prepared.message,
       botId: bot.id,
       botName: bot.name,
       chatId,
       chatUrl,
-      includeLink: prepared.includeLink,
-      runId: sliceIds.at(-1) ?? primaryRunId,
+      includeLink: includeLink || (Boolean(chatUrl) && cards.length > 0),
+      runId,
       priority: 'reply',
     });
   }

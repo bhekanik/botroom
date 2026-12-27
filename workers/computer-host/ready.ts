@@ -36,6 +36,8 @@ export async function validate(
 ) {
   const container = await host.owned(args.id, workspace, deadline);
   if (container?.State?.Status !== 'running') throw fail('desktop_not_running', true);
+  let lastCode: number | null = null;
+  let lastSnippet = '';
   for (;;) {
     const result = await host.run(['exec', args.id as string, 'botroom-ready'], {
       deadline,
@@ -46,7 +48,20 @@ export async function validate(
       await recordBaseline(host, args.id as string, container, deadline);
       return { ready: true, ...sandboxOf(result.stdout, container) };
     }
-    if (deadline - host.now() < 1500) throw fail('desktop_processes_missing');
+    lastCode = typeof result.code === 'number' ? result.code : null;
+    const combined =
+      `${Buffer.isBuffer(result.stderr) ? result.stderr.toString('utf8') : ''}\n${Buffer.isBuffer(result.stdout) ? result.stdout.toString('utf8') : ''}`
+        .replace(/[^\x20-\x7e]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 200);
+    if (combined) lastSnippet = combined;
+    if (deadline - host.now() < 1500) {
+      const reason = lastSnippet
+        ? `desktop_processes_missing (exit ${lastCode ?? 'unknown'}: ${lastSnippet})`
+        : `desktop_processes_missing (exit ${lastCode ?? 'unknown'})`;
+      throw Object.assign(fail('desktop_processes_missing'), { reason });
+    }
     await new Promise((done) => setTimeout(done, 500));
   }
 }

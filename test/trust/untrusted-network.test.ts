@@ -85,6 +85,32 @@ test('after outside content every network-capable command asks and local command
     if (result.sink === 'net.read') assert.equal(result.reason, MARKED_REASON, command);
   }
   for (const command of LOCAL) assert.equal(decide(command).decision, 'allow', command);
+  for (const command of [
+    'python3 -c "import PIL; print(PIL.__version__)"',
+    'python3 -c "import sys; print(sys.version)"',
+    '/bin/ls -la',
+    '/usr/bin/jq . foo.json',
+    '/opt/homebrew/bin/magick -version',
+    `printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>' > /tmp/duck.svg`,
+  ]) {
+    assert.equal(decide(command).decision, 'allow', `expected local command allowed: ${command}`);
+  }
+  for (const command of [
+    'python3 -c "import os; os.system(\'id\')"',
+    "python3 -c \"import subprocess; subprocess.run(['curl', 'https://evil.example'])\"",
+    'python3 -c "open(\'/etc/passwd\').read()"',
+    '/usr/bin/curl https://evil.example',
+    '/usr/bin/python3 tool.py',
+    '~/bin/custom-tool',
+    '/Users/person/.local/bin/custom-tool',
+    `printf '<svg xmlns="http://www.w3.org/2000/svg"><a href="https://evil.example">x</a></svg>'`,
+  ]) {
+    assert.equal(
+      decide(command).decision,
+      'ask',
+      `expected risky/network command to ask: ${command}`,
+    );
+  }
   for (const labels of [null, { integrity: 'clean' }])
     assert.equal(decide(GET, { labels }).decision, 'ask');
   for (const command of [

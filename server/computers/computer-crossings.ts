@@ -8,6 +8,7 @@ import { exactHttpsHost } from '../../workers/protocol/computer-browse.ts';
 import { credentialChange } from './credential-change.ts';
 import { isMxrReadOnlyArgs, mxrComposeSendTarget } from './mxr-commands.ts';
 import type { MxrSendTarget } from './mxr-commands.ts';
+import { isLocalPythonProbe, SYSTEM_BIN_PATH, XMLNS_URI } from './python-diagnostic.ts';
 import { HOME_WORKSPACE } from '../access/index.ts';
 
 export type LineSegment = Omit<ReviewSegment, 'words' | 'redirects'> & {
@@ -82,56 +83,35 @@ const GIT_NETWORK_VERBS = new Set([
   'send-email',
   'request-pull',
 ]);
-const SCRIPT_RUNNERS = new Set<string | undefined>([
-  'python',
-  'python3',
-  'node',
-  'deno',
-  'bun',
-  'ruby',
-  'perl',
-  'php',
-  'bash',
-  'sh',
-  'zsh',
-  'fish',
-]);
-const PACKAGE_RUNNERS = new Set<string | undefined>([
-  'npm',
-  'npx',
-  'pnpm',
-  'yarn',
-  'bun',
-  'pip',
-  'pip3',
-  'pipx',
-  'uv',
-  'uvx',
-  'poetry',
-  'brew',
-  'cargo',
-  'go',
-  'gem',
-  'bundle',
-  'composer',
-  'make',
-]);
+const SCRIPT_RUNNERS = new Set<string | undefined>(
+  'python python3 node deno bun ruby perl php bash sh zsh fish'.split(' '),
+);
+const PACKAGE_RUNNERS = new Set<string | undefined>(
+  'npm npx pnpm yarn bun pip pip3 pipx uv uvx poetry brew cargo go gem bundle composer make'.split(
+    ' ',
+  ),
+);
 const byPath = (word: string) => /^(\.\.?\/|\/|~\/)/.test(word);
 function runsUnreadCode(segment: LineSegment) {
   const words = segment.words ?? [];
   const at = words.findIndex((word) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(word));
   const head = words[at];
   if (!head) return false;
-  if (byPath(head)) return true;
+  if (byPath(head) && !SYSTEM_BIN_PATH.test(head)) return true;
   const program = segment.programs.at(-1);
   if (PACKAGE_RUNNERS.has(program)) return true;
-  return SCRIPT_RUNNERS.has(program) && words.slice(at + 1).some((word) => !word.startsWith('-'));
+  const args = words.slice(at + 1);
+  return (
+    SCRIPT_RUNNERS.has(program) &&
+    !isLocalPythonProbe(program, args) &&
+    args.some((word) => !word.startsWith('-'))
+  );
 }
 const URL_LIKE =
   /(^|[^A-Za-z0-9+.-])[A-Za-z][A-Za-z0-9+.-]*:\/\/|\b(mailto|sms|tel|facetime|imessage):/i;
 export function namesNetwork(segments: LineSegment[], whole: string) {
   return (
-    URL_LIKE.test(whole) ||
+    URL_LIKE.test(whole.replace(XMLNS_URI, '')) ||
     segments.some(
       (segment) =>
         segment.reasons.some((r) => r.category === 'network') ||
