@@ -71,5 +71,6 @@ extension RoomStore {
   public func opensAtLatestWhenUnread(_ conversation: ConversationStore) {
     guard !conversation.isOpen, attention.snapshot?.firstUnreadReply(chatId: conversation.chatId) != nil else { return }
     conversation.forgetReadingPlace()
+    conversation.prepareUnreadVisit()
   }
 }

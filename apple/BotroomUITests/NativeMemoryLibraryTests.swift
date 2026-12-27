@@ -231,7 +231,10 @@ final class NativeMemoryLibraryTests: XCTestCase {
     reach(large.buttons["memory.note.22222222-2222-4222-8222-222222222222"], in: large).tap()
     _ = reach(large.buttons["Forget"], in: large)
     capture(large, "memory-ax-note")
-    for _ in 0..<12 where !large.buttons["profile.tab.library"].isHittable { large.swipeDown(velocity: .fast) }
+    for _ in 0..<12 {
+      if large.buttons["profile.tab.library"].isHittable { break }
+      large.swipeDown(velocity: .fast)
+    }
     large.buttons["profile.tab.library"].tap()
     _ = reach(large.buttons["library.item.f1.more"], in: large)
     capture(large, "library-ax")
@@ -270,7 +273,10 @@ final class NativeMemoryLibraryTests: XCTestCase {
   }
 
   @MainActor private func reach(_ element: XCUIElement, in app: XCUIApplication) -> XCUIElement {
-    for _ in 0..<12 where !(element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 40) { app.swipeUp(velocity: .slow) }
+    for _ in 0..<12 {
+      if element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 40 { break }
+      app.swipeUp(velocity: .slow)
+    }
     XCTAssertTrue(element.exists && element.isHittable, app.debugDescription)
     return element
   }

@@ -59,9 +59,28 @@ public final class ConversationAttention {
   private var visitPrepared = false
   private var newestAtVisit = 0
   private var seen: Set<String> = []
+  private var initialVisible: Set<String>?
   private var viewMeasured = false
   private var reachedFirstUnread = false
   private var window: TranscriptWindow?
+  @ObservationIgnored var snapshot: () -> AttentionSnapshot? = { nil }
+
+  func preview(window: TranscriptWindow?, receipts: [TranscriptReceipt]) {
+    guard active, !invalidated, isCurrent(), !visitPrepared, !reachedFirstUnread, let window,
+          let preview = snapshot()?.unreadPreview(chatId: chatId, receipts: receipts) else { return }
+    unread = preview.replies
+    unreadCount = preview.count
+    placeDivider(in: window)
+  }
+
+  private func placeDivider(in window: TranscriptWindow) {
+    let loaded = Set(window.messages.map(\.id))
+    let targets = unread.compactMap(\.message)
+    divider = targets.first { loaded.contains(Self.key($0)) }
+    earlier = divider == targets.first ? nil : targets.first
+    newestAtVisit = unread.map(\.id).max() ?? 0
+    reachedFirstUnread = firstUnread.map { seen.contains(Self.key($0)) } ?? false
+  }
 
   public init(chatId: String, address: BotroomAddress, cookie: String, http: any HTTPClient = URLSessionHTTPClient(),
               isCurrent: @escaping @MainActor () -> Bool = { true }, onSignedOut: @escaping @MainActor () -> Void = {},
@@ -85,6 +104,8 @@ public final class ConversationAttention {
   private func resetVisit() {
     context = nil
     visitPrepared = false
+    unread = []
+    unreadCount = 0
     divider = nil
     earlier = nil
     confirmed = []
@@ -92,6 +113,7 @@ public final class ConversationAttention {
     pendingPageReceipts = [:]
     newestAtVisit = 0
     seen = []
+    initialVisible = nil
     viewMeasured = false
     reachedFirstUnread = false
   }
@@ -120,7 +142,7 @@ public final class ConversationAttention {
 
   public func refresh(window: TranscriptWindow?, onlyIfWindowChanged: Bool = false) async {
     guard active, !invalidated, isCurrent() else { return }
-    if onlyIfWindowChanged, self.window?.firstId == window?.firstId, self.window?.lastId == window?.lastId { return }
+    if onlyIfWindowChanged, prepared || (self.window?.firstId == window?.firstId && self.window?.lastId == window?.lastId) { return }
     self.window = window
     guard !reading else { readAgain = true; return }
     reading = true
@@ -146,15 +168,8 @@ public final class ConversationAttention {
       unreadFailures = Set(response.data.unread.filter { $0.kind == "failure" }.map(\.eventId))
       received = response.data.received.map { TranscriptReceipt(id: $0.eventId, messageKey: $0.messageKey) }
       unreadCount = response.data.chats.first { $0.chatId == chatId }?.unread ?? 0
-      if !visitPrepared, let messages = self.window?.messages {
-        let loaded = Set(messages.map { $0.id })
-        let targets = unread.compactMap(\.message)
-        if let oldest = targets.first {
-          divider = targets.first { loaded.contains("\($0.entryId)/\($0.messageIndex)") }
-          earlier = divider == oldest ? nil : oldest
-        }
-        newestAtVisit = unread.map(\.id).max() ?? 0
-        reachedFirstUnread = firstUnread.map { seen.contains(Self.key($0)) } ?? false
+      if !visitPrepared, let window = self.window {
+        if !reachedFirstUnread { placeDivider(in: window) }
         visitPrepared = true
       }
       readFailed = false
@@ -188,10 +203,19 @@ public final class ConversationAttention {
 
   private static func key(_ message: MessageReference) -> String { "\(message.entryId)/\(message.messageIndex)" }
 
+  public var needsInitialMeasurement: Bool { active && !viewMeasured && firstUnread != nil }
+
+  public func previewVisible(_ ids: Set<String>) {
+    guard needsInitialMeasurement, initialVisible != ids else { return }
+    initialVisible = ids
+  }
+
   public var earlierUnreadCount: Int {
-    guard visitPrepared, viewMeasured, !reachedFirstUnread, firstUnread != nil else { return 0 }
+    guard viewMeasured || initialVisible != nil, !reachedFirstUnread, let firstUnread else { return 0 }
+    let visible = initialVisible ?? seen
+    guard !visible.contains(Self.key(firstUnread)) else { return 0 }
     let elsewhere = unread.count { receipt in
-      receipt.id > newestAtVisit || confirmed.contains(receipt.id) || receipt.message.map { seen.contains(Self.key($0)) } == true
+      receipt.id > newestAtVisit || confirmed.contains(receipt.id) || receipt.message.map { visible.contains(Self.key($0)) } == true
     }
     return max(0, unreadCount - elsewhere)
   }
@@ -251,7 +275,7 @@ public final class ConversationAttention {
 
   public func recordVisible(_ messageIDs: Set<String>, pageReceipts: [TranscriptReceipt], allowed: Bool) async {
     guard allowed, active, !invalidated, isCurrent() else { return }
-    if !viewMeasured { viewMeasured = true }
+    if !viewMeasured { viewMeasured = true; initialVisible = nil }
     if !messageIDs.isSubset(of: seen) { seen.formUnion(messageIDs) }
     if !reachedFirstUnread, let firstUnread, messageIDs.contains(Self.key(firstUnread)) { reachedFirstUnread = true }
     guard !messageIDs.isEmpty else { return }

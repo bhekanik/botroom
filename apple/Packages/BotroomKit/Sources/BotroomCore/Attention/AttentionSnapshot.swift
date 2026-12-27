@@ -41,6 +41,7 @@ public struct AttentionSnapshot: Equatable, Sendable {
     let id: Int?
     let target: String
     let place: String
+    let messageKey: String?
   }
 
   public let items: [WaitingItem]
@@ -67,6 +68,19 @@ public struct AttentionSnapshot: Equatable, Sendable {
 
   func firstUnreadReply(chatId: String) -> String? {
     unreadReplies[chatId]?.first?.target ?? items.first { $0.section == .results && $0.chatId == chatId }?.anchor
+  }
+
+  func unreadPreview(chatId: String, receipts: [TranscriptReceipt]) -> (replies: [TranscriptReceipt], count: Int)? {
+    guard let replies = unreadReplies[chatId], let first = replies.first, let count = unreadReplyCount[chatId] else { return nil }
+    let mapped = replies.compactMap { reply -> TranscriptReceipt? in
+      guard let id = reply.id else { return nil }
+      if let key = reply.messageKey, TranscriptReceipt.message(key) != nil {
+        return TranscriptReceipt(id: id, messageKey: key)
+      }
+      return receipts.first { $0.id == id }
+    }
+    guard !mapped.isEmpty, mapped.first?.id == first.id else { return nil }
+    return (mapped, count)
   }
 
   func markingReceiptsRead(chatId: String, eventIds: Set<Int>) -> AttentionSnapshot {
@@ -159,7 +173,7 @@ public struct AttentionSnapshot: Equatable, Sendable {
       let place = chat.title.flatMap { $0.isEmpty || $0 == bot.name ? nil : " · \($0)" } ?? ""
       let at = item.at.flatMap { $0.isFinite && abs($0) <= 8.64e15 ? $0 : nil }
       if section == .results {
-        unreadReplies[chat.id, default: []].append(UnreadReply(id: replyEventId(item), target: card(item.target), place: place))
+        unreadReplies[chat.id, default: []].append(UnreadReply(id: replyEventId(item), target: card(item.target), place: place, messageKey: item.messageKey))
       }
       if !item.target.hasPrefix("reconnect-"), section == .waiting || section == .results,
          let index = groupedRows[chat.id]?[section] {
@@ -233,5 +247,5 @@ public struct AttentionSnapshot: Equatable, Sendable {
   private struct Chat: Decodable { let id: String; let botId: String; let title: String? }
   private struct Attention: Decodable { let context: String; let items: [Item]; let chats: [ChatCount] }
   private struct ChatCount: Decodable { let chatId: String; let replies: Int }
-  private struct Item: Decodable { let chatId: String; let kind: String; let target: String; let at: Double?; let crossing: String?; let body: String?; let eventId: Double?; let groupId: String?; let reply: String? }
+  private struct Item: Decodable { let chatId: String; let kind: String; let target: String; let at: Double?; let crossing: String?; let body: String?; let eventId: Double?; let messageKey: String?; let groupId: String?; let reply: String? }
 }

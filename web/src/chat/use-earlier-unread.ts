@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { WorkspaceState } from '@/data';
 import type { Row } from '@/transcript';
 import type { TranscriptHandle } from './TranscriptList';
@@ -56,10 +56,10 @@ export function useEarlierUnread({
     }
     const unread = new Set((attention?.unread ?? []).map((event) => event.id));
     const total = attention?.chats.find((chat) => chat.chatId === chatId)?.unread ?? 0;
-    const inOrBelowView = rows.filter((row) => {
+    const inOrBelowView = rows.filter((row, index) => {
       const id = receivedOf(row);
       if (id === null || !unread.has(id)) return false;
-      const bounds = list.current?.bounds(row.key);
+      const bounds = list.current?.bounds(row.key, index);
       return !bounds || bounds.end - top >= Math.min(SEEN_PX, bounds.end - bounds.start);
     }).length;
     return Math.max(0, total - inOrBelowView);
@@ -72,7 +72,8 @@ export function useEarlierUnread({
     );
   }, [chatId, measure]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    countEarlierUnread();
     const frame = requestAnimationFrame(countEarlierUnread);
     return () => cancelAnimationFrame(frame);
   }, [countEarlierUnread]);

@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { useWorkspace } from '@/workspace-context';
 import {
   Headphones,
   MessageSquarePlus,
@@ -284,9 +286,6 @@ export function LogsCallsSection({
   bots: readonly Bot[];
   showEmpty: boolean;
 }) {
-  const [outbound, setOutbound] = useState<OutboundCallRecord[]>([]);
-  const [voiceCalls, setVoiceCalls] = useState<(CallRecord & { botName?: string })[]>([]);
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -294,35 +293,29 @@ export function LogsCallsSection({
   const [listenState, setListenState] = useState<LiveListenState | null>(null);
   const listenHandle = useRef<LiveListenHandle | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const targetBots = botId ? bots.filter((b) => b.id === botId) : bots;
-      const [outboundRes, voiceResults] = await Promise.all([
-        listOutboundCalls(botId ?? undefined).catch(() => ({ calls: [] as OutboundCallRecord[] })),
-        Promise.all(
-          targetBots.map(async (b) => {
-            const res = await listBotCalls(b.id).catch(() => ({ calls: [] as CallRecord[] }));
-            return (Array.isArray(res?.calls) ? res.calls : []).map((call) => ({
-              ...call,
-              botName: b.name,
-            }));
-          }),
-        ),
-      ]);
-      setOutbound(Array.isArray(outboundRes?.calls) ? outboundRes.calls : []);
-      setVoiceCalls(voiceResults.flat().sort((a, b) => b.createdAt - a.createdAt));
-    } catch (err) {
-      setError(errorMessage(err, 'Could not load calls.'));
-    } finally {
-      setLoading(false);
-    }
-  }, [botId, bots]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const context = useWorkspace().state.attention?.context;
+  const targetBots = botId ? bots.filter((b) => b.id === botId) : bots;
+  const phone = useQuery({
+    queryKey: ['log-outbound', context, botId],
+    queryFn: () => listOutboundCalls(botId ?? undefined),
+    retry: false,
+    refetchOnMount: 'always',
+  });
+  const voice = useQueries({
+    queries: targetBots.map((bot) => ({
+      queryKey: ['log-voice', context, bot.id],
+      queryFn: () => listBotCalls(bot.id),
+      retry: false,
+      refetchOnMount: 'always' as const,
+    })),
+  });
+  const outbound = phone.data?.calls ?? [];
+  const voiceCalls = voice
+    .flatMap((result) => result.data?.calls ?? [])
+    .sort((a, b) => b.createdAt - a.createdAt);
+  const queries = [phone, ...voice];
+  const failed = queries.find((query) => query.isError);
+  const load = () => Promise.all(queries.map((query) => query.refetch()));
 
   useEffect(() => {
     return () => {
@@ -376,12 +369,20 @@ export function LogsCallsSection({
   }
 
   const botName = (id: string) => bots.find((b) => b.id === id)?.name;
-  const empty = !loading && outbound.length === 0 && voiceCalls.length === 0;
+  const empty =
+    queries.every((query) => query.isSuccess) && outbound.length === 0 && voiceCalls.length === 0;
   if (empty && !showEmpty && !error) return null;
 
   return (
     <div className="flex flex-col gap-5">
       <InlineError message={error} />
+      {failed && (
+        <Row label="Could not load calls" help={errorMessage(failed.error)}>
+          <Button variant="outline" onClick={() => void load()}>
+            Try again
+          </Button>
+        </Row>
+      )}
       {notice && <p className="px-1 text-sm text-muted-foreground">{notice}</p>}
       {outbound.length > 0 && (
         <Group title="Outbound phone calls" headingLevel="h2">

@@ -4,6 +4,8 @@ import { DetailsTab } from '@/panel/details/DetailsTab';
 import { botWaitingSections } from '@/panel/requests/waiting-rows';
 import { HeartbeatSection } from '@/panel/details/HeartbeatSection';
 import { LogsHeartbeatsSection } from '@/activity/LogsHeartbeatsSection';
+import { LogsCallsSection } from '@/activity/LogsCallsSection';
+import { LogsMeetingsSection } from '@/activity/LogsMeetingsSection';
 import { LogsPage } from '@/activity/LogsPage';
 import { LogsRequestsSection } from '@/activity/LogsRequestsSection';
 import {
@@ -83,6 +85,25 @@ test('LogsPage renders deliveries and category filters cleanly', async () => {
   await renderInRouter(<LogsPage />, workspaceValue(state), '/logs');
   expect(screen.getByRole('heading', { name: 'Activity & logs', level: 1 })).toBeTruthy();
   expect(await screen.findByText('Friday brief')).toBeTruthy();
+});
+
+test('returning to activity keeps known calls and meetings during refresh', async () => {
+  stubFetch(() => ({ calls: [], meetings: [{ id: 'm1', title: 'Weekly review', botId: bot.id }] }));
+  const context = workspaceValue(snapshot());
+  const sections = (
+    <>
+      <LogsCallsSection botId={bot.id} bots={[bot]} showEmpty />
+      <LogsMeetingsSection botId={bot.id} bots={[bot]} showEmpty />
+    </>
+  );
+  const view = renderWorkspace(sections, context);
+  expect(await screen.findByText('Weekly review')).toBeTruthy();
+  expect(await screen.findByText('No calls yet')).toBeTruthy();
+  view.rerenderWith(context, null);
+  view.rerenderWith(context, sections);
+  expect(screen.getByText('Weekly review')).toBeTruthy();
+  expect(screen.getByText('No calls yet')).toBeTruthy();
+  expect(screen.queryByText('Loading meetings…')).toBeNull();
 });
 
 const logs = (botId: string | null, showEmpty = true) => (
@@ -278,4 +299,15 @@ test('Details renders upcoming wakes and active event watches for the bot', asyn
   expect(screen.getByText('Watch invoices from acme.com')).toBeTruthy();
   expect(screen.getByText(/Self-scheduled wake/)).toBeTruthy();
   expect(screen.getByText(/Event watch · wakes only when a matching item arrives/)).toBeTruthy();
+});
+
+test('reopening bot details keeps the last daily plan while it refreshes', async () => {
+  stubFetch(() => ({ heartbeat: active }));
+  const context = workspaceValue(snapshot({ attention: { context: 'session' } }));
+  const view = renderWorkspace(<HeartbeatSection bot={bot} mine />, context);
+  await screen.findByRole('button', { name: 'Pause' });
+  view.rerenderWith(context, null);
+  view.rerenderWith(context);
+  expect(screen.queryByText('Loading daily plan status…')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
 });

@@ -6,7 +6,7 @@ export type OutsideService = OutsideServices['services'][number];
 export type Technology = OutsideServices['technologies'][number];
 export type ServiceReference = OutsideService['dpa'];
 
-const outsideServicesQuery = queryOptions({
+export const outsideServicesQuery = queryOptions({
   queryKey: ['settings', 'outside-services'],
   queryFn: ({ signal }) => readOutsideServices(signal),
   retry: false,

@@ -134,7 +134,6 @@ struct IOSConversationTranscript: View {
         #endif
       }
       .task {
-        if conversation.landsOnTarget { conversation.attention?.prepareVisit() }
         await conversation.open()
         await conversation.attention?.open(window: conversation.window)
       }

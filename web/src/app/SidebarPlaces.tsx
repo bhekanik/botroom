@@ -62,6 +62,7 @@ export function ConnectAppsEntry({ rail }: { rail: boolean }) {
         <RailTip label="Connect apps">
           <Button
             data-chat-row
+            onPointerDown={warm}
             onPointerEnter={warm}
             onFocus={warm}
             onClick={open}
@@ -78,6 +79,7 @@ export function ConnectAppsEntry({ rail }: { rail: boolean }) {
     <div className="px-3 pb-1">
       <Button
         data-chat-row
+        onPointerDown={warm}
         onPointerEnter={warm}
         onFocus={warm}
         onClick={open}

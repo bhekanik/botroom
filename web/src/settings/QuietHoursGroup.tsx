@@ -1,10 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { checked, quietHoursQuery } from './quiet-hours-query';
 import { useCallback, useEffect, useState } from 'react';
 import { Moon, Plus, X } from 'lucide-react';
 import {
   ApiError,
   describeQuietWindow,
   errorMessage,
-  readWorkspaceQuietHours,
   setWorkspaceQuietHours,
   type QuietWindow,
   type WorkspaceQuietHoursView,
@@ -82,27 +83,6 @@ type Schedule =
   | { status: 'loading' | 'failed'; attempt?: Attempt }
   | { status: 'ready'; data: WorkspaceQuietHoursView; error?: string };
 
-function readableWindow(win: QuietWindow) {
-  if (typeof win?.start !== 'string' || typeof win.end !== 'string') return false;
-  if (win.label !== undefined && typeof win.label !== 'string') return false;
-  return (
-    win.kind === 'daily' ||
-    (win.kind === 'weekly' && DAYS[win.startDay] !== undefined && DAYS[win.endDay] !== undefined)
-  );
-}
-
-function checked(data: WorkspaceQuietHoursView) {
-  if (
-    !Number.isSafeInteger(data?.revision) ||
-    data.revision < 0 ||
-    !Array.isArray(data.windows) ||
-    !data.windows.every(readableWindow)
-  ) {
-    throw new Error('Couldn’t load quiet hours.');
-  }
-  return data;
-}
-
 function matches(data: WorkspaceQuietHoursView, attempt: Pick<Attempt, 'revision' | 'windows'>) {
   return (
     data.revision > attempt.revision &&
@@ -125,7 +105,12 @@ function recoveryMessage(data: WorkspaceQuietHoursView, attempt: Attempt) {
 }
 
 function useQuietHours() {
-  const [schedule, setSchedule] = useState<Schedule>({ status: 'loading' });
+  const client = useQueryClient();
+  const context = useWorkspace().state.attention?.context;
+  const [schedule, setSchedule] = useState<Schedule>(() => {
+    const data = context && client.getQueryData(quietHoursQuery(context).queryKey);
+    return data ? { status: 'ready', data } : { status: 'loading' };
+  });
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
   const [label, setLabel] = useState('');
@@ -142,8 +127,8 @@ function useQuietHours() {
     if (schedule.status !== 'loading') return;
     const { attempt } = schedule;
     let current = true;
-    void readWorkspaceQuietHours()
-      .then(checked)
+    void client
+      .fetchQuery(quietHoursQuery(context))
       .then((data) => {
         if (!current) return;
         if (attempt && !matches(data, attempt)) {
@@ -158,7 +143,7 @@ function useQuietHours() {
     return () => {
       current = false;
     };
-  }, [schedule, saved]);
+  }, [client, context, schedule, saved]);
 
   const save = async (windows: QuietWindow[], custom = false) => {
     if (schedule.status !== 'ready' || busy) return;
@@ -168,8 +153,10 @@ function useQuietHours() {
       const updated = checked(await setWorkspaceQuietHours(windows, revision));
       if (!matches(updated, { revision, windows }))
         throw new Error('Couldn’t confirm quiet hours.');
+      client.setQueryData(quietHoursQuery(context).queryKey, updated);
       saved(updated, custom);
     } catch (error) {
+      client.removeQueries({ queryKey: quietHoursQuery(context).queryKey, exact: true });
       setSchedule({ status: 'loading', attempt: { revision, windows, custom, error } });
     } finally {
       setBusy(false);

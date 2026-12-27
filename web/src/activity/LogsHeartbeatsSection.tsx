@@ -27,15 +27,17 @@ export function LogsHeartbeatsSection({
     isError,
     refetch,
   } = useQuery({
-    queryKey: ['heartbeat-runs', botId, state.activityCursor],
+    queryKey: ['heartbeat-runs', botId, state.activityCursor, state.attention?.context],
     queryFn: async () => {
       const result = await listHeartbeatRuns(botId);
       if (!Array.isArray(result?.runs)) throw new Error('Couldn’t load heartbeat checks.');
       return result.runs;
     },
-    placeholderData: (previous, query) => (query?.queryKey[1] === botId ? previous : undefined),
+    placeholderData: (previous, query) =>
+      query?.queryKey[1] === botId && query.queryKey[3] === state.attention?.context
+        ? previous
+        : undefined,
     retry: false,
-    gcTime: 0,
   });
 
   if (isError) {

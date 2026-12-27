@@ -34,7 +34,19 @@ struct SafetyAuditView: View {
         ForEach(shown) { entry in
           AuditRow(entry: entry, nerd: nerd, trust: trust)
         }
-        if shown.isEmpty { SafetyRow(title: "Nothing matches these filters") }
+        if trust.value == nil || center.policy.value == nil || center.vault.value == nil {
+          if trust.value == nil, let problem = trust.problem {
+            SafetyProblem(message: problem, busy: trust.busy, identifier: "audit.trust") { Task { await trust.refresh() } }
+          } else if center.policy.value == nil, let problem = center.policy.problem {
+            SafetyProblem(message: problem, busy: center.policy.busy, identifier: "audit.policy") { Task { await center.policy.refresh() } }
+          } else if center.vault.value == nil, let problem = center.vault.problem {
+            SafetyProblem(message: problem, busy: center.vault.busy, identifier: "audit.vault") { Task { await center.vault.refresh() } }
+          } else {
+            ProgressView("Loading audit…")
+          }
+        } else if shown.isEmpty {
+          SafetyRow(title: "Nothing matches these filters")
+        }
       }
     }
     .formStyle(.grouped)

@@ -31,6 +31,7 @@ export const AttentionItem = z.object({
   kind: z.enum(['input', 'failure', 'result', 'escalation']),
   target: z.string(),
   eventId: z.number().int().optional(),
+  messageKey: z.string().optional(),
   at: z.number().nullable(),
   crossing: z.string().optional(),
   body: z.string().nullable().optional(),

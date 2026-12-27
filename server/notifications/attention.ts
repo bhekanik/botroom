@@ -383,6 +383,7 @@ export class Attention {
           chatId: e.chatId,
           kind: e.kind === 'failure' ? ('failure' as const) : ('result' as const),
           target: `received-${e.id}`,
+          messageKey: e.messageKey,
           eventId: e.id,
           at: e.timestamp,
         })),

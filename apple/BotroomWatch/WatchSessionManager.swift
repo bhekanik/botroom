@@ -105,6 +105,7 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     let botName: String?
     let needsYouCount: Int
     let activeCallBot: String?
+    let hasRoster: Bool
     let bots: [WatchBot]
     let waiting: [WatchWaitingItem]
 
@@ -114,6 +115,7 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
       botName = context["botName"] as? String
       needsYouCount = context["needsYouCount"] as? Int ?? 0
       activeCallBot = context["activeCallBot"] as? String
+      hasRoster = context["bots"] is [[String: Any]]
       let rawBots = context["bots"] as? [[String: Any]] ?? []
       bots = rawBots.compactMap { entry in
         guard let id = entry["id"] as? String, let name = entry["name"] as? String else { return nil }
@@ -154,6 +156,10 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     if let data = UserDefaults.standard.data(forKey: "watch.waiting"),
        let decoded = try? JSONDecoder().decode([WatchWaitingItem].self, from: data) {
       waiting = decoded
+    }
+    if signedIn {
+      totalNeeds = UserDefaults.standard.object(forKey: "watch.needsYouCount") as? Int
+        ?? bots.filter(\.needsYou).count
     }
     if let data = UserDefaults.standard.data(forKey: "watch.pendingMessages"),
        let decoded = try? JSONDecoder().decode([WatchPendingMessage].self, from: data) {
@@ -450,7 +456,7 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     if let name = snapshot.botName, !name.isEmpty {
       botName = name
     }
-    if !snapshot.bots.isEmpty || !snapshot.signedIn {
+    if snapshot.hasRoster || !snapshot.signedIn {
       bots = snapshot.bots
       if let data = try? JSONEncoder().encode(bots) {
         UserDefaults.standard.set(data, forKey: "watch.bots")
@@ -467,7 +473,8 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
       selectedBotId = snapshot.botId ?? bots.first(where: \.pinned)?.id ?? bots.first?.id
       UserDefaults.standard.set(selectedBotId, forKey: "watch.selectedBotId")
     }
-    totalNeeds = max(0, snapshot.needsYouCount)
+    totalNeeds = signedIn ? max(0, snapshot.needsYouCount) : 0
+    UserDefaults.standard.set(totalNeeds, forKey: "watch.needsYouCount")
     activeCallBot = snapshot.activeCallBot?.isEmpty == false ? snapshot.activeCallBot : nil
     UserDefaults.standard.set(signedIn, forKey: "watch.signedIn")
     UserDefaults.standard.set(botId, forKey: "watch.botId")
@@ -479,12 +486,14 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
   nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
     let message = error?.localizedDescription
     let reachable = state == .activated && session.isReachable
-    let snapshot = PhoneSnapshot(state == .activated ? session.receivedApplicationContext : [:])
+    let context = state == .activated ? session.receivedApplicationContext : [:]
+    let hasSession = context["signedIn"] is Bool
+    let snapshot = PhoneSnapshot(context)
     Task { @MainActor in
       self.transferError = message
       self.isPhoneReachable = reachable
       if state == .activated {
-        if snapshot.signedIn || snapshot.botId != nil || !snapshot.bots.isEmpty {
+        if hasSession {
           self.apply(snapshot)
         } else {
           self.syncWidgetSnapshot()

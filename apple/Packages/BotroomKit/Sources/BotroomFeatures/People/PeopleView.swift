@@ -17,6 +17,7 @@ public struct PeopleView: View {
 
   public init(room: RoomStore) {
     self.room = room
+    _people = State(initialValue: room.peopleDirectory ?? [])
   }
 
   private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
@@ -41,7 +42,7 @@ public struct PeopleView: View {
           Button("Try again") { Task { await reload() } }
         }
       }
-      if loading && people.isEmpty {
+      if loading && people.isEmpty && room.peopleDirectory == nil {
         Section {
           HStack(spacing: 10) {
             ProgressView()

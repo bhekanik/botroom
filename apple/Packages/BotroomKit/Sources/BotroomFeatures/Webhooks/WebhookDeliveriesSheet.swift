@@ -6,7 +6,7 @@ struct WebhookDeliveriesSheet: View {
   let trigger: WebhookTrigger
   let store: BotWebhooksStore
 
-  @State private var deliveries: [WebhookDelivery] = []
+  private var deliveries: [WebhookDelivery] { store.deliveries[trigger.id] ?? [] }
   @State private var loading = false
   @State private var capturing = false
   @State private var replayingId: String?
@@ -79,11 +79,11 @@ struct WebhookDeliveriesSheet: View {
             ProfileProblemText(problem)
           }
 
-          if loading, deliveries.isEmpty {
+          if store.deliveries[trigger.id] == nil, problem == nil {
             ProgressView()
               .frame(maxWidth: .infinity, alignment: .center)
               .padding(.vertical, 24)
-          } else if deliveries.isEmpty {
+          } else if store.deliveries[trigger.id]?.isEmpty == true, problem == nil {
             Text("No deliveries recorded yet. Arm test mode or send a signed POST request to inspect a payload.")
               .font(Typography.meta)
               .foregroundStyle(Palette.muted)
@@ -156,7 +156,7 @@ struct WebhookDeliveriesSheet: View {
           ) {
             replay(delivery)
           }
-          .disabled(replayingId == delivery.id)
+          .disabled(loading || replayingId != nil)
         }
 
         ProfileAction(
@@ -221,11 +221,11 @@ struct WebhookDeliveriesSheet: View {
   }
 
   private func load() async {
+    guard !loading else { return }
     loading = true
     defer { loading = false }
     switch await store.loadDeliveries(for: liveTrigger.id) {
-    case .success(let items):
-      deliveries = items
+    case .success:
       problem = nil
     case .failed(let message):
       problem = message

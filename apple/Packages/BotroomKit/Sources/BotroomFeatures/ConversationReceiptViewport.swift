@@ -26,6 +26,8 @@ typealias ReceiptView = NSView
   private var menuTracking = false
   private var coveredMessages: Set<String> = []
   var allowed: () -> Bool = { false }
+  var needsPreview: () -> Bool = { false }
+  var preview: (Set<String>) -> Void = { _ in }
   var visible: (Set<String>) -> Void = { _ in }
   var measureNow: (() -> Set<String>?)?
   var settleDelay: Duration = .milliseconds(250)
@@ -94,6 +96,8 @@ typealias ReceiptView = NSView
     coveredMessages = []
     menuTracking = false
     allowed = { false }
+    needsPreview = { false }
+    preview = { _ in }
     visible = { _ in }
   }
 
@@ -116,6 +120,9 @@ typealias ReceiptView = NSView
     settleTask?.cancel()
     let delay = settleDelay
     settleTask = Task { [weak self] in
+      if !Task.isCancelled, let self, self.needsPreview(), let ids = self.measureVisible(), !ids.isEmpty {
+        self.preview(ids)
+      }
       do { try await Task.sleep(for: delay) } catch { return }
       guard let self, !Task.isCancelled else { return }
       if let ids = self.measureVisible() { self.accumulated.formUnion(ids); self.measured = true }

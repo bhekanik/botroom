@@ -306,16 +306,10 @@ final class NativeSafetyTests: XCTestCase {
       var app = launch(theme, ["--native-home-fixture-open", "bot:planner"])
       openProfile(app)
       XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'profile.tab.'")).count, 6)
-      for _ in 0..<8 where !app.buttons["profile.tab.trust"].isHittable { app.swipeDown(velocity: .fast) }
-      app.buttons["profile.tab.trust"].tap()
-      _ = reach(app.buttons["profile.permissions"], in: app)
-      capture(app, "profile-safety-\(theme)")
-      XCTAssertTrue(app.staticTexts["2 rules for this bot"].exists)
-      reach(app.buttons["profile.permissions"], in: app).tap()
-      XCTAssertTrue(app.buttons["permissions.new"].waitForExistence(timeout: 10), app.debugDescription)
-      capture(app, "permissions-\(theme)")
-      app.buttons["permissions.done"].tap()
-      XCTAssertTrue(app.staticTexts["3 items · outside content, not instructions"].waitForExistence(timeout: 10), app.debugDescription)
+      let trust = app.buttons["profile.tab.trust"]
+      if !trust.isHittable { app.buttons["profile.tab.work"].swipeLeft() }
+      XCTAssertTrue(trust.isHittable, app.debugDescription)
+      trust.tap()
       let evidence = reach(app.buttons["trust.evidence.private"], in: app)
       evidence.tap()
       wait(app.staticTexts["trust.evidence.private.words"], "label BEGINSWITH 'Read private data in 4 requests, last '")
@@ -327,6 +321,14 @@ final class NativeSafetyTests: XCTestCase {
       XCTAssertTrue(app.buttons["confirm.run"].waitForNonExistence(timeout: 10))
       wait(app.staticTexts["profile.notice"], "label == 'Revoked · read from api.github.com'")
       capture(app, "trust-revoked-\(theme)")
+      _ = reach(app.buttons["profile.permissions"], in: app)
+      capture(app, "profile-safety-\(theme)")
+      XCTAssertTrue(app.staticTexts["2 rules for this bot"].exists)
+      reach(app.buttons["profile.permissions"], in: app).tap()
+      XCTAssertTrue(app.buttons["permissions.new"].waitForExistence(timeout: 10), app.debugDescription)
+      capture(app, "permissions-\(theme)")
+      app.buttons["permissions.done"].tap()
+      XCTAssertTrue(app.staticTexts["3 items · outside content, not instructions"].waitForExistence(timeout: 10), app.debugDescription)
       reach(app.descendants(matching: .any)["trust.manage"].firstMatch, in: app).tap()
       XCTAssertTrue(app.switches["safety.review"].waitForExistence(timeout: 10))
       app.buttons["settings.place.done"].tap()
@@ -457,7 +459,10 @@ final class NativeSafetyTests: XCTestCase {
 
   @MainActor private func reach(_ element: XCUIElement, in app: XCUIApplication) -> XCUIElement {
     _ = element.waitForExistence(timeout: 3)
-    for _ in 0..<18 where !(element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 40) { app.swipeUp(velocity: .slow) }
+    for _ in 0..<18 {
+      if element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 40 { break }
+      app.swipeUp(velocity: .slow)
+    }
     XCTAssertTrue(element.exists && element.isHittable, app.debugDescription)
     return element
   }

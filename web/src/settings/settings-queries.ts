@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import {
   accessRequest,
+  listPeople,
   listSessions,
   openRouterKey,
   PasskeysSchema,
@@ -8,6 +9,7 @@ import {
   readConnection,
   readCustomProviders,
   readOpenRouter,
+  readPhoneSettings,
   readSubscription,
   readTrustComputers,
   readUsage,
@@ -97,3 +99,25 @@ export const usageCurrentQuery = queryOptions({
   staleTime: SETTINGS_FRESH_MS,
   retry: false,
 });
+
+export const peopleQuery = (context: string | undefined, search = '') =>
+  queryOptions({
+    queryKey: ['people', context, search],
+    queryFn: ({ signal }) => listPeople(search, signal),
+    retry: false,
+    gcTime: search || !context ? 0 : SETTINGS_FRESH_MS,
+    staleTime: context ? 5_000 : 0,
+    networkMode: 'always',
+    refetchOnWindowFocus: false,
+  });
+
+export const phoneSettingsQuery = (context: string | undefined) =>
+  queryOptions({
+    queryKey: ['phone-settings', context],
+    queryFn: readPhoneSettings,
+    retry: false,
+    gcTime: context ? SETTINGS_FRESH_MS : 0,
+    staleTime: context ? 5_000 : 0,
+    networkMode: 'always',
+    refetchOnWindowFocus: false,
+  });

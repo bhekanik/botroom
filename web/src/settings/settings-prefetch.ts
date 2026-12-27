@@ -1,3 +1,6 @@
+import { quietHoursQuery } from './quiet-hours-query';
+import { userSkillsQuery } from '@/data';
+import { outsideServicesQuery } from './outside-services-data';
 import type { QueryClient } from '@tanstack/react-query';
 import { accountsQuery } from '@/app-connections';
 import { pageExpiryQuery } from '@/bot-pages';
@@ -14,6 +17,8 @@ import {
   devicesQuery,
   openRouterQuery,
   passkeysQuery,
+  peopleQuery,
+  phoneSettingsQuery,
   subscriptionQuery,
   trustComputersQuery,
   trustQuery,
@@ -28,7 +33,11 @@ const quiet = (work: Promise<unknown>) => {
 const hasAccount = (client: QueryClient) =>
   Boolean(client.getQueryData<{ user?: unknown }>(['access'])?.user);
 
-export function prefetchSettingsSection(client: QueryClient, section: SectionId | null) {
+export function prefetchSettingsSection(
+  client: QueryClient,
+  section: SectionId | null,
+  context?: string,
+) {
   switch (section) {
     case 'account':
       if (!hasAccount(client)) return;
@@ -40,6 +49,24 @@ export function prefetchSettingsSection(client: QueryClient, section: SectionId 
       quiet(client.prefetchQuery(customProvidersQuery));
       quiet(client.prefetchQuery(webSearchQuery));
       quiet(client.prefetchQuery(voiceQuery));
+      return;
+    case 'general':
+      if (context) quiet(client.prefetchQuery(quietHoursQuery(context)));
+      return;
+    case 'people':
+      if (context) quiet(client.prefetchQuery(peopleQuery(context)));
+      return;
+    case 'phone':
+      if (context) quiet(client.prefetchQuery(phoneSettingsQuery(context)));
+      return;
+    case 'skills':
+      quiet(client.prefetchQuery(userSkillsQuery));
+      return;
+    case 'advanced':
+      quiet(client.prefetchQuery(trustQuery));
+      return;
+    case 'services':
+      quiet(client.prefetchQuery(outsideServicesQuery));
       return;
     case 'about':
       quiet(client.prefetchQuery(aboutYouQuery));

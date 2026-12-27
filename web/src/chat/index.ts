@@ -16,3 +16,4 @@ export {
   ReactionRecoveryNotice,
 } from './message-interaction-context';
 export { MessageActions, type MessageActionsApi } from './MessageActions';
+export { pulseTarget } from './pulse-target';

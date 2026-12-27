@@ -39,6 +39,7 @@ test(
         if (element instanceof HTMLElement) element.style.removeProperty('font-size');
     });
     await expect(full.first()).toBeVisible();
+    await page.unrouteAll({ behavior: 'wait' });
   },
 );
 

@@ -60,6 +60,11 @@ public final class RoomStore {
   public private(set) var activityEpoch = 0
   public private(set) var messageInteractionRevision = 0
   public private(set) var conversationContextRevision = 0
+  public private(set) var peopleDirectory: [Components.Schemas.PersonCard]?
+  public private(set) var callHistory: [String: [Components.Schemas.CallRecord]] = [:]
+  public private(set) var meetingHistory: [String: [Components.Schemas.MeetingRecord]] = [:]
+  private var meetingRevisions: [String: Int] = [:]
+  private var peopleRevision = 0
   private var conversationContexts: [String: ConversationContext] = [:]
   private var sourceBots: [RosterBot] = []
   public private(set) var runChats: [RunChat] = []
@@ -320,6 +325,10 @@ public final class RoomStore {
     botProfiles.endSession()
     safety.suspend()
     attention.endSession()
+    peopleDirectory = nil
+    callHistory.removeAll()
+    meetingHistory.removeAll()
+    meetingRevisions.removeAll()
     conversationContexts.removeAll()
     viewSettings.suspend()
     flushDrafts()
@@ -630,6 +639,7 @@ public final class RoomStore {
       guard let self, !self.stopped, self.isCurrent() else { return }
       self.onSignedOut()
     }
+    made.attention?.snapshot = { [weak self] in self?.attention.snapshot }
     made.closedBeforeReading = { [weak self] in self?.closedUpdates.follow([chatId]) }
     conversations.append(made)
     if conversations.count > Self.heldConversations, let oldest = conversations.firstIndex(where: { keptChats[$0.chatId] == nil }) {
@@ -1079,12 +1089,13 @@ public final class RoomStore {
     }
   }
 
-  public func recentBotCalls(botId: String) async -> [Components.Schemas.CallRecord] {
-    guard isCurrent(), !stopped else { return [] }
-    if case .success(let calls) = await CallsClient(http: client.http).listBotCalls(botId: botId, at: profile.address, cookie: cookie) {
-      return calls
-    }
-    return []
+  public func refreshBotCalls(botId: String) async -> Bool {
+    guard isCurrent(), !stopped, !sessionEnded else { return false }
+    let started = generation
+    let result = await CallsClient(http: client.http).listBotCalls(botId: botId, at: profile.address, cookie: cookie)
+    guard isCurrent(), !stopped, generation == started, !Task.isCancelled, case .success(let calls) = result else { return false }
+    callHistory[botId] = calls
+    return true
   }
 
   public func previewBotVoice(_ voice: String?, sample: String, botId: String) async -> ReadAloudAudio? {
@@ -1104,17 +1115,28 @@ public final class RoomStore {
     if let index = bots.firstIndex(where: { $0.id == botId }) { bots[index].voice = voice }
   }
 
-  public func recentMeetings(botId: String? = nil) async -> [Components.Schemas.MeetingRecord] {
-    guard isCurrent(), !stopped else { return [] }
-    if case .success(let list) = await MeetingsClient(http: client.http).list(botId: botId, at: profile.address, cookie: cookie) {
-      return list
-    }
-    return []
+  public func refreshMeetings(botId: String) async -> Bool {
+    guard isCurrent(), !stopped, !sessionEnded else { return false }
+    let started = generation
+    let revision = meetingRevisions[botId]
+    let result = await MeetingsClient(http: client.http).list(botId: botId, at: profile.address, cookie: cookie)
+    guard isCurrent(), !stopped, !sessionEnded, generation == started, !Task.isCancelled else { return false }
+    guard revision == meetingRevisions[botId] else { return await refreshMeetings(botId: botId) }
+    guard case .success(let list) = result else { return false }
+    meetingHistory[botId] = list
+    return true
+  }
+
+  private func recordMeeting(_ meeting: Components.Schemas.MeetingRecord, botId: String) {
+    guard isCurrent(), !sessionEnded else { return }
+    meetingRevisions[botId, default: 0] &+= 1
+    meetingHistory[botId]?.removeAll { $0.id == meeting.id }
+    meetingHistory[botId, default: []].insert(meeting, at: 0)
   }
 
   public func submitMeetingTranscript(botId: String, title: String?, transcript: String, durationSec: Int? = nil) async -> Result<Components.Schemas.MeetingRecord, NotificationsFailure> {
     guard isCurrent(), !stopped else { return .failure(.signedOut) }
-    return await MeetingsClient(http: client.http).create(
+    let result = await MeetingsClient(http: client.http).create(
       botId: botId,
       title: title,
       transcript: transcript,
@@ -1122,6 +1144,8 @@ public final class RoomStore {
       at: profile.address,
       cookie: cookie
     )
+    if case .success(let meeting) = result { recordMeeting(meeting, botId: botId) }
+    return result
   }
 
   public func evictInactiveState() {
@@ -1132,6 +1156,8 @@ public final class RoomStore {
     replySaves = replySaves.filter { activeChats.contains($0.key) }
     threadComposers = threadComposers.filter { activeChats.contains($0.key) }
     conversationContexts = conversationContexts.filter { activeBots.contains($0.key) }
+    meetingHistory = meetingHistory.filter { activeBots.contains($0.key) }
+    callHistory = callHistory.filter { activeBots.contains($0.key) }
   }
 
   public func sendQuickMessage(
@@ -1226,7 +1252,7 @@ public final class RoomStore {
 
   public func submitMeetingAudio(botId: String, title: String?, durationSec: Int, audio: Data) async -> Result<Components.Schemas.MeetingRecord, NotificationsFailure> {
     guard isCurrent(), !stopped, let context = accountContext else { return .failure(.unavailable) }
-    return await MeetingsClient(http: client.http).uploadAudio(
+    let result = await MeetingsClient(http: client.http).uploadAudio(
       botId: botId,
       title: title,
       durationSec: durationSec,
@@ -1235,22 +1261,31 @@ public final class RoomStore {
       cookie: cookie,
       context: context
     )
+    if case .success(let meeting) = result { recordMeeting(meeting, botId: botId) }
+    return result
   }
 
-  public func deleteMeeting(id: String) async -> Bool {
+  public func deleteMeeting(id: String, botId: String) async -> Bool {
     guard isCurrent(), !stopped else { return false }
     if case .success(let deleted) = await MeetingsClient(http: client.http).delete(meetingId: id, at: profile.address, cookie: cookie) {
+      if deleted, isCurrent(), !sessionEnded {
+        meetingRevisions[botId, default: 0] &+= 1
+        meetingHistory[botId]?.removeAll { $0.id == id }
+      }
       return deleted
     }
     return false
   }
 
   public func loadPeople(query: String? = nil) async -> [Components.Schemas.PersonCard]? {
-    guard isCurrent(), !stopped else { return nil }
-    if case .success(let list) = await PeopleClient(http: client.http).list(query: query, at: profile.address, cookie: cookie) {
-      return list
-    }
-    return nil
+    guard isCurrent(), !stopped, !sessionEnded else { return nil }
+    let started = generation
+    let revision = peopleRevision
+    let result = await PeopleClient(http: client.http).list(query: query, at: profile.address, cookie: cookie)
+    guard isCurrent(), !stopped, generation == started, !Task.isCancelled, revision == peopleRevision,
+          case .success(let list) = result else { return nil }
+    if query == nil { peopleDirectory = list }
+    return list
   }
 
   public func savePerson(
@@ -1261,7 +1296,7 @@ public final class RoomStore {
     notes: String?
   ) async -> ChangeOutcome {
     guard isCurrent(), !stopped else { return .dropped }
-    return await PeopleClient(http: client.http).upsert(
+    let result = await PeopleClient(http: client.http).upsert(
       id: id,
       displayName: displayName,
       aliases: aliases,
@@ -1270,16 +1305,21 @@ public final class RoomStore {
       at: profile.address,
       cookie: cookie
     )
+    if result == .done { peopleRevision &+= 1; peopleDirectory = nil }
+    return result
   }
 
   public func mergePerson(sourceId: String, targetId: String) async -> ChangeOutcome {
     guard isCurrent(), !stopped else { return .dropped }
-    return await PeopleClient(http: client.http).merge(sourceId: sourceId, targetId: targetId, at: profile.address, cookie: cookie)
+    let result = await PeopleClient(http: client.http).merge(sourceId: sourceId, targetId: targetId, at: profile.address, cookie: cookie)
+    if result == .done { peopleRevision &+= 1; peopleDirectory = nil }
+    return result
   }
 
   public func deletePerson(id: String) async -> Bool {
     guard isCurrent(), !stopped else { return false }
     if case .success(let deleted) = await PeopleClient(http: client.http).delete(personId: id, at: profile.address, cookie: cookie) {
+      if deleted { peopleRevision &+= 1; peopleDirectory?.removeAll { $0.id == id } }
       return deleted
     }
     return false

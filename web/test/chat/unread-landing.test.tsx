@@ -105,9 +105,6 @@ function open({
     });
     return { ...scroll, ...earlier };
   });
-  act(() => {
-    vi.advanceTimersByTime(20);
-  });
   const scrollTo = (top: number) =>
     act(() => {
       view.result.current.markIntent();

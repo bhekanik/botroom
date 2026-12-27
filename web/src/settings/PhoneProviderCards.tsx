@@ -137,6 +137,7 @@ export function VapiNumbersCard({
     data: numbers = [],
     isError: failed,
     isFetching: loading,
+    isLoading: initialLoad,
     refetch,
   } = useQuery({
     queryKey: ['vapi-numbers'],
@@ -156,7 +157,7 @@ export function VapiNumbersCard({
       <div className="flex flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">
-            {loading
+            {initialLoad
               ? 'Loading Vapi numbers…'
               : failed
                 ? 'Couldn’t load Vapi numbers.'

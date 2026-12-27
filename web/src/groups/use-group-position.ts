@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, type UIEvent } from 'react';
+import { pulseTarget } from '@/chat';
+import { useCallback, useLayoutEffect, useRef, type UIEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { errorMessage, loadGroupSource, type Transcript } from '@/data';
@@ -17,6 +18,11 @@ export function useGroupPosition(groupId: string, transcript: Transcript | undef
   const reveal = useCallback(
     (target: MessageTarget) => {
       followingBottom.current = false;
+      const loaded = sourceNodes.current.get(target.entryId);
+      if (loaded) {
+        loaded.scrollIntoView({ block: 'center', behavior: 'instant' });
+        return;
+      }
       void loadGroupSource(client, groupId, target.entryId)
         .then(() => {
           requestAnimationFrame(() =>
@@ -30,28 +36,32 @@ export function useGroupPosition(groupId: string, transcript: Transcript | undef
     [client, groupId, toast],
   );
   const landed = useRef<string | null>(null);
-  useEffect(() => {
-    if (!card || !transcript || landed.current === `${groupId}:${card}`) return;
+  useLayoutEffect(() => {
+    if (!card) {
+      landed.current = null;
+      return;
+    }
+    if (!transcript || landed.current === `${groupId}:${card}`) return;
     landed.current = `${groupId}:${card}`;
     followingBottom.current = false;
-    void loadGroupSource(client, groupId, card)
-      .catch(() => undefined)
-      .then(() =>
-        requestAnimationFrame(() => {
-          const target = sourceNodes.current.get(card);
-          if (target) {
-            target.scrollIntoView({ block: 'center' });
-            target.classList.add('animate-pulse-bot');
-            target.focus({ preventScroll: true });
-            setTimeout(() => target.classList.remove('animate-pulse-bot'), 700);
-          } else toast.show('That item was already handled.');
-          void navigate({
-            to: '.',
-            search: (prev) => ({ ...prev, card: undefined }),
-            replace: true,
-          });
-        }),
-      );
+    const land = () => {
+      const target = sourceNodes.current.get(card);
+      if (target) {
+        target.scrollIntoView({ block: 'center', behavior: 'instant' });
+        pulseTarget(target);
+        target.focus({ preventScroll: true });
+      } else toast.show('That item was already handled.');
+      void navigate({
+        to: '.',
+        search: (prev) => ({ ...prev, card: undefined }),
+        replace: true,
+      });
+    };
+    if (sourceNodes.current.has(card)) land();
+    else
+      void loadGroupSource(client, groupId, card)
+        .catch(() => undefined)
+        .then(() => requestAnimationFrame(land));
   }, [card, transcript, groupId, client, navigate, toast]);
   const onScroll = (event: UIEvent<HTMLDivElement>) => {
     const node = event.currentTarget;
@@ -67,7 +77,7 @@ export function useFollowNewest(
   { scroller, followingBottom }: ReturnType<typeof useGroupPosition>,
   count: number,
 ) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = scroller.current;
     if (el && followingBottom.current) el.scrollTop = el.scrollHeight;
   }, [count, scroller, followingBottom]);

@@ -195,3 +195,16 @@ describe('settings prefetch and panel warming', () => {
     }
   });
 });
+
+it('keeps preloaded people and phone settings separate between sessions', async () => {
+  const client = new QueryClient();
+  stubFetch((path) => (path.includes('/people') ? { people: [] } : { provider: 'agentphone' }));
+  prefetchSettingsSection(client, 'people', 'first');
+  prefetchSettingsSection(client, 'phone', 'first');
+  await vi.waitFor(() => {
+    expect(client.getQueryData(['people', 'first', ''])).toEqual({ people: [] });
+    expect(client.getQueryData(['phone-settings', 'first'])).toEqual({ provider: 'agentphone' });
+  });
+  expect(client.getQueryData(['people', 'second', ''])).toBeUndefined();
+  expect(client.getQueryData(['phone-settings', 'second'])).toBeUndefined();
+});

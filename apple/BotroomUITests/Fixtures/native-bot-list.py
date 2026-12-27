@@ -24,11 +24,16 @@ BOTS = {'pa': ('PA', 'squircle', 'teal'), 'news': ('News', 'clover', 'blue'), 'b
 lock = threading.Lock()
 state = {}
 posts = []
+chat_attention = threading.Event()
 streams = {'version': 0}
 
 
 def fresh(options):
+    chat_attention.set()
+    if options.get('holdChatAttention'):
+        chat_attention.clear()
     state.clear()
+    state['replyIds'] = options.get('replyIds', [12, 40])
     state.update({'card': True, 'handoff': True, 'failed': True, 'unread': True, 'asked': True, 'decision': True, 'clubUnread': 2,
                   'refuse': options.get('refuse'), 'calm': bool(options.get('calm'))})
     if state['calm']:
@@ -125,8 +130,9 @@ def attention(chat=None):
         items.append({'chatId': 'thread-chef', 'kind': 'escalation', 'target': 'escalation-1', 'groupId': 'weekend', 'reply': 'thread-chef:4:0', 'at': NOW - 10 * MINUTE})
     if state['decision']:
         items.append({'chatId': 'thread-kitchen', 'kind': 'input', 'target': 'policy-p-kitchen', 'at': NOW - 8 * MINUTE})
-    unread = [{'eventId': 12, 'chatId': 'chat-news', 'kind': 'reply', 'messageKey': '[12,0]', 'at': NOW - 60 * MINUTE}, {'eventId': 40, 'chatId': 'chat-news', 'kind': 'reply', 'messageKey': '[40,0]', 'at': NOW - 20 * MINUTE}] if state['unread'] else []
-    items += [{'chatId': row['chatId'], 'kind': 'result', 'target': f"received-{row['eventId']}", 'eventId': row['eventId'], 'at': row['at']} for row in unread]
+    unread = [{'eventId': key, 'chatId': 'chat-news', 'kind': 'reply', 'messageKey': f'[{key},0]',
+               'at': NOW - (60 if key == 12 else 20) * MINUTE} for key in state['replyIds']] if state['unread'] else []
+    items += [{'chatId': row['chatId'], 'kind': 'result', 'messageKey': row['messageKey'], 'target': f"received-{row['eventId']}", 'eventId': row['eventId'], 'at': row['at']} for row in unread]
     here = unread if chat == 'chat-news' else []
     counted = [{'chatId': 'chat-news', 'botId': 'news', 'unread': len(unread), 'replies': len(unread), 'failures': 0, 'pending': 0, 'actionable': 0}] if unread else []
     return {'context': CONTEXT, 'chats': counted, 'items': items, 'unread': here, 'received': here}
@@ -166,7 +172,7 @@ def transcript(chat, query):
     else:
         rows = rows[first:]
     last = first + len(rows)
-    receipts = [{'id': row['id'], 'chatId': chat, 'messageKey': f"[{row['id']},0]", 'kind': 'reply', 'timestamp': NOW} for row in rows if chat == 'chat-news' and row['id'] in (12, 40)]
+    receipts = [{'id': row['id'], 'chatId': chat, 'messageKey': f"[{row['id']},0]", 'kind': 'reply', 'timestamp': NOW} for row in rows if chat == 'chat-news' and row['id'] in state['replyIds']]
     return {'entries': rows, 'receipts': receipts, 'docs': {}, 'window': {'start': first, 'total': total, 'firstId': rows[0]['id'] if rows else None, 'lastId': rows[-1]['id'] if rows else None,
                                                                     'hasEarlier': first > 0, 'hasLater': last < total}}
 
@@ -235,6 +241,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path)
         path, query = unquote(url.path), parse_qs(url.query)
+        if path == '/api/v1/attention' and query.get('chat') == ['chat-news']:
+            if not chat_attention.wait(timeout=30):
+                return self.refuse(503, 'unavailable', 'The test did not release chat attention.')
         with lock:
             if path == '/__posts':
                 return self.answer(posts)
@@ -298,6 +307,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {'user': {'id': 'test-owner', 'email': 'owner@example.com', 'name': 'Alex'}}, session=True)
             if path == '/api/auth/sign-out':
                 return self.send(200, {'success': True})
+            if path == '/__release-attention':
+                held = not chat_attention.is_set()
+                chat_attention.set()
+                return self.answer({'held': held})
             if path == '/__reset':
                 fresh(body)
                 return self.answer({'ok': True})

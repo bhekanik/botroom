@@ -38,7 +38,10 @@ export function useSearchResults(typed: string, filters: SearchFilters) {
     terms,
     active,
     results: active ? (result.data ?? null) : null,
-    waiting: active && (query !== typed.trim() || result.isFetching) && !result.isError,
+    waiting:
+      active &&
+      (query !== typed.trim() || result.isPlaceholderData || result.isLoading) &&
+      !result.isError,
     rebuilding: active && isRebuilding(result.error),
     failed: active && result.isError && !isRebuilding(result.error),
     retry: () => void result.refetch(),

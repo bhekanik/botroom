@@ -7,7 +7,7 @@ struct NerdViewSetting: View {
 
   private var statusLine: String {
     if settings.pending != nil { return "Saving…" }
-    if settings.busy { return "Reading your settings…" }
+    if settings.busy && settings.confirmed == nil { return "Reading your settings…" }
     if settings.confirmed == nil { return "Your account setting is unavailable." }
     return "Show a work summary before each reply. Your other devices use this setting too."
   }

@@ -160,11 +160,10 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
         "body": item.body,
       ]
     }
-    let botsDigest = sortedBots.prefix(20).map { "\($0.id):\($0.name):\($0.pinned):\($0.needsYou):\($0.statusLabel ?? ""):\($0.preview ?? "")" }.joined(separator: ",")
+    let botsDigest = sortedBots.prefix(20).map { "\($0.id):\($0.name):\($0.pinned):\($0.needsYou):\($0.unreadCount):\($0.state):\($0.statusLabel ?? ""):\($0.preview ?? "")" }.joined(separator: ",")
     let waitingDigest = waiting.prefix(6).map { "\($0.id):\($0.botName):\($0.body)" }.joined(separator: ",")
     let digest = "\(signedIn)|\(botId ?? "")|\(botName ?? "")|\(needsYouCount)|\(activeCallBot ?? "")|\(botsDigest)|\(waitingDigest)"
     guard digest != lastContextDigest else { return }
-    lastContextDigest = digest
     var context: [String: Any] = [
       "signedIn": signedIn,
       "needsYouCount": needsYouCount,
@@ -176,6 +175,7 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
     if let activeCallBot { context["activeCallBot"] = activeCallBot }
     do {
       try WCSession.default.updateApplicationContext(context)
+      lastContextDigest = digest
     } catch {
       Self.logger.error("Couldn't push Watch context: \(String(describing: error), privacy: .public)")
     }

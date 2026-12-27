@@ -1,9 +1,10 @@
+import { useWorkspace } from '@/workspace-context';
+import { phoneSettingsQuery } from './settings-queries';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PhoneCall, PhoneForwarded, ShieldCheck, Trash2 } from 'lucide-react';
 import {
   errorMessage,
-  readPhoneSettings,
   removePhoneApiKey,
   setPhoneApiKey,
   updatePhoneSettings,
@@ -215,14 +216,8 @@ function PreferencesCard({
 }
 
 export function PhoneSection() {
-  const query = useQuery({
-    queryKey: ['phone-settings'],
-    queryFn: readPhoneSettings,
-    gcTime: 0,
-    networkMode: 'always',
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
+  const context = useWorkspace().state.attention?.context;
+  const query = useQuery(phoneSettingsQuery(context));
   const settings = query.data;
   return (
     <div className="flex flex-col gap-6">
@@ -241,16 +236,29 @@ export function PhoneSection() {
           <p className="px-4 py-6 text-sm text-muted-foreground">Loading phone settings…</p>
         </Group>
       )}
-      {settings && <LoadedPhone settings={settings} />}
+      {settings && (
+        <LoadedPhone
+          key={context}
+          settings={settings}
+          refreshing={query.isFetching || query.isError}
+        />
+      )}
     </div>
   );
 }
 
-function LoadedPhone({ settings }: { settings: OutboundPhoneSettings }) {
+function LoadedPhone({
+  settings,
+  refreshing,
+}: {
+  settings: OutboundPhoneSettings;
+  refreshing: boolean;
+}) {
+  const key = phoneSettingsQuery(useWorkspace().state.attention?.context).queryKey;
   const client = useQueryClient();
   const action = useAction();
   const [signingUp, setSigningUp] = useState(false);
-  const busy = !!action.pending || signingUp;
+  const busy = !!action.pending || signingUp || refreshing;
   const [disconnecting, setDisconnecting] = useState<OutboundPhoneProviderId | null>(null);
   const [transfer, setTransfer] = useState<string | null>(null);
   const [disclosure, setDisclosure] = useState<string | null>(null);
@@ -261,7 +269,7 @@ function LoadedPhone({ settings }: { settings: OutboundPhoneSettings }) {
   function runAction(change: () => Promise<OutboundPhoneSettings>, notice: string) {
     setSavedNotice(null);
     return action.run('save', async () => {
-      client.setQueryData(['phone-settings'], await change());
+      client.setQueryData(key, await change());
       setSavedNotice(notice);
     });
   }
@@ -328,7 +336,7 @@ function LoadedPhone({ settings }: { settings: OutboundPhoneSettings }) {
           setWorking={setSigningUp}
           busy={busy}
           onVerified={(next) => {
-            client.setQueryData(['phone-settings'], next);
+            client.setQueryData(key, next);
             action.setError(null);
           }}
           onError={action.setError}

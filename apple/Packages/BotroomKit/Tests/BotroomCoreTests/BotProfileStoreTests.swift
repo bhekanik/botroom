@@ -18,6 +18,17 @@ import Testing
                            isCurrent: { desk.current }, onSignedOut: { desk.ended = true })
   }
 
+  @Test func overviewCountsRequireTheSelectedChatAndDistinguishMissingFromEmpty() throws {
+    let original = ProfileFixture().reply.body
+    let missing = try #require(BotProfileSnapshot.decode(original, botId: "b", readChat: true))
+    #expect(missing.workCount == nil && missing.noteCount == nil)
+    let body = Data(String(decoding: original, as: UTF8.self).replacingOccurrences(of: #""bots":"#, with: #""work":[],"knowledge":[{},{}],"bots":"#).utf8)
+    let selected = try #require(BotProfileSnapshot.decode(body, botId: "b", readChat: true))
+    #expect(selected.workCount == 0 && selected.noteCount == 2)
+    let other = try #require(BotProfileSnapshot.decode(body, botId: "b", readChat: false))
+    #expect(other.workCount == nil && other.noteCount == nil)
+  }
+
   @Test func renameSendsTheRevisionItOpenedWithAndOffersTheOldNamesMentions() async throws {
     let server = NerdServer([ProfileFixture().reply, ProfileFixture.renamed("Garden", former: "Planner", revision: 20, mentions: ProfileFixture.mention("notes", before: "Ask Planner")),
                              ProfileFixture(name: "Garden", formerNames: ["Planner"], revisions: [(20, "name:b")]).reply,

@@ -258,7 +258,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
-        WKCompanionAppBundleIdentifier: xyz.planetaryescape.Botroom
+        WKCompanionAppBundleIdentifier: $(BOTROOM_APP_BUNDLE_ID)
         WKRunsIndependentlyOfCompanionApp: true
         NSMicrophoneUsageDescription: Botroom uses your microphone for voice messages and meeting notes. Your iPhone sends the recordings to your server for replies and summaries.
         UIBackgroundModes: [audio]
