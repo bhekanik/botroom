@@ -73,7 +73,17 @@ An agent may walk a row on the live server with Claude's household account, `cla
 2. Return to the Home Screen and leave Botroom in the background. Record the time. [AppDelegate](../../../apple/Botroom/AppDelegate.swift) sets the earliest start time to 15 minutes after the request. iOS chooses when to run it.
 3. Check the device logs for a launch of `xyz.planetaryescape.Botroom.refresh` and its completion. If Botroom crashes, [match the report to the archive](../../../apple/README.md#trace-an-iphone-crash-during-background-refresh). If you cannot confirm that the task ran, leave the background refresh check open. A quiet return to the app does not prove the task ran.
 
-[BotroomApp](../../../apple/Botroom/BotroomApp.swift) reads the room and syncs shared integrations only when it has a current profile and room. Botroom reports success if the task finishes without cancellation. Check the room contents separately if you need to confirm fresh data.
+[BotroomApp](../../../apple/Botroom/BotroomApp.swift) reads the room and what each bot's conversation missed (`RoomStore.catchUp`), then syncs shared integrations. It does this only when it has a current profile and room. Botroom reports success if the task finishes without cancellation. Check the room contents separately if you need to confirm fresh data.
+
+### Check that a notification brings the messages
+
+Use build `202612270051` or a later build (D-1283).
+
+1. Open Botroom once, then return to the Home Screen. Do not swipe the app away. iOS does not wake an app that the person closed.
+2. Wait two minutes, so that the app's live connection has closed. Then ask a bot for a reply from the web. Wait for its notification on the iPhone. Do not tap it.
+3. Turn on Airplane Mode. Open Botroom from its icon, then open that bot.
+
+The new message is there if a background read worked. The 15-minute background refresh can also bring it, so repeat the check if you need to be sure that the notification did it. Without Airplane Mode, the check proves nothing, because the app also reads missed messages when it opens. If the message is missing, repeat the check with Low Power Mode off before you report a fault. iOS can skip a background wake-up.
 
 ### Check a real notification on iPhone
 

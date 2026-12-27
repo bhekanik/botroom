@@ -640,7 +640,7 @@ Set `submission` to the matching record’s ID. Read the build number, role and 
 node apple/scripts/asc.mjs GET "/v1/betaFeedbackCrashSubmissions/$submission/crashLog"
 ```
 
-Find the archive on the signing Mac in the worktree that built that version. Match the UUID from the Botroom row in **Binary Images** to the dSYM. If they differ, stop and find the matching symbols. Use the image load address and the Botroom frame address from the same report. These values belong to the crash on build `202612112136`.
+Find the archive on the signing Mac, in the worktree that built that version or in `~/Library/Developer/Xcode/Archives/<date>/`. Before you remove a release worktree, move its `.xcarchive` folders there. The steps below need the symbols inside them. Match the UUID from the Botroom row in **Binary Images** to the dSYM. If they differ, stop and find the matching symbols. Use the image load address and the Botroom frame address from the same report. These values belong to the crash on build `202612112136`.
 
 ```sh
 archive=apple/.build/release/Botroom-ios-202612112136.xcarchive

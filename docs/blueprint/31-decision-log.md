@@ -8096,6 +8096,7 @@ Current implementation: WorkControls supplies the real caller required here and 
 - **Keeps:** the 50-run backstop (D-1047), background delivery, and `helper_steer` for a change while a helper works. A helper's fixed 15 minutes and 50 tool calls go: it runs in the slices of a main run (D-1151).
 
 ### D-1170: The web app keeps the last workspace and the six most recent chats in IndexedDB, so a reopen paints at once; sign-out and a 401 that ends the session wipe it. (BK, 2026-12-02)
+- **Amended by:** D-1283. The six stored chats are the last six viewed, not the last six read.
 - **Amended by:** D-1186. A tab that sees another tab sign out keeps the counter it loaded with, so it saves nothing until its own sign-out or a reload.
 - **Amended by:** D-1175. Only chats the person opened are stored, saves are throttled, and presence waits for a fresh read.
 - **Replaces:** D-104's rule that the browser stores no API response. The service worker still stores only build files and the offline page, and still never caches the app page or intercepts `/api/*`.
@@ -8152,6 +8153,7 @@ Current implementation: WorkControls supplies the real caller required here and 
 - **Options rejected:** (a) keying on file sizes and inode numbers as well, because only a listing proves a delete and a listing is most of the cost; (b) accepting stale outside edits, because an existing test and the memory blueprint require them to show.
 
 ### D-1175: The device cache stores only chats the person opened and saves at most every 3 seconds; presence waits for a fresh read. (Claude, delegated by BK, 2026-12-03)
+- **Amended by:** D-1283. Background reads keep closed chats current, so the stored chats are chosen by when the person last viewed them.
 - **Why:** round 2 of the speed review found three gaps in D-1170. Warming eight desks made them the newest reads, so the chat the person was in fell out of the six stored chats and a reload on it showed the skeleton (R2-F1). The persister wrote IndexedDB on every query-cache event, 42 to 51 puts during a 9-second reply, up to 19 ms each at 4x CPU (R2-P1). A restored chat whose first read was refused (403 or 404) kept another account's restored data on screen until a second read (R2-F3). Presence also reported the restored context before the first fresh read (R2-F2).
 - **Rule:** `shouldCacheQuery` stores the account view and only chats that `useWorkspaceState` has shown (restored chats count as shown); a warmed chat stays in memory only. `persistClient` keeps the latest client and writes it once, 3 seconds after the first change in a burst, still checking the sign-out counter when it writes. A refused restored read (403 or 404) keeps its restored mark, so nothing acts on it until a read succeeds. Presence waits for a fresh read, like the effects D-1170 lists.
 - **Trade-off:** a change in the last 3 seconds before the tab closes is not stored; the next open refetches it.
@@ -8311,6 +8313,7 @@ BK approved isolating the live viewer during the React Doctor cleanup on 2026-12
 
 ### D-1190: A warm read asks only for the chat's own part and lays it over the cached account, so every roster desk is warmed; the bot panel's usage and skill count load before the panel opens. (Claude, delegated by BK, 2026-12-03)
 
+- **Amended by:** D-1283. Warmed roster desks stay in memory while the tab is open, and each one is read again when it changes.
 - **Amends:** D-1170's warming rule (the cap of 8 desks) and D-1177's "nothing on app open" for the panel's two rows, which now load when a chat opens.
 - **Problem:** on a 20-bot account at 150 ms round trip, 5 of 8 bot switches showed the conversation skeleton, because only 8 desks were warmed and each warm read sent the whole account again (53 to 56 KB on the wire, 43 KB of it the account part the tab already held). The bot panel's Details tab showed two "Loading…" rows on first open (`GET /usage`, `GET /skills?bot=`), and every bot switch with the panel open showed one more for Skills.
 - **Rule, server:** `workspace.read` takes `scope=chat` with `chat`. It runs the same read, with the same visibility checks and privacy filter, and leaves out the account fields that `WORKSPACE_ACCOUNT_FIELDS` in `contracts/schemas/surface.ts` lists; its `attention` holds only `context`, `received` and `unread`. A field that is not listed is sent, so a new field is never dropped from a chat by mistake. `scope` without `chat` is `400`; a hidden or gone chat answers as the full read does (`404`, or `204` for a prefetch).
