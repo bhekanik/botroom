@@ -9207,6 +9207,7 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Limit:** a reply that was already in progress when the copy was made, scheduled or not, still continues on the copy and can hold a release.
 - **Cost:** the rehearsal no longer runs the recovery of a prepared schedule. The test covers it.
 - **Verification:** `test/work/schedule-runtime.test.ts`.
+
 ### D-1285. A browse step gives the bot the page's form controls, and a label never shows what was typed (Claude, 2026-12-27)
 
 - **Why:** the worker sends each control as `{tag, role, text, name}`. The coordinator kept only controls that were strings, so a bot on a host computer got none. After `open`, `click`, `fill` and `back` it also got no text and no count of filled fields, although the `cloud_action` description promises them. The fix would have exposed a second fault: a field with no label used its typed value as its label. A password that `secret_fill` or a person had typed would have reached the bot.
