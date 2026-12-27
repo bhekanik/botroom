@@ -9,7 +9,7 @@ A bot computer is the only place in Botroom where a bot touches a rendered page.
 The shape is four lines:
 
 - A persistent Chrome and desktop within each bot’s home, never shared across bots (D-380). D-755 gives public work a separate home from controlled work.
-- The bot drives it through six typed operations. It never sends a script, a key sequence into an unknown window, or a raw CDP command (D-307, D-382).
+- The bot supplies one of six browser operations. The host generates the script for that step (D-1000).
 - The person watches through a viewer in Botroom and may take control. The viewer is evidence and a takeover surface, never the place a crossing is approved (D-381, D-317).
 - Credential work happens on a `protected` computer with no shell and no raw typing, and the value is substituted at dispatch (D-308).
 
@@ -52,7 +52,7 @@ A bot asked to "check acme.example and submit the invoice form":
 6. The action log records the whole turn: plain URLs and targets, never values or secrets.
 7. Household computers stay ready without a 60-second idle cutoff (D-760); rented computers pause on `release`, and the reply says what it read and what it filed.
 
-## The bot talks to a page, not to pixels
+## Browser steps use page controls
 
 The typed `browse` action is the bot's whole browser interface. It is a closed operation set, each operation owns its fields, and an unknown field fails the whole action before anything is sent (D-307). A closed schema is what makes the origin policy below checkable, a profile refusal meaningful, and the card's preview honest.
 
@@ -62,6 +62,7 @@ The typed `browse` action is the bot's whole browser interface. It is a closed o
 { type: 'browse', op: 'click',       target: 'Sign in' }
 { type: 'browse', op: 'click',       target: 'css=#submit' }
 { type: 'browse', op: 'fill',        target: 'label=Search', text: 'quarterly' }
+{ type: 'browse', op: 'fill', fields: [{ target: 'name=city', text: 'Leeds' }, { target: 'name=region', text: 'West Yorkshire' }] }
 { type: 'browse', op: 'back' }
 { type: 'browse', op: 'secret_fill', target: 'css=#password', credential: 'github_bot' }
 ```
@@ -71,24 +72,19 @@ The typed `browse` action is the bot's whole browser interface. It is a closed o
 | op | own fields | constraints | returns |
 |---|---|---|---|
 | `open` | `url` | 1–2,048 characters; `http`/`https` only; no credentials in the URL; public host (`block_private`); inside the origin list on explicit controlled profiles only (D-763). `timeoutMs` 1–30,000, default 15,000 | `{ok, op, url, title, text?, controls?}`, with `text` up to 4,500 characters and up to 60 controls |
-| `read` | `view`, `offset` | `text` (the default) or `elements`; optional `offset` for pagination | `text`: `{ok, op, url, title, text, truncated, nextOffset?, links?, controls?}`, with `text` up to 10,000 characters per call. `elements`: `{ok, op, url, title, elements, truncated}`, the page's interactive elements with `@eN` references (D-500) |
-| `click` | `target` | 1–200 characters; visible text (`Sign in`), a `css=` selector, a `label=` match, or an `@eN` reference from the last `read` with `view: elements` | as `open` |
-| `fill` | `target`, `text` | `target` 1–200; `text` 1–4,096 UTF-8 bytes, NUL-free | as `open`; a batch of `fields` adds `filled` and `failed?` |
+| `read` | optional `offset` | integer from 0 to 5,000,000 | Up to 10,000 characters of rendered text, `truncated`, `nextOffset` when more text remains, up to 120 links and 80 controls. The offset pages through text only. |
+| `click` | `target` | 1–200 UTF-8 bytes. Use visible text, `css=` or `label=`. | as `open` |
+| `fill` | either `target` and `text` or `fields` | 1–15 pairs in a batch. Each target takes 1–200 UTF-8 bytes and each text takes 1–4,096. Neither can be blank or contain NUL. | as `open`. Only a batch returns `filled`. If any entries fail, `failed` lists them. |
 | `back` | — | — | as `open` |
 | `secret_fill` | `target`, `credential` | `target` 1–200; `credential` is a vault name, or `name.field` for a secret with several fields such as a login (`^[a-z][a-z0-9_]{0,47}(\.[a-z][a-z0-9_]{0,31})?$`); a bare name for a login fills nothing and names the field to send; the host receives the bare name, with the value; **there is no `text` field**, and sending one fails the action | `{ok: true, op: 'secret_fill', filled: true}` only |
 
 Desktop actions on the same computer are unchanged and equally closed: `screenshot`; `click{x,y,button}` with integer coordinates in the fixed 1024×768 desktop and `left`/`middle`/`right`; `type{text}` at most 4,096 bytes; `press{keys}` 1–4 keys from single alphanumerics plus a fixed modifier, navigation and F1–F12 list; `scroll{direction,ticks}` with 1–50 ticks; `shell{command,timeoutMs}` at most 8,192 bytes and 30,000 ms, on `general` only (D-307, D-308).
 
-**The desktop has a tree too, so the bot reads it before it clicks** (D-500). `desktop` is one more typed action with four operations, served by agent-desktop:
+A control has `tag`, `role`, `text` and `name`. The name and role can be null. For a field named `city`, use `name=city` to fill it. Use `label=` for a visible label or `css=` for a selector. A batch treats the text `click` in any letter case as a click on that target. To enter the literal word, use a single fill.
 
-| op | own fields | returns |
-|---|---|---|
-| `apps` | — | the names of the running apps |
-| `snapshot` | `app` | the app's interactive elements, one line each with a reference, at most 4,000 characters, and a `snapshotId` |
-| `click` | `ref` | `{ok, op}`; agent-desktop acts through the accessibility API, so the pointer does not move and focus does not change |
-| `set_value` | `ref`, `text` | `{ok, op}`; `text` at most 4,096 bytes, sent on standard input and never as a process argument; refused on `protected` |
+Check `filled` against the batch size before moving on. A batch continues after a failed entry. Retry only the entries that need it. A single fill can succeed without a count. Neither result proves the site accepted a submission.
 
-A reference belongs to the snapshot that issued it. A reference from an older snapshot fails with `stale_ref`, and the bot takes a new snapshot. The order for any desktop step is: `desktop` by reference first; a coordinate `click` only when the surface has no tree; a `screenshot` only to show a person, or for that last resort. A screenshot is never the way a bot reads a screen it could have read as text.
+A host without `computer:browse-labels` can return a typed value as a label. The coordinator blanks the text of input and textarea controls from that host and keeps their names. New workers omit typed text from labels but include the current date for date fields. A page can still echo a value in its body. See [how to check a worker update](../deployment.md#after-the-update).
 
 Every input action marks the computer dirty before dispatch, so a checkpoint cannot claim to be clean. A screenshot alone does not.
 
@@ -141,46 +137,13 @@ Two more layers stand behind this and are not the same check:
 
 `file:`, `data:`, `chrome:`, `chrome-extension:` and `devtools:` are never reachable, because the scheme check runs first. Downloads into `/home/botroom/Downloads` are allowed (D-800, see the Chrome policy table below): the proxy still checks every request the download makes, the file is labelled as outside content, and it reaches the person only through `save_to_library` (D-732).
 
-## Inside the guest: agent-browser drives Chrome, agent-desktop reads the tree
+## The host sends one script per browser step
 
-The guest has two drivers and no third (D-382).
+The worker validates the operation in `workers/protocol/computer-actions.ts`. It builds a script with `browseScript` and passes it into the guest through standard input. The guest runs `browse execute` in the `botroom` session. The signed extension drives the same Chrome the person sees in the viewer (D-1000). The host removes the temporary script after the step.
 
-**agent-browser** talks CDP to the bot's one persistent Chrome. `browse` operations map to it one to one, against a single named session (`botroom`) that survives between turns because the profile and the browser survive:
+The worker and coordinator share `browseControls` and `compactFields` in `workers/protocol/computer-browse.ts`. A change to those functions needs a worker update as well as a coordinator release. Rebuild the image when the CLI or extension changes.
 
-| op | agent-browser work |
-|---|---|
-| `open` | navigate to the URL, wait for `domcontentloaded`, return the reached URL and title |
-| `read` | `view: text`: the page's rendered text up to 10,000 characters per page with `offset`/`nextOffset`, `truncated`, `links`, and `controls`. `view: elements`: agent-browser's interactive snapshot with its `@eN` references |
-| `click` | resolve `target` (text, `css=`, `label=`, `@eN`), click, bring a popup back into the session, return the URL and title |
-| `fill` | resolve `target`, set the value, return the URL and title |
-| `back` | history back, return the URL and title |
-| `secret_fill` | resolve `target`, set the value substituted at dispatch, return `{filled: true}` and nothing else |
-
-Every bot-supplied value reaches the driver as a JSON literal, never as code. `@eN` references come from `read` with `view: elements`, and a stale reference fails the step rather than clicking whatever now occupies that position, because a page can renumber its elements between turns.
-
-**agent-browser's own containment, and the part that does not apply** (D-501). Its settings live in one file named by `AGENT_BROWSER_CONFIG`. The file is owned by root and read-only, outside the bot's home, so a bot with a shell cannot change it.
-
-| Setting | Value | Why |
-|---|---|---|
-| `autoConnect` | `true` | attach to the one Chrome that is already running; never start a second |
-| `idleTimeout` | `0` | the daemon never closes the browser a person may be watching |
-| action policy | deny `eval` and `network`; `download` is allowed into `~/Downloads` in the bot's home (D-800); `upload` is a typed op that the policy decides; `state` stays off | `eval` and `network` are code and egress the typed set never needs. A missing or invalid policy file blocks every command, which is the fail-closed direction |
-| `contentBoundaries` | on | page text comes back inside markers with a nonce, a second fence under Botroom's own |
-| `maxOutput` | 10,000 characters | bounds each paginated read while keeping long pages readable |
-
-agent-browser's domain allowlist (`--allowed-domains`) is refused when it attaches to a running Chrome over CDP, which is how Botroom uses it. So destination enforcement stays Botroom's own (`block_private` everywhere under D-763, plus origin allowlists on controlled profiles), in the coordinator and in the guest, with the proxy as the third check.
-
-**agent-desktop** reads the operating system's accessibility tree over AT-SPI for the desktop actions. It returns one JSON envelope per command, has no model inside, and refuses to fall back to pixels when an element has no semantic route. Three consequences for the action schema, which does not change:
-
-- `click{x,y}` stays coordinate-based, but the driver resolves the point through the tree first, so the action log says "Clicked 'Sign in'" when an element covers the point and "Clicked at 512,340" when nothing does.
-- `type{text}` sets the value of the focused editable element and fails with `no_focus_target` when there is none, instead of typing into whatever window happens to be up. This is the fail-closed version of the same action.
-- `press{keys}` still sends keys, and the driver records which element had focus.
-
-The image therefore runs an accessibility bus switched on as [16](16-bot-computers.md) specifies (D-498), no compositing manager, and XFCE's `xfwm4` as the window manager. A bot computer that cannot start the accessibility bus still runs, and its desktop actions fall back to coordinates and report `tree_unavailable` beside the result; the browse ops are unaffected.
-
-**What the two drivers share.** One Chrome, one profile, one page set. A person in the viewer looks at exactly the tab the bot is driving, and taking over needs no synchronisation step because there is no second browser. A separate headless browser for the bot plus a viewer for the person was rejected for that reason: it gives two browsers and a handover problem (D-380, D-382).
-
-**The honest limit on raw CDP.** Chrome's debugging listener is on the guest's own loopback (`127.0.0.1:9222`). On a `general` computer the bot has a shell under the same uid, so it can connect to that port and drive the browser directly, skipping the typed operations. On a `protected` computer there is no shell and no raw typing, so the typed set is the only route to the page. The typed operations are therefore a record and a policy surface everywhere, and a boundary exactly where credential work happens. Any claim that a general computer's browse log is complete would be false. (spike S31)
+Desktop actions use `xdotool` for pointer and keyboard input on display `:0`. The worker runs `botroom-screenshot` to capture the screen. A desktop click takes coordinates. A browser click takes a target from the page. The worker rejects `view` on a browser read and has no desktop action that takes an accessibility reference.
 
 ## Chrome is configured as a tool, not a browser
 
@@ -205,8 +168,7 @@ Policies live at `/etc/opt/chrome/policies/managed/botroom.json` (mandatory poli
 | `ExtensionInstallForcelist` | empty | no exceptions, ever. A force-install also waits for Chrome's extension updater, which `--disable-background-networking` turns off (D-851) |
 | `NativeMessagingUserLevelHosts` | `false` | a host named in the profile is a program an extension can start, and the profile is in the bot's home (D-849) |
 | `DownloadDirectory` | `/home/botroom/Downloads` | Chrome runs with a home of its own, so the bot's `~/Downloads` is named (D-800, D-849) |
-| `DeveloperToolsAvailability` | not set; `URLBlocklist` blocks `devtools://*` | the bot drives CDP; the console is a script path the typed set excludes. `2` also refuses CDP to every page (measured, S31), and `0` and `1` alone leave DevTools usable, so DevTools is closed by blocking its own pages (D-622) |
-| `RemoteDebuggingAllowed` | `true` | stated, so the CDP port does not depend on a default |
+| `URLBlocklist` | `["devtools://*"]` | Blocks DevTools pages. The signed extension uses Chrome's debugger API. |
 | `DownloadRestrictions` | `1` (allow downloads into the bot's `~/Downloads`); the file is labelled by where it came from; the proxy sees every request the download makes (D-800) | a bot that cannot fetch an invoice or attach a file is a screen and not a desk (D-726) |
 | `IncognitoModeAvailability` | `1` (disabled) | incognito would be a second, unlogged browser inside the bot's computer |
 | `DefaultBrowserSettingEnabled` | `false` | no prompt, no integration with the desktop |
@@ -219,17 +181,17 @@ Policies live at `/etc/opt/chrome/policies/managed/botroom.json` (mandatory poli
 
 The network rows of the same file (`QuicAllowed`, `WebRtcIPHandlingPolicy`, `NetworkPredictionOptions`, `ProxyMode` and `ProxyServer`) are in [16](16-bot-computers.md). The two tables are one policy file.
 
-The browser is Google Chrome stable from Google's own package, not the Debian `chromium` package, because that is the browser the policy path above belongs to and the one wrapvm's whole arrangement was tested on (D-497). Google has published it for `arm64` Linux as well as `amd64` since 2026, so one browser serves every host. The package's updater hooks are removed, and the version is pinned in the image and checked against Google's signature on the apt index kept from when it was pinned (D-629, [16](16-bot-computers.md)). Launch flags are minimal and explicit: `--user-data-dir=$HOME/.config/botroom-chrome` (Chrome 136 and later refuse remote debugging on the default profile directory), `--no-first-run`, `--no-default-browser-check`, `--password-store=basic`, `--disable-dev-shm-usage` (a container's `/dev/shm` is too small for Chrome), `--force-renderer-accessibility`, `--window-position=0,0 --window-size=1024,768`, `--remote-debugging-port=9222`, the five that stop Chrome's own background requests (`--disable-background-networking --disable-component-update --disable-sync --no-pings --disable-domain-reliability`, D-609), the three that stop the rest by name (`--optimization-guide-manifest-override` with an empty manifest file, `--disable-features=NetworkTimeServiceQuerying,AimEnabled` and `--enable-features=SkipListAccountsWithoutGaiaCookies`, D-616), the two that keep Chrome's active-user count from being triggered (`--force-fieldtrials=DesktopSessionDuration/Botroom` and `--force-fieldtrial-params=DesktopSessionDuration.Botroom:inactivity_timeout/52560000`, D-630), and exactly one `--enable-features` and one `--disable-features` value (Chrome honours only the last of each, and `WebMCPTesting` was removed in Chrome 157). The debugging listener stays on the guest's loopback (`127.0.0.1:9222`): Chrome binds remote debugging to loopback by default and Botroom never overrides that address, and no port is published out of the container, so the fence around CDP is the guest's network namespace rather than a flag.
+The image pins Google Chrome for Linux on amd64 and arm64. See `workers/image/Containerfile` for the package checks and `workers/image/botroom-desktop` for the launch flags. When the signed extension is available, Chrome starts with `--remote-debugging-pipe`. The startup script asks for the browser version through that pipe. It does not open a debugging listener on port 9222.
 
 ### The sandbox stays on unless namespaces are refused, and then it is recorded
 
 Chrome's sandbox is the one part of the browser boundary Botroom does not have to build, so it is on by default (D-380).
 
 1. The launcher starts Chrome with the sandbox enabled.
-2. If Chrome exits within 10 seconds with the namespace error, the launcher records `sandbox: refused` with the exact message, starts Chrome again with `--no-sandbox`, and writes one audit row of kind `computer_sandbox_refused`.
+2. If Chrome exits within 10 seconds with the namespace error, the launcher records the refusal and starts Chrome again with `--no-sandbox`. The coordinator records `computer_sandbox_refused` for that start.
 3. The computer's record carries that state, `botroom-ready` still passes, and the Computer tab shows "Browser sandbox unavailable on this computer" as a standing line, not a toast.
 4. The card's boundary sentence changes for this computer, in the same way the Mac's says it has no hard egress boundary: "This bot's browser runs without its own sandbox. The container is the boundary."
-5. The state is never inferred from a previous boot. A resume re-probes.
+5. Resuming a browser that kept running does not change its sandbox settings or create another refusal row.
 
 A silent `--no-sandbox` is the failure this rule exists to prevent: it is a boundary change the person cannot see, and an automatic downgrade that stays quiet is worse than a hard failure. The same reasoning rejects a container flag that quietly drops a limit (D-300), and the same rule applies to the microVM move: Podman stays until the VM passes the same tests (D-383).
 
@@ -254,10 +216,9 @@ The viewer exists because a bot working in a browser is a colleague working at a
 ### What the viewer is, exactly
 
 - A H.264 stream of the bot's 1024×768 desktop over one WebSocket, carrying input frames. The browser decodes it with WebCodecs, which needs a secure context, and Botroom is served over HTTPS.
-- **Every other channel the viewer has is switched off by flag** (D-503). voxl's defaults are open: clipboard both ways, desktop sound, file upload and download rooted at the home directory, and a recording endpoint. The worker starts it with `--enable-clipboard=false --audio-enabled=false --file-transfers=none`, and the image has no sound server. Each closed channel is an image test. A person therefore cannot paste a secret through the viewer: a password is typed, during a takeover, on a `protected` computer only (D-443).
-- It listens on the guest's own interface, because a published port targets the guest's network interface and not its loopback. The host side of that publish is the worker's loopback only. CDP is different: it stays on guest loopback and is never published.
-- The worker generates the password for each computer and gives it to the viewer in its environment (`VOXL_PASSWORD`), never as a process argument, where any process could read it, and never in a link. On a `general` computer the bot's shell could read that password, which adds no capability it does not already have there; on a `protected` computer there is no shell to read it.
-- It is published on the worker's own loopback at an ephemeral port, only while at least one person has the viewer open, and the port is closed when the last viewer closes.
+- The viewer disables clipboard access, file transfers, audio, microphone input and resizing. Watch mode also disables input.
+- The viewer listens on the container’s loopback. The worker picks a port from 20000 to 29999 and connects through `podman exec` and `socat`. It publishes no host port.
+- The worker passes the password in `VOXL_PASSWORD`. Before forwarding traffic, it checks that the right password returns HTTP 200 and a wrong password returns 401.
 - The worker relays the frame stream and the input frames over the authenticated worker WebSocket. The coordinator is the only thing that can ask for the relay, and it asks only after a Botroom session check. In watch mode, the host starts voxl with `--read-only=true` to refuse input.
 - **Botroom authorises the stream.** The viewer runs in a sandboxed frame with an opaque origin. The parent app holds the WebSocket and relays messages through one port. The coordinator checks the origin, signed-in owner, current job and mode before contacting the worker (D-1184).
 - One viewer at a time. A second request is refused with "Someone else is watching this computer." Two people driving one desktop is co-presence, and co-presence needs per-participant attribution that this design does not have.
@@ -458,15 +419,15 @@ The room is quiet, and this tab is one of its windows. A person opens it to answ
 | egress allowlist, controlled profile | 20 hosts, exact or `*.`, no ports or paths | D-316; a bot's own public browsing needs no allowlist (D-763) |
 | lease | household worker-hosted computers have no 20/50-minute lease or 60-second idle cutoff (D-760); rented computers use 20 min default, 50 hard, input stops at 45, idle out at 60 s (not while a card waits), renewed per slice | D-311, D-654, D-689, D-760 |
 | takeover no-input timeout | 5 minutes, then control returns to the bot | this document |
-| viewer | one WebSocket, one viewer, 1024×768, port closed with the last viewer | this document |
+| viewer | one WebSocket, one viewer, 1024×768, no published host port | this document |
 | action log retention | 90 days | this document, matching egress audit |
 | cards on browser work | target under 20% of marked replies | D-323, D-483 |
 
 ## What is not claimed
 
-- No pixel-based browsing. The bot reads a tree or the page's text, never a screenshot it interprets, because a screenshot of a password field and an adversarial popup are the same pixels.
+- A screenshot shows the desktop at capture time. Use the controls from the latest browser step to identify a field.
 - No CAPTCHA solving, no stealth, no proxy rotation, no pretending to be a person. They invert the trust model and a persistent personal bot has no legitimate use for them.
 - No unguarded password autofill. A sign-in that needs a password uses either vault-scoped `secret_fill` on a protected computer (D-773), the person typing it in a takeover on a protected computer, or a credential bound to a host and injected by the proxy (D-378). Ordinary browser autofill stays off.
 - No browsing from a bot that has no computer. A bot with no `computer:host` behind it is offered a truthful blocker, not a mock: "No computer host is on, so there is no browser to use."
 - No approval in the viewer, no recording, no co-presence, and no second browser for the agent.
-- A general computer's browse log is a record, not proof of everything the bot did on the page, because a shell can reach CDP.
+- The browse log covers typed browser operations. A general computer also permits shell commands.

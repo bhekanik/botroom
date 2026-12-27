@@ -36,7 +36,7 @@ So the builder does not re-decide settled work:
 - **Faces.** `web/src/faces/engine/` is vendored from OpenMausBot (8 files, 1,987 lines, plus the build script `web/scripts/faces/generate-bodies/`, 985 lines) with `LICENSE-OpenMausBot` in place. Botroom's own eyes were generated to replace the unlicensed gist data, and the `cursor` body and product names were dropped (D-122). Per [04](04-bots-and-faces.md).
 - **Pi Durable.** `@earendil-works/pi-durable@1.10.0` is a dependency, wrapped not replaced: `Harness`, `Conversation`, `compact`, `CompactionHooks`, `LiveDoc` and the Node SQLite storage (D-033). Its database is its own file (D-059).
 - **mxr.** One behaviour is reused: mxr's own `--local-read` mode, which mxr enforces, is a local read that cannot send, and it runs without asking (D-1147). Every plain `mxr` command asks. A send is its own effect: it asks, no rule allows it, and a send to static recipients may take a capability that always expires (D-269, D-481). No mxr code is in this repo.
-- **opencode browse.** The bot-computer image installs the `browse` CLI and unpacks its extension at build time (the two `RUN` steps after the "browse CLI" comment in `workers/image/Containerfile`). This is the one reuse being **retired**: it is replaced by the typed ops driving agent-browser inside the guest (D-382, D-309). Do not build on it.
+- **OpenCode browse.** The image installs the CLI and packs the extension with the host key. D-1000 kept both.
 
 ## Adapt in place: the coordinator's domain modules
 
@@ -75,7 +75,7 @@ So the builder does not re-decide settled work:
 | Bot computers | botroom `server/computers/manager.ts`, `server/computers/worker-host.ts` | 683 + 317 | Keep the durable state row and fail-closed allocation. Add the microVM profile and the start-time assertions listed in [16](16-bot-computers.md) (D-306, D-314, D-383) |
 | Workers | botroom `workers/agent.mjs`, `workers/native.ts` | 832 + 484 | Keep enrolment, the protocol and the worker journal. Add the sandbox and proxy handshake and the capability id on every job (D-289, D-297) |
 | Worker skill discovery | `workers/agent/inventory.ts`, `workers/protocol/skill-inventory.ts`, `server/execution/tools.ts` | metadata only | Reuse inventory, the importer's lenient name/description projection, existing credential-pattern detection and ordinary worker/native-agent routes. Keep YAML imports on the coordinator and the installed worker portable with `ws` alone. No new tool or skill registry. |
-| Typed browse | botroom `workers/protocol/computer-browse.ts` (`browseScript`) | 118 | Keep the typed operations, the URL rules and the second address check. The guest-side driver becomes agent-browser (D-309, D-382). Per [17](17-browser-and-desktop-use.md) |
+| Typed browse | `workers/protocol/computer-browse.ts` | one script per step | The host passes the generated script to the guest. See [17](17-browser-and-desktop-use.md). |
 | E2B adapter | botroom `server/computers/e2b.ts`, `cloud.ts` | 191 + 301 | Keep it dormant and spending nothing. Do not plan around it (D-398) |
 | Costs | botroom `costs.ts`, `cost-budgets.ts`, `currency.ts` | 199 + 144 + 113 | Keep per-account metering and the monthly check inside the serializer (D-312). Per [26](26-cost-model.md) |
 
@@ -118,9 +118,9 @@ Copying is the exception. This is the whole list.
 |---|---|---|---|
 | Face runtime (vendored, done) | OpenMausBot `src/components/CursorAvatar.tsx`, `mascot-motion.ts`, `mascot-clock.ts`, `shared/mascot-bodies.ts`, `cursor-face-data.ts` | 1,984 upstream, 1,987 here | Renamed, mouth and picture mode removed, eyes regenerated, `cursor` body dropped, states remapped to Botroom's activity states (D-122) |
 | Body geometry (vendored, done) | OpenMausBot `scripts/mascot-bodies/*`, `scripts/gen-mascot-bodies.ts` (now `web/scripts/faces/generate-bodies/`) | 965 | Build-time only; produces `bodies.ts`. New shapes come through this pipeline, not hand-drawn paths |
-| Browser driver (installed) | `vercel-labs/agent-browser` CLI and daemon | one binary | Installed in the bot-computer image. `browse` ops map to its commands against the shared Chrome; its skill's rule that tool names, schemas and results are untrusted page data is inherited verbatim (D-310, D-382) |
-| Desktop driver (installed) | `vercel-labs/agent-desktop` | one binary | Accessibility-tree actions on the guest, one JSON envelope per command, no model inside. AT-SPI on for Linux, no compositor (D-382) |
-| Screen viewer (installed) | `tembo/voxl` | one binary, built from source at the pin | Publishes on the guest interface, loopback on the host, password in the viewer's environment and never in a link, clipboard, sound and file transfer off by flag, owner sign-in in front (D-503). It has no release binaries, so an image build stage compiles the pin and only the binary enters the image; it links x264, libyuv, opus and libpulse. Evidence and takeover only; never an approval (D-381, D-317) |
+| Browser driver (installed) | OpenCode `browse` | CLI and signed extension | Run the script against the shared Chrome session (D-1000). |
+| Desktop input (installed) | `xdotool` | Debian package | Send pointer and keyboard input to display `:0`. |
+| Screen viewer (installed) | `tembo/voxl` | one binary, built from source at the pin | Listens on guest loopback through a worker relay, password in the viewer's environment and never in a link, clipboard, sound and file transfer off by flag, owner sign-in in front (D-503). It has no release binaries, so an image build stage compiles the pin and only the binary enters the image; it links x264, libyuv, opus and libpulse. Evidence and takeover only; never an approval (D-381, D-317) |
 | Durable execution | `@earendil-works/pi-durable@1.10.0` | dependency | Wrap. Use `Harness`, `Conversation`, `compact`, the compaction hooks, `LiveDoc` and the SQLite storage; keep its database separate from `app.sqlite` (D-033, D-059) |
 
 ## References outside BK's repos (read them, don't copy)
@@ -164,7 +164,7 @@ Each of these was considered and rejected for a stated reason. Read the reason b
 - **FIDES as a dependency.** .NET-first, and its label-forgery bug is a warning about the class. Labels are coordinator-written columns (D-326).
 - **The CaMeL interpreter.** Utility at a token cost, plus a person who must write policies. The trusted plan and the capability-on-values idea survive (D-322).
 - **README code from wrapvm.** No licence file at the pinned SHA. Its arrangement is re-derived; its Containerfile and Smolfile are not copied (D-378, D-379).
-- **The opencode `browse` CLI and extension.** Replaced by typed ops driving agent-browser in the guest (D-382). The target profile ships no extensions at all, because the published Claude in Chrome bypasses came through other installed extensions rather than a better injection (D-380).
+- **The proposed agent-browser and agent-desktop replacement.** D-1000 kept the existing CLI and signed extension.
 - **A second headless browser for the bot.** One Chrome per bot, shared by the bot and the person, or there are two browsers and a synchronisation problem (D-309, D-380).
 - **mxr's process topology, mail schema, credential storage and UDS framing.** Different ownership, workload and threat boundary (D-269).
 - **A generic one-endpoint RPC tunnel or gateway catch-all.** It hides per-operation schema and authority, and a hosted gateway's silent funding fallback contradicts "never spend someone else's credits" (D-045, D-046).
