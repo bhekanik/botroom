@@ -169,6 +169,13 @@ To go back, restore the plist from the backup and repeat step 5.
 
 #### After the update
 
+Check that the coordinator sees the updated worker offering `computer:host` and `computer:browse-labels`. A connection alone does not prove the host can start a computer. See [the worker checks](workers.md#host-bot-computers).
+
+To check browser results, use a test bot on the updated host and a form with two labelled text fields. Ask the bot to open the form, fill both fields in one batch with dummy text and report the returned controls without submitting. Ask it to release the computer.
+
+- On open, check that the controls include the field names and labels. If names arrive with blank labels on a labelled form, check whether that host advertises `computer:browse-labels`. The coordinator hides input and textarea labels from older workers.
+- On fill, expect `filled: 2` and no `failed` list. A single-field call without `fields` returns no count. See [the browse operations](blueprint/17-browser-and-desktop-use.md#the-six-operations-and-their-fields).
+
 A bot computer that is already on keeps its old container settings. It gets the new ones at its next stop and start. If the release changes `workers/image`, [build the desktop image](computers.md#build-the-desktop-image) on the host too.
 
 ## Inspect and restart

@@ -95,20 +95,9 @@ The defaults are the floor a new host gets: two desktops of 2 GiB and one CPU, s
 
 The image is one desktop that a bot and a person share. It is built on the host account with `npm run build:computer-image` (`workers/host/build-computer-image.sh`, which passes the host's browse extension key as a build secret, D-851), because `--pull=never` means a host with no image has no bot computers.
 
-**Base and desktop.** Debian 13 slim, `useradd --uid 1000 botroom`, `USER 1000:1000`, `HOME=/home/botroom`, `DISPLAY=:0`, `LANG=C.UTF-8`, fonts for Latin, CJK and emoji. `Xvfb :0 -screen 0 1024x768x24 -nolisten tcp -shmem` is the only display (`-shmem` lets the viewer read the framebuffer in place instead of copying every frame); the resolution is fixed because every coordinate in the action schema is bounded by it. XFCE is the session: `xfwm4` with compositing off (`xfconf-query -c xfwm4 -p /general/use_compositing -s false`), `xfce4-panel`, and no session manager. No compositor, for two reasons: a compositing path wants a GPU that is not there, and every screenshot and viewer frame is cheaper and more predictable without one. No screensaver, no DPMS, so the display never blanks under a working bot.
+The image runs Debian 13 slim. Xvfb provides a 1024×768 display on `:0`. The window manager is `xfwm4` with compositing off. The worker sends desktop input through `xdotool`.
 
-**Accessibility is on, not optional, and four things switch it on** (D-498). Without them every element is pixels; with them `agent-desktop` reads the AT-SPI tree and acts on a named element (D-382).
-
-1. `NO_AT_BRIDGE` is never set, to any value. GTK reads the variable's presence as "do not load the bridge".
-2. `GNOME_ACCESSIBILITY=1` is in the session environment, because Chrome reads it per process.
-3. After the session bus and the display are up, the supervisor sets `org.a11y.Status IsEnabled` to true on the `org.a11y.Bus` launcher. The launcher starts with it false and turns it off again when the last listener leaves, so the supervisor watches the bus and sets it again. Setting the `toolkit-accessibility` gsetting alone does nothing: that key is an output of the property.
-4. Chrome starts with `--force-renderer-accessibility`, and a page is on the tree only while a window is open.
-
-The session bus is a private `dbus-daemon` the supervisor starts, and `at-spi2-core` is installed. Each of the four is a start-time assertion: a desktop whose tree is empty reports `tree_unavailable`, and the image tests fail the build.
-
-**One persistent Chrome per bot, shared by the bot and the person.** Google Chrome stable from Google's own package, on `amd64` and `arm64`, with its updater hooks removed and its version written into the image manifest (D-497). One profile at `/home/botroom/.config/botroom-chrome`, CDP bound to `127.0.0.1:9222` and nothing else. The bot drives it through `agent-browser`, which attaches to the running browser (`--cdp`) rather than spawning a second one; the person watches and takes over the display through the viewer in [17](17-browser-and-desktop-use.md). One browser with two drivers is a real handover; two browsers is a synchronisation problem (D-380).
-
-The same browser is the desktop's default browser (`$BROWSER`, `xdg-open`, GTK and XFCE handlers), so a click on a link in a mail client lands in the browser the bot is already using.
+The bot and the person share one Chrome profile at `/home/botroom/.config/botroom-chrome`. The bot uses the signed `browse` extension. The person watches and takes over through the [viewer](17-browser-and-desktop-use.md). D-1000 withdrew the proposed driver change.
 
 **Managed policies do the work the bot cannot be trusted to do.** A JSON policy file in `/etc/opt/chrome/policies/managed/` on the image, which Google Chrome reads (D-497):
 
@@ -122,7 +111,7 @@ The same browser is the desktop's default browser (`$BROWSER`, `xdg-open`, GTK a
 | `DefaultNotificationsSetting` | `2` (block) | A notification is an egress channel and a phishing surface |
 | `DefaultGeolocationSetting` | `2` (block) | The bot's location is not the person's |
 | `DefaultWebUsbGuardSetting`, `DefaultWebBluetoothGuardSetting` | `2`, `2` (block) | No device surface inside a container |
-| `DeveloperToolsAvailability` | not set; DevTools' own pages are blocked instead (`URLBlocklist: ["devtools://*"]`), with `RemoteDebuggingAllowed: true` stated beside it | DevTools is a script console inside the page; the bot's channel is CDP and does not need it. `2` also refuses CDP to every page, and `0` and `1` alone leave DevTools usable (D-622) |
+| `URLBlocklist` | `["devtools://*"]` | Blocks DevTools pages |
 | `ExtensionInstallBlocklist` | `["*"]` | An extension is code with the agent's privileges; the published Claude-in-Chrome bypasses came through other extensions |
 | `MetricsReportingEnabled` | `false` | Nothing about this machine leaves for telemetry |
 | `QuicAllowed` | `false` | A CONNECT proxy cannot see UDP, so HTTP/3 must not exist |
@@ -134,19 +123,15 @@ The same browser is the desktop's default browser (`$BROWSER`, `xdg-open`, GTK a
 
 The browsing rows of the same file (downloads, incognito, background mode, the new-tab page and the telemetry keys) are in [17](17-browser-and-desktop-use.md). The two tables are one policy file.
 
-(spike S31: whether each managed-policy key applies to the pinned Chrome. `DeveloperToolsAvailability: 2` blocks CDP: measured on Chrome 157, D-622)
-
 **Chrome's own sandbox stays on.** If user namespaces are refused and Chrome falls back to `--no-sandbox`, that is recorded on the computer, shown in the panel and audited as a state change. A silent downgrade is a second undocumented boundary (D-380). The sandbox needs `chroot`, which Podman's default seccomp profile refuses to a container without `CAP_SYS_CHROOT`. So the worker drops every capability and gives back that one (D-1282). A host that still refuses is recorded and shown (D-655, [17](17-browser-and-desktop-use.md)).
 
-**What the image must not contain:** no SSH keys, no worker credentials, no native-agent logins, no vault values, no owner browser profile, no extensions. A checkpoint of this machine must never carry a reusable identity (D-315).
+**What the image must not contain:** no SSH keys, no worker credentials, no native-agent logins, no vault values, no owner browser profile, no extensions other than the signed browse extension. A checkpoint of this machine must never carry a reusable identity (D-315).
 
-**Versioning.** The image writes a marker, `/home/botroom/.botroom-image` with the image version, and the worker refuses to start a home whose marker is older than the configured minimum with a sentence naming the fix ("Recreate this bot's computer to update its desktop"). Today an old home simply lacks the tools and the first browser step fails with `browse_unavailable` (D-440).
+At start, the worker can recreate a stopped primary container with a valid home and identity labels. It does so if the image changed or the container lacks `SYS_CHROOT`. It keeps the home volume. A running browser keeps its launch settings until it stops (`workers/computer-host/start.ts`).
 
-**The base image is pinned, and preinstalled system tools do not auto-update themselves** (D-502). The base image is named by digest. Chrome, agent-browser, agent-desktop and the viewer are installed at one recorded version each, at build time, with self-update checks off so system binaries never replace themselves silently at launch (wrapvm measured three of four concurrent launches failing while one replaced the binary). The image is rebuilt at least once a week for browser security fixes, and at once when agent-browser's own version check reports that the Chrome build is behind a fixed CVE. The doctor shows a computer whose image is older than 14 days. Inside its own `/home/botroom`, a bot may still install user-space tools and packages needed for a task (`pip --user`, `npm`, local binaries) under D-763.
+The image build pins Chrome and the `browse` CLI. The build packs the extension with the host's key and permits its ID in Chrome policy. The startup script clears extension code from the writable profile so Chrome loads the image's copy. The profile keeps site data and pairing state (D-849, D-851).
 
-**One supervisor keeps the desktop's pieces alive** (D-499). A single idempotent script starts, in order, the session bus, Xvfb, the accessibility switch and its watcher, XFCE, the viewer and Chrome, and it writes one pid file for each. It runs again every 30 seconds and starts only what has died. A piece that fails to start never takes the computer down. A Chrome restart is written to the action log as a state change, because the bot's next step meets a browser with no open page. The worker reads the pieces' state with the computer's own, so "the browser is down" is a named state and not a timeout.
-
-**The image has its own tests, and they run with no network.** They prove: the desktop, CDP and the viewer come up offline; `agent-desktop` drives a GTK app and reads a Chrome page from the tree; the accessibility switch comes back after its launcher is killed; a whole-screen capture shows the real windows; the viewer's socket refuses another site's page and a missing password; and every closed viewer channel is closed. A failed test fails the image build.
+See [how to build the image](../computers.md#build-the-desktop-image) and [how to update a host worker](../deployment.md#update-a-host-worker). The worker supplies the browser script at each step.
 
 ## Runtime isolation: a rootless container now, a microVM as the target
 
@@ -154,7 +139,7 @@ The browsing rows of the same file (downloads, incognito, background mode, the n
 
 ```
 podman run --detach --pull=never --init --user=1000:1000 --hostname=botroom-computer
-  --cap-drop=ALL --security-opt=no-new-privileges
+  --cap-drop=ALL --cap-add=SYS_CHROOT --security-opt=no-new-privileges
   --memory=2g --cpus=1 --pids-limit=512 --shm-size=256m
   --tmpfs=/tmp:rw,nosuid,nodev,size=512m,mode=1777
   --network=<isolated|none|per-bot egress network>
@@ -163,7 +148,7 @@ podman run --detach --pull=never --init --user=1000:1000 --hostname=botroom-comp
   localhost/botroom-computer:latest
 ```
 
-No bind mounts, no host network, PID or IPC namespace, no added capabilities, no devices, no writable host paths. A `copy` starts from a snapshot image instead of the configured image and mounts no home.
+No bind mounts, no host network, PID or IPC namespace, no devices, no writable host paths. A `copy` starts from a snapshot image instead of the configured image and mounts no home.
 
 **Every start asserts its own hardening, and a failed assertion stops the container** (D-441). Two readers, because one is not enough: Podman's own record, and the cgroup files the container can see.
 
@@ -173,12 +158,12 @@ No bind mounts, no host network, PID or IPC namespace, no added capabilities, no
 | CPU equals `computerHost.cpus` | `HostConfig.NanoCpus` or `CpuQuota/CpuPeriod`, and `/sys/fs/cgroup/cpu.max` | same |
 | Pids equals 512 | `HostConfig.PidsLimit` and `/sys/fs/cgroup/pids.max` | same |
 | Not privileged | `HostConfig.Privileged === false` | `computer_hardening_failed` |
-| No capabilities added, all dropped | `HostConfig.CapAdd` empty, `CapDrop` is `ALL` | same |
-| No host path mounted | `HostConfig.Binds` empty; `Mounts` holds only the home volume and the `/tmp` tmpfs | same |
+| No escape capabilities | The worker rejects `SYS_ADMIN`, `SYS_MODULE` and `DAC_READ_SEARCH` in `HostConfig.CapAdd` or `EffectiveCaps` | same |
+| No host path mounted | No bind mounts in `Mounts` or absolute host paths in `HostConfig.Binds` | same |
 | No runtime socket | no `/run/podman/podman.sock`, `/var/run/docker.sock` or `containerd.sock` anywhere in the container's mounts or environment | same |
 | No host PID, IPC or network namespace | `HostConfig.PidMode`, `IpcMode`, `NetworkMode` | same |
-| No new privileges | `SecurityOpt` contains `no-new-privileges` | same |
-| Runtime is at least the configured minimum version | `podman version` | `computer_runtime_outdated` |
+
+The launch command sets `no-new-privileges`. The checks above come from `workers/computer-host/hardening.ts`.
 
 A failure **stops** the container, never removes it, and keeps it for review; the record names the assertion that failed. The six escape scenarios that a frontier model solves at about 100% are exactly privileged containers, an exposed runtime socket, a writable host mount, an added dangerous capability, a host PID namespace and an unpatched runtime (spike S63).
 
@@ -188,7 +173,7 @@ A failure **stops** the container, never removes it, and keeps it for review; th
 
 **What this boundary protects, and what it does not** (D-306, and it must be said in these words on the computer):
 
-- Protects the host's files (nothing is mounted), root (unprivileged account, user namespace, no capabilities, `no-new-privileges`) and the host's resources (verified, not assumed).
+- Protects the host's files (no host bind mounts), root (unprivileged account, user namespace, only `SYS_CHROOT`, `no-new-privileges`) and the host's resources (verified, not assumed).
 - Protects the LAN, the host and the tailnet **only when the egress guard is installed for the container's cgroup**. Without it, `pasta` opens the guest's sockets as the owning account and a container can reach anything that account can. Measured on Podman 5.4.2/Debian 13 on 2026-11-04: `host.containers.internal:22` reached the host's SSH even with `--map-guest-addr none`.
 - Does not protect against kernel or runtime exploits. A container is not a virtual machine.
 - Does not protect against what is typed into the desktop. A `shell` action is arbitrary code inside the container.
@@ -263,15 +248,15 @@ A bot's whole interface to its computer is eight typed actions. A closed schema 
 | `scroll` | `type,direction,ticks` | `up`\|`down`, 1–50 ticks |
 | `shell` | `type,command,timeoutMs` | command at most 8 192 bytes; timeout 1–30 000 ms, default 30 000; combined output at most 65 536 bytes |
 | `desktop` | `type,op,…` | one of `apps`, `snapshot app`, `click ref`, `set_value ref text`; refs come from the last `snapshot` and belong to it (D-500) |
-| `browse` | `type,op,…` | one of `open url` (`url` ≤2 048), `read`, `click target` (`target` ≤200), `fill target text`, `back`, `secret_fill target credential`; timeout 1–30 000 ms, default 15 000 |
+| `browse` | `type,op,…` | `open url`, `read`, `click target`, `fill` with one pair or a batch of up to 15, `back`, `secret_fill target credential`. Timeout 1–30,000 ms, default 15,000. |
 
 Rules that are not obvious from the table:
 
-- Any field not listed for that action fails `invalid_action`; a browse step cannot carry a `script`, and no action accepts free-form keys.
-- `read` returns up to 10,000 characters with `offset`/`nextOffset` pagination, `truncated`, `links` (up to 120), and `controls` (up to 80). `open`, `click`, `fill` and `back` return up to 4,500 characters of text and up to 60 controls, and a batch `fill` also returns `filled` and `failed`. Every browse step except `secret_fill` returns `{ok, op, url, title}`. A control's label never shows what was typed in it, apart from a date in a date field (D-1285).
-- A `credential` is a name, `^[a-z][a-z0-9_]{0,47}$`; the value is added by the coordinator at dispatch and never returned.
+- A browse step rejects extra fields with `invalid_browse`. The caller cannot supply a script.
+- `read` returns up to 10,000 characters with `offset`/`nextOffset` pagination, `truncated`, `links` (up to 120), and `controls` (up to 80). `open`, `click`, `fill` and `back` return up to 4,500 characters of text and up to 60 controls, and a batch `fill` returns `filled` and lists any failures in `failed`. Every browse step except `secret_fill` returns `{ok, op, url, title}`. A control's label never shows what was typed in it, apart from a date in a date field (D-1285).
+- A credential can name a vault entry or one field of that entry. The coordinator supplies the value at dispatch. A successful `secret_fill` reports `filled: true`.
 - Every input action, including `shell`, marks the primary `dirty` before it is sent. A screenshot alone does not. `dirty` never invalidates an older committed checkpoint.
-- Coordinates are integers inside the fixed 1024×768 desktop. The accessibility-tree action is its own typed op, `desktop`, with its own fields ([17](17-browser-and-desktop-use.md), D-500). A coordinate click is the last resort, for a surface with no tree.
+- Desktop clicks use integer coordinates inside the 1024×768 display.
 - A navigation policy checks scheme, URL credentials and private-range blocking before dispatch and again on the address actually reached (and enforces the host allowlist on explicit controlled profiles, D-763). A refusal returns `{ok: false, error}` and reaches nothing, so it does not fence the lease. The six steps and the viewer are in [17](17-browser-and-desktop-use.md).
 
 ## Household computers have no lifetime cutoff
@@ -435,7 +420,7 @@ Motion is the room's: one settle of 240 ms, and nothing translates under reduced
 
 ## What this document does not own
 
-- **The browser and the desktop as a bot's tools**: the six browse steps, agent-browser and agent-desktop bindings, the viewer, takeover, WebMCP and page-tool annotations are in [17](17-browser-and-desktop-use.md) (D-382, D-310).
+- [Browser and desktop use](17-browser-and-desktop-use.md) covers the six browse steps, desktop input, the viewer and takeover.
 - **Whether a crossing is allowed**: labels, sinks, capabilities, the decision order, the ledger and metrics are in [18](18-trust-and-egress.md) (D-373).
 - **Cards and approvals**, including a checkpoint approval, are in [19](19-approvals.md).
 - **The vault, the four binding fields and secret-use review** are in [20](20-credentials-and-vault.md) (D-378).
