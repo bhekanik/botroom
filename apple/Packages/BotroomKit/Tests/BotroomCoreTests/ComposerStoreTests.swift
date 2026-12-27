@@ -266,6 +266,29 @@ struct ComposerFixture {
     }
   }
 
+  @Test(arguments: [false, true])
+  func aStopThatDidNotFinishCanBeDismissedAndStaysAwayAfterReopening(afterTryingAgain: Bool) async {
+    let fixture = ComposerFixture()
+    let first = RunStopRetry(runId: "r1", operationId: CommandClient.newOperationId(), expectedRevision: 42)
+    let second = RunStopRetry(runId: "r1", operationId: CommandClient.newOperationId(), expectedRevision: 43)
+    let earlier = ContinuousClock.now
+    let composer = fixture.make(snapshotRun: { ("r1", earlier) }, snapshotStopRetry: { first })
+    if afterTryingAgain {
+      await composer.retryStop()
+      #expect(composer.notice == .stopUnknown)
+    }
+    #expect(composer.hasStopFeedback)
+    composer.dismissStop()
+    #expect(composer.notice == nil)
+    #expect(composer.stopRetry == nil)
+    #expect(!composer.hasStopFeedback)
+    let reopened = fixture.make(snapshotRun: { ("r1", earlier) }, snapshotStopRetry: { first })
+    await reopened.recover()
+    #expect(!reopened.hasStopFeedback)
+    let later = fixture.make(snapshotRun: { ("r1", earlier) }, snapshotStopRetry: { second })
+    #expect(later.stopRetry == second)
+  }
+
   @Test func aSavedStopRetryIgnoresAReplacedRunAndWaitsForFreshStateOnConflict() async {
     let fixture = ComposerFixture()
     let retry = RunStopRetry(runId: "r1", operationId: CommandClient.newOperationId(), expectedRevision: nil)

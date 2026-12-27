@@ -32,11 +32,11 @@ final class NativeAttachmentsTests: XCTestCase {
     choosePhoto(app)
     let retry = app.buttons["composer.attachment.retry"]
     XCTAssertTrue(retry.waitForExistence(timeout: 20), "A lost upload reply offers Retry.")
-    XCTAssertFalse(app.buttons["composer.send"].isEnabled)
+    XCTAssertFalse(app.buttons["composer.send"].exists)
     capture(app, "upload-failed")
     retry.tap()
     XCTAssertTrue(app.descendants(matching: .any)["composer.attachment.ready"].waitForExistence(timeout: 20))
-    XCTAssertFalse(app.buttons["composer.send"].isEnabled, "A message needs words.")
+    XCTAssertFalse(app.buttons["composer.send"].exists, "A message needs words.")
     capture(app, "ready-no-words")
     let field = app.descendants(matching: .any)["composer.field"].firstMatch
     field.tap()
@@ -85,6 +85,39 @@ final class NativeAttachmentsTests: XCTestCase {
     XCTAssertEqual(audit.uploads.count, 1)
     XCTAssertEqual(audit.deleted, audit.uploads.map(\.id))
     XCTAssertTrue(audit.submits.isEmpty)
+  }
+
+  @MainActor func testAMessageThatDidNotGoCanBeDismissed() throws {
+    let text = "Never mind the watering plan for next week"
+    for swipes in [false, true] {
+      try scenario(["dropSends": 1])
+      let app = open("dark")
+      let field = app.descendants(matching: .any)["composer.field"].firstMatch
+      field.tap()
+      field.typeText(text)
+      app.buttons["composer.send"].tap()
+      let dismiss = app.buttons["composer.unsent.dismiss"]
+      XCTAssertTrue(dismiss.waitForExistence(timeout: 20))
+      field.tap()
+      field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: text.count))
+      capture(app, "unsent-\(swipes ? "swipe" : "button")")
+      if swipes {
+        let words = app.staticTexts[text].firstMatch
+        let start = words.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -160, dy: 0)))
+      } else {
+        dismiss.tap()
+      }
+      XCTAssertTrue(dismiss.waitForNonExistence(timeout: 5))
+      XCTAssertFalse(app.buttons["composer.notice.dismiss"].exists)
+      capture(app, "unsent-gone-\(swipes ? "swipe" : "button")")
+      app.terminate()
+      app.launch()
+      XCTAssertTrue(app.buttons["composer.attach"].waitForExistence(timeout: 30))
+      XCTAssertFalse(dismiss.waitForExistence(timeout: 3), "A dismissed message stays gone after a relaunch.")
+      XCTAssertEqual(try audit().submits.count, 1)
+      app.terminate()
+    }
   }
 
   @MainActor func testCaptureTheStates() throws {

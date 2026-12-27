@@ -60,6 +60,8 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
   var onBotReply: ((_ botId: String, _ text: String, _ turnId: String) -> Void)?
   var activeRecordingId: UUID?
   private var inFlightVoiceTurnIds: Set<UUID> = []
+  private var replyWait: Task<Void, Never>?
+  private static let replyWaitLimit: Duration = .seconds(90)
 
   func turns(for botId: String) -> [WatchTurn] {
     turnsByBot[botId] ?? []
@@ -188,7 +190,7 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     )
     if let targetId {
       appendTurn(WatchTurn(id: "u-\(item.id)", botId: targetId, isUser: true, text: trimmed, at: item.createdAt))
-      awaitingReplyBotId = targetId
+      awaitReply(from: targetId)
     }
     pendingMessages.append(item)
     persistPendingMessages()
@@ -217,6 +219,41 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     )
   }
 
+  private func awaitReply(from botId: String) {
+    awaitingReplyBotId = botId
+    replyWait?.cancel()
+    replyWait = Task { [weak self] in
+      try? await Task.sleep(for: Self.replyWaitLimit)
+      guard !Task.isCancelled, let self, self.awaitingReplyBotId == botId else { return }
+      self.awaitingReplyBotId = nil
+    }
+  }
+
+  func dismissTransferError() { transferError = nil }
+
+  func discardQueued() {
+    let recordings = WatchRecording.loadPending().filter { $0.id != activeRecordingId && !inFlightVoiceTurnIds.contains($0.id) }
+    let recordingIds = Set(recordings.map(\.id.uuidString))
+    let messageIds = Set(pendingMessages.map(\.id))
+    if WCSession.isSupported() {
+      for transfer in WCSession.default.outstandingFileTransfers where recordingIds.contains(transfer.file.metadata?["recordingId"] as? String ?? "") {
+        transfer.cancel()
+      }
+      for transfer in WCSession.default.outstandingUserInfoTransfers where messageIds.contains(transfer.userInfo["id"] as? String ?? "") {
+        transfer.cancel()
+      }
+    }
+    for recording in recordings { recording.remove() }
+    pendingMessages = []
+    persistPendingMessages()
+    let turnIds = Set(messageIds.map { "u-\($0)" })
+    turnsByBot = turnsByBot.mapValues { turns in turns.filter { !turnIds.contains($0.id) } }
+    persistTurns()
+    awaitingReplyBotId = nil
+    transferError = nil
+    refreshPendingCount()
+  }
+
   private func appendTurn(_ turn: WatchTurn) {
     var list = turnsByBot[turn.botId] ?? []
     if list.contains(where: { $0.id == turn.id }) { return }
@@ -225,6 +262,10 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
       list.removeFirst(list.count - 12)
     }
     turnsByBot[turn.botId] = list
+    persistTurns()
+  }
+
+  private func persistTurns() {
     if let data = try? JSONEncoder().encode(turnsByBot) {
       UserDefaults.standard.set(data, forKey: "watch.turnsByBot")
     }
@@ -233,7 +274,7 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
   func sendVoiceTurn(_ recording: WatchRecording) {
     let targetId = recording.botId ?? activeBotId
     if let targetId {
-      awaitingReplyBotId = targetId
+      awaitReply(from: targetId)
     }
     transferError = nil
     refreshPendingCount()
@@ -289,7 +330,7 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return }
     appendTurn(WatchTurn(id: "u-\(id)", botId: botId, isUser: true, text: trimmed, at: Date()))
-    awaitingReplyBotId = botId
+    awaitReply(from: botId)
     transferError = nil
   }
 
@@ -315,22 +356,19 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
     }
   }
 
+  private static func payload(for item: WatchPendingMessage) -> [String: Any] {
+    var payload: [String: Any] = ["kind": "message", "id": item.id, "text": item.text]
+    if let botId = item.botId { payload["botId"] = botId }
+    return payload
+  }
+
   private func dispatch(_ item: WatchPendingMessage) {
     guard WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
-    var payload: [String: Any] = [
-      "kind": "message",
-      "id": item.id,
-      "text": item.text,
-    ]
-    if let botId = item.botId {
-      payload["botId"] = botId
-    }
     if WCSession.default.isReachable {
-      let fallbackPayload = payload
       let messageId = item.id
       let destName = item.botName
       WCSession.default.sendMessage(
-        payload,
+        Self.payload(for: item),
         replyHandler: { reply in
           let acked = (reply["ackMessageId"] as? String) ?? messageId
           Task { @MainActor in
@@ -338,11 +376,14 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
           }
         },
         errorHandler: { _ in
-          WCSession.default.transferUserInfo(fallbackPayload)
+          Task { @MainActor in
+            guard self.pendingMessages.contains(where: { $0.id == messageId }) else { return }
+            WCSession.default.transferUserInfo(Self.payload(for: item))
+          }
         }
       )
     } else {
-      WCSession.default.transferUserInfo(payload)
+      WCSession.default.transferUserInfo(Self.payload(for: item))
     }
   }
 
@@ -526,7 +567,9 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
   nonisolated func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
     guard let error else { return }
     let message = error.localizedDescription
+    let recordingId = fileTransfer.file.metadata?["recordingId"] as? String
     Task { @MainActor in
+      guard recordingId == nil || WatchRecording.loadPending().contains(where: { $0.id.uuidString == recordingId }) else { return }
       self.transferError = "Waiting to send to iPhone: \(message)"
     }
   }

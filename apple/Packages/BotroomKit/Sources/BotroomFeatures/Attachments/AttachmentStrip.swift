@@ -42,12 +42,18 @@ struct AttachmentStrip: View {
         .accessibilityIdentifier("composer.attachment.removed")
       }
       if let note {
-        Text(note.words)
-          .font(Typography.caption)
-          .foregroundStyle(note.isProblem ? Palette.destructive : Palette.muted)
-          .lineLimit(3)
-          .padding(.horizontal, 14)
-          .accessibilityIdentifier("composer.attachments.note")
+        HStack(spacing: 0) {
+          Text(note.words)
+            .font(Typography.caption)
+            .foregroundStyle(note.isProblem ? Palette.destructive : Palette.muted)
+            .lineLimit(3)
+            .accessibilityIdentifier("composer.attachments.note")
+          if attachments.problem != nil {
+            Spacer(minLength: 0)
+            DismissCross(identifier: "composer.attachments.dismiss") { attachments.dismissProblem() }
+          }
+        }
+        .padding(.horizontal, 14)
       }
     }
     .accessibilityElement(children: .contain)

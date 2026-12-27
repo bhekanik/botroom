@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { scheduleDescription, scheduleTitle, specZone, type Schedule } from '@/data';
+import { DismissButton } from '@/components';
 import { Switch } from '@/components/ui/switch';
 import { TextAction } from '../rows';
 import { EndingNote } from '../EndingNote';
@@ -99,6 +100,7 @@ export function ScheduleRow({
           failure={control.failure}
           retryDisabled={control.toggling}
           onRetry={(next) => void control.toggle(next)}
+          onDismiss={control.dismissFailure}
         />
       )}
     </div>
@@ -128,10 +130,12 @@ function Failure({
   failure,
   retryDisabled,
   onRetry,
+  onDismiss,
 }: {
   failure: ScheduleFailure;
   retryDisabled: boolean;
   onRetry: (next: boolean) => void;
+  onDismiss: () => void;
 }) {
   const shown = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -139,8 +143,13 @@ function Failure({
   }, [failure]);
   if (failure.kind === 'run')
     return (
-      <div ref={shown} role="alert" className="px-3.5 pb-2.5 text-sm text-destructive">
-        {failure.message}
+      <div
+        ref={shown}
+        role="alert"
+        className="flex items-center gap-3 px-3.5 pb-2.5 text-sm text-destructive"
+      >
+        <span className="min-w-0 flex-1">{failure.message}</span>
+        <DismissButton label="Dismiss this problem" onClick={onDismiss} />
       </div>
     );
   return (
@@ -154,6 +163,7 @@ function Failure({
       <TextAction disabled={retryDisabled} onClick={() => onRetry(failure.next)}>
         Try again
       </TextAction>
+      <DismissButton label="Dismiss this problem" onClick={onDismiss} />
     </div>
   );
 }

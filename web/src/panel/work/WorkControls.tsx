@@ -63,7 +63,8 @@ export function WorkControls({ item }: { item: WorkItem }) {
   const action = paused ? 'resume' : 'pause';
   const pending = entry?.phase === 'pending';
   const refused = entry?.phase === 'failed' && entry.payload.refused;
-  const showReload = refused || refreshProblem !== undefined;
+  const failed = entry?.phase === 'failed';
+  const showReload = failed || refreshProblem !== undefined;
   const dispatch = (command: Command) => {
     if (!chatId) return;
     controls.run(
@@ -165,7 +166,7 @@ export function WorkControls({ item }: { item: WorkItem }) {
           className="min-h-11"
           onClick={async () => {
             if (!chatId || active.current) return;
-            const failedOperationId = refused ? entry.payload.operationId : null;
+            const failedOperationId = failed ? entry.payload.operationId : null;
             active.current = true;
             try {
               await refresh(chatId);

@@ -1,6 +1,7 @@
 import type { ComposerFiles } from '@/data';
 import type { Sending } from '@/workspace-context';
 import type { retryableSend } from './composer-send';
+import { DismissButton } from '@/components';
 import { Button } from '@/components/ui/button';
 
 type ComposerNoticesProps = {
@@ -13,6 +14,8 @@ type ComposerNoticesProps = {
   elsewhereName: string;
   recovery: ReturnType<ComposerFiles['recovery']> | null;
   recoverSend: () => Promise<void>;
+  dismissProblem: () => void;
+  dismissRecovery: () => void;
   live: boolean;
 };
 
@@ -26,6 +29,8 @@ export function composerNotices({
   elsewhereName,
   recovery,
   recoverSend,
+  dismissProblem,
+  dismissRecovery,
   live,
 }: ComposerNoticesProps) {
   return (
@@ -43,6 +48,11 @@ export function composerNotices({
               Send again
             </Button>
           )}
+          <DismissButton
+            label="Dismiss this problem"
+            className="ml-auto"
+            onClick={dismissProblem}
+          />
         </div>
       )}
       {elsewhere && hasText && (
@@ -51,26 +61,29 @@ export function composerNotices({
         </p>
       )}
       {recovery && !(problem && !live) && (
-        <p role="status" className="mb-2 px-2 text-sm text-muted-foreground">
-          {recovery === 'checking' ? (
-            'Checking whether your last message went through…'
-          ) : recovery === 'not_landed' ? (
-            'Your last message didn’t go through. It’s still here to send.'
-          ) : !live ? (
-            'Your last message may have gone through. Botroom checks when you’re back.'
-          ) : (
-            <>
-              Your last message may have gone through.{' '}
-              <Button
-                onClick={() => void recoverSend()}
-                variant="link"
-                className="no-underline hover:underline text-foreground"
-              >
-                Check
-              </Button>
-            </>
-          )}
-        </p>
+        <div className="mb-2 flex items-center gap-3 px-2">
+          <p role="status" className="min-w-0 flex-1 text-sm text-muted-foreground">
+            {recovery === 'checking' ? (
+              'Checking whether your last message went through…'
+            ) : recovery === 'not_landed' ? (
+              'Your last message didn’t go through. It’s still here to send.'
+            ) : !live ? (
+              'Your last message may have gone through. Botroom checks when you’re back.'
+            ) : (
+              <>
+                Your last message may have gone through.{' '}
+                <Button
+                  onClick={() => void recoverSend()}
+                  variant="link"
+                  className="no-underline hover:underline text-foreground"
+                >
+                  Check
+                </Button>
+              </>
+            )}
+          </p>
+          <DismissButton label="Dismiss this notice" onClick={dismissRecovery} />
+        </div>
       )}
     </>
   );

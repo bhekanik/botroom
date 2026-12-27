@@ -229,6 +229,28 @@ private struct AttachmentComposer {
     #expect(AttachmentServer.ids(try #require(fixture.server.submits.last)).count == 1)
   }
 
+  @Test func dismissingAMessageDeletesItsFilesUnlessTheDraftStillHasThem() async throws {
+    let fixture = AttachmentComposer()
+    let composer = fixture.make()
+    await composer.attachments.add([AttachmentComposer.text()])
+    await eventually("the upload lands") { composer.attachments.allReady }
+    composer.draft = "Read it"
+    fixture.server.dropNextSubmit()
+    await composer.send(working: false)
+    composer.discard(try #require(composer.recoverable.first).id)
+    #expect(composer.attachments.items.count == 1)
+    #expect(fixture.server.deleted.isEmpty && fixture.localFiles.count == 1)
+
+    fixture.server.dropNextSubmit()
+    await composer.send(working: false)
+    composer.attachments.remove(try #require(composer.attachments.items.first).id)
+    composer.attachments.commitRemoval()
+    #expect(fixture.server.deleted.isEmpty)
+    composer.discard(try #require(composer.recoverable.first).id)
+    await eventually("the file is deleted") { fixture.server.deleted.count == 1 }
+    #expect(fixture.localFiles.isEmpty)
+  }
+
   @Test func aRemovedFileCanBeKeptOrFlushedOnSendAndExpiry() async throws {
     let fixture = AttachmentComposer()
     let composer = fixture.make()

@@ -83,6 +83,7 @@ export function useScheduleSwitch(schedule: Schedule) {
   return {
     enabled: enabled.shown,
     failure,
+    dismissFailure: () => setFailure(null),
     toggle,
     runNow: () => void running.run(runOnce),
     snooze,

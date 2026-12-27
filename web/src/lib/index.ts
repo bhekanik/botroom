@@ -9,3 +9,4 @@ export { BELOW_SM_QUERY, PHONE_QUERY, useMediaQuery } from './use-media-query';
 export { cn } from './utils';
 export { unbrokenCount } from './waiting-label';
 export { useOnChange } from './use-on-change';
+export { dismiss, useDismissed } from './dismissed';

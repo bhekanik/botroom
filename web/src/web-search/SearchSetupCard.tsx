@@ -2,17 +2,25 @@ import { useState } from 'react';
 import { Check, Globe } from 'lucide-react';
 import { useSettingsNavigation } from '@/routes';
 import { StorageNotice } from '@/forms';
+import { dismiss, useDismissed } from '@/lib';
 import { SearchKeyForm, SearchKeySteps } from './SearchKeyForm';
 import { useWebSearchSettings } from './web-search-api';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 import { Card } from '@/components/ui/card';
 
-export function SearchSetupCard({ resumable = false }: { resumable?: boolean }) {
+export function SearchSetupCard({ id, resumable = false }: { id: string; resumable?: boolean }) {
   const nav = useSettingsNavigation();
   const query = useWebSearchSettings();
   const [adding, setAdding] = useState(false);
+  const dismissed = useDismissed();
   const data = query.data;
+  if (dismissed.has(id)) return null;
+  const notNow = (
+    <Button variant="ghost" onClick={() => dismiss(id)}>
+      Not now
+    </Button>
+  );
   if (!data) {
     if (query.isPending) return null;
     return (
@@ -28,6 +36,7 @@ export function SearchSetupCard({ resumable = false }: { resumable?: boolean }) 
           <Button variant="outline" onClick={() => nav.open('web-search')}>
             Web search settings
           </Button>
+          {notNow}
         </div>
       </Card>
     );
@@ -81,6 +90,7 @@ export function SearchSetupCard({ resumable = false }: { resumable?: boolean }) 
           <Button variant="outline" onClick={() => nav.open('web-search')}>
             Web search settings
           </Button>
+          {notNow}
         </div>
       )}
       <StorageNotice available={data.storage} className="px-0" />

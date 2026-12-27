@@ -84,6 +84,79 @@ struct HeldRoute: HTTPClient {
     composer.invalidate()
   }
 
+  private static func fail(_ fixture: ComposerFixture, landing state: PendingOperation.State) {
+    if state == .notAccepted { fixture.http.replies["GET operation"] = [ScriptedCommands.error(404, "not_found", "Operation not found.")] }
+  }
+
+  @Test(arguments: [PendingOperation.State.notAccepted, .unknown])
+  func aDismissedMessageStaysGoneAndNeverPostsAgain(_ state: PendingOperation.State) async throws {
+    let fixture = ComposerFixture()
+    let composer = fixture.make()
+    composer.draft = "Book it"
+    Self.fail(fixture, landing: state)
+    await composer.send(working: false)
+    composer.draft = ""
+    let entry = try #require(composer.recoverable.first)
+    #expect(entry.state == state)
+    composer.discard(entry.id)
+    #expect(composer.recoverable.isEmpty)
+    #expect(composer.notice == nil)
+    #expect(composer.canSendAgain(connected: true))
+    composer.flushDraft()
+    composer.invalidate()
+    let relaunched = fixture.make()
+    defer { relaunched.invalidate() }
+    await relaunched.recover()
+    #expect(relaunched.recoverable.isEmpty)
+    #expect(relaunched.draft.isEmpty)
+    #expect(relaunched.outgoing.isEmpty)
+    #expect(fixture.http.count("POST messages") == 1)
+  }
+
+  @Test func dismissingKeepsTheWordsInTheBoxAndTheirNextSendIsANewMessage() async throws {
+    let fixture = ComposerFixture()
+    let composer = fixture.make()
+    composer.draft = "Book it"
+    Self.fail(fixture, landing: .notAccepted)
+    await composer.send(working: false)
+    composer.discard(try #require(composer.recoverable.first).id)
+    #expect(composer.draft == "Book it")
+    #expect(try #require(DraftStore(partition: "p", base: fixture.base).loadDraft(botId: "bot-1")).restoredFromOperationId == nil)
+    fixture.http.replies["GET operation"] = [ScriptedCommands.error(404, "not_found", "Operation not found.")]
+    await composer.send(working: false)
+    let ids = fixture.http.bodies("POST messages").map(ComposerFixture.operationId(in:))
+    #expect(ids.count == 2 && Set(ids).count == 2)
+  }
+
+  @Test func dismissingOneMessageLeavesTheOthers() async throws {
+    let fixture = ComposerFixture()
+    let composer = fixture.make()
+    for words in ["First", "Second"] {
+      composer.draft = words
+      Self.fail(fixture, landing: .notAccepted)
+      await composer.send(working: false)
+      composer.draft = ""
+    }
+    composer.discard(try #require(composer.recoverable.first { $0.text == "First" }).id)
+    #expect(composer.recoverable.map(\.text) == ["Second"])
+    #expect(composer.notice == .notLanded)
+  }
+
+  @Test func aDismissedStopQuestionDoesNotComeBackAfterARelaunch() async throws {
+    let fixture = ComposerFixture()
+    try fixture.ledger.upsert(PendingOperation(id: "stop-1", kind: .runStop, target: "run-1", body: CommandClient.stopBody(operationId: "stop-1"), state: .unknown, botId: "bot-1"))
+    let composer = fixture.make()
+    await composer.recover()
+    #expect(composer.notice == .stopUnknown)
+    #expect(composer.canDismissNotice())
+    composer.dismissNotice()
+    composer.invalidate()
+    let relaunched = fixture.make()
+    defer { relaunched.invalidate() }
+    await relaunched.recover()
+    #expect(relaunched.notice == nil)
+  }
+
   @Test(arguments: [false, true])
   func aRestoredDraftIsClearedOnlyIfThePersonHasNotEditedIt(edited: Bool) async throws {
     let fixture = ComposerFixture()

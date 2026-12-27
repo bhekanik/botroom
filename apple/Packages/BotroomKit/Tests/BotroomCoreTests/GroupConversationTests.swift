@@ -158,6 +158,25 @@ private func transcript(_ group: String = "g1", items: String = "[]", status: St
     #expect(restarted.draft.isEmpty)
   }
 
+  @Test func anUnconfirmedMessageCanBeEditedOrDroppedAfterARelaunch() async throws {
+    let folder = base()
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let http = GroupHTTP([.failure(.unreachable)])
+    let first = try make(http, base: folder)
+    first.draft = "Plan lunch"
+    await first.send()
+    first.invalidate()
+    let restored = try make(http, base: folder)
+    #expect(restored.problem == GroupConversationStore.unconfirmed)
+    restored.editPending()
+    #expect(restored.pending == nil && restored.problem == nil)
+    #expect(restored.draft == "Plan lunch")
+    restored.draft = ""
+    let relaunched = try make(http, base: folder)
+    #expect(relaunched.pending == nil && relaunched.draft.isEmpty && relaunched.problem == nil)
+    #expect(await http.requests.count == 1)
+  }
+
   @Test func spokenWordsSendWithoutTouchingTypedTextAndARefusalKeepsBoth() async throws {
     let folder = base()
     defer { try? FileManager.default.removeItem(at: folder) }

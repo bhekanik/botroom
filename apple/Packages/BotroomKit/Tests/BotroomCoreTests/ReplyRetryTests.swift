@@ -51,6 +51,27 @@ private final class RetryWindow {
     composer.invalidate()
   }
 
+  @Test func anUnconfirmedRetryCanBeGivenUpAndStaysGoneAfterReopening() async throws {
+    let fixture = ComposerFixture()
+    let failed = TranscriptMessage(id: "f", entryId: "f", speaker: .bot, text: "", failure: "Unavailable", runId: "failed-run")
+    let composer = fixture.make(window: { ComposerFixture.window([failed]) })
+    await composer.replyRetry.retry(failed)
+    #expect(composer.replyRetry.result == .unknown)
+    composer.draft = "another message"
+    #expect(!composer.canSend(connected: true))
+    composer.replyRetry.abandon()
+    #expect(composer.replyRetry.result == nil)
+    #expect(composer.replyRetry.pending == nil)
+    #expect(composer.canSend(connected: true))
+    #expect(composer.replyRetry.canRetry(failed))
+    #expect(fixture.ledger.load().first { $0.kind == .chatRetry }?.state == .settled)
+    composer.invalidate()
+    let reopened = fixture.make(window: { ComposerFixture.window([failed]) })
+    #expect(reopened.replyRetry.result == nil)
+    #expect(reopened.replyRetry.pending == nil)
+    reopened.invalidate()
+  }
+
   @Test func aCutReplyIsRetriedByItsOwnRun() async throws {
     let fixture = ComposerFixture()
     let asked = TranscriptMessage(id: "a", entryId: "a", speaker: .person, text: "Original words", runId: "first-run")

@@ -237,7 +237,8 @@ function PendingStatusActions({
 }) {
   const { bot, chat, state, refresh } = useWorkspace();
   const navigate = useNavigate();
-  const [dismissing, setDismissing] = useState(false);
+  const dismissal = useAction();
+  const dismissing = dismissal.pending !== null;
   if (!pending) return null;
   const openRequests = () =>
     void navigate({ to: '.', search: (prev) => ({ ...prev, panel: 'work', card: undefined }) });
@@ -261,16 +262,11 @@ function PendingStatusActions({
     openRequests();
   };
   const canDismiss = pending.target.startsWith('conversation-');
-  const dismissItem = async () => {
-    if (dismissing || !canDismiss) return;
-    setDismissing(true);
-    try {
+  const dismissItem = () =>
+    dismissal.run(pending.target, async () => {
       await dismissConversationRequest(pending.chatId, pending.target);
       await refresh(chat?.id ?? pending.chatId);
-    } finally {
-      setDismissing(false);
-    }
-  };
+    });
   return (
     <span className="flex shrink-0 items-center gap-1">
       <Button variant="ghost" size="sm" className="text-foreground/80" onClick={openItem}>
@@ -287,6 +283,11 @@ function PendingStatusActions({
         >
           {dismissing ? 'Dismissing…' : 'Dismiss'}
         </Button>
+      )}
+      {canDismiss && dismissal.error && (
+        <span role="alert" className="min-w-0 truncate text-xs text-destructive">
+          {dismissal.error}
+        </span>
       )}
       {pending.count > 1 && (
         <Button variant="ghost" size="sm" className="text-foreground/80" onClick={openRequests}>
@@ -383,7 +384,7 @@ function StatusActions({
         onShowAsk={onShowAsk}
         onShowFailure={onShowFailure}
       />
-      {cancel.error && (
+      {waiting && cancel.error && (
         <span role="alert" className="min-w-0 truncate text-xs text-destructive">
           {cancel.error}
         </span>
