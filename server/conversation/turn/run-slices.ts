@@ -18,6 +18,7 @@ export function createRunSlices<Scheduled extends ScheduledTask>(deps: RunTracki
     endedSlices,
     followThroughScopes,
     timers,
+    submissionStarts,
     stopEpochs,
     requesters,
     privacy,
@@ -40,6 +41,8 @@ export function createRunSlices<Scheduled extends ScheduledTask>(deps: RunTracki
     conversation,
     stopTree,
   } = deps;
+  const busy = async (chatId: string) =>
+    Boolean(submissionStarts?.has(chatId)) || (await isBusy(chatId));
   const sliceAborts = new Map<string, Promise<unknown>>();
   const blockedSlice = (sourceRunId: string) => {
     const source = store.db.prepare('SELECT chatId FROM runs WHERE id=?').get(sourceRunId);
@@ -367,7 +370,7 @@ export function createRunSlices<Scheduled extends ScheduledTask>(deps: RunTracki
         if (!stillCurrent() || latestOfRequest(id, ended.rootRunId)?.id !== ended.id)
           return finish('cancelled');
         if (repair && helpers.waitingFor(id, ended.rootRunId)) return 'busy';
-        if (await isBusy(id)) return 'busy';
+        if (await busy(id)) return 'busy';
         if (!stillCurrent()) return finish('cancelled');
         if (nudge && !nudges.ready(ended.id, reference)) return finish('cancelled');
         if (nudge && workItems.executions?.referenceHeld(reference)) return 'busy';
@@ -389,13 +392,13 @@ export function createRunSlices<Scheduled extends ScheduledTask>(deps: RunTracki
           return finish('started');
         } catch (error) {
           followThroughScopes.delete(requestId);
-          if (!deps.closing && stillCurrent() && (await isBusy(id))) return 'busy';
+          if (!deps.closing && stillCurrent() && (await busy(id))) return 'busy';
           throw error;
         }
       }
       for (let attempt = 0; attempt < 100; attempt++) {
         if (!stillCurrent()) return;
-        if (!(await isBusy(id))) {
+        if (!(await busy(id))) {
           if (teammate) deps.delegatedRuns?.assertTask(teammate);
           await submit(
             id,

@@ -185,6 +185,14 @@ export class LiveUpdates {
     this.unindexed.add(chatId);
     entry.unsubscribe = view.subscribe((value) => this.viewChanged(chatId, entry, value));
   }
+  unwatch(chatId: string): void {
+    const known = this.views.get(chatId);
+    if (!known) return;
+    clearTimeout(known.timer as NodeJS.Timeout | undefined);
+    known.unsubscribe();
+    this.views.delete(chatId);
+    this.unindexed.delete(chatId);
+  }
   viewChanged(chatId: string, entry: WatchedView, value: ViewValue): void {
     if (this.closed) return;
     const mark = transcriptMark(value);

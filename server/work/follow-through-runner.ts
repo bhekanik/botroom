@@ -150,6 +150,7 @@ export function createFollowThroughRunner(deps: FollowThroughRunnerDeps) {
       if (
         deps.closing ||
         (stopEpochs.get(chatId) || 0) !== epoch ||
+        submissionStarts.has(chatId) ||
         (await isBusy(chatId).catch(() => true))
       )
         return;
@@ -189,7 +190,7 @@ export function createFollowThroughRunner(deps: FollowThroughRunnerDeps) {
           ? 'superseded'
           : 'started',
       );
-    if (await isBusy(row.chatId)) return;
+    if (submissionStarts.has(row.chatId) || (await isBusy(row.chatId))) return;
     if (deps.closing || held(reference, row.sourceRunId)) return;
     if (row.reason === 'missing_outcome' && helpers.waitingFor(row.chatId, row.rootRunId)) return;
     const ended = store.db.prepare('SELECT * FROM runs WHERE id=?').get(row.sourceRunId) as

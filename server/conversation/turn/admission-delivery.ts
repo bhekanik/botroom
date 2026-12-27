@@ -362,6 +362,9 @@ export function createAdmittedDelivery<
         privateOwner(id) === account
       )
         deps.correctWorkOwner?.(run, content, receipt.token, account);
+      const threadKind = store.thread(id)?.kind;
+      if (deps.monitor && !chatRow.parentId && threadKind !== 'task' && threadKind !== 'helper')
+        await deps.monitor(id).catch(() => {});
       submission = await c.submit(
         {
           type: 'input',
@@ -394,6 +397,7 @@ export function createAdmittedDelivery<
       await undo(stoppedAfterSubmit);
       throw stoppedError();
     }
+    deps.live.touch();
     deps.armTimer(id);
     deps.trackRun(id, run, submission);
     return submission;
