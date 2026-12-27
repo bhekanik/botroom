@@ -120,6 +120,11 @@ public final class ReplyRetryStore {
     if case .refused = result { result = nil }
   }
 
+  public func abandon() {
+    guard !invalidated, isCurrent(), commit(.abandoned) else { return }
+    result = nil
+  }
+
   public func isPending(_ message: TranscriptMessage) -> Bool { pending != nil && pending?.runId == newestAttempt(at: message).runId }
 
   private func newestAttempt(at message: TranscriptMessage) -> TranscriptMessage {

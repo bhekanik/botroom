@@ -225,16 +225,9 @@ struct ConversationComputerBar: View {
     busyAction = .dismissing
     Task {
       defer { busyAction = nil }
-      let outcome = await store.dismissTakeoverActiveBot()
-      switch outcome {
-      case .done:
-        onChanged()
-      case .refused(let message):
-        Haptics.play(.error)
-        problem = message
-      case .dropped:
-        break
-      }
+      _ = await store.dismissTakeoverActiveBot()
+      hidden = true
+      onChanged()
     }
   }
 
@@ -265,10 +258,12 @@ struct ConversationComputerBar: View {
     busyAction = .handingBack
     Task {
       defer { busyAction = nil }
+      let nothingToHandBack = store.value != nil && store.value?.cloud?.held == nil
       let outcome = await store.handBackActiveBot()
       switch outcome {
       case .done:
         Haptics.play(.approve)
+        if nothingToHandBack { hidden = true }
         onChanged()
       case .refused(let message):
         Haptics.play(.error)

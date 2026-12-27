@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { DismissButton } from '@/components';
 import { useAction } from '@/forms';
 import { ApiError, newRequestId, sendFate, sendMessage, type Bot } from '@/data';
 import { useWorkspace } from '@/workspace-context';
@@ -35,7 +36,10 @@ export function GreetingQuickReplies({
 }) {
   const { refresh } = useWorkspace();
   const send = useAction();
-  const [failed, setFailed] = useState<{ reply: Starter; requestId: string } | null>(null);
+  const [failed, setFailed] = useState<{
+    reply: Starter;
+    requestId: string;
+  } | null>(null);
   const [sent, setSent] = useState(false);
   const replies = quickRepliesFor(bot);
   if (!replies.length || sent) return null;
@@ -74,6 +78,7 @@ export function GreetingQuickReplies({
           <Button variant="link" className="min-h-10" onClick={() => pick(failed.reply)}>
             Try again
           </Button>
+          <DismissButton label="Dismiss this problem" onClick={() => send.setError(null)} />
         </div>
       )}
       {replies.map((reply) => (

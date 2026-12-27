@@ -535,3 +535,16 @@ test('an older equal-revision read without pauseProblem cannot clear a known pau
   );
   expect(screen.getByText('Still stopping on remote host.')).toBeTruthy();
 });
+
+test('a change that could not be confirmed can be cleared by reloading the work', async () => {
+  stubFetch(() => {
+    throw new Error('Lost response');
+  });
+  const state = snapshot({ work: [{ ...raw, id: 'unconfirmed-pause' }] });
+  renderWorkspace(<WorkTab bot={bot} />, workspaceValue(state));
+  fireEvent.click(screen.getByRole('button', { name: 'Pause Compare fares' }));
+  await screen.findByRole('alert');
+  fireEvent.click(screen.getByRole('button', { name: 'Reload work' }));
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  expect(screen.getByRole('button', { name: 'Pause Compare fares' })).toBeTruthy();
+});

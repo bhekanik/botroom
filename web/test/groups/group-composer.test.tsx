@@ -127,3 +127,20 @@ test('a draft written from outside lands in the box until the message is waiting
   expect(screen.queryByRole('alert')).toBeNull();
   await waitFor(() => expect(document.activeElement).toBe(box()));
 });
+
+test('a message that was never confirmed can be edited and cleared, also after a reload', async () => {
+  stubFetch((path) => (path === MESSAGES ? v1Error('Down', 503) : {}));
+  const first = renderWorkspace(composer(), workspaceValue(state));
+  fireEvent.change(box(), { target: { value: 'plan lunch' } });
+  fireEvent.keyDown(box(), { key: 'Enter' });
+  await screen.findByRole('button', { name: 'Edit message' });
+  first.unmount();
+  renderWorkspace(composer(), workspaceValue(state));
+  expect(screen.getByRole('button', { name: 'Send again' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit message' }));
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(box().value).toBe('plan lunch');
+  fireEvent.change(box(), { target: { value: '' } });
+  expect(box().value).toBe('');
+  expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull();
+});

@@ -170,3 +170,52 @@ test('unnamed jpeg defaults to .jpg, image/jpg normalizes, and oversized or empt
   f.resolve({ status: 'ready' });
   await pending;
 });
+
+test('a dismissed send is not raised again after a reload, and sending the same words again is the same request', () => {
+  const f = setup();
+  const first = f.manager.prepare(a, 'Question');
+  f.manager.forget(a.chatId);
+  const reload = () => {
+    const next = new ComposerFiles({
+      storage: f.storage,
+      request: async () => ({}),
+      changed() {},
+      uuid: () => 'new-id',
+    });
+    next.session(a.context);
+    return next;
+  };
+  const restored = reload();
+  expect(restored.unsettledSend(a.chatId)).toBe(false);
+  expect(restored.draft(a.chatId).text).toBe('Question');
+  expect(restored.prepare(a, 'Question').requestId).toBe(first.requestId);
+  expect(reload().unsettledSend(a.chatId)).toBe(true);
+});
+
+test('dismissing a send while it is being checked ends the check', async () => {
+  const f = setup();
+  f.manager.prepare(a, 'Question');
+  let answer!: (fate: 'not_landed') => void;
+  const check = f.manager.recover(a, () => new Promise((resolve) => (answer = resolve)));
+  expect(f.manager.recovery(a.chatId)).toBe('checking');
+  f.manager.forget(a.chatId);
+  answer('not_landed');
+  expect(await check).toBeNull();
+  expect(f.manager.recovery(a.chatId)).toBeNull();
+});
+
+test('a file that failed can be removed when the server does not answer', async () => {
+  const manager = new ComposerFiles({
+    storage: { getItem: () => null, setItem() {} },
+    request: async () => {
+      throw new Error('Connection lost');
+    },
+    changed() {},
+  });
+  manager.session(a.context);
+  await manager.add(a, [file('n.txt', 'text/plain')]);
+  const [failed] = manager.files(a.chatId);
+  expect(failed?.status).toBe('error');
+  await manager.remove(a, failed!);
+  expect(manager.files(a.chatId)).toHaveLength(0);
+});

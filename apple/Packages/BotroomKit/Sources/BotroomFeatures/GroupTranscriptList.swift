@@ -93,6 +93,8 @@ struct GroupTranscriptList: View {
               Button("Discard") { Task { await interactions.discardPending() } }
                 .foregroundStyle(Palette.muted)
                 .disabled(interactions.busy)
+            } else {
+              DismissCross(identifier: "group.reaction.dismiss") { interactions.dismissError() }
             }
           }.padding(8)
         }

@@ -1,6 +1,6 @@
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { cn } from '@/lib';
+import { cn, useDismissed } from '@/lib';
 import {
   renderReply,
   useKatex,
@@ -12,6 +12,7 @@ import {
   QuotedSource,
   BandLight,
   StopRunButton,
+  isStopRetryOpen,
   type MessageActionsApi,
 } from '@/chat';
 import { copyText } from '@/transcript';
@@ -407,7 +408,9 @@ export function Status({ transcript }: { transcript: Transcript }) {
       refresh(),
     ]);
   };
-  const retryOf = (chatId: string) => transcript.stopRetry.find((row) => row.chatId === chatId);
+  const dismissed = useDismissed();
+  const stopRetry = transcript.stopRetry.filter((retry) => isStopRetryOpen(retry, dismissed));
+  const retryOf = (chatId: string) => stopRetry.find((row) => row.chatId === chatId);
   const stop = (row: Transcript['status'][number]) => {
     const retry = retryOf(row.chatId);
     const runId = row.forYou && row.stopRunId ? row.stopRunId : retry?.runId;
@@ -421,7 +424,7 @@ export function Status({ transcript }: { transcript: Transcript }) {
       />
     ) : null;
   };
-  const unfinished = transcript.stopRetry.filter(
+  const unfinished = stopRetry.filter(
     (retry) => !transcript.status.some((row) => row.chatId === retry.chatId),
   );
   if (!transcript.status.length && !transcript.queued.length && !unfinished.length) return null;

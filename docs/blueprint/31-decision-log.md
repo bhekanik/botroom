@@ -9221,3 +9221,15 @@ Keep personal pin order, waiting words and attention signals (D-774, D-1140). Ea
 - **Option rejected:** pass labels from every host and rely on the vault's redaction. It replaces values that Botroom knows. It does not know what a person typed.
 - **Verification:** `test/workers/worker-computers.test.ts` runs each step through the coordinator and a worker. `test/computers/browse-action.test.ts` reads unlabelled fields. In Chrome, the same script showed typed values in `read`, `click` and `fill` before the change and none after it.
 - **Not covered:** the page's own text. If a page prints a typed value as text, the bot reads it.
+
+### D-1287. People can dismiss failed sends and other notices without losing their drafts (2026-12-27, amends D-739 and D-1141)
+
+- **Why:** on the iPhone, a message that did not send stayed above the message box with only **Send again**. The person no longer wanted to send it and had no way to remove it. A search of both apps found the same fault in other notices.
+- **Rule:** a notice about something that failed, or that Botroom could not confirm, has a control that removes it. The control works when Botroom is out of reach. It never deletes words that are in the message box.
+- **A dismissed notice stays away:** it does not come back after a reload or a restart. The web keeps the list in `web/src/lib/dismissed.ts`, and a failed send keeps its mark in the draft.
+- **No second effect:** after a person dismisses a web send that may have gone through, sending the same words again uses the same operation id. The server cannot accept it twice.
+- **Web:** failed and unconfirmed sends, an unfinished Stop (conversation, group and bot thread), quick replies, sign-out, schedule problems and the web search setup card (**Not now**, for that request only). **Reload work** now also clears a change that was not confirmed. A file that failed to upload is removed even when the server does not answer. A computer banner that this conversation cannot act on can be hidden. A question's **Dismiss** says why when it fails.
+- **Groups:** **Edit message** is offered after every failure, not only after a refusal. This amends D-1141.
+- **Guided setup:** **Skip setup** no longer puts the bot in Needs you. The person had already answered. The row in the bot panel still resumes it. This amends D-739.
+- **Not covered:** [the dead ends that need new server behaviour](../issues/dead-ends-that-need-the-server.md).
+- **Verification:** `web/test/chat/composer-send.test.tsx`, `web/test/attachments/composer-files.test.ts`, `web/test/groups/`, `web/test/web-search/search-setup-card.test.tsx` and `test/notifications/attention-runtime.test.ts`.

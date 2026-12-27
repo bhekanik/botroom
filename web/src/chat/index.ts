@@ -1,6 +1,7 @@
 export { BandLight } from './BandLight';
 export { ComposerCard } from './ComposerCard';
 export { StopRunButton } from './StopRunButton';
+export { isStopRetryOpen } from './stop-retry';
 export { DaySeparator } from './MessageRows';
 export { MessageBody } from './MessageBody';
 export { renderReply } from './markdown';

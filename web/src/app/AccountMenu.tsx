@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { LogOut, MoreHorizontal, RefreshCw, RotateCw, Settings } from 'lucide-react';
 import { accessRequest, errorMessage, drafts, accessUnavailable } from '@/data';
+import { DismissButton } from '@/components';
 import { useUpdateReady } from '@/pwa';
 import {
   DropdownMenu,
@@ -65,7 +66,11 @@ function useSignOut() {
     drafts.clear();
     void navigate({ to: '/sign-in' });
   };
-  return { problem, signOut: () => void signOut() };
+  return {
+    problem,
+    dismiss: () => setProblem(null),
+    signOut: () => void signOut(),
+  };
 }
 
 export function AccountMenu({
@@ -80,12 +85,12 @@ export function AccountMenu({
   const account = useAccount();
   const update = useUpdateReady();
   const client = useQueryClient();
-  const { problem, signOut } = useSignOut();
+  const { problem, dismiss, signOut } = useSignOut();
   const warmSettings = () => preloadSettings(client);
   const iconOnly = rail || compact || bottom;
   return (
     <>
-      {problem && <SignOutProblem problem={problem} retry={signOut} />}
+      {problem && <SignOutProblem problem={problem} retry={signOut} dismiss={dismiss} />}
       <div
         className={cn(
           'flex shrink-0 items-center gap-2',
@@ -129,7 +134,15 @@ export function AccountMenu({
   );
 }
 
-function SignOutProblem({ problem, retry }: { problem: string; retry: () => void }) {
+function SignOutProblem({
+  problem,
+  retry,
+  dismiss,
+}: {
+  problem: string;
+  retry: () => void;
+  dismiss: () => void;
+}) {
   return (
     <div
       role="alert"
@@ -144,6 +157,7 @@ function SignOutProblem({ problem, retry }: { problem: string; retry: () => void
       >
         Try again
       </Button>
+      <DismissButton label="Dismiss this problem" onClick={dismiss} />
     </div>
   );
 }

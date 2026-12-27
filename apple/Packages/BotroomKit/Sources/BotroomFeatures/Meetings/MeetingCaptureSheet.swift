@@ -138,15 +138,8 @@ struct MeetingCaptureSheet: View {
                     .foregroundStyle(Palette.muted)
                 }
               }
-              .swipeActions(edge: .trailing) {
-                Button("Delete", role: .destructive) {
-                  Task {
-                    if await room.deleteMeeting(id: item.id) {
-                      meetings.removeAll { $0.id == item.id }
-                    }
-                  }
-                }
-              }
+              .swipeActions(edge: .trailing) { deleteButton(item) }
+              .contextMenu { deleteButton(item) }
             }
           }
         }
@@ -162,6 +155,16 @@ struct MeetingCaptureSheet: View {
         }
       }
       .task { meetings = await room.recentMeetings(botId: botId) }
+    }
+  }
+
+  private func deleteButton(_ item: Components.Schemas.MeetingRecord) -> some View {
+    Button("Delete", role: .destructive) {
+      Task {
+        if await room.deleteMeeting(id: item.id) {
+          meetings.removeAll { $0.id == item.id }
+        }
+      }
     }
   }
 

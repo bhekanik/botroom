@@ -31,6 +31,12 @@ public struct BotComputerStatus: Decodable, Equatable, Sendable {
   public var needsPerson: Bool { needsYou == true || controlledBy == "you" }
 
   public var isActive: Bool { isWorking || needsPerson }
+
+  public static func showsBarAgain(from old: BotComputerStatus?, to now: BotComputerStatus?) -> Bool {
+    guard let now, now.isActive else { return true }
+    guard now.needsPerson else { return false }
+    return old?.needsYou != now.needsYou || old?.controlledBy != now.controlledBy || old?.needsReason != now.needsReason
+  }
 }
 
 public struct RunRetry: Decodable, Equatable, Sendable {

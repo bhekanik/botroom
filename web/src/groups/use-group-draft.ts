@@ -62,7 +62,6 @@ export function useGroupDraft({
   const [pending, setPending] = useState(opening.pending);
   const [problem, setProblem] = useState(opening.problem);
   const [blocked, setBlocked] = useState(opening.blocked);
-  const [refused, setRefused] = useState(false);
   const [sending, setSending] = useState(false);
   const [inFlight, setInFlight] = useState(false);
   const editable = !pending && !sending && !disabled;
@@ -127,7 +126,6 @@ export function useGroupDraft({
     setPending(null);
     setQuote(null);
     setTo(addressed);
-    setRefused(false);
     if (kept === null) {
       setText(settled.draft.text);
       typedNext.current = '';
@@ -137,7 +135,7 @@ export function useGroupDraft({
     return settled.draft.text;
   };
   const release = () => {
-    if (!refused || sending) return;
+    if (!pending || sending) return;
     try {
       recovery.save(reduceGroupDraft(heldWithNext, { type: 'release' }).draft);
     } catch {
@@ -148,7 +146,6 @@ export function useGroupDraft({
     typedNext.current = '';
     setNext('');
     setPending(null);
-    setRefused(false);
     setProblem('');
     field.current?.focus();
   };
@@ -160,7 +157,6 @@ export function useGroupDraft({
     pending,
     problem,
     blocked,
-    refused,
     sending,
     inFlight,
     editable,
@@ -169,7 +165,6 @@ export function useGroupDraft({
     typedNext,
     heldWithNext,
     setProblem,
-    setRefused,
     setSending,
     setInFlight,
     write,

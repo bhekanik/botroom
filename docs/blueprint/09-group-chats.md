@@ -533,7 +533,7 @@ Send is the primary control and fills with `--primary`. The first message create
 
 While a bot run is active, the person who asked for it can use Stop in the group status line or in that bot's thread. If a card still needs a decision after the run ends, the group status line still offers Review to the person who can decide.
 
-If Stop returns `unknown` for the latest run, the requester can use Try Stop again in either view, even after the run reads as cancelled. The server removes the offer if newer work would be caught by the retry. The [Stop contract](23-application-contract.md#every-route-is-one-operation-with-one-identity-and-one-receipt) lists the checks.
+If Stop returns `unknown` for the latest run, the requester can use Try Stop again in either view, even after the run reads as cancelled. The server removes the offer if newer work would be caught by the retry. The requester can also dismiss the offer (D-1287). The [Stop contract](23-application-contract.md#every-route-is-one-operation-with-one-identity-and-one-receipt) lists the checks.
 
 **The composer** is the same pill card at 760 px (the chat's `ComposerCard`), with the To row inside its top edge, the text area, dictation, voice mode and Send. The attach control is absent in a group: a file's retention belongs to one account and a room file would be visible to everyone, so files are refused with "Files can't be shared in a group yet." rather than half-supported (Q103).
 

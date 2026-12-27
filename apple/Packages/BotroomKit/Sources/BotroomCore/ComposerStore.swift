@@ -89,6 +89,7 @@ public final class ComposerStore {
   private var retryId: String?
   private var stopIds: [String: String] = [:]
   private var lastStoppedRun: String?
+  private var dismissedStops: Set<String> = []
   private var lastStopResponse: (id: String, refusedAt: ContinuousClock.Instant?)?
   private var receiptRunId: String?
   private var receiptObservedAt: ContinuousClock.Instant?
@@ -165,6 +166,7 @@ public final class ComposerStore {
       return self.canSendAgain(connected: true) && !self.awaitingReply && !self.stopPressed && !self.stopping
     }
     self.replyRetry.didConfirmRun = { [weak self] runId in self?.rememberReceiptRun(runId) }
+    dismissedStops = Set(ledger.load().filter { $0.kind == .runStop && $0.errorCode == Self.dismissedStop }.map(\.id))
     refreshRecoverable()
   }
 
@@ -468,9 +470,41 @@ public final class ComposerStore {
     stopping = false
   }
 
+  public func canDismissNotice(now: Date = .now) -> Bool {
+    switch notice {
+    case .tooMany(let until): until <= now
+    case .checking, nil: false
+    case .refused, .notLanded, .mayHaveGone, .couldntSend, .filesExpired, .stopUnknown, .stopRefused: true
+    }
+  }
+
   public func dismissNotice() {
-    if notice == .stopUnknown { lastStoppedRun = nil }
-    notice = nil
+    if notice == .stopUnknown { dismissStop() } else { notice = nil }
+  }
+
+  public func dismissStop() {
+    guard usable, !stopPressed else { return }
+    if let run = lastStoppedRun, let id = stopIds[run] {
+      closeStopEntry(id)
+      stopIds[run] = nil
+    }
+    lastStoppedRun = nil
+    if let retry = stopRetry { rememberDismissed(retry) }
+    switch notice {
+    case .stopUnknown, .stopRefused: notice = nil
+    default: break
+    }
+  }
+
+  private static let dismissedStop = "dismissed"
+
+  private func rememberDismissed(_ retry: RunStopRetry) {
+    dismissedStops.insert(retry.operationId)
+    var entry = ledger.entry(retry.operationId) ?? PendingOperation(id: retry.operationId, kind: .runStop, target: retry.runId,
+      body: CommandClient.stopBody(operationId: retry.operationId, expectedRevision: retry.expectedRevision), botId: botId, thread: thread)
+    entry.advance(.closed)
+    entry.errorCode = Self.dismissedStop
+    try? ledger.upsert(entry)
   }
 
   public func activeRunId() -> String? {
@@ -501,7 +535,7 @@ public final class ComposerStore {
   }
 
   public var stopRetry: RunStopRetry? {
-    guard usable, let retry = snapshotStopRetry(), retry.runId == activeRunId() else { return nil }
+    guard usable, let retry = snapshotStopRetry(), retry.runId == activeRunId(), !dismissedStops.contains(retry.operationId) else { return nil }
     if let lastStopResponse, lastStopResponse.id == retry.operationId {
       guard let refusedAt = lastStopResponse.refusedAt,
             let snapshot = snapshotRun(), snapshot.readStarted > refusedAt else { return nil }
@@ -622,6 +656,35 @@ public final class ComposerStore {
     clearRestoredDraft(for: entry)
     notice = nil
     await post(entry, working: working)
+  }
+
+  public func canDiscard(_ entry: PendingOperation) -> Bool {
+    usable && !busy && CommandProgress.isRecoverable(entry.state) && !(entry.state == .unknown && recovering)
+  }
+
+  public func discard(_ id: String) {
+    guard var entry = ledger.entry(id), entry.kind == .chatSubmit, entry.belongs(botId: botId, thread: thread), canDiscard(entry) else { return }
+    let neverLanded = entry.state == .notAccepted
+    guard entry.advance(.closed) else { return }
+    do { try ledger.upsert(entry) } catch {
+      draftStorageFailed = true
+      return
+    }
+    if neverLanded { attachments.discard(entry.attachments ?? []) } else { attachments.release(entry.attachments ?? []) }
+    if draftOperationId == id {
+      draftOperationId = nil
+      flushDraft()
+    }
+    if retryId == id { retryId = nil }
+    refreshRecoverable()
+    if retryId == nil, recoverable.isEmpty { clearSendNotice() }
+  }
+
+  private func clearSendNotice() {
+    switch notice {
+    case .refused, .notLanded, .mayHaveGone, .couldntSend, .filesExpired: notice = nil
+    case .tooMany, .checking, .stopUnknown, .stopRefused, nil: break
+    }
   }
 
   public func check(_ id: String) async {

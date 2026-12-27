@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react';
 import { Square } from 'lucide-react';
 import { ApiError, stopRun, unexplained } from '@/data';
+import { DismissButton } from '@/components';
+import { dismiss } from '@/lib';
+import { stopRetryKey } from './stop-retry';
 import { useOnceAction } from './use-once-action';
 import { Button } from '@/components/ui/button';
 
@@ -22,8 +25,15 @@ export function StopRunButton({
     return !(error instanceof ApiError) || (error.status ?? 0) >= 500;
   });
   const [problem, setProblem] = useState('');
-  const [finished, setFinished] = useState<{ runId: string; operationId: string } | null>(null);
+  const [finished, setFinished] = useState<{
+    runId: string;
+    operationId: string;
+  } | null>(null);
   const message = problem || (!pending && retry ? 'Stop didn’t finish.' : '');
+  const dismissProblem = () => {
+    setProblem('');
+    if (retry) dismiss(stopRetryKey(retry.operationId));
+  };
   const stop = async () => {
     setProblem('');
     const result = await run(
@@ -72,6 +82,7 @@ export function StopRunButton({
           {message}
         </span>
       )}
+      {message && <DismissButton label="Dismiss Stop problem" onClick={dismissProblem} />}
     </div>
   );
 }

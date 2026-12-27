@@ -215,7 +215,7 @@ struct ConversationView<Composer: View>: View {
     .task(id: contextKey) { await room.readConversationContext(botId: bot.id) }
     .onChange(of: composer.acceptedSendCount) { notifications?.noteSend() }
     .onChange(of: bot.id) { old, _ in room.composer(forBot: old).flushDraft(); desk.clear(); outputs.opened = nil; computerBarHidden = false }
-    .onChange(of: room.botComputers[bot.id]?.isWorking) { _, working in if working != true { computerBarHidden = false } }
+    .onChange(of: room.botComputers[bot.id]) { old, now in if BotComputerStatus.showsBarAgain(from: old, to: now) { computerBarHidden = false } }
     .onChange(of: scenePhase) { _, phase in if phase != .active { composer.flushDraft() } }
     .onDisappear { ownPlayer.stop() }
     .onChange(of: isCallActiveForThisBot) { _, active in if !active { peekingChat = false } }
@@ -350,7 +350,7 @@ struct ConversationView<Composer: View>: View {
         }
         MessagePlaybackBar(player: player)
         if let actions { MessageActionNoticeBar(context: actions) }
-        if let computer = room.botComputers[bot.id], computer.isActive, !computerBarHidden || computer.needsPerson {
+        if let computer = room.botComputers[bot.id], computer.isActive, !computerBarHidden {
           ConversationComputerBar(
             bot: headerBot,
             status: computer,
@@ -443,6 +443,7 @@ struct TranscriptList: View {
   @State private var receiptViewport = ConversationReceiptViewport()
   private struct EmojiTarget: Identifiable { let id: MessageReference }
   @State private var emojiTarget: EmojiTarget?
+  @State private var unreadFailureHidden = false
   var interactions: MessageInteractionStore? = nil
   var interactionRevision = 0
   var reader: ReplyReader? = nil
@@ -820,13 +821,17 @@ struct TranscriptList: View {
 
   @ViewBuilder private var unreadNavigation: some View {
     if let attention = conversation.attention {
-      if attention.readFailed && live {
-        HStack(spacing: 8) {
-          Text(Copy.unreadFailed)
-          Button(Copy.tryAgain) { refreshAttention() }
+      Group {
+        if attention.readFailed && live && !unreadFailureHidden {
+          HStack(spacing: 8) {
+            Text(Copy.unreadFailed)
+            Button(Copy.tryAgain) { refreshAttention() }
+            DismissCross(identifier: "conversation.unreadFailed.dismiss") { unreadFailureHidden = true }
+          }
+          .font(Typography.caption).foregroundStyle(Palette.muted).padding(.horizontal, 8)
         }
-        .font(Typography.caption).foregroundStyle(Palette.muted).padding(8)
       }
+      .onChange(of: attention.readFailed) { _, failed in if !failed { unreadFailureHidden = false } }
     }
   }
 
@@ -976,6 +981,8 @@ struct TranscriptList: View {
           Button("Discard") { Task { await interactions?.discardPending() } }
             .foregroundStyle(Palette.muted)
             .disabled(interactions?.busy == true)
+        } else {
+          DismissCross(identifier: "conversation.reaction.dismiss") { interactions?.dismissError() }
         }
       }.padding(8).background(Palette.background)
     } else if let id = conversation.waitingCardId, let cards, let notice = conversation.revealError {
@@ -999,8 +1006,11 @@ struct TranscriptList: View {
           .accessibilityIdentifier("conversation.openRequests")
         }
       }
-      .padding(.horizontal, 8)
+      .padding(.horizontal, 44)
       .frame(maxWidth: .infinity)
+      .overlay(alignment: .topTrailing) {
+        DismissCross(identifier: "conversation.reveal.dismiss") { conversation.clearRevealError() }
+      }
       .background(Palette.background)
       .onChange(of: cards.store.readRevision, initial: true) { _, _ in
         Task {
@@ -1025,6 +1035,7 @@ struct TranscriptList: View {
           .fixedSize(horizontal: true, vertical: false)
           .accessibilityIdentifier("conversation.reveal.openRequests")
         }
+        DismissCross(identifier: "conversation.reveal.dismiss") { conversation.clearRevealError() }
       }.padding(8).background(Palette.background)
     }
   }

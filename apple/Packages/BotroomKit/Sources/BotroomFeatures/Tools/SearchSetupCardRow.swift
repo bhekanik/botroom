@@ -7,7 +7,14 @@ struct SearchSetupCardRow: View {
   let room: RoomStore
   @State private var entry = SecretEntry()
   @State private var adding = false
+  @AppStorage private var hidden: Bool
   @Environment(\.openURL) private var openURL
+
+  init(mark: SearchSetupMark, room: RoomStore) {
+    self.mark = mark
+    self.room = room
+    _hidden = AppStorage(wrappedValue: false, "search.setup.hidden.\(mark.id)")
+  }
 
   private var store: WebSearchStore { room.services.webSearch }
   private var page: ServicePage<WebSearchSettings> { store.page }
@@ -18,12 +25,15 @@ struct SearchSetupCardRow: View {
       switch SearchSetupCard.state(store.value, failed: page.pageError != nil, resumable: mark.resumable) {
       case .loading:
         EmptyView()
+      case .failed where hidden, .needed where hidden:
+        EmptyView()
       case .failed:
         box(label: "Web search setup") {
           Text("Couldn’t load web search setup.").font(Typography.meta).foregroundStyle(Palette.destructive)
           ServiceActions {
             Button(Copy.tryAgain) { Task { await page.refresh() } }.disabled(page.busy)
             settings
+            notNow
           }
         }
         .accessibilityIdentifier("conversation.searchSetup.failed")
@@ -57,6 +67,7 @@ struct SearchSetupCardRow: View {
                 .disabled(!idle || store.value?.storage != true)
                 .accessibilityIdentifier("conversation.searchSetup.add")
               settings
+              notNow
             }
           }
           ServiceStorageNotice(workspace: room.services.workspace, available: store.value?.storage ?? false)
@@ -72,6 +83,11 @@ struct SearchSetupCardRow: View {
   private var settings: some View {
     Button("Web search settings") { openURL(SettingsPlace.webSearch.url(room.profile.address)) }
       .accessibilityIdentifier("conversation.searchSetup.settings")
+  }
+
+  private var notNow: some View {
+    Button("Not now") { hidden = true }
+      .accessibilityIdentifier("conversation.searchSetup.notNow")
   }
 
   private func box(label: String, @ViewBuilder _ content: () -> some View) -> some View {

@@ -446,3 +446,72 @@ test('a workspace that keeps refreshing does not restart the check on a lost sen
   expect(screen.queryByText(/Checking whether/)).toBeNull();
   expect(checks()).toHaveLength(1);
 });
+
+test('an unfinished Stop can be dismissed and stays away when the conversation is opened again', async () => {
+  const { posts } = stubFetch();
+  const operationId = 'd7a4b6de-1d0c-4c0e-9f5f-6fd4b2b6c001';
+  const stopped = { ...CHAT, busy: false, lastRunStatus: 'cancelled' };
+  const value = workspaceValue(
+    snapshot({
+      chats: [{ ...stopped, stopRetry: { runId: 'run-1', operationId } }],
+    }),
+  );
+  const view = await renderInRouter(<Composer />, value);
+  fireEvent.click(screen.getByRole('button', { name: 'Dismiss Stop problem' }));
+  expect(screen.queryByRole('button', { name: /Stop/ })).toBeNull();
+  view.unmount();
+  await renderInRouter(<Composer />, value);
+  expect(field()).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Stop/ })).toBeNull();
+  expect(posts()).toHaveLength(0);
+});
+
+test('a send that failed can be dismissed, its words stay, and the next send works', async () => {
+  let refused = true;
+  const { calls } = stubFetch((path, body) => {
+    if (!isSend(path)) return {};
+    return refused ? v1Error('No space left.', 503, 'unavailable') : acceptedSend(path, body);
+  });
+  await renderInRouter(<Composer />, workspaceValue(state()));
+  sendHeld();
+  fireEvent.click(await screen.findByRole('button', { name: 'Dismiss this problem' }));
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull();
+  expect(field().value).toBe('Plant the beans');
+  refused = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  await waitFor(() => expect(field().value).toBe(''));
+  expect(calls.filter((call) => isSend(call.path))).toHaveLength(2);
+});
+
+test('deleting the words of a failed send takes its problem away', async () => {
+  stubFetch((path) => (isSend(path) ? v1Error('No space left.', 503, 'unavailable') : {}));
+  await renderInRouter(<Composer />, workspaceValue(state()));
+  sendHeld();
+  await screen.findByRole('button', { name: 'Send again' });
+  fireEvent.change(field(), { target: { value: '' } });
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('a send that may have gone through can be dismissed and is not asked about again', async () => {
+  const { calls } = stubFetch((path) => {
+    if (isSend(path)) throw new TypeError('network down');
+    if (path.startsWith('/api/v1/operations/')) return v1Error('Busy', 503, 'unavailable');
+    return {};
+  });
+  const checks = () => calls.filter((call) => call.path.startsWith('/api/v1/operations/')).length;
+  const { Connected, setStatus } = connection();
+  await renderInRouter(<Connected />, workspaceValue(state()));
+  sendHeld();
+  await screen.findByText(/Can’t reach Botroom/);
+  await act(async () => setStatus('live'));
+  await screen.findByText(/may have gone through/);
+  fireEvent.click(screen.getByRole('button', { name: 'Dismiss this notice' }));
+  expect(screen.queryByText(/may have gone through/)).toBeNull();
+  const before = checks();
+  await act(async () => setStatus('down'));
+  await act(async () => setStatus('live'));
+  expect(screen.queryByText(/may have gone through/)).toBeNull();
+  expect(checks()).toBe(before);
+  expect(field().value).toBe('Plant the beans');
+});

@@ -387,3 +387,12 @@ test('Schedule a task needs a task first, previews the next runs, then creates t
     requestId: expect.stringMatching(/^[A-Za-z0-9_-]{8,80}$/),
   });
 });
+
+test('a schedule problem can be dismissed', async () => {
+  stubFetch(() => ({}));
+  renderWorkspace(<WorkTab bot={bot} />, workspaceValue(snapshot({ schedules: [schedule()] })));
+  fireEvent.click(screen.getByRole('button', { name: 'Run “Water the plants” now' }));
+  const problem = await screen.findByText(/Couldn’t confirm the run/);
+  fireEvent.click(screen.getByRole('button', { name: 'Dismiss this problem' }));
+  expect(problem.isConnected).toBe(false);
+});

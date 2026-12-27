@@ -189,6 +189,10 @@ public final class DraftAttachments {
     for item in sent where !items.contains(where: { $0.id == item.id }) && !isHeld(item.id) { files.remove(item.id) }
   }
 
+  func discard(_ dropped: [DraftAttachment]) {
+    for item in dropped where item.id != removed?.id && !items.contains(where: { $0.id == item.id }) { deleteNow(item) }
+  }
+
   func sweep(keeping held: Set<String>) { files.sweep(keeping: held.union(items.map(\.id)).union(removed.map { [$0.id] } ?? [])) }
 
   func fileURL(_ id: String) -> URL { files.url(id) }

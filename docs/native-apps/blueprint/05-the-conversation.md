@@ -227,6 +227,8 @@ When it does not go, the words come back, and the app never invents a retry:
 | …the read itself fails | "Your last message may have gone through." with **Check** (`Composer.tsx:277-278`) | The text returns to the composer, the ledger entry stays, and Check reads the operation again |
 | A server fault the receipt says did not land | "Couldn't send. Your message is still here." with **Send again** (`web/src/data/recovery.ts:64`) | Same `operationId` |
 
+A person can also decide not to send the message. The row of an unsent message has a cross, and on the iPhone and iPad a swipe to the left does the same (`UnsentMessageRow`, D-NAT-230). It closes the ledger entry, keeps the words that are in the composer, and does not come back after a restart. An unconfirmed message can be dismissed too; it may still have arrived.
+
 On launch, any ledger entry left from a killed app is recovered the same way before its conversation offers the draft again (D-525, [02](02-data-model.md#recovery)). An entry older than 30 days is dropped, because receipts are kept at least that long ([23](../../blueprint/23-application-contract.md#the-client-chooses-the-operation-id-before-it-sends)).
 
 ## Sending while the bot works joins the turn
@@ -253,7 +255,7 @@ Stop posts `run.stop` (`POST /api/v1/runs/{runId}/stop`, `{operationId}`) for th
 
 Stop is idempotent, so a second press reuses the same `operationId` (D-136). The face never changes until the server's activity does.
 
-If the latest run has a saved `stopRetry` offer, the requester sees **Try Stop again** (or **Try stopping {bot} again** in groups) in the conversation, group bar, or bot thread sheet. When that offer arrives without a local notice, such as from another device or after reopening, the same surface shows "Could not tell whether it stopped." beside the retry control (`ComposerStore.hasStopFeedback`). The offer can appear after the run ends or after the app reopens. It repeats the original operation ID and any expected revision. If the server refuses it because newer work started, the app refreshes the state.
+If the latest run has a saved `stopRetry` offer, the requester sees **Try Stop again** (or **Try stopping {bot} again** in groups) in the conversation, group bar, or bot thread sheet. When that offer arrives without a local notice, such as from another device or after reopening, the same surface shows "Could not tell whether it stopped." beside the retry control (`ComposerStore.hasStopFeedback`). The offer can appear after the run ends or after the app reopens. It repeats the original operation ID and any expected revision. If the server refuses it because newer work started, the app refreshes the state. The person can dismiss the offer, and the same one does not come back (D-NAT-230).
 
 **Stop ends the whole run, handed-off work included (D-NAT-088, main D-728).** After the receipt, no reply and no card from that run arrives later, and its waiting cards settle as stopped. Main rung 16 extends that to work the run handed to another bot or helper; the apps show what the server does and never hide a late card. A card that arrives after Stop would ask the person to approve work they cancelled. N2's Done-when checks it.
 

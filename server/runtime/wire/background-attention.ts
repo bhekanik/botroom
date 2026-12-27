@@ -196,23 +196,6 @@ export function wireAttention(before: BackgroundInput, late: Late, extra: Extra)
             priority: 'normal',
           });
       }
-      for (const row of store.db
-        .prepare(
-          "SELECT o.botId,o.introChatId,o.editorChatId FROM bot_onboarding o JOIN bots b ON b.id=o.botId WHERE o.status='paused'",
-        )
-        .all() as { botId: string; introChatId: string | null; editorChatId: string | null }[]) {
-        const chatId = row.editorChatId || row.introChatId;
-        if (chatId) {
-          const setupView = interactions.setup(row.botId);
-          pending.push({
-            id: row.botId,
-            chatId,
-            kind: 'input',
-            target: `setup-${row.botId}`,
-            body: formatNotificationBody(setupView?.question?.question) ?? null,
-          });
-        }
-      }
       for (const row of skillProposals.pending()) {
         const detail = store.db
           .prepare('SELECT payload,expiresAt FROM skill_proposals WHERE id=?')

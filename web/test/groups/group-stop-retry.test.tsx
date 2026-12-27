@@ -157,3 +157,12 @@ test('the group’s bot thread offers another member no Stop', async () => {
   await renderThread(null, []);
   expect(screen.queryByRole('button', { name: /Stop/ })).toBeNull();
 });
+
+test('a group’s unfinished Stop can be dismissed, and its card goes with it', () => {
+  stubFetch();
+  const operationId = 'd7a4b6de-1d0c-4c0e-9f5f-6fd4b2b6c002';
+  renderStatus(transcript({ stopRetry: [{ ...unfinished, operationId }] }));
+  fireEvent.click(screen.getByRole('button', { name: 'Dismiss Stop problem' }));
+  expect(screen.queryByText(/part of your Stop didn’t finish/)).toBeNull();
+  expect(screen.queryByRole('button', { name: /Stop/ })).toBeNull();
+});

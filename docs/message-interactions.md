@@ -36,4 +36,5 @@ Reply and React use the same action order as direct conversations across web, iP
 Group creation, membership changes (including owners adding people to an existing group), Keep, restore, and leave work across web, iPhone, and Mac (D-NAT-165, D-NAT-196).
 
 If Botroom cannot confirm a send, choose Send again to retry its exact words, recipients and source target.
+Choose Edit message to change it or to send nothing. The first message may still have arrived.
 Opening or reconnecting does not send the saved message. An invalid success response also keeps the draft.

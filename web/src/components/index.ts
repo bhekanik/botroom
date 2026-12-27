@@ -8,6 +8,7 @@ export type {
   BotroomIconVariant,
   BotroomWordmarkProps,
 } from './BotroomLogo';
+export { DismissButton } from './DismissButton';
 export { IconTip } from './icon-tip';
 export { lazySurface } from './lazy-surface';
 export { RailTip } from './rail-tip';
