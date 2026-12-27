@@ -15,7 +15,7 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
   private static let botGoneMessage = "This bot is no longer in Botroom, so your message was not sent."
   private nonisolated static let logger = Logger(subsystem: "xyz.planetaryescape.Botroom", category: "watch-bridge")
 
-  private nonisolated struct InboxItem: Codable, Sendable {
+  nonisolated struct InboxItem: Codable, Sendable, Identifiable {
     let id: UUID
     let startedAt: Date
     let durationSec: Int
@@ -107,6 +107,7 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
   var onSubmitWatchVoiceTurn: ((_ botId: String?, _ durationSec: Int, _ data: Data) async -> WatchVoiceTurnResult)?
   var onSubmitWatchMessage: ((_ botId: String?, _ text: String) async -> Bool)?
   var onStartWatchCall: ((_ botId: String?) async -> Bool)?
+  var onUnclaimed: (([InboxItem]) -> Void)?
   var isBotGone: ((_ botId: String) -> Bool)?
   private var draining = false
   private var drainingMessages = false
@@ -237,15 +238,18 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
     await drainMessages()
     guard !draining else { return }
     draining = true
-    defer { draining = false }
+    defer {
+      draining = false
+      onUnclaimed?(InboxItem.loadAll().filter { item in
+        item.kind == "voice_note" && item.botId.map { isBotGone?($0) == true } == true
+      })
+    }
     let formatter = DateFormatter()
     formatter.dateFormat = "MMM d, HH:mm"
     for item in InboxItem.loadAll() {
-      guard let data = try? Data(contentsOf: item.audioURL), !data.isEmpty else {
-        item.remove()
-        continue
-      }
       let botGone = item.botId.map { isBotGone?($0) == true } ?? false
+      if botGone && item.kind == "voice_note" { continue }
+      guard let data = try? Data(contentsOf: item.audioURL), !data.isEmpty else { continue }
       if item.kind == "voice_turn" {
         if botGone {
           pushVoiceError(botId: item.botId, message: Self.botGoneMessage)

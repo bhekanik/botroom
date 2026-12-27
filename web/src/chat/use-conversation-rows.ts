@@ -1,3 +1,4 @@
+import { useDismissed } from '@/lib';
 import { useCallback, useMemo } from 'react';
 import { useSetupResumed, type WorkspaceState } from '@/data';
 import { buildTranscript, latestRows, splitTail, windowOf, type Row } from '@/transcript';
@@ -21,12 +22,13 @@ export function useConversationRows({
 }) {
   const nerd = useNerdView().on;
   const resumedSetup = useSetupResumed(bot?.id);
+  const dismissed = useDismissed();
   const journal = useMemo<Row[]>(
     () =>
       chat && bot && !loadingChat
-        ? buildTranscript(state, chat.id, bot.id, anchor, grantTarget)
+        ? buildTranscript(state, chat.id, bot.id, anchor, grantTarget, dismissed)
         : [],
-    [state, chat, bot, loadingChat, anchor, grantTarget],
+    [state, chat, bot, loadingChat, anchor, grantTarget, dismissed],
   );
   const rows = useMemo<Row[]>(
     () =>

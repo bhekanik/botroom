@@ -135,6 +135,19 @@ test(
     assert.equal(sent.length, 1, 'repeated failures while broken send no second push');
     assert.equal(reconnectItems(runtime, WORKSPACE_OWNER).length, 1);
 
+    const reader = { account: WORKSPACE_OWNER, accountId: WORKSPACE_OWNER };
+    const reminder = { chatId: chat.id, runId: first!.target };
+    assert.equal(
+      runtime.attention.seeFailure(reader, { ...reminder, chatId: 'wrong' }).saved,
+      false,
+    );
+    assert.equal(
+      runtime.attention.seeFailure({ account: MEMBER, accountId: MEMBER }, reminder).saved,
+      false,
+    );
+    assert.equal(runtime.attention.seeFailure(reader, reminder).saved, true);
+    assert.deepEqual(reconnectItems(runtime, WORKSPACE_OWNER), []);
+    assert.equal(apps.reconnects.open().length, 1);
     await apps.change(WORKSPACE_OWNER, { action: 'reconnect', connectionId: account.id });
     await apps.change(WORKSPACE_OWNER, { action: 'check' });
     assert.deepEqual(reconnectItems(runtime, WORKSPACE_OWNER), [], 'signing in again clears it');

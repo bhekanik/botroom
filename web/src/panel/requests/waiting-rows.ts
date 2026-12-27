@@ -127,7 +127,8 @@ function waitingSections(
       if (at !== null && (grouped.row.at === null || at > grouped.row.at)) grouped.row.at = at;
       continue;
     }
-    const asked = item.kind === 'input' ? asks.get(chat.id) : undefined;
+    const groupedInput = item.kind === 'input' && !item.target.startsWith('reconnect-');
+    const asked = groupedInput ? asks.get(chat.id) : undefined;
     if (asked) {
       asked.row.asks++;
       if (at !== null && (asked.liveAt === null || at < asked.liveAt)) {
@@ -167,7 +168,7 @@ function waitingSections(
       asks: item.kind === 'input' ? 1 : 0,
     };
     if (item.kind === 'result') replies.set(chat.id, { row, count: 1 });
-    if (item.kind === 'input') asks.set(chat.id, { row, title: row.title, liveAt: at });
+    if (groupedInput) asks.set(chat.id, { row, title: row.title, liveAt: at });
     section.rows.push(row);
   }
   for (const section of sections)

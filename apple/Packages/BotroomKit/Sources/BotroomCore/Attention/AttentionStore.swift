@@ -69,6 +69,13 @@ public final class AttentionStore {
 
   static let failed: Set<String> = ["failed", "interrupted", "expired"]
 
+  public func dismiss(_ item: WaitingItem) async -> Bool {
+    guard let context, let target = item.dismissalTarget, let chatId = item.chatId else { return false }
+    guard await post("/api/v1/attention/seen", Components.Schemas.AttentionSeenInput(chatId: chatId, context: context, runId: target)) else { return false }
+    await changed()
+    return snapshot?.items.contains(where: { $0.id == item.id }) != true
+  }
+
   public func seeFailures(chatId: String, chats: [RunChat]) async {
     guard let context else { return }
     let run = chats.first { $0.id == chatId && Self.failed.contains($0.lastRunStatus ?? "") }?.lastRunId

@@ -1,3 +1,4 @@
+import { useDismissed } from '@/lib';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { askQueue } from '@/transcript';
 import { useArrivalFocus } from '@/decision-cards';
@@ -19,9 +20,10 @@ export function useLiveAsk({
   placed: unknown;
   begin: () => void;
 }) {
+  const dismissed = useDismissed();
   const liveAsk = useMemo(
-    () => (chat && bot ? askQueue(state, chat.id).live : null),
-    [state, chat, bot],
+    () => (chat && bot ? askQueue(state, chat.id, undefined, dismissed).live : null),
+    [state, chat, bot, dismissed],
   );
   const showAsk = useAskReach({ ask: liveAsk, scroller, placed, begin });
   const [arrivalNotice, setArrivalNotice] = useState<string | null>(null);

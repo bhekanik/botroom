@@ -62,7 +62,7 @@ export function wireAttention(before: BackgroundInput, late: Late, extra: Extra)
       : {};
   }
   const quietRules = (chatId: string) => (groups.groupOfChat(chatId) ? { pass: groupPass } : {});
-  const attention = new Attention(store, {
+  const attention: Attention = new Attention(store, {
     now: clock,
     monitor,
     skips: (id) => !!scheduleRuns.forTask(id),
@@ -272,7 +272,8 @@ export function wireAttention(before: BackgroundInput, late: Late, extra: Extra)
           priority: 'passive',
         });
       }
-      for (const row of appConnections.reconnects.open())
+      for (const row of appConnections.reconnects.open()) {
+        if (attention.failureSeen(row.account, `reconnect-${row.id}`)) continue;
         pending.push({
           id: row.id,
           chatId: row.chatId,
@@ -281,6 +282,7 @@ export function wireAttention(before: BackgroundInput, late: Late, extra: Extra)
           at: row.created,
           body: formatNotificationBody(`Reconnect ${row.title}`) ?? null,
         });
+      }
       for (const row of subscriptionReconnects.open())
         pending.push({
           id: row.id,
@@ -297,6 +299,7 @@ export function wireAttention(before: BackgroundInput, late: Late, extra: Extra)
         .all() as { id: string; chatId: string; status: string; at: number }[])
         pending.push({ ...row, kind: 'failure', target: `job-${row.id}` });
       for (const row of groups.openEscalations()) {
+        if (attention.failureSeen(row.account, `escalation-${row.id}`)) continue;
         const group = store.db.prepare('SELECT name FROM groups WHERE id=?').get(row.groupId) as
           | { name: string }
           | undefined;

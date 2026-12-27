@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Check, ChevronRight, Clock, X } from 'lucide-react';
-import { cn } from '@/lib';
+import { cardDismissalKey } from '@/data';
+import { cn, dismiss, useDismissed } from '@/lib';
 import { useArrivalPulse } from '@/live';
 import { useCardSpace, useFirstPresentation } from './card-motion-state';
 import { Face } from '@/workspace-context';
@@ -61,6 +62,20 @@ function Disclosure({ label, children }: { label: string; children: ReactNode })
   );
 }
 
+function useReadOnlyDismissal(
+  id: string,
+  actions: CardAction[] | undefined,
+  form: boolean | undefined,
+  inline: boolean | undefined,
+  menu: ReactNode,
+) {
+  const { chatId } = useWorkspace();
+  const key = cardDismissalKey(chatId ?? '', id);
+  const dismissed = useDismissed();
+  if (actions?.length !== 0 || form || inline || menu) return null;
+  return { hidden: dismissed.has(key), close: () => dismiss(key) };
+}
+
 export function DecisionCard({
   id,
   botId,
@@ -104,6 +119,7 @@ export function DecisionCard({
   useCardLifecycle(article, id);
   const entrance = useFirstPresentation(id);
   const decidable = !!actions?.length;
+  const readOnly = useReadOnlyDismissal(id, actions, form, inlineActions, menu);
   useDecisionSeen(id, decidable);
   const owned = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -123,6 +139,7 @@ export function DecisionCard({
       card.focus({ preventScroll: true });
     }
   });
+  if (readOnly?.hidden) return null;
   const Body = form ? 'form' : 'div';
   return (
     <Card
@@ -178,6 +195,11 @@ export function DecisionCard({
         >
           {children}
         </DecisionDetails>
+        {readOnly && (
+          <Button variant="ghost" onClick={readOnly.close}>
+            Dismiss
+          </Button>
+        )}
         {decidable && actions && (
           <CardActions actions={actions} held={held} inlineActions={inlineActions} menu={menu} />
         )}

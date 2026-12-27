@@ -23,6 +23,17 @@ import Testing
     #expect(http.sent.allSatisfy { ($0.httpMethod ?? "GET") == "GET" })
   }
 
+  @Test func aReconnectReminderCanBeDismissedWithoutHidingAnApproval() throws {
+    let snapshot = try #require(AttentionSnapshot.decode(state: Self.state, attention: attention(items: [
+      ["chatId": "c", "kind": "input", "target": "reconnect-first", "at": 100],
+      ["chatId": "c", "kind": "input", "target": "approval-next", "at": 200],
+      ["chatId": "c", "kind": "input", "target": "policy-last", "at": 300],
+    ])))
+    #expect(snapshot.items.count == 2)
+    #expect(snapshot.items.first(where: { $0.asks == 2 })?.anchor == "approval-next")
+    #expect(snapshot.items.compactMap(\.dismissalTarget) == ["reconnect-first"])
+  }
+
   @Test func asksOpenTheOldestCardAndIgnoreComputerDiagnostics() throws {
     let rows = try #require(AttentionSnapshot.decode(state: Self.state, attention: attention(items: [
       ["chatId": "c", "kind": "input", "target": "policy-new", "at": 500, "crossing": "Send the invitation"],
@@ -56,6 +67,7 @@ import Testing
     ])))
     #expect(snapshot.items.count == 1)
     let row = try #require(snapshot.items.first)
+    #expect(row.dismissalTarget == "escalation-1")
     #expect(row.section == .waiting && row.groupId == "g1" && row.anchor == "41" && row.asks == 1 && row.botId == "b")
     #expect(row.detail == "ButlerBot asks you in Trip")
     #expect(snapshot.waitingBots == ["b"])

@@ -41,6 +41,12 @@ struct GroupConversationView: View {
               #if os(iOS)
               ConnectionLine(store: account, room: room)
               #endif
+              if let mention = room.attention.snapshot?.items.first(where: { $0.groupId == group.id && $0.dismissalTarget != nil }) {
+                HStack {
+                  Text(mention.title + " asked for you").font(Typography.meta)
+                  DismissReminder(row: mention, room: room).id(mention.id)
+                }.padding(8)
+              }
               GroupNotice(group: group, bots: room.groups.bots, changes: room.groups.changes(for: group.id), connected: connected)
               if store.cacheWriteFailed || room.groups.cacheWriteFailed {
                 Text(Copy.conversationCacheFailed).font(Typography.caption).foregroundStyle(Palette.muted).padding(8)

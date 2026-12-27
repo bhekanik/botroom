@@ -213,7 +213,11 @@ export function composePersonalApplications({
             runtime.live?.attentionRead(principal.accountId);
             return saved;
           },
-          seen: (principal, input) => runtime.attention.seeFailure(principal, input),
+          seen: (principal, input) => {
+            const result = runtime.attention.seeFailure(principal, input);
+            if (result.saved) runtime.live?.attentionRead(principal.accountId);
+            return result;
+          },
           present: (principal, { chatId, viewId }) => {
             runtime.presence.report(principal.account, viewId, chatId, principal.context);
             return { saved: true };

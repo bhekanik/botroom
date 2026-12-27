@@ -1,4 +1,4 @@
-import { readJson, unexplained, v1Failure, worthRetrying } from '@/data/api';
+import { postV1, readJson, unexplained, v1Failure, worthRetrying } from '@/data/api';
 import { statusReason } from '@/data/recovery';
 import { ApiError, sendFate } from '@/data';
 
@@ -69,5 +69,25 @@ test('a check on a lost send that never gets an answer ends by itself, so it can
   } finally {
     timeout.mockRestore();
     vi.unstubAllGlobals();
+  }
+});
+
+test('a timed out write has an unknown outcome and is not retried', async () => {
+  const timeout = new AbortController();
+  const clock = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal);
+  const request = vi.spyOn(globalThis, 'fetch').mockImplementation(
+    (_path, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+      }),
+  );
+  try {
+    const pending = postV1('/api/v1/test', {});
+    timeout.abort();
+    await expect(pending).rejects.toMatchObject({ network: true, outcome: 'unknown' });
+    expect(request).toHaveBeenCalledTimes(1);
+  } finally {
+    clock.mockRestore();
+    request.mockRestore();
   }
 });

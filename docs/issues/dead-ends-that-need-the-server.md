@@ -1,29 +1,24 @@
-# Some notices and cards still have no way out
+# People can dismiss reminders without answering them
 
-Status: open. Follows D-1287 and D-NAT-230.
+Status: fixed. Follows D-1287 and D-NAT-230.
 
-## Problem
+## What to check
 
-D-1287 gave a way out to every notice that the apps can clear by themselves. The items below need new server behaviour, or a larger design. They come from reading the code at `a23f9e47f`. Nobody has reproduced them in a running app.
+1. In a group where a bot asks for you, choose **Not now**. The reminder leaves your list. The group gets no reply.
+2. In a bot’s Work tab, choose **Not now** under a sign-in reminder. The app stays in Settings so you can sign in later. If you sign in and the connection breaks again, a new reminder appears.
+3. On Apple Watch, choose **Dismiss on Watch**. The item leaves the Watch list. It stays available on the phone.
+4. In an Apple chat with two requests, the oldest request you can answer appears first. Requests that need someone else wait behind it.
+5. On a read-only approval, choose **Dismiss**. The card disappears on that device. The owner can still decide.
+6. If a setting changed but the web app could not confirm it, choose **Dismiss**. The change stays in place. **Finish confirming** on the short record retries only the confirmation.
+7. If a web request through `postV1` stalls for a minute, the app stops waiting. Check the result before retrying. The server may have received the request.
+8. If the original bot no longer exists, open **Settings → Personal → Unsent Watch recordings** on the unlocked iPhone. Save or share the recording, or confirm deletion. Closing the sheet keeps the file.
 
-## Needs a server change
+The server stores the first two dismissals for the account and request. The Watch, card and confirmation controls save their state locally.
 
-1. **A bot that asks a person by name in a group.** The item stays in Needs you until that person writes in the group or the group closes. The person cannot say "not now". It needs a dismissed state for the escalation.
-2. **"Sign in to an app again".** The item stays until the person reconnects the app. A person who no longer wants the app must find it in Settings and remove it. It needs a dismissed state.
-3. **Needs you on the Watch.** An item can be answered but not removed.
+## Evidence
 
-## Needs a design
+The group and connection tests exercise the reminder lifecycle in [group-escalation.test.ts](../../test/groups/group-escalation.test.ts) and [reconnect-needs-you-runtime.test.ts](../../test/connectors/reconnect-needs-you-runtime.test.ts). The [web card tests](../../web/test/workspace/approval-ui.test.tsx) check that dismissal sends no decision and confirmation does not repeat a change. The [Apple card tests](../../apple/Packages/BotroomKit/Tests/BotroomCoreTests/DecisionAnswerTests.swift) check the order of requests.
 
-4. **A card that this person cannot answer hides the ones that they can.** The Apple apps show only the first waiting card of a conversation (`DecisionCardStore.slots`). If another person must answer it, the cards behind it do not show.
-5. **An approval card with no buttons.** A person who may not decide sees the card with nothing to press and no way to put it away.
-6. **A setting card on "Finish confirming".** On the web, a setting change that was saved but not confirmed can only be tried again (`web/src/chat/cards/SettingChangeCard.tsx`).
-7. **A request that never answers.** `postV1` in `web/src/data/api.ts` has no time limit. A request that hangs keeps its card or dialog busy until the page is loaded again.
-8. **A Watch voice note for a deleted bot.** The iPhone keeps the recording so that nothing is lost, but no screen shows it.
+## Outside this audit
 
-## Not checked
-
-Widgets, the menu bar panel, the update and app lock screens, WhatsApp settings, the new group flow, the first-run screens, and a shared item whose bot was deleted.
-
-## Next step
-
-Do items 1 and 2 together, because both add a dismissed state to the attention list. Then give `postV1` a time limit.
+Widgets, the update and app lock screens, WhatsApp settings, new group setup, first-run screens and shared items whose bot was deleted.

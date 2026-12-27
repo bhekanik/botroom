@@ -92,6 +92,23 @@ private func temporaryFolder() -> URL { FileManager.default.temporaryDirectory.a
                              commands: CommandClient(http: server), isHeld: { held })
   }
 
+  @Test func aReadOnlyCardWaitsBehindAnAnswerableCardAndCanBeHidden() async throws {
+    let server = ScriptedServer()
+    let id = UUID().uuidString
+    let shell = CardFixtures.shell(id: id, created: 1)
+    let data = CardFixtures.workspace(policy: [shell, CardFixtures.send()], extra: ["workers": []])
+    server.on("GET /api/v1/workspace", .result(HTTPResult(status: 200, headers: [:], body: data)))
+    let cards = store(server)
+    await cards.refresh()
+    #expect(cards.pending.map(\.id) == ["policy-p1", "policy-" + id])
+    let first = try #require(cards.pending.first)
+    cards.dismissReadOnly(first)
+    #expect(cards.pending.count == 2)
+    cards.dismissReadOnly(try #require(cards.pending.last))
+    #expect(cards.pending == [first])
+    #expect(cards.slots(bot: "B", zone: .gmt, notBefore: nil).map(\.id) == [first.id])
+  }
+
   @Test func onlyTheOldestAskShowsAndTheRestWaitBehindIt() async {
     let server = ScriptedServer()
     server.on("GET /api/v1/workspace", CardFixtures.reply(policy: [CardFixtures.shell(), CardFixtures.send()]))

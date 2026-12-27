@@ -57,6 +57,7 @@ struct WaitingSectionsView: View {
       .sheet(item: Binding(get: { thread?.chatId == row.chatId && thread?.row == row.id ? thread : nil }, set: { thread = $0 })) {
         WaitingThreadSheet(thread: $0, bot: bot, room: room, title: Copy.handoffTitle(name))
       }
+      if row.dismissalTarget != nil { DismissReminder(row: row, room: room) }
       if let request = RequestSections.request(for: row, in: store.list), request.unneeded != nil {
         QuestionFeedback(request: request, store: store).padding(.leading, FaceSize.row + 12)
       }
@@ -147,5 +148,24 @@ private struct QuestionFeedback: View {
       }
       if let problem = store.problems[request.id] { ProfileFailure(words: "Feedback could not save. \(problem)") }
     }
+  }
+}
+
+struct DismissReminder: View {
+  let row: WaitingItem
+  let room: RoomStore
+  @State private var busy = false
+  @State private var failed = false
+
+  var body: some View {
+    Button("Not now") {
+      busy = true
+      failed = false
+      Task {
+        failed = await !room.attention.dismiss(row)
+        busy = false
+      }
+    }.buttonStyle(.borderless).disabled(busy)
+    if failed { Text("Couldn’t dismiss this item. Try again.").font(.caption) }
   }
 }

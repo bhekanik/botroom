@@ -58,6 +58,15 @@ public struct DecisionCard: Identifiable, Equatable, Sendable {
 
   public var isPending: Bool { status == .pending }
 
+  public var isReadOnly: Bool {
+    switch content {
+    case .command(let ask): !ask.ownsComputer
+    case .scheduleChange(let ask): !ask.canDecide
+    case .blocked: true
+    default: isOwnerOnlyBlocked
+    }
+  }
+
   public var isOwnerOnlyBlocked: Bool {
     switch content {
     case .send(let ask): ask.bot?.mine == false

@@ -15,6 +15,13 @@ public struct WaitingItem: Identifiable, Hashable, Sendable {
   public var asks: Int
   public var groupId: String? = nil
 
+  public var dismissalTarget: String? {
+    guard section == .waiting, let chatId else { return nil }
+    if anchor.hasPrefix("reconnect-") { return anchor }
+    guard groupId != nil, id.hasPrefix(chatId + ":escalation-") else { return nil }
+    return String(id.dropFirst(chatId.count + 1))
+  }
+
   public static func asks(_ bot: String, in group: String) -> String { "\(bot) asks you in \(group)" }
 
   public func age(now: Date = .now) -> String? {
@@ -154,11 +161,11 @@ public struct AttentionSnapshot: Equatable, Sendable {
       if section == .results {
         unreadReplies[chat.id, default: []].append(UnreadReply(id: replyEventId(item), target: card(item.target), place: place))
       }
-      if section == .waiting || section == .results,
+      if !item.target.hasPrefix("reconnect-"), section == .waiting || section == .results,
          let index = groupedRows[chat.id]?[section] {
         if section == .waiting {
           rows[index].asks += 1
-          let oldest = attention.items.filter { $0.chatId == chat.id && $0.kind == "input" }.min { ($0.at ?? .infinity) < ($1.at ?? .infinity) }
+          let oldest = attention.items.filter { $0.chatId == chat.id && $0.kind == "input" && !$0.target.hasPrefix("reconnect-") }.min { ($0.at ?? .infinity) < ($1.at ?? .infinity) }
           if let oldest {
             rows[index].anchor = card(oldest.target)
             rows[index].detail = "\(need(oldest))\(place) · \(rows[index].asks - 1) more after this"
@@ -181,7 +188,7 @@ public struct AttentionSnapshot: Equatable, Sendable {
         unreadReplyCount[chat.id] = count
         description = count == 1 ? "New reply" : "\(count) new replies"
       }
-      groupedRows[chat.id, default: [:]][section] = rows.count
+      if !item.target.hasPrefix("reconnect-") { groupedRows[chat.id, default: [:]][section] = rows.count }
       rows.append(.init(id: "\(chat.id):\(item.target)", section: section, botId: bot.id, chatId: chat.id,
         title: bot.name, detail: "\(description)\(place)", at: at, anchor: card(item.target), asks: section == .waiting ? 1 : 0))
     }

@@ -167,7 +167,7 @@ A bot escalates a judgement call to a person by naming them at the start of a li
 - The mention is recognised only for a person who is a member, and only at the start of a line, so ordinary prose about someone does not escalate.
 - It creates exactly one attention row for that person, kind `escalation`, titled "{bot} asks you in {group}" and deep-linked to the reply ([24](24-attention-and-notifications.md), D-184). It appears in her attention list, never in anyone else's.
 - The room shows the bot's reply and a quiet marker under it: "Waiting on Naledi."
-- The row clears on that person's next message in the room, or when the group closes. No second row is created for the same reply.
+- The person can hide the reminder with **Not now** without sending a reply. The group record clears on that person's next message in the room, or when the group closes. No second row is created for the same reply.
 - It is not an approval and it grants nothing. A bot that needs permission asks for it through a card (D-342).
 
 ### Queued, never interrupting
