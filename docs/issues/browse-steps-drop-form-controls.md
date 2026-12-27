@@ -1,24 +1,15 @@
-# Browse steps on a host computer drop the page's form controls
+# Host computers now return form controls after each browse step
 
-Status: open.
+Status: closed. [PR 182](https://github.com/bhekanik/botroom/pull/182) fixed this in `c9fbb50e2`. Verified on release `a23f9e47f0ce` on 27 December 2026.
 
-## Problem
+## The server discarded every field
 
-A bot that reads a page on a worker-hosted computer gets an empty `controls` list. After `open`, `click`, `fill` and `back` it gets no text, no controls and no count of filled fields. The `cloud_action` description in `server/computers/tools.ts` promises all of these, and it tells the bot to use them instead of an extra read.
+The worker sent each control as an object. The server kept only strings. At `0b0af8c4f`, a test host returned a postcode field and page text. The bot got an empty list on `read` and only the URL, title and action status on `open`.
 
-The worker sends each control as an object: `{ tag, role, text, name }` (`BrowseControl` in `workers/protocol/computer-browse.ts`). `outcomeOf` in `server/computers/host-actions.ts` keeps only controls that are strings, so it removes every one. It copies `text`, `links` and `controls` for `read` only, and it never copies `filled` or `failed`.
+The worker and server now share the parser for controls and page summaries. Older workers sometimes used a typed value as a field label. The server keeps field names but hides input and textarea labels until the worker advertises `computer:browse-labels`. See [D-1285](../blueprint/31-decision-log.md).
 
-`detectMfaPrompt` in `server/computers/tools.ts` reads the same `controls`, so it cannot use them to recognise a page that asks for a code.
+## A live bot filled two fields
 
-## Evidence
+On the Selenium sample form, a bot received named controls after `open`, `fill` and `read` on an older worker. A batch fill returned `filled: 2` and no `failed` list. The bot released the computer without submitting the form.
 
-On 26 December 2026 at `0b0af8c4f`, `act` from `server/computers/host-actions.ts` was called with a stand-in host. The host answered with one control, `{ tag: 'input', text: 'Postcode', name: 'postcode' }`, and the text `hello`.
-
-- `read` returned `"controls": []`.
-- `open` returned only `ok`, `op`, `url` and `title`.
-
-Not checked with a bot on a real page. The tests in `test/computers/browse-action.test.ts` cover the worker's parser, not this step.
-
-## Next step
-
-Pass the structured controls through `outcomeOf` with the limits that the worker already uses. Do the same for the compact text, `filled` and `failed` on the other steps. Add a test that goes through `act`.
+The regression tests in `test/workers/worker-computers.test.ts` cover the worker and server together. `test/computers/browse-action.test.ts` checks that unlabelled fields do not use typed text as a label.
