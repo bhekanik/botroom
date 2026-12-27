@@ -109,7 +109,7 @@ public struct PhoneSettingsView: View {
 
         if settings.provider == "vapi" && settings.connected && settings.readable {
           Section("Vapi caller ID") {
-            if loadingNumbers {
+            if loadingNumbers && numbers == nil {
               ProgressView("Loading numbers…")
             } else if numbers == nil {
               ProfileProblemText("Couldn’t load your Vapi numbers.")
@@ -333,6 +333,7 @@ public struct PhoneSettingsView: View {
       disclosurePrefix = next.disclosurePrefix
       voiceId = next.voiceId ?? ""
     }
+    if settings?.provider != next.provider || !next.connected || !next.readable { numbers = nil }
     settings = next
   }
 
@@ -353,10 +354,11 @@ public struct PhoneSettingsView: View {
     defer { loading = false }
     guard let loaded = await room.loadOutboundPhoneSettings() else { return }
     hydrate(loaded)
+    async let history: Void = reloadCalls()
     if loaded.provider == "vapi" && loaded.connected && loaded.readable {
       await reloadNumbers()
     }
-    await reloadCalls()
+    await history
   }
 
   private func switchProvider(_ provider: String) async {
@@ -400,6 +402,7 @@ public struct PhoneSettingsView: View {
       hydrate(updated)
       keys[provider] = nil
       if updated.provider == "vapi" {
+        numbers = nil
         await reloadNumbers()
       }
       notice = "API key saved."

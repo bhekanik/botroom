@@ -53,6 +53,10 @@ test(
     assert.equal(state.unread.length, 2);
     assert.equal(state.received[0]!.timestamp, 0);
     const [old, latest] = state.unread as [AttentionEvent, AttentionEvent];
+    const roster = await attention.snapshot('one');
+    const item = roster.items.find((item) => item.target === `received-${old.id}`);
+    assert.ok(item && 'messageKey' in item);
+    assert.equal(item.messageKey, old.messageKey);
     attention.read('one', { chatId: 'a', eventIds: [latest.id], context: 'session' });
     assert.equal((await attention.snapshot('one', 'a')).unread[0]!.id, old.id);
     assert.equal((await attention.snapshot('two', 'a')).unread.length, 2);

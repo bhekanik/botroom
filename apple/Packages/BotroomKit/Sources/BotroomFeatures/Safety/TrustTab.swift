@@ -23,8 +23,12 @@ struct TrustTab: View {
         Text("Trust didn’t load.").font(Typography.meta).foregroundStyle(Palette.destructive)
         Button(Copy.tryAgain) { Task { await trust.refresh() } }.foregroundStyle(Palette.primary).disabled(trust.busy).accessibilityIdentifier("trust.retry")
       }
+    } else {
+      Section { ProfileSkeleton() }
     }
-    Section("Can reach") { reach }
+    if let ledger = trust.value {
+      Section("Can reach") { reach(ledger) }
+    }
     if let safety = profile.value?.safety {
       Section("Rules") {
         Button {
@@ -36,16 +40,24 @@ struct TrustTab: View {
       }
     }
     Section("This chat read") {
-      let read = value?.read ?? []
-      if read.isEmpty {
-        quiet(store.hasChat ? "Nothing from outside in the latest request." : "Talk to \(name) first to see what it read.").accessibilityIdentifier("trust.read.empty")
+      if let read = value?.read {
+        if read.isEmpty {
+          quiet(store.hasChat ? "Nothing from outside in the latest request." : "Talk to \(name) first to see what it read.").accessibilityIdentifier("trust.read.empty")
+        }
+        ForEach(read) { ProfileRow(label: $0.name, help: $0.help) }
+      } else if let error = store.readError {
+        ProfileProblemText(error)
+        Button(Copy.tryAgain) { Task { await store.refresh() } }.disabled(store.busy)
+      } else {
+        ProgressView()
       }
-      ForEach(read) { ProfileRow(label: $0.name, help: $0.help) }
     }
-    Section("Last crossings") {
-      let crossings = trust.value?.crossings(forBot: bot.id) ?? []
-      if crossings.isEmpty { quiet("No crossings yet.") }
-      ForEach(crossings) { ProfileRow(label: $0.text, help: [$0.outcome, $0.at.map(SafetyDay.short)].compactMap { $0 }.joined(separator: " · ")) }
+    if let ledger = trust.value {
+      Section("Last crossings") {
+        let crossings = ledger.crossings(forBot: bot.id)
+        if crossings.isEmpty { quiet("No crossings yet.") }
+        ForEach(crossings) { ProfileRow(label: $0.text, help: [$0.outcome, $0.at.map(SafetyDay.short)].compactMap { $0 }.joined(separator: " · ")) }
+      }
     }
     Section {
       Link(destination: SettingsPlace.safety.url(room.profile.address)) { ProfileRow(label: "Manage in Settings → Safety") { ProfileChevron() } }
@@ -65,9 +77,9 @@ struct TrustTab: View {
     }
   }
 
-  @ViewBuilder private var reach: some View {
-    let grants = trust.value?.capabilities(forBot: bot.id) ?? []
-    if grants.isEmpty { quiet(trust.value == nil && trust.problem != nil ? "Grants didn’t load." : TrustLedger.grantsEmpty).accessibilityIdentifier("trust.grants.empty") }
+  @ViewBuilder private func reach(_ ledger: TrustLedger) -> some View {
+    let grants = ledger.capabilities(forBot: bot.id)
+    if grants.isEmpty { quiet(TrustLedger.grantsEmpty).accessibilityIdentifier("trust.grants.empty") }
     ForEach(grants) { capability in
       let help = [capability.dataWords] + capability.limits + [capability.lastUsed(), capability.lasts(SafetyDay.short)]
       SafetyRow(title: "\(capability.verb) \(capability.to)", help: help.compactMap { $0 }.joined(separator: " · "), problem: revoking == nil ? trust.problem(for: .capability(capability.id)) : nil) {
@@ -87,8 +99,8 @@ struct TrustTab: View {
       }
       .font(Typography.body)
     }
-    if trust.value != nil, trust.problemTarget == nil, let problem = trust.problem { ProfileProblemText(problem) }
-    if trust.value != nil, trust.problem != nil, !trust.canChange {
+    if trust.problemTarget == nil, let problem = trust.problem { ProfileProblemText(problem) }
+    if trust.problem != nil, !trust.canChange {
       Button("Check again") { Task { await trust.refresh() } }.foregroundStyle(Palette.primary).disabled(trust.busy).accessibilityIdentifier("trust.check")
     }
   }

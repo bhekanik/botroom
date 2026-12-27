@@ -1,3 +1,4 @@
+import { useWorkspace } from '@/workspace-context';
 import { useRef, type RefObject, type KeyboardEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Search, X } from 'lucide-react';
@@ -35,7 +36,8 @@ function MenuRow({
   onChoose: MenuProps['onChoose'];
 }) {
   const client = useQueryClient();
-  const warm = () => prefetchSettingsSection(client, section.id);
+  const context = useWorkspace().state.attention?.context;
+  const warm = () => prefetchSettingsSection(client, section.id, context);
   const pick = () => onChoose(section.id);
   const icon = <section.icon aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />;
   if (narrow)

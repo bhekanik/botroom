@@ -26,6 +26,9 @@ private final class ListServer: HTTPClient, @unchecked Sendable {
     }
     switch path {
     case "/api/v1/state": return ok(state)
+    case "/api/v1/meetings": return ok(["meetings": []])
+    case "/api/v1/people": return ok(["people": []])
+    case "/api/v1/bots/pa/calls": return ok(["calls": []])
     case "/api/v1/attention": return ok(attention)
     case "/api/v1/workspace": return HTTPResult(status: 200, headers: [:], body: CardFixtures.workspace(policy: []))
     case let path where path.hasSuffix("/transcript"):
@@ -75,6 +78,27 @@ private final class ListServer: HTTPClient, @unchecked Sendable {
 
   private static func waiting(_ label: String, _ chat: String, _ card: String?, count: Int = 1) -> [String: Any] {
     ["label": label, "count": count, "chatId": chat, "card": card ?? NSNull() as Any]
+  }
+
+  @Test func settingsAndActivityDistinguishEmptyFromUnloadedAndClearOnSignOut() async throws {
+    let room = try await room(server(bots: [bot("pa")], chats: [chat("desk", "pa", kind: "desk")]))
+    #expect(room.peopleDirectory == nil)
+    #expect(room.callHistory["pa"] == nil)
+    _ = await room.loadPeople(query: "filter")
+    #expect(room.peopleDirectory == nil)
+    _ = await room.loadPeople()
+    #expect(room.peopleDirectory?.isEmpty == true)
+    #expect(await room.refreshBotCalls(botId: "pa"))
+    #expect(room.callHistory["pa"]?.isEmpty == true)
+    #expect(room.callHistory["other"] == nil)
+    #expect(room.meetingHistory["pa"] == nil)
+    #expect(await room.refreshMeetings(botId: "pa"))
+    #expect(room.meetingHistory["pa"]?.isEmpty == true)
+    #expect(room.meetingHistory["other"] == nil)
+    room.endSession()
+    #expect(room.peopleDirectory == nil)
+    #expect(room.callHistory.isEmpty)
+    #expect(room.meetingHistory.isEmpty)
   }
 
   @Test func aHandoffsThreadTakesWritingAndAGroupsThreadDoesNot() async throws {
@@ -145,6 +169,41 @@ private final class ListServer: HTTPClient, @unchecked Sendable {
     #expect(room.openWaiting(botId: "pa") == nil && !conversation.landsOnTarget)
     await conversation.open()
     #expect(conversation.readingAnchor == nil && conversation.revealedMessage == nil)
+  }
+
+  @Test(arguments: [1, 16]) func unreadMarkersBeforeAttentionRefresh(firstShown: Int) async throws {
+    let items: [[String: Any]] = [12, 20].map { id in
+      ["chatId": "desk", "kind": "result", "target": "received-\(id)", "eventId": id, "messageKey": "[\(id),0]", "at": id]
+    }
+    let http = server(bots: [bot("pa", signal: "reply")], chats: [chat("desk", "pa", kind: "desk")], items: items)
+    http.firstShown = firstShown
+    http.attention["chats"] = [["chatId": "desk", "botId": "pa", "unread": 2, "replies": 2, "failures": 0, "pending": 0, "actionable": 0]]
+    let room = try await room(http)
+    let conversation = try #require(room.conversation(forBot: "pa"))
+    let attention = try #require(conversation.attention)
+    _ = room.openWaiting(botId: "pa")
+    await conversation.open()
+    #expect(attention.divider?.entryId == (firstShown == 1 ? "12" : "20"))
+    attention.previewVisible(["20/0"])
+    #expect(attention.earlierUnreadCount == 1)
+    await attention.recordVisible(["20/0"], pageReceipts: conversation.receipts, allowed: true)
+    #expect(attention.earlierUnreadCount == 1)
+    #expect(http.sent("/api/v1/attention/receipts").isEmpty)
+    #expect(attention.showFirstUnread()?.entryId == "12")
+  }
+
+  @Test func cachedReceiptPlacesDividerOnReopen() async throws {
+    let items: [[String: Any]] = [["chatId": "desk", "kind": "result", "target": "received-12", "eventId": 12]]
+    let room = try await room(server(bots: [bot("pa", signal: "reply")], chats: [chat("desk", "pa", kind: "desk")], items: items))
+    let conversation = try #require(room.conversation(forBot: "pa"))
+    await conversation.open()
+    conversation.close()
+    _ = room.openWaiting(botId: "pa")
+    #expect(conversation.attention?.divider?.entryId == "12")
+    await conversation.open()
+    await conversation.attention?.open(window: conversation.window)
+    #expect(conversation.attention?.divider == nil)
+    #expect(conversation.attention?.earlierUnreadCount == 0)
   }
 
   @Test func confirmingUnreadReceiptsClearsSnapshotAndSignalBeforeRefresh() async throws {

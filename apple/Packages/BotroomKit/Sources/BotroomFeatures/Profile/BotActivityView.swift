@@ -8,7 +8,8 @@ struct BotActivityView: View {
   let name: String
   let room: RoomStore
   let openCard: (String) -> Void
-  @State private var recentCalls: [Components.Schemas.CallRecord] = []
+  @State private var callsFailed = false
+  private var recentCalls: [Components.Schemas.CallRecord] { room.callHistory[bot.id] ?? [] }
   @State private var capturingMeeting = false
   @Environment(\.dismiss) private var dismiss
 
@@ -33,6 +34,11 @@ struct BotActivityView: View {
             openCard(card)
           }
           if mine { HeartbeatRunsSection(store: heartbeat) }
+          if callsFailed {
+            Section {
+              ProfileFailure(words: "Couldn’t load recent calls.") { Task { await refreshCalls() } }
+            }
+          }
           if !recentCalls.isEmpty {
             Section("Recent calls (\(recentCalls.count))") {
               ForEach(recentCalls.prefix(15), id: \.id) { record in
@@ -77,7 +83,8 @@ struct BotActivityView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("profile.meetings")
           }
-          if !hasDeliveries, !hasPastRequests, recentCalls.isEmpty, !(mine && heartbeat.value != nil) {
+          if work.value != nil, requests.list != nil, room.callHistory[bot.id] != nil, !callsFailed,
+             !hasDeliveries, !hasPastRequests, recentCalls.isEmpty, !mine {
             Section {
               ProfileEmpty(words: "No deliveries, past requests, or recent calls for \(name) yet.", identifier: "activity.empty")
             }
@@ -105,13 +112,18 @@ struct BotActivityView: View {
         if mine { await heartbeat.watch() }
       }
       .task(id: "\(bot.id):calls") {
-        recentCalls = await room.recentBotCalls(botId: bot.id)
+        await refreshCalls()
       }
       .sheet(isPresented: $capturingMeeting) {
         MeetingCaptureSheet(botId: bot.id, botName: name, room: room, recorder: MeetingRecorder.installed ?? MeetingRecorder())
       }
     }
     .profileSheetSize()
+  }
+
+  private func refreshCalls() async {
+    let loaded = await room.refreshBotCalls(botId: bot.id)
+    if !Task.isCancelled { callsFailed = !loaded }
   }
 
   private func recentCallTitle(_ record: Components.Schemas.CallRecord) -> String {

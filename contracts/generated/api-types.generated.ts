@@ -2210,6 +2210,7 @@ export interface AttentionRead {
     kind: "input" | "failure" | "result" | "escalation";
     target: string;
     eventId?: number;
+    messageKey?: string;
     at: number | null;
     crossing?: string;
     body?: string | null;

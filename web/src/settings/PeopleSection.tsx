@@ -1,14 +1,9 @@
+import { useWorkspace } from '@/workspace-context';
+import { peopleQuery } from './settings-queries';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { GitMerge, Pencil, Plus, Trash2, Users } from 'lucide-react';
-import {
-  deletePerson,
-  errorMessage,
-  listPeople,
-  mergePerson,
-  upsertPerson,
-  type PersonCard,
-} from '@/data';
+import { deletePerson, errorMessage, mergePerson, upsertPerson, type PersonCard } from '@/data';
 import {
   ConfirmDialog,
   Group,
@@ -260,15 +255,8 @@ function PersonRow({
 }
 
 function usePeople(search: string, enabled = true) {
-  return useQuery({
-    queryKey: ['people', search],
-    enabled,
-    queryFn: ({ signal }) => listPeople(search, signal),
-    retry: false,
-    gcTime: 0,
-    networkMode: 'always',
-    refetchOnWindowFocus: false,
-  });
+  const context = useWorkspace().state.attention?.context;
+  return useQuery({ ...peopleQuery(context, search), enabled });
 }
 function PeopleStatus({
   list,

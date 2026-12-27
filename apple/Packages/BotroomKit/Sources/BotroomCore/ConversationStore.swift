@@ -203,6 +203,11 @@ public final class ConversationStore {
     self.onSignedOut = onSignedOut
   }
 
+  func prepareUnreadVisit() {
+    attention?.prepareVisit()
+    attention?.preview(window: window, receipts: receipts)
+  }
+
   public func open() async {
     closed = false
     opened = true
@@ -222,6 +227,7 @@ public final class ConversationStore {
     } else {
       intents.opened(hasWindow: window != nil)
     }
+    prepareUnreadVisit()
     if arrival != nil { await land() } else { urgentRead = true; await readPending() }
   }
 
@@ -718,6 +724,7 @@ public final class ConversationStore {
       let heldReceipts = Set(receipts.map(\.id))
       receipts += (page.receipts ?? []).filter { !heldReceipts.contains($0.id) }
       if next != window { window = next }
+      if isOpen { attention?.preview(window: window, receipts: receipts) }
       phase = .loaded
       isFresh = true
       if arrivalPreview?.isNeedsYou != true { arrivalPreview = nil }

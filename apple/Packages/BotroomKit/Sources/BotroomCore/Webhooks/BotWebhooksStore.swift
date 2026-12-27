@@ -10,6 +10,7 @@ public enum WebhookActionResult<Value: Equatable & Sendable>: Equatable, Sendabl
 @MainActor @Observable
 public final class BotWebhooksStore {
   public let botId: String
+  public private(set) var deliveries: [String: [WebhookDelivery]] = [:]
   public private(set) var togglingId: String?
   public private(set) var problem: String?
   public private(set) var notice: String?
@@ -60,6 +61,7 @@ public final class BotWebhooksStore {
   }
 
   func suspend() {
+    deliveries.removeAll()
     readback.suspend()
     generation &+= 1
     togglingId = nil
@@ -220,6 +222,7 @@ public final class BotWebhooksStore {
     guard started == generation, isCurrent() else { return .dropped }
     switch reply {
     case .value(let deleted):
+      deliveries[trigger.id] = nil
       await readback.refresh()
       notice = "Trigger deleted"
       return .success(deleted)
@@ -291,6 +294,8 @@ public final class BotWebhooksStore {
     guard started == generation, isCurrent() else { return .dropped }
     switch reply {
     case .value(let result):
+      guard !Task.isCancelled else { return .dropped }
+      deliveries[triggerId] = result.deliveries
       return .success(result.deliveries)
     case .signedOut:
       onSignedOut()

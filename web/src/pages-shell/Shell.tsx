@@ -24,12 +24,30 @@ export function Shell() {
   return <Bar initial={read} />;
 }
 
+function usePageSource(prefix: string, version: number) {
+  const [sourceOpen, setSourceOpen] = useState(false);
+  const [source, setSource] = useState<Source>(null);
+  const viewSource = () => {
+    setSourceOpen(true);
+    if (source === 'loading' || (source && 'text' in source)) return;
+    setSource('loading');
+    fetchSource(prefix, version).then(
+      (text) => setSource({ text }),
+      (error) =>
+        setSource({
+          problem: error instanceof ShellError ? error.message : 'Couldn’t load the source.',
+        }),
+    );
+  };
+  return { setSourceOpen, source: sourceOpen ? source : null, viewSource };
+}
+
 function Bar({ initial }: { initial: ShellData }) {
   const [data, setData] = useState(initial);
   const { prefix } = data;
   const { hidden, setBar } = usePageBarVisibility();
   const [ask, setAsk] = useState<PageAsk | null>(null);
-  const [source, setSource] = useState<Source>(null);
+  const { setSourceOpen, source, viewSource } = usePageSource(prefix, data.version);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   useEffect(() => {
@@ -72,16 +90,6 @@ function Bar({ initial }: { initial: ShellData }) {
       setData(before);
       fail(keep ? 'keep this page' : 'let this page expire')(error);
     });
-  };
-  const viewSource = () => {
-    setSource('loading');
-    fetchSource(prefix, data.version).then(
-      (text) => setSource({ text }),
-      (error) =>
-        setSource({
-          problem: error instanceof ShellError ? error.message : 'Couldn’t load the source.',
-        }),
-    );
   };
   const goToVersion = (n: number) => navigation.go(`${prefix}/${n === newest ? '' : `?v=${n}`}`);
   const chips = [
@@ -203,7 +211,7 @@ function Bar({ initial }: { initial: ShellData }) {
           reload();
         }}
       />
-      <SourceDialog source={source} title={data.title} onClose={() => setSource(null)} />
+      <SourceDialog source={source} title={data.title} onClose={() => setSourceOpen(false)} />
     </div>
   );
 }

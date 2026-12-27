@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useHeartbeatStatus } from './use-heartbeat-status';
+import { useState } from 'react';
 import { Activity, Moon, Pause, Play, Plus, RefreshCw, X } from 'lucide-react';
 import {
   ApiError,
@@ -6,16 +7,13 @@ import {
   describeQuietWindow,
   errorMessage,
   pauseBotHeartbeat,
-  readBotHeartbeat,
   runBotHeartbeatNow,
   setBotHeartbeatQuietHours,
   shortTime,
   undoPreference,
-  type ActiveWatchView,
   type Bot,
   type BotHeartbeatView,
   type QuietWindow,
-  type UpcomingWakeView,
 } from '@/data';
 import { Disclosure, Group, InlineError, Row, useBusyAction } from '@/forms';
 import { useWorkspace } from '@/workspace-context';
@@ -219,58 +217,8 @@ function BotQuietWindows({
 }
 
 export function HeartbeatSection({ bot, mine }: { bot: Bot; mine: boolean }) {
-  return mine ? <OwnerHeartbeat key={bot.id} bot={bot} /> : null;
-}
-
-function useHeartbeatStatus(botId: string) {
-  const { state } = useWorkspace();
-  const request = useRef(0);
-  const [failed, setFailed] = useState<'read' | 'save' | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [heartbeat, setHeartbeat] = useState<BotHeartbeatView | null>(null);
-  const [upcomingWakes, setUpcomingWakes] = useState<UpcomingWakeView[]>([]);
-  const [activeWatches, setActiveWatches] = useState<ActiveWatchView[]>([]);
-
-  const load = useCallback(
-    async (source: 'read' | 'save' = 'read') => {
-      const id = ++request.current;
-      setLoading(true);
-      try {
-        const next = await readBotHeartbeat(botId);
-        if (id !== request.current) return;
-        if (next?.heartbeat?.botId !== botId || !Array.isArray(next.heartbeat.quietWindows)) {
-          setFailed(source);
-          return;
-        }
-        setHeartbeat(next.heartbeat);
-        setUpcomingWakes(Array.isArray(next.upcomingWakes) ? next.upcomingWakes : []);
-        setActiveWatches(Array.isArray(next.activeWatches) ? next.activeWatches : []);
-        setFailed(null);
-        return next.heartbeat;
-      } catch {
-        if (id === request.current) setFailed(source);
-      } finally {
-        if (id === request.current) setLoading(false);
-      }
-    },
-    [botId],
-  );
-
-  useEffect(() => {
-    void load();
-    return () => {
-      request.current++;
-    };
-  }, [load, state.activityCursor]);
-
-  const applyChange = (next: BotHeartbeatView) => {
-    request.current++;
-    setLoading(false);
-    setFailed(null);
-    setHeartbeat(next);
-  };
-
-  return { heartbeat, upcomingWakes, activeWatches, failed, loading, load, applyChange };
+  const context = useWorkspace().state.attention?.context;
+  return mine ? <OwnerHeartbeat key={JSON.stringify([context, bot.id])} bot={bot} /> : null;
 }
 
 function statusWarning({
@@ -350,7 +298,7 @@ function OwnerHeartbeat({ bot }: { bot: Bot }) {
     );
   }
 
-  const locked = busy !== null || failed !== null;
+  const locked = busy !== null || failed !== null || status.loading;
   const rhythm = lastWorkspaceChange(state.preferenceAudit, `heartbeat:${bot.id}`);
   const undoable = rhythm !== null && rhythm.id === heartbeat.siblingChangeId;
   const paused = isPaused(heartbeat);

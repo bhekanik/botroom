@@ -35,6 +35,25 @@ import Testing
     conversation.close()
   }
 
+  @Test func openingMeasuresUnreadBeforeSendingReceipts() async throws {
+    let viewport = ConversationReceiptViewport()
+    viewport.settleDelay = .seconds(60)
+    viewport.allowed = { true }
+    viewport.needsPreview = { true }
+    viewport.measureNow = { ["401/0"] }
+    var preview: Set<String> = []
+    var emitted: Set<String> = []
+    viewport.preview = { preview = $0 }
+    viewport.visible = { emitted = $0 }
+    viewport.schedule()
+    for _ in 0..<100 where preview.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+    #expect(preview == ["401/0"])
+    #expect(emitted.isEmpty)
+    viewport.flush()
+    #expect(emitted == preview)
+    viewport.stop()
+  }
+
   @Test func continuousScrollingAccumulatesPassedRepliesInsteadOfStarvingDebounce() async throws {
     let viewport = ConversationReceiptViewport()
     viewport.settleDelay = .milliseconds(80)

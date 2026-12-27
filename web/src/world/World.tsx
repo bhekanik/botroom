@@ -358,6 +358,10 @@ export function World({
     return clockNow + Math.min(wake, unmeasured ? 120 : Infinity);
   }, []);
 
+  useLayoutEffect(() => {
+    if (size && arrangement) frame(performance.now());
+  }, [frame, size, arrangement, botById, scene, isStill]);
+
   useEffect(() => {
     if (!root.current) return;
     const added = (clock ?? faceClock()).add(frame, root.current);

@@ -21,7 +21,7 @@ const FRESH_ROWS = 3;
 
 export type TranscriptHandle = {
   has: (key: string) => boolean;
-  bounds: (key: string) => { start: number; end: number } | null;
+  bounds: (key: string, rowIndex?: number) => { start: number; end: number } | null;
   scrollToKey: (key: string, align: 'start' | 'center' | 'end', inset?: number) => boolean;
 };
 
@@ -288,8 +288,12 @@ export const TranscriptList = memo(
       handle,
       () => ({
         has: (key) => rows.some((row) => row.key === key),
-        bounds: (key) => {
-          const item = virtual.measurementsCache[rows.findIndex((row) => row.key === key)];
+        bounds: (key, rowIndex) => {
+          const index =
+            rowIndex !== undefined && rows[rowIndex]?.key === key
+              ? rowIndex
+              : rows.findIndex((row) => row.key === key);
+          const item = virtual.measurementsCache[index];
           return item ? { start: item.start, end: item.end } : null;
         },
         scrollToKey: (key, align, inset = 0) => {

@@ -152,3 +152,14 @@ it('shows the unchanged list if a lost reply leaves the change unconfirmed', asy
   expect(screen.getByText(/^Sleep:/)).toBeTruthy();
   expect(writes()).toEqual([{ expectedRevision: 1, windows: [] }]);
 });
+
+it('reopens confirmed quiet hours immediately in the same session', async () => {
+  const { calls } = stubFetch(() => initial);
+  const value = workspaceValue(snapshot({ attention: { context: 'session' } }));
+  const view = renderWorkspace(<QuietHoursGroup />, value);
+  await screen.findByText(/^Sleep:/);
+  view.rerenderWith(value, null);
+  view.rerenderWith(value, <QuietHoursGroup />);
+  expect(screen.getByText(/^Sleep:/)).toBeTruthy();
+  expect(calls).toHaveLength(1);
+});

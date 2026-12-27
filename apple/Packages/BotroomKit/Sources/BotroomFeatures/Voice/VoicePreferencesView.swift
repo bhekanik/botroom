@@ -11,10 +11,15 @@ struct VoicePreferencesView: View {
   let room: RoomStore
   @AppStorage(DeviceVoicePreference.key) private var deviceVoice = ""
   @State private var test: VoiceProviderTest?
-  @State private var deviceVoiceName: String?
-  @State private var deviceVoiceLoaded: String?
+  @State private var voices: [DeviceVoicePicker.DeviceVoice]?
 
   private var settings: VoicePreferencesStore { room.voicePreferences }
+
+  private var voiceLabel: String {
+    if deviceVoice.isEmpty { return "Automatic" }
+    guard let voices else { return "" }
+    return voices.first { $0.identifier == deviceVoice }?.name ?? "Automatic"
+  }
 
   var body: some View {
     Form {
@@ -48,13 +53,8 @@ struct VoicePreferencesView: View {
     .navigationTitle("Voice")
     .modifier(VoiceTestVisit(test: $test, make: { settings.makeTest(sample: VoiceSample()) }))
     .task { await settings.page.watch() }
-    .task(id: deviceVoice) {
-      let id = deviceVoice
-      guard !id.isEmpty else { return }
-      let name = await Task.detached(priority: .userInitiated) { AVSpeechSynthesisVoice(identifier: id)?.name }.value
-      guard !Task.isCancelled else { return }
-      deviceVoiceName = name
-      deviceVoiceLoaded = id
+    .task {
+      voices = await Task.detached(priority: .userInitiated) { DeviceVoicePicker.load() }.value
     }
     .task { await room.services.tools.workspace.watch() }
   }
@@ -71,9 +71,9 @@ struct VoicePreferencesView: View {
   private func playback(_ value: VoicePreferences) -> some View {
     Section {
       SettingsPageLink {
-        DeviceVoicePicker(selection: $deviceVoice)
+        DeviceVoicePicker(selection: $deviceVoice, voices: $voices)
       } label: {
-        LabeledContent("Voice on this device", value: deviceVoice.isEmpty ? "Automatic" : deviceVoiceLoaded == deviceVoice ? deviceVoiceName ?? "Automatic" : "")
+        LabeledContent("Voice on this device", value: voiceLabel)
       }
       .accessibilityIdentifier("settings.voice.deviceVoice")
       Picker("Reading speed", selection: Binding(get: { value.speed }, set: { choose(.speed($0)) })) {
@@ -139,7 +139,7 @@ private struct DeviceVoicePicker: View {
   @Binding var selection: String
   @Environment(\.dismiss) private var dismiss
   @State private var search = ""
-  @State private var voices: [DeviceVoice] = []
+  @Binding var voices: [DeviceVoice]?
 
   nonisolated struct DeviceVoice: Sendable {
     let identifier: String
@@ -147,7 +147,7 @@ private struct DeviceVoicePicker: View {
     let language: String
   }
 
-  private nonisolated static func load() -> [DeviceVoice] {
+  nonisolated static func load() -> [DeviceVoice] {
     AVSpeechSynthesisVoice.speechVoices().map { DeviceVoice(identifier: $0.identifier, name: $0.name, language: $0.language) }.sorted {
       $0.language == $1.language ? $0.name.localizedStandardCompare($1.name) == .orderedAscending : $0.language < $1.language
     }
@@ -156,13 +156,13 @@ private struct DeviceVoicePicker: View {
   var body: some View {
     List {
       voiceRow("Automatic", detail: "Follows your device language", id: "")
-      ForEach(voices.filter { search.isEmpty || $0.name.localizedStandardContains(search) || language($0).localizedStandardContains(search) }, id: \.identifier) { voice in
+      if voices == nil { ProgressView("Loading voices…") }
+      ForEach((voices ?? []).filter { search.isEmpty || $0.name.localizedStandardContains(search) || language($0).localizedStandardContains(search) }, id: \.identifier) { voice in
         voiceRow(voice.name, detail: language(voice), id: voice.identifier)
       }
     }
     .searchable(text: $search, prompt: "Find a voice or language")
     .navigationTitle("Voice on this device")
-    .task { voices = await Task.detached(priority: .userInitiated) { Self.load() }.value }
   }
 
   private func language(_ voice: DeviceVoice) -> String {

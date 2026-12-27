@@ -174,15 +174,16 @@ struct BotProfileView: View {
   private var overviewStrip: some View {
     let sections = RequestSections(room.attention.snapshot, botId: bot.id, botName: name, list: requests.list)
     let waitingCount = sections.sections.reduce(0) { $0 + RequestSections.count($1.section, $1.rows) }
-    let openWork = work.value?.items.count ?? 0
-    let workSummary = waitingCount > 0 ? "\(waitingCount) waiting" : openWork > 0 ? "\(openWork) open" : "Clear"
-    let notesCount = memory.value?.notes.count ?? 0
-    let memorySummary = notesCount == 1 ? "1 note" : notesCount > 1 ? "\(notesCount) notes" : "Empty"
-    let computerLive = !(computer.value?.active.isEmpty ?? true)
-    let computerSummary = computerLive ? "Live" : "Idle"
+    let openWork = work.value?.items.count ?? store.value?.workCount
+    let workSummary = waitingCount > 0 ? "\(waitingCount) waiting" : openWork.map { $0 > 0 ? "\($0) open" : "Clear" } ?? "View"
+    let notesCount = memory.value?.notes.count ?? store.value?.noteCount
+    let memorySummary = notesCount.map { $0 == 1 ? "1 note" : $0 > 1 ? "\($0) notes" : "Empty" } ?? "View"
+    let active = room.botComputers[bot.id]?.isActive ?? computer.value.map { !$0.active.isEmpty }
+    let computerLive = active == true
+    let computerSummary = active.map { $0 ? "Live" : "Idle" } ?? "View"
     return Section {
       HStack(spacing: 0) {
-        overviewCell(title: "Work", value: workSummary, icon: waitingCount > 0 ? "clock.fill" : "checkmark.circle", accent: waitingCount > 0) {
+        overviewCell(title: "Work", value: workSummary, icon: waitingCount > 0 ? "clock.fill" : openWork == 0 ? "checkmark.circle" : "list.bullet", accent: waitingCount > 0) {
           route.tab = .work
         }
         Divider().frame(height: 30)

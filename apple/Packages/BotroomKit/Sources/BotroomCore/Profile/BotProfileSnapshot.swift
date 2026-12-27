@@ -35,6 +35,8 @@ public struct BotProfileSnapshot: Equatable, Sendable {
   public let people: [WorkspacePerson]
   public let models: ModelsSnapshot
   public var safety: BotSafety? = nil
+  public var workCount: Int? = nil
+  public var noteCount: Int? = nil
   let revisions: [String: Int]?
 
   public var mine: Bool { bot?.access?.mine ?? workspaceOwner }
@@ -58,7 +60,8 @@ extension BotProfileSnapshot {
     guard let data = try? JSONDecoder().decode(BotWorkspaceWire.self, from: body).data, let models = ModelsSnapshot.decode(body) else { return nil }
     let revisions = readChat ? data.audit.map { Dictionary($0.map { ($0.setting, $0.id) }, uniquingKeysWith: max) } : nil
     return BotProfileSnapshot(bot: data.bots.first { $0.id == botId }?.profile, workspaceOwner: models.owner, people: data.people,
-                              models: models, safety: BotSafety.decode(body, botId: botId), revisions: revisions)
+                              models: models, safety: BotSafety.decode(body, botId: botId),
+                              workCount: readChat ? data.workCount : nil, noteCount: readChat ? data.noteCount : nil, revisions: revisions)
   }
 }
 
@@ -66,15 +69,19 @@ struct BotWorkspaceWire: Decodable {
   struct Body: Decodable {
     let bots: [Bot]
     let people: [WorkspacePerson]
+    let workCount: Int?
+    let noteCount: Int?
     let audit: [Audit]?
     let preferred: Preferred?
     let starterBotSeeded: Bool?
 
-    enum CodingKeys: CodingKey { case bots, people, preferenceAudit, preferred, starterBotSeeded }
+    enum CodingKeys: CodingKey { case bots, people, work, knowledge, preferenceAudit, preferred, starterBotSeeded }
     init(from decoder: Decoder) throws {
       let fields = try decoder.container(keyedBy: CodingKeys.self)
       bots = try fields.decode([Tolerant<Bot>].self, forKey: .bots).compactMap(\.row)
       people = ((try? fields.decodeIfPresent([Tolerant<Person>].self, forKey: .people)) ?? []).compactMap { $0.row?.person }
+      workCount = try? fields.nestedUnkeyedContainer(forKey: .work).count
+      noteCount = try? fields.nestedUnkeyedContainer(forKey: .knowledge).count
       audit = (try? fields.decodeIfPresent([Tolerant<Audit>].self, forKey: .preferenceAudit))?.compactMap(\.row)
       preferred = try? fields.decodeIfPresent(Preferred.self, forKey: .preferred)
       starterBotSeeded = try? fields.decodeIfPresent(Bool.self, forKey: .starterBotSeeded)

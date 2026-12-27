@@ -43,6 +43,33 @@ final class NativeBotListTests: XCTestCase {
     }
   }
 
+  @MainActor func testUnreadMarkersDoNotWaitForTheChatAttentionRequest() async throws {
+    for latestOnly in [false, true] {
+      try await reset(["holdChatAttention": true, "replyIds": latestOnly ? [44] : [12, 44]])
+      let app = launch(latestOnly ? "dark" : "light")
+      let news = row(app, "News")
+      XCTAssertTrue(news.label.contains("New reply"), news.label)
+      news.tap()
+      XCTAssertTrue(text("Answer 44.", app).waitForExistence(timeout: 10), app.debugDescription)
+      let earlier = app.buttons["conversation.earlierUnread"]
+      let divider = app.descendants(matching: .any)["conversation.newMessages"]
+      if latestOnly {
+        XCTAssertTrue(divider.exists, app.debugDescription)
+        XCTAssertFalse(earlier.exists)
+      } else {
+        XCTAssertTrue(earlier.isHittable, app.debugDescription)
+        XCTAssertEqual(earlier.label, "1 earlier unread message")
+      }
+      capture(app, latestOnly ? "divider-before-refresh" : "earlier-before-refresh")
+      var request = URLRequest(url: URL(string: "\(origin)/__release-attention")!)
+      request.httpMethod = "POST"
+      let (data, _) = try await URLSession.shared.data(for: request)
+      let envelope = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+      XCTAssertEqual((envelope["data"] as? [String: Bool])?["held"], true)
+      app.terminate()
+    }
+  }
+
   @MainActor func testOpeningARowLandsOnWhatWaits() async throws {
     try await reset()
     let app = launch("light")

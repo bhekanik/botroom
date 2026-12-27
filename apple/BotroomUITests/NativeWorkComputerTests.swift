@@ -72,7 +72,10 @@ final class NativeWorkComputerTests: XCTestCase {
     reach(more.buttons["profile.activity"], in: more).tap()
     XCTAssertTrue(more.buttons["requests.past.intent-q2"].waitForExistence(timeout: 10))
     let older = more.buttons["requests.more"]
-    for _ in 0..<40 where !(older.exists && older.isHittable) { more.swipeUp(velocity: .fast) }
+    for _ in 0..<40 {
+      if older.exists && older.isHittable { break }
+      more.swipeUp(velocity: .fast)
+    }
     older.tap()
     XCTAssertTrue(older.waitForNonExistence(timeout: 10))
   }
@@ -257,7 +260,10 @@ final class NativeWorkComputerTests: XCTestCase {
     reach(large.buttons["profile.tab.work"], in: large).tap()
     _ = reach(large.staticTexts["Book the Whitby train"], in: large)
     capture(large, "work-ax")
-    for _ in 0..<16 where !large.buttons["profile.tab.computer"].isHittable { large.swipeDown(velocity: .fast) }
+    for _ in 0..<16 {
+      if large.buttons["profile.tab.computer"].isHittable { break }
+      large.swipeDown(velocity: .fast)
+    }
     reach(large.buttons["profile.tab.computer"], in: large).tap()
     _ = reach(large.buttons["computer.release"], in: large)
     capture(large, "computer-ax")
@@ -313,7 +319,10 @@ final class NativeWorkComputerTests: XCTestCase {
 
   @MainActor private func reach(_ element: XCUIElement, in app: XCUIApplication) -> XCUIElement {
     _ = element.waitForExistence(timeout: 3)
-    for _ in 0..<16 where !(element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 40) { app.swipeUp(velocity: .slow) }
+    for _ in 0..<16 {
+      if element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 40 { break }
+      app.swipeUp(velocity: .slow)
+    }
     XCTAssertTrue(element.exists && element.isHittable, app.debugDescription)
     return element
   }

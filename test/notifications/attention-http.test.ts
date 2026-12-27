@@ -134,6 +134,11 @@ test('a session reads its list and leaves receipts; a stale or foreign request c
     [3, 2, 1],
   );
   const [one, two, failed] = first.unread.map((event: { eventId: number }) => event.eventId);
+  const roster = await h.list(h.owner);
+  assert.equal(
+    roster.items.find((item: { eventId?: number }) => item.eventId === one)?.messageKey,
+    first.unread[0].messageKey,
+  );
   assert.deepEqual(
     (await h.list(h.naledi)).chats,
     [],

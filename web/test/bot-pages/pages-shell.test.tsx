@@ -115,3 +115,20 @@ test('a page with no script is given no channel: its links that leave the tree a
   fireEvent.load(frame());
   expect(spy).not.toHaveBeenCalled();
 });
+
+test('reopening the same page version reuses its source', async () => {
+  embed();
+  const fetch = vi.fn(async (_path: string) => new Response('saved source'));
+  vi.stubGlobal('fetch', fetch);
+  render(<Shell />);
+  const open = async () => {
+    await menu();
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'View source' }));
+    return screen.findByText('saved source');
+  };
+  const first = await open();
+  fireEvent.keyDown(first, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await open();
+  expect(fetch.mock.calls.filter(([path]) => String(path).includes('/_a/source'))).toHaveLength(1);
+});

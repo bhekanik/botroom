@@ -724,7 +724,6 @@ struct TranscriptList: View {
       updateReadingPosition()
     }
     .task(id: ObjectIdentifier(conversation)) {
-      if conversation.landsOnTarget { conversation.attention?.prepareVisit() }
       await conversation.open()
       await conversation.attention?.open(window: conversation.window)
     }
@@ -802,6 +801,8 @@ struct TranscriptList: View {
 
   private func configureReceipts() {
     receiptViewport.allowed = { receiptsAllowed }
+    receiptViewport.needsPreview = { conversation.attention?.needsInitialMeasurement == true }
+    receiptViewport.preview = { conversation.attention?.previewVisible($0) }
     receiptViewport.visible = { ids in
       Task {
         await conversation.attention?.recordVisible(
@@ -1290,7 +1291,7 @@ struct EarlierUnreadPill: View {
         }
         .buttonStyle(TactilePressStyle(scale: 0.96, hoverCornerRadius: 20))
         .padding(.top, 6)
-        .transition(.opacity)
+        .transition(.asymmetric(insertion: .identity, removal: .opacity))
         .accessibilityIdentifier("conversation.earlierUnread")
       }
     }

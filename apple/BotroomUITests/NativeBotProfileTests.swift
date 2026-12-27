@@ -321,9 +321,12 @@ final class NativeBotProfileTests: XCTestCase {
     header.tap()
     XCTAssertTrue(app.buttons["profile.close"].waitForExistence(timeout: 10), app.debugDescription)
     XCTAssertTrue(app.staticTexts["profile.status"].waitForExistence(timeout: 10))
-    let about = app.staticTexts["About"]
-    for _ in 0..<4 where !about.waitForExistence(timeout: 3) { app.swipeUp(velocity: .slow) }
-    XCTAssertTrue(about.exists, app.debugDescription)
+    let instructions = app.buttons["profile.instructions"]
+    for _ in 0..<4 {
+      if instructions.waitForExistence(timeout: 3) { break }
+      app.swipeUp(velocity: .slow)
+    }
+    XCTAssertTrue(instructions.exists, app.debugDescription)
   }
 
   @MainActor private func element(_ id: String, in app: XCUIApplication) -> XCUIElement {
@@ -333,7 +336,10 @@ final class NativeBotProfileTests: XCTestCase {
   }
 
   @MainActor private func reach(_ element: XCUIElement, in app: XCUIApplication) -> XCUIElement {
-    for _ in 0..<12 where !(element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 40) { app.swipeUp(velocity: .slow) }
+    for _ in 0..<12 {
+      if element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 40 { break }
+      app.swipeUp(velocity: .slow)
+    }
     XCTAssertTrue(element.exists && element.isHittable, app.debugDescription)
     return element
   }

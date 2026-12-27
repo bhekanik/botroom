@@ -13,7 +13,8 @@ struct MeetingCaptureSheet: View {
   @State private var showTranscriptInput = false
   @State private var submitting = false
   @State private var problem: String?
-  @State private var meetings: [Components.Schemas.MeetingRecord] = []
+  @State private var historyFailed = false
+  private var meetings: [Components.Schemas.MeetingRecord] { room.meetingHistory[botId] ?? [] }
   @Environment(\.dismiss) private var dismiss
 
   private var formattedElapsed: String {
@@ -111,6 +112,11 @@ struct MeetingCaptureSheet: View {
           Text("Capture for \(botName)")
         }
 
+        if historyFailed {
+          Section {
+            ProfileFailure(words: "Couldn’t load recent meetings.") { Task { await refreshHistory() } }
+          }
+        }
         if !meetings.isEmpty {
           Section("Recent meetings") {
             ForEach(meetings, id: \.id) { item in
@@ -154,15 +160,20 @@ struct MeetingCaptureSheet: View {
           Button("Done") { dismiss() }
         }
       }
-      .task { meetings = await room.recentMeetings(botId: botId) }
+      .task(id: botId) { await refreshHistory() }
     }
+  }
+
+  private func refreshHistory() async {
+    let loaded = await room.refreshMeetings(botId: botId)
+    if !Task.isCancelled { historyFailed = !loaded }
   }
 
   private func deleteButton(_ item: Components.Schemas.MeetingRecord) -> some View {
     Button("Delete", role: .destructive) {
       Task {
-        if await room.deleteMeeting(id: item.id) {
-          meetings.removeAll { $0.id == item.id }
+        if !(await room.deleteMeeting(id: item.id, botId: botId)) {
+          problem = "Couldn’t delete the meeting."
         }
       }
     }
@@ -201,9 +212,8 @@ struct MeetingCaptureSheet: View {
       )
       submitting = false
       switch result {
-      case .success(let created):
+      case .success:
         title = ""
-        meetings.insert(created, at: 0)
       case .failure(let error):
         problem = errorMessage(error)
       }
@@ -224,11 +234,10 @@ struct MeetingCaptureSheet: View {
       )
       submitting = false
       switch result {
-      case .success(let created):
+      case .success:
         title = ""
         transcript = ""
         showTranscriptInput = false
-        meetings.insert(created, at: 0)
       case .failure(let error):
         problem = errorMessage(error)
       }

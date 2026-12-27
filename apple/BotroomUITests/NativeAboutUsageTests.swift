@@ -272,7 +272,10 @@ final class NativeAboutUsageTests: XCTestCase {
   }
 
   @MainActor private func reach(_ element: XCUIElement, in app: XCUIApplication, swipes: Int = 24) -> XCUIElement {
-    for _ in 0..<swipes where !(element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 40) { app.swipeUp(velocity: .slow) }
+    for _ in 0..<swipes {
+      if element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 40 { break }
+      app.swipeUp(velocity: .slow)
+    }
     XCTAssertTrue(element.exists && element.isHittable, app.debugDescription)
     return element
   }

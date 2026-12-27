@@ -196,6 +196,8 @@ import Testing
       return
     }
     #expect(list.map(\.id) == ["del_42"])
+    #expect(webhooks.deliveries[id]?.map(\.id) == ["del_42"])
+    #expect(webhooks.deliveries["other"] == nil)
 
     guard case .success(let replayOut) = await webhooks.replayDelivery(triggerId: id, deliveryId: "del_42", operationId: "op-9") else {
       Issue.record("replayDelivery failed")
@@ -208,6 +210,7 @@ import Testing
       Issue.record("deleteWebhook failed")
       return
     }
+    #expect(webhooks.deliveries[id] == nil)
     #expect(deleted.deleted == true)
     #expect(webhooks.notice == "Trigger deleted")
     #expect(try await server.body("/api/v1/webhooks/\(id)/delete") == #"{"expectedRevision":2}"#)

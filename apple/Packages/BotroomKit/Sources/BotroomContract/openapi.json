@@ -2291,6 +2291,9 @@
                 "kind": {
                   "type": "string"
                 },
+                "messageKey": {
+                  "type": "string"
+                },
                 "priority": {
                   "type": "string"
                 },

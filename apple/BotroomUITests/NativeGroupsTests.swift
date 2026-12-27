@@ -245,7 +245,10 @@ final class NativeGroupsTests: XCTestCase {
   }
 
   @MainActor private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
-    for _ in 0..<6 where !element.exists || !element.isHittable { app.swipeUp() }
+    for _ in 0..<6 {
+      if element.exists && element.isHittable { break }
+      app.swipeUp()
+    }
     XCTAssertTrue(element.waitForExistence(timeout: 5), app.debugDescription)
   }
 

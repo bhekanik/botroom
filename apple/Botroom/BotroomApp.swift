@@ -99,9 +99,13 @@ struct BotroomApp: App {
 
   @MainActor
   private func buildSharedSnapshot() -> BotroomSharedSnapshot {
-    guard let profile = account.currentProfile, let room = rooms.room(for: profile) else {
-      return BotroomSharedSnapshot(signedIn: false)
+    guard let profile = account.currentProfile else { return BotroomSharedSnapshot() }
+    let room = rooms.room(for: profile)
+    if room?.hasFreshSnapshot != true, room?.attentionCount == nil, room?.attention.snapshot == nil {
+      let cached = BotroomSharedSnapshot.load()
+      if cached.signedIn, cached.partition == profile.partition { return cached }
     }
+    guard let room else { return BotroomSharedSnapshot() }
     let source = room.rosterBots.isEmpty ? room.bots : room.rosterBots
     let unreadChats = room.attention.snapshot?.unreadChats ?? []
     let bots = source.map { bot -> SharedBotSummary in
@@ -530,7 +534,8 @@ struct BotroomApp: App {
     let waitingPart = (room.attention.snapshot?.items ?? []).map { item in
       "\(item.id):\(item.section.rawValue):\(item.detail)"
     }.joined(separator: "|")
-    return "\(profile.partition)#\(appLock.covered)#\(room.attentionCount ?? 0)#\(botsPart)#\(waitingPart)"
+    let unread = room.attention.snapshot?.unreadChats.sorted().joined(separator: "|") ?? ""
+    return "\(profile.partition)#\(appLock.covered)#\(room.hasFreshSnapshot)#\(unread)#\(room.attentionCount ?? 0)#\(botsPart)#\(waitingPart)"
   }
 
   var body: some Scene {

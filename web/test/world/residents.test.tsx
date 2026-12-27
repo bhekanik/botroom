@@ -1,3 +1,4 @@
+import { World } from '@/world/World';
 import { act, fireEvent, render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { roomById } from '@/world/scenes/rooms';
@@ -70,5 +71,31 @@ it('lights the Studio from the window or the two lamps as a bot crosses the room
   for (let i = 0; i < 100; i++) {
     const delta = direction(i / 100, 0.81, true) - direction((i + 1) / 100, 0.81, true);
     expect(Math.abs(delta)).toBeLessThan(0.2);
+  }
+});
+
+it.each([
+  [390, 338],
+  [1168, 900],
+])('places residents before the animation clock runs at %i by %i', (w, h) => {
+  const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(w);
+  const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(h);
+  try {
+    const clock = { add: () => ({ wake: vi.fn(), remove: vi.fn() }), pending: () => 0 };
+    const bot: WorldBot = {
+      id: 'pa',
+      name: 'PA',
+      face: seededFace('pa'),
+      activity: { state: 'idle', label: 'Free', chatId: null },
+    };
+    const view = render(
+      <World bots={[bot]} scene={roomById('studio')!} clock={clock} onOpen={vi.fn()} />,
+    );
+    expect(
+      view.container.querySelector<HTMLElement>('[data-world-bot]')?.style.transform,
+    ).toContain('translate3d');
+  } finally {
+    width.mockRestore();
+    height.mockRestore();
   }
 });
