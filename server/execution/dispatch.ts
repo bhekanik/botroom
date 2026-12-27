@@ -170,6 +170,10 @@ export function dispatch(ex: Execution, job: Job) {
       id: job.id,
       botId: job.botId,
       deadline: until,
+      personalProfile:
+        job.mode === 'full' &&
+        worker.access === 'full' &&
+        (job.input.kind === 'shell' || job.input.kind === 'agent'),
       ...(nativeLease ? { nativeLease } : {}),
       ...(job.input.kind === 'agent' && ex.approvalAllowed(job) ? { approvals: true } : {}),
       ...(job.input.kind === 'agent' && ['full', 'ask'].includes(job.mode)

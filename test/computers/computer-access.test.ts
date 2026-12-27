@@ -47,6 +47,7 @@ type Frame = {
     id: string;
     command?: string;
     fullAccess?: boolean;
+    personalProfile?: boolean;
     approvals?: boolean;
     writes?: boolean;
   };
@@ -408,7 +409,9 @@ test('the worker refuses shell and full-access native work unless its own config
     { send: () => {}, shellBinary: () => '/bin/sh' },
   );
   t.after(() => worker.close());
-  assert.equal((await worker.inventory()).capabilities.includes('exec:general'), false);
+  const { capabilities } = await worker.inventory();
+  assert.equal(capabilities.includes('exec:general'), false);
+  assert.equal(capabilities.includes('protocol:personal_profile_v1'), false);
   worker.config.engines.codex = { binary: native };
   await worker.execute(
     {
@@ -503,6 +506,7 @@ test('Ask every time: every command waits for an owner card that shows the comma
   execution.tick();
   assert.equal(execution.job(first.id)!.status, 'running');
   assert.equal(mac.executes()[0]!.job.command, 'ls ~/code');
+  assert.equal(mac.executes()[0]!.job.personalProfile, false);
   execution.receive(
     mac.workerId,
     fake<WorkerMessage>({
@@ -535,6 +539,7 @@ test('Full access with auto-review: reads run at once, risky commands wait, and 
   const { execution, pair, shell, audit, save } = coordinator(t);
   const mac = pair('Mac', { access: 'full' });
   const read = shell(mac, 'mxr --local-read now');
+  assert.equal(mac.executes()[0]!.job.personalProfile, true);
   assert.equal(execution.job(read.id)!.status, 'running');
   assert.equal(mac.executes()[0]!.job.command, 'mxr --local-read now');
   assert.deepEqual(audit(read), ['allowed']);
@@ -608,6 +613,7 @@ test('native work on a full computer runs in full-access mode and its actions go
   assert.equal(execution.job(job.id)!.mode, 'full');
   const frame = mac.executes()[0]!;
   assert.equal(frame.job.fullAccess, true);
+  assert.equal(frame.job.personalProfile, true);
   assert.equal(frame.job.approvals, true);
   assert.equal(frame.job.writes, true);
   const ask = (id: string, command: string) => {
@@ -1110,7 +1116,9 @@ test('the command string reaches the shell as exactly one -c argument', async (t
     { mode: 0o700 },
   );
   const { worker } = generalWorker(t, () => fake);
-  assert.ok((await worker.inventory()).capabilities.includes('exec:general'));
+  const { capabilities } = await worker.inventory();
+  assert.ok(capabilities.includes('exec:general'));
+  assert.ok(capabilities.includes('protocol:personal_profile_v1'));
   const command = `echo "a b" '; touch pwned' $(id) && rm -rf ~/x | cat`;
   await worker.execute(
     {

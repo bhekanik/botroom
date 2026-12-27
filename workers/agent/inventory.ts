@@ -4,6 +4,7 @@ import { runProcess, sanitizedEnv } from '../process.ts';
 import { probeNative } from '../native.ts';
 import {
   COMPUTER_FILES_CAPABILITY,
+  PERSONAL_PROFILE_CAPABILITY,
   COMPUTER_HOME_CLEAR_CAPABILITY,
 } from '../protocol/computer-files.ts';
 import { BROWSE_LABELS_CAPABILITY } from '../protocol/computer-browse.ts';
@@ -119,7 +120,7 @@ export async function inventory(agent: WorkerAgent): Promise<WorkerInventory> {
   ];
   if (agent.config.engines.codex) capabilities.push('native-lease:codex-v1');
   if (agent.config.approvals) capabilities.push('approval:native');
-  if (agent.config.generalExecution) capabilities.push('exec:general');
+  if (agent.config.generalExecution) capabilities.push('exec:general', PERSONAL_PROFILE_CAPABILITY);
   let containment: ReportedContainment | undefined;
   if (
     agent.computers &&

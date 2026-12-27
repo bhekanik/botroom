@@ -57,6 +57,7 @@ export type DispatchedJob = WithoutModel<JobInput> & {
   nativeLease?: NativeLeaseWitness;
   approvals?: true;
   fullAccess?: true;
+  personalProfile?: boolean;
   writes?: boolean;
   sessionId?: string;
   model?: string;

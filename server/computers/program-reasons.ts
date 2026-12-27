@@ -1,3 +1,4 @@
+import { pythonDiagnostic } from './python-diagnostic.ts';
 import {
   INTERPRETERS,
   SHELLS,
@@ -422,6 +423,16 @@ export function programReasons(
       }
       const code = script?.text ?? '';
       const hasSecretRef = words.some((w) => /\{\{secret:/i.test(w.text));
+      if (
+        /^python(?:3(?:\.\d+)?)?$/.test(program) &&
+        texts[0] === '-c' &&
+        words.length === 2 &&
+        !script?.dynamic &&
+        !hasSecretRef
+      ) {
+        const diagnostic = pythonDiagnostic(code);
+        if (diagnostic) return ctx.recurse(diagnostic);
+      }
       const riskyInline =
         hasSecretRef ||
         /\b(rm\s+-rf|rmtree|unlink|sudo|chmod\s+777|subprocess\.(run|Popen|call)|os\.system|execSync|spawnSync|child_process)\b/i.test(

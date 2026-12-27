@@ -418,3 +418,34 @@ test('a remembered command also clears the same native action', (t) => {
   assert.equal(ask('a1', `sh -c '${MARKER}'`).status, 'approved');
   assert.equal(ask('a2', `bash -c '${MARKER}'`).status, 'pending');
 });
+
+test('Full access reviews a literal Python diagnostic as the underlying command', () => {
+  const code =
+    'import json,os,subprocess; p=os.path.expanduser("~/.local/bin/sample-cli"); assert os.access(p,os.X_OK), "missing"; r=subprocess.run([p,"doctor","-f","json"],capture_output=True,text=True,timeout=30); print("exit",r.returncode); d=json.loads(r.stdout) if r.stdout.strip() else {}; print("fields",list(d) if isinstance(d,dict) else type(d).__name__); print({k:v for k,v in d.items() if k.replace("_", "").lower() in ("version","reachable") and isinstance(v,(str,bool,int))})';
+  const review = (script: string, level = 'full') =>
+    decideComputerRun({ command: "python3 -c '" + script + "'", level });
+  assert.equal(review(code).decision, 'allow');
+  assert.equal(review(code, 'ask').decision, 'ask');
+  assert.equal(
+    decideComputerRun({
+      command: "python3 -c '" + code + "'",
+      level: 'full',
+      rules: [{ id: 1, rule: { program: 'sample-cli', decision: 'deny' } }],
+    }).decision,
+    'deny',
+  );
+  assert.equal(
+    review('import subprocess; subprocess.run(["sample-cli","--version"])').decision,
+    'allow',
+  );
+  for (const unsafe of [
+    code.replace('sample-cli', 'bash'),
+    code.replace('doctor', 'send'),
+    code.replace('p,"doctor"', 'cmd,"doctor"'),
+    code.replace('text=True', 'shell=True'),
+    code + '; print(os.system("id"))',
+    code + '; subprocess.run(["sample-cli","send"])',
+    code.replace('r.stdout', 'open("private")'),
+  ])
+    assert.equal(review(unsafe).decision, 'ask', unsafe);
+});

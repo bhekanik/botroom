@@ -53,6 +53,7 @@ type JobCommon = {
   cwd?: unknown;
   approvals?: unknown;
   fullAccess?: unknown;
+  personalProfile?: unknown;
 };
 export type FileJob = JobCommon & {
   kind: 'file';

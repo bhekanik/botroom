@@ -224,7 +224,7 @@ The limit that must be stated rather than implied: none of this isolates the wor
 
 ## General execution: the person hands over their own account
 
-Full access means what it says. A bot can run any command as the person, with their `PATH`, installed tools and signed-in CLIs, in any folder, and can reach the network. Its `HOME` is its own, so the person's SSH keys and agent, cloud credentials and keychain are not used by default (D-570); a command can still read their files by absolute path. There is no command allow-list. Anything that would claim otherwise was rejected: a shell-level guard that refused plain `curl` failed nine security and vault tests and was withdrawn, and a per-command allow-list was rejected as friction (D-284).
+Full access means what it says. A bot can run any command as the person, with their `PATH`, installed tools and signed-in CLIs, in any folder, and can reach the network. Full access uses the person's home and CLI profiles, including file-backed SSH and cloud credentials. The worker still filters inherited environment variables. It does not forward the SSH agent. There is no command allow-list (D-284).
 
 ### Two sides must both agree
 
@@ -268,7 +268,7 @@ The bot's `computer_run` tool queues a `shell` job pinned to one named computer:
   "timeoutMs": 120000, "workspaceId": "~" }
 ```
 
-The worker runs it as `<login shell> -c <command>` with the whole string as one argument, never interpolated into another layer. The login shell is the account's shell from the user database, `/bin/sh` when there is none. The command runs in the bot's own home, where no profile is read, so the worker reads the person's login `PATH` once with their own `HOME` and gives it to the job, behind `bot-bin` (D-570). `cwd` is absolute or `~/` and defaults to the person's home directory; inside the command, `~` is the bot's home.
+The worker runs it as `<login shell> -c <command>` with the whole string as one argument, never interpolated into another layer. The login shell is the account's shell from the user database, `/bin/sh` when there is none. Full access uses the person's home and login `PATH`. Ask every time keeps the separate bot home and puts `bot-bin` first (D-570). The working directory defaults to the person's home in both modes.
 
 | Bound | Value |
 |---|---|
@@ -276,7 +276,7 @@ The worker runs it as `<login shell> -c <command>` with the whole string as one 
 | timeout | `timeoutMs` 1,000 to 600,000 ms; the effective deadline is the earlier of the job deadline and now + `timeoutMs` |
 | output | 128 KiB per stream locally, 3,000-character events, 60 KiB serialised result |
 | job | one lease of up to 10 minutes; a native agent job renews its lease while it makes progress, as a bot computer does (D-798). Stop, cancel and the spend limit end it |
-| environment | the bot's own `HOME` and XDG folders, `bot-bin` then the person's login `PATH`, and an allow list of locale, terminal, `TMPDIR` and user-name variables; nothing else (D-570). Signed-in CLI wrappers in `bot-bin` restore `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `XDG_RUNTIME_DIR`, and `DBUS_SESSION_BUS_ADDRESS` from the worker process (`workers/bot-home.ts`) while plain bot shells never receive `XDG_RUNTIME_DIR` or `DBUS_SESSION_BUS_ADDRESS` |
+| environment | Full access uses the person's `HOME`, login `PATH` and profile settings. Other modes use the bot home and signed-in CLI wrappers (D-570). Both filter inherited variables. See [worker environments](../workers.md). |
 
 A bot's shell and native jobs use the allow list above. Connector jobs, configured commands and probes run as the person, and their environment is scrubbed instead: exact and case-insensitive on these prefixes: `OPENAI_`, `ANTHROPIC_`, `CLAUDE_`, `CLAUDECODE`, `CODEX_`, `GEMINI_`, `GOOGLE_`, `GCLOUD_`, `AWS_`, `AZURE_`, `BEDROCK_`, `VERTEX_`, `BOTROOM_`, `E2B_`, `INFISICAL_`, `AGENT_VAULT_`, `TAILSCALE_`, `TS_AUTHKEY`, `OP_SERVICE_ACCOUNT_TOKEN`, `OP_SESSION_`, `NODE_OPTIONS`, `NODE_PATH`, `SSH_AUTH_SOCK`, `SSH_AGENT_PID`, and any name ending in `_TOKEN`, `_SECRET`, `_PASSWORD` or `_API_KEY`. A child that can see `OPENAI_` or `BOTROOM_` values can spend or impersonate without a job (D-288). The person's profile can still set its own.
 
@@ -315,7 +315,7 @@ A readiness probe is not proof that every request will succeed. An expired login
 
 ### An engine child gets the PATH and its own sign-in, not the credentials
 
-The child inherits the account's `PATH`, the bot's own `HOME` (D-570) and none of the account's provider credentials; the scrub list above applies here too. Claude additionally disables user, project and local settings and inherited MCP configuration, so a file in the home cannot change how the engine behaves (D-288). Customised hooks and MCP integrations are outside this adapter.
+Full-access native jobs use the person's home and login path. Other native jobs keep the separate bot home (D-570). Both filter inherited credentials. The Claude adapter disables settings and inherited MCP configuration for jobs without general execution.
 
 Cheap hardening applies to native jobs regardless: a per-bot `HOME` where the layout allows it, and `~/.ssh`, `~/.aws` and the keychain never inherited (D-384).
 

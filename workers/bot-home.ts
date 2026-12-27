@@ -131,6 +131,15 @@ export function botEnvironment(
   return { ...env, ...extra };
 }
 
+export function personalEnvironment(home: string, path: string, staging: string) {
+  const env = botEnvironment(home, path, process.env, { BOTROOM_BOT_HOME: staging });
+  for (const key of SIGNED_IN_ENV) {
+    if (process.env[key] === undefined) delete env[key];
+    else env[key] = process.env[key];
+  }
+  return env;
+}
+
 const quote: (value: unknown) => string = (value) => `'${String(value).replaceAll("'", `'\\''`)}'`;
 
 export function writeBotBin(
