@@ -7,7 +7,14 @@ import {
 } from '../../workers/protocol/computer-files.ts';
 import { validateAction } from '../../workers/protocol/computer-actions.ts';
 import type { ComputerAction, ComputerFault, ProviderCallOptions } from './manager.ts';
-import { browseDestination, frameOf, FRAME_STEPS } from '../../workers/protocol/computer-browse.ts';
+import {
+  browseControls,
+  browseDestination,
+  compactFields,
+  frameOf,
+  FRAME_STEPS,
+} from '../../workers/protocol/computer-browse.ts';
+import type { BrowseControl } from '../../workers/protocol/computer-browse.ts';
 import {
   egressWithBrowseOrigins,
   fitDoorHosts,
@@ -188,7 +195,14 @@ export async function act(
     { botId, jobId },
   )) as Record<string, unknown>;
   const restarted = restartsOf(result?.browserRestarts);
-  const outcome = outcomeOf(validated, result, reach, browseOptions);
+  const outcome = outcomeOf(
+    validated,
+    validated.type === 'browse' && !host.labelsOmitTypedValues(workerId)
+      ? withoutFieldLabels(result)
+      : result,
+    reach,
+    browseOptions,
+  );
   return restarted ? { ...outcome, restarted } : outcome;
 }
 
@@ -199,6 +213,16 @@ function restartsOf(value: unknown): number[] | null {
     .filter((ms) => Number.isFinite(ms) && ms >= 0 && ms <= 86_400_000)
     .slice(-5) as number[];
   return times.length ? times : null;
+}
+
+function withoutFieldLabels(result: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(result?.controls)) return result;
+  return {
+    ...result,
+    controls: browseControls(result.controls).map((control): BrowseControl =>
+      control.tag === 'input' || control.tag === 'textarea' ? { ...control, text: '' } : control,
+    ),
+  };
 }
 
 function outcomeOf(
@@ -283,14 +307,10 @@ function outcomeOf(
                   }
                 : {}),
               ...(Array.isArray(result.controls)
-                ? {
-                    controls: result.controls
-                      .filter((control) => typeof control === 'string' && control.length <= 200)
-                      .slice(0, 40),
-                  }
+                ? { controls: browseControls(result.controls) }
                 : {}),
             }
-          : {}),
+          : compactFields(validated.op, result)),
         ...(validated.op === 'locate'
           ? {
               control:

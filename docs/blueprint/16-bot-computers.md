@@ -268,7 +268,7 @@ A bot's whole interface to its computer is eight typed actions. A closed schema 
 Rules that are not obvious from the table:
 
 - Any field not listed for that action fails `invalid_action`; a browse step cannot carry a `script`, and no action accepts free-form keys.
-- `read` returns up to 10,000 characters with `offset`/`nextOffset` pagination, `truncated`, `links` (up to 120), and `controls` (up to 40); every browse step returns `{ok, op, url, title}`.
+- `read` returns up to 10,000 characters with `offset`/`nextOffset` pagination, `truncated`, `links` (up to 120), and `controls` (up to 80). `open`, `click`, `fill` and `back` return up to 4,500 characters of text and up to 60 controls, and a batch `fill` also returns `filled` and `failed`. Every browse step except `secret_fill` returns `{ok, op, url, title}`. A control's label never shows what was typed in it, apart from a date in a date field (D-1285).
 - A `credential` is a name, `^[a-z][a-z0-9_]{0,47}$`; the value is added by the coordinator at dispatch and never returned.
 - Every input action, including `shell`, marks the primary `dirty` before it is sent. A screenshot alone does not. `dirty` never invalidates an older committed checkpoint.
 - Coordinates are integers inside the fixed 1024×768 desktop. The accessibility-tree action is its own typed op, `desktop`, with its own fields ([17](17-browser-and-desktop-use.md), D-500). A coordinate click is the last resort, for a surface with no tree.
