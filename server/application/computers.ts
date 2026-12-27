@@ -40,7 +40,11 @@ import type { Principal } from '../access/index.ts';
 import { ApplicationFailure, requireBot } from '../access/index.ts';
 import { viewAssetPath } from '../computers/index.ts';
 import type { PersonView, ViewAsset } from '../computers/index.ts';
-import { readViewerDocument, viewerUnavailable } from './computer-view-document.ts';
+import {
+  createViewerAssetCache,
+  readViewerDocument,
+  viewerUnavailable,
+} from './computer-view-document.ts';
 import { parseInput, runtimeFailure, sessionOnly } from './refusals.ts';
 import type { ComputerDependencies } from './computers-types.ts';
 
@@ -58,13 +62,14 @@ const BAD_BODY = {
   act: '{jobId, action}',
   release: '{jobId, status?, attestation?}',
   takeover: '{jobId, note?}',
-  handback: '{jobId}',
+  handback: '{jobId, note?, resume?}',
   dismissTakeover: '{jobId}',
   stop: '{}',
   range: '{cidr, reason, expiresAt} or {remove: true}',
 };
 
 export function createComputerApplication(deps: ComputerDependencies) {
+  const viewerAssets = createViewerAssetCache();
   async function write<I, O>(
     principal: Principal,
     what: string,
@@ -350,6 +355,7 @@ export function createComputerApplication(deps: ComputerDependencies) {
       await deps.assertPrincipal(principal);
       sessionOnly(principal, 'see a bot’s computer screen');
       deps.seeBot(principal, botId);
+      deps.ownsBot(principal, botId);
       const still = deps.still(botId);
       if (!still)
         throw new ApplicationFailure('not_found', 'This bot’s computer has shown nothing yet.');
@@ -374,7 +380,7 @@ export function createComputerApplication(deps: ComputerDependencies) {
     openBotComputerView: openView,
     async readBotComputerViewDocument(principal: Principal, chatId: string) {
       const view = await openView(principal, chatId);
-      const document = await readViewerDocument(view);
+      const document = await readViewerDocument(view, viewerAssets);
       await deps.assertPrincipal(principal);
       if (!view.current()) throw viewerUnavailable();
       return document;

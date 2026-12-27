@@ -8,6 +8,11 @@ import {
   verificationReason,
 } from '../../server/computers/needs-human.ts';
 import { requestTakeover } from '../../server/computers/cloud-takeover.ts';
+import { act as hostAct } from '../../server/computers/host-actions.ts';
+import type { WorkerHostProvider } from '../../server/computers/worker-host.ts';
+import { handback, release as releaseStep } from '../../server/computers/cloud-steps.ts';
+import { formatToolStatus } from '../../server/bots/status-label.ts';
+import { toolName, askWords } from '../../contracts/index.ts';
 import { CORE_TOOLS } from '../../server/runtime/core-tools.ts';
 import {
   ComputerManager,
@@ -359,4 +364,334 @@ test('reconcile stops retrying non-recoverable egress_route_mismatch until the c
   await manager.reconcile();
   assert.equal(refreshCalls, 2);
   assert.equal(manager.data.computers[0]!.problem, null);
+});
+
+test('host-actions preserves structured BrowseControl objects and compact browse snapshots', async () => {
+  const control = { tag: 'input', role: 'text', text: 'Email address', name: 'email' };
+  const fakeHost = (result: Record<string, unknown>) =>
+    ({
+      parse: () => ({ workerId: 'w1', local: 'c1' }),
+      egressCall: async () => result,
+      egressBoundary: () => ({ publicWeb: true, grantsOnly: false }),
+      browseOrigins: [],
+      onEgressDenied: undefined,
+      onEgressCrossings: undefined,
+    }) as unknown as WorkerHostProvider;
+
+  const read = (await hostAct(
+    fakeHost({
+      ok: true,
+      url: 'https://example.com/login',
+      title: 'Sign in',
+      text: 'Enter your email',
+      controls: [control],
+      links: ['https://example.com/help'],
+    }),
+    'w1/c1',
+    { type: 'browse', op: 'read', timeoutMs: 10_000 },
+    {},
+  )) as Record<string, unknown>;
+  assert.deepEqual(read.controls, [control]);
+
+  const filled = (await hostAct(
+    fakeHost({
+      ok: true,
+      url: 'https://example.com/step2',
+      title: 'Step 2',
+      text: 'Choose your slot',
+      controls: [{ tag: 'button', role: 'button', text: 'Continue', name: null }],
+      filled: 3,
+      failed: ['optional_note'],
+    }),
+    'w1/c1',
+    {
+      type: 'browse',
+      op: 'fill',
+      fields: [{ target: 'Email', text: 'sam@example.com' }],
+      timeoutMs: 10_000,
+    },
+    {},
+  )) as Record<string, unknown>;
+  assert.equal(filled.text, 'Choose your slot');
+  assert.equal(filled.filled, 3);
+  assert.deepEqual(filled.failed, ['optional_note']);
+  assert.deepEqual(filled.controls, [
+    { tag: 'button', role: 'button', text: 'Continue', name: null },
+  ]);
+});
+
+test('needsHuman protects waiting computer from idle reaping and exposes control/needs metadata', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  let now = 1_700_000_000_000;
+  let paused = 0;
+  let currentLabels: Record<string, string> = {};
+  const provider = {
+    configured: () => true,
+    supportsPersistent: () => false,
+    containsTakeover: () => true,
+    contain: async () => {},
+    create: async ({ labels }: { labels: Record<string, string> }) => {
+      currentLabels = labels;
+      return { id: 'host-1/c1', state: 'running', labels };
+    },
+    list: async () => [{ id: 'host-1/c1', state: 'running', labels: currentLabels }],
+    inspect: async () => ({ id: 'host-1/c1', state: 'running', labels: currentLabels }),
+    pause: async () => {
+      paused++;
+    },
+    validate: async () => {},
+    setTimeout: async () => {},
+  } as unknown as ComputerProvider;
+  const manager = new ComputerManager({
+    db,
+    provider,
+    now: () => now,
+    tickMs: 0,
+    inUse: () => false,
+    config: { enabled: true, budgetMinutes: 100, idleMs: 60_000 },
+  });
+  t.after(async () => {
+    await manager.close();
+    db.close();
+  });
+  const lease = (await manager.acquire('job-1', { botId: 'bot-1' })) as LeaseGrant;
+  assert.equal(lease.status, 'leased');
+  const computer = manager.data.computers[0]!;
+  computer.needsHuman = {
+    at: now,
+    host: 'bank.example.com',
+    reason: 'Please complete 2FA',
+    requested: true,
+  };
+  now += 120_000;
+  assert.equal(manager.needed(computer), true);
+  assert.equal(manager.idle(computer), false);
+  await manager.reconcile();
+  assert.equal(paused, 0);
+
+  const statusBefore = manager.status().computers[0]!;
+  assert.equal(statusBefore.needsHumanHost, 'bank.example.com');
+  assert.equal(statusBefore.controlSince, null);
+
+  await manager.takeover(lease, { person: 'person:owner' });
+  const statusHeld = manager.status().computers[0]!;
+  assert.equal(statusHeld.controlSince, now);
+  assert.equal(statusHeld.controlExpiresAt, now + 5 * 60_000);
+});
+
+test('bot cloud_release cannot kill a computer while a person holds control, and handback forwards notes', async () => {
+  const computer = fakeComputer();
+  computer.lease = { leaseId: 'l1', jobId: 'job-1', rootId: 'r1', generation: 1, deadline: 0 };
+  computer.control = { by: 'person:owner', since: 1000, lastInput: 1000, note: null };
+  computer.needsHuman = { at: 900, host: 'shop.example.com', reason: 'Sign in', requested: true };
+  let releasedCalled = false;
+  let handedBack: Record<string, unknown> | null = null;
+  let handbackNote: string | null = null;
+  const cloud = {
+    authorize: () => {},
+    lease: () => ({
+      status: 'leased',
+      computerId: 'comp-1',
+      providerId: 'prov-1',
+      checkpointId: null,
+      ...computer.lease!,
+    }),
+    controlledLease: () => ({
+      status: 'leased',
+      computerId: 'comp-1',
+      providerId: 'prov-1',
+      checkpointId: null,
+      ...computer.lease!,
+    }),
+    stills: { describe: () => ({ line: 'opening shop.example.com', version: 1 }) },
+    store: { chat: () => ({ botId: 'bot-1' }) },
+    manager: {
+      data: { computers: [computer] },
+      release: async (_lease: unknown, opts?: { keepIfControlled?: boolean }) => {
+        if (opts?.keepIfControlled && computer.control) return { kept: true };
+        releasedCalled = true;
+        return { paused: true };
+      },
+      handback: async (_lease: unknown, opts: { note?: string | null }) => {
+        handbackNote = opts.note ?? null;
+        const changed = Boolean(computer.control);
+        const hadNeedsHuman = Boolean(computer.needsHuman);
+        const lastHost = computer.needsHuman?.host ?? null;
+        computer.control = null;
+        computer.needsHuman = null;
+        return { controller: 'bot', revision: 2, changed, hadNeedsHuman, lastHost };
+      },
+    },
+    onStateChange: () => {},
+    onHandBack: (info: Record<string, unknown>) => {
+      handedBack = info;
+    },
+  } as unknown as Cloud;
+
+  const kept = await releaseStep(cloud, { jobId: 'job-1', chatId: 'chat-1', owner: false });
+  assert.equal(releasedCalled, false);
+  assert.equal((kept as { status: string }).status, 'kept');
+
+  await handback(cloud, {
+    jobId: 'job-1',
+    chatId: 'chat-1',
+    note: 'Signed in and selected Tuesday delivery',
+  });
+  assert.equal(handbackNote, 'Signed in and selected Tuesday delivery');
+  assert.equal(
+    (handedBack as { note?: string } | null)?.note,
+    'Signed in and selected Tuesday delivery',
+  );
+  assert.equal((handedBack as { lastHost?: string } | null)?.lastHost, 'shop.example.com');
+
+  handedBack = null;
+  await handback(cloud, {
+    jobId: 'job-1',
+    chatId: 'chat-1',
+    note: 'Duplicate click after control already returned',
+  });
+  assert.equal(handedBack, null);
+});
+
+test('serialized takeover blocks concurrent bot cloud_release, deduplicates concurrent handback, sanitizes UTF-8 notes, and isolates chat needsHuman', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  db.exec(
+    `CREATE TABLE cloud_bindings (id TEXT PRIMARY KEY, requestKey TEXT UNIQUE NOT NULL, chatId TEXT NOT NULL, botId TEXT NOT NULL, rootId TEXT NOT NULL, lease TEXT, created INTEGER NOT NULL, owner INTEGER NOT NULL DEFAULT 0)`,
+  );
+  let releaseContain!: () => void;
+  const containStarted = new Promise<void>((resolve) => {
+    releaseContain = resolve;
+  });
+  let finishContain!: () => void;
+  const containGate = new Promise<void>((resolve) => {
+    finishContain = resolve;
+  });
+  let state = 'running';
+  const provider = {
+    configured: () => true,
+    containsTakeover: () => true,
+    create: async ({ labels }: { labels: Record<string, string> }) => ({
+      id: 'host-1/c-race',
+      state: 'running',
+      labels,
+    }),
+    resume: async () => ({ id: 'host-1/c-race', state: 'running', labels: {} }),
+    list: async () => [{ id: 'host-1/c-race', state, labels: {} }],
+    inspect: async () => ({ id: 'host-1/c-race', state, labels: {} }),
+    pause: async () => {
+      state = 'paused';
+    },
+    contain: async () => {
+      releaseContain();
+      await containGate;
+    },
+    validate: async () => {},
+    setTimeout: async () => {},
+  } as unknown as ComputerProvider;
+  const manager = new ComputerManager({
+    db,
+    provider,
+    tickMs: 0,
+    config: { enabled: true, budgetMinutes: 100 },
+  });
+  t.after(async () => {
+    await manager.close();
+    db.close();
+  });
+
+  const lease = (await manager.acquire('job-race', { botId: 'bot-1' })) as LeaseGrant;
+  assert.equal(lease.status, 'leased');
+  db.prepare('INSERT INTO cloud_bindings VALUES (?,?,?,?,?,?,?,0)').run(
+    'job-old',
+    'rk-old',
+    'chat-a',
+    'bot-1',
+    'root-a',
+    JSON.stringify({ ...lease, jobId: 'job-old' }),
+    1000,
+  );
+  db.prepare('INSERT INTO cloud_bindings VALUES (?,?,?,?,?,?,?,0)').run(
+    'job-race',
+    'rk-race',
+    'chat-b',
+    'bot-1',
+    'root-b',
+    JSON.stringify(lease),
+    2000,
+  );
+  manager.data.computers[0]!.needsHuman = {
+    at: Date.now(),
+    host: 'bank.example.com',
+    reason: 'Approve 2FA',
+    requested: true,
+  };
+
+  const handbackCalls: Record<string, unknown>[] = [];
+  const cloud = {
+    db,
+    manager,
+    authorize: () => {},
+    requireHosts: () => {},
+    ownerOf: () => 'owner',
+    binding: (id: string) => ({ id, botId: 'bot-1', owner: 0, lease: JSON.stringify(lease) }),
+    lease: () => lease,
+    controlledLease: () => lease,
+    controlError: (err: unknown) => err,
+    stills: { describe: () => null },
+    store: { chat: () => ({ botId: 'bot-1' }) },
+    onStateChange: () => {},
+    onHandBack: (info: Record<string, unknown>) => {
+      handbackCalls.push(info);
+    },
+  } as unknown as Cloud;
+
+  const { clearNeedsHumanForChat } = await import('../../server/computers/cloud-takeover.ts');
+  assert.equal(clearNeedsHumanForChat(cloud, 'chat-a'), false);
+  assert.equal(manager.data.computers[0]!.needsHuman?.host, 'bank.example.com');
+
+  const takeoverPromise = manager.takeover(lease, { person: 'person:owner' });
+  await containStarted;
+  const releasePromise = releaseStep(cloud, { jobId: 'job-race', chatId: 'chat-b', owner: false });
+  finishContain();
+  await takeoverPromise;
+  const releaseResult = (await releasePromise) as { status: string };
+  assert.equal(releaseResult.status, 'kept');
+  assert.equal(manager.data.computers[0]!.state, 'running');
+  assert.equal(manager.data.computers[0]!.control?.by, 'person:owner');
+
+  const multiByteNote = `${'✅日本語テスト'.repeat(40)}\u0000\u0007 done`;
+  const [first, second] = await Promise.all([
+    handback(cloud, { jobId: 'job-race', chatId: 'chat-b', note: multiByteNote }),
+    handback(cloud, { jobId: 'job-race', chatId: 'chat-b', note: multiByteNote }),
+  ]);
+  assert.equal(first.controller, 'bot');
+  assert.equal(second.controller, 'bot');
+  assert.equal(handbackCalls.length, 1);
+  const deliveredNote = String(handbackCalls[0]!.note ?? '');
+  assert.ok(Buffer.byteLength(deliveredNote, 'utf8') <= 500);
+  assert.equal(deliveredNote.includes('\u0000'), false);
+});
+
+test('display labels cover cloud_request_takeover, browser targets, and computer attention', () => {
+  assert.equal(toolName('cloud_request_takeover'), 'Asking you to take over its browser');
+  assert.equal(askWords('computer-job-1'), 'Needs you in its browser');
+  assert.equal(
+    formatToolStatus('cloud_action', {
+      action: { type: 'browse', op: 'click', target: 'Continue' },
+    }),
+    'Clicking “Continue”',
+  );
+  assert.equal(
+    formatToolStatus('cloud_action', {
+      action: {
+        type: 'browse',
+        op: 'fill',
+        fields: [
+          { target: 'Email', text: 'a@b.com' },
+          { target: 'Postcode', text: 'MK40' },
+        ],
+      },
+    }),
+    'Filling 2 fields in its browser',
+  );
 });

@@ -24,6 +24,74 @@ import type { WorkerHostProvider } from './worker-host.ts';
 const SCREENSHOT_LIMIT = 8 * 1024 * 1024;
 const SHELL_OUTPUT_LIMIT = 65_536;
 
+function cleanBrowseControls(raw: unknown, limit: number): unknown[] {
+  if (!Array.isArray(raw)) return [];
+  const out: unknown[] = [];
+  for (const control of raw.slice(0, limit)) {
+    if (typeof control === 'string') {
+      const trimmed = control.trim();
+      if (trimmed && trimmed.length <= 200) out.push(trimmed);
+      continue;
+    }
+    if (!control || typeof control !== 'object') continue;
+    const entry = control as Record<string, unknown>;
+    const tag = typeof entry.tag === 'string' ? entry.tag.trim().slice(0, 20) : '';
+    const text = typeof entry.text === 'string' ? entry.text.trim().slice(0, 240) : '';
+    const name =
+      typeof entry.name === 'string' && entry.name.trim() ? entry.name.trim().slice(0, 60) : null;
+    if (!tag || (!text && !name)) continue;
+    const role =
+      typeof entry.role === 'string' && entry.role.trim() ? entry.role.trim().slice(0, 30) : null;
+    out.push({ tag, role, text, name });
+  }
+  return out;
+}
+
+function browseSnapshotFields(op: string, result: Record<string, unknown>) {
+  if (op === 'read') {
+    const controls = cleanBrowseControls(result.controls, 80);
+    return {
+      text: typeof result.text === 'string' ? result.text.slice(0, 10_000) : '',
+      truncated: result.truncated === true,
+      ...(typeof result.nextOffset === 'number' && Number.isInteger(result.nextOffset)
+        ? { nextOffset: result.nextOffset }
+        : {}),
+      ...(Array.isArray(result.links)
+        ? {
+            links: result.links
+              .filter((link) => typeof link === 'string' && link.length <= 200)
+              .slice(0, 120),
+          }
+        : {}),
+      ...(controls.length ? { controls } : {}),
+    };
+  }
+  if (op === 'open' || op === 'click' || op === 'fill' || op === 'back') {
+    const controls = cleanBrowseControls(result.controls, 60);
+    const failed =
+      op === 'fill' && Array.isArray(result.failed)
+        ? result.failed
+            .filter((item) => typeof item === 'string' && item.trim())
+            .slice(0, 15)
+            .map((item) => String(item).slice(0, 200))
+        : [];
+    return {
+      ...(typeof result.text === 'string' && result.text.length > 0
+        ? { text: result.text.slice(0, 4500) }
+        : {}),
+      ...(controls.length ? { controls } : {}),
+      ...(op === 'fill' &&
+      typeof result.filled === 'number' &&
+      Number.isInteger(result.filled) &&
+      result.filled >= 0
+        ? { filled: result.filled }
+        : {}),
+      ...(failed.length ? { failed } : {}),
+    };
+  }
+  return {};
+}
+
 export async function readFile(
   host: WorkerHostProvider,
   id: string | null,
@@ -265,32 +333,8 @@ function outcomeOf(
         url,
         title: typeof result.title === 'string' ? result.title.slice(0, 300) : null,
         ...(frame ? { frame } : {}),
-        ...(result.signIn === true && (validated.op === 'open' || validated.op === 'read')
-          ? { signIn: true }
-          : {}),
-        ...(validated.op === 'read'
-          ? {
-              text: typeof result.text === 'string' ? result.text.slice(0, 10_000) : '',
-              truncated: result.truncated === true,
-              ...(typeof result.nextOffset === 'number' && Number.isInteger(result.nextOffset)
-                ? { nextOffset: result.nextOffset }
-                : {}),
-              ...(Array.isArray(result.links)
-                ? {
-                    links: result.links
-                      .filter((link) => typeof link === 'string' && link.length <= 200)
-                      .slice(0, 120),
-                  }
-                : {}),
-              ...(Array.isArray(result.controls)
-                ? {
-                    controls: result.controls
-                      .filter((control) => typeof control === 'string' && control.length <= 200)
-                      .slice(0, 40),
-                  }
-                : {}),
-            }
-          : {}),
+        ...(result.signIn === true && validated.op !== 'locate' ? { signIn: true } : {}),
+        ...browseSnapshotFields(validated.op, result as Record<string, unknown>),
         ...(validated.op === 'locate'
           ? {
               control:

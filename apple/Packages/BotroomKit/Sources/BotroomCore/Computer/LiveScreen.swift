@@ -24,8 +24,8 @@ public struct LiveTarget: Equatable, Hashable, Sendable {
   public func note(botName: String) -> String? {
     switch (mode, owner) {
     case (.watch, _): nil
-    case (.control, true): "Click and type on the screen. Never type passwords here."
-    case (.control, false): "\(botName) is waiting while you have control. Click and type on the screen. Never type passwords here."
+    case (.control, true): "Click and type on the screen. Your input stays on this computer and isn’t sent to the model."
+    case (.control, false): "\(botName) is waiting while you have control. Click and type on the screen—your input stays on this computer and isn’t sent to the model."
     }
   }
 }
@@ -140,10 +140,12 @@ public struct LiveScreenAccess: Sendable {
     return .refused(unreachable)
   }
 
-  public func socket(_ target: LiveTarget) -> URLRequest {
+  public func socket(_ target: LiveTarget, take: Bool = false) -> URLRequest {
     var parts = URLComponents(url: access.address.url("/api/v1/chats/\(CommandClient.part(chatId))/bot-computer/view/ws"), resolvingAgainstBaseURL: false)!
     parts.scheme = parts.scheme == "https" ? "wss" : "ws"
-    parts.queryItems = [URLQueryItem(name: "jobId", value: target.jobId), URLQueryItem(name: "mode", value: target.mode.rawValue)]
+    var items = [URLQueryItem(name: "jobId", value: target.jobId), URLQueryItem(name: "mode", value: target.mode.rawValue)]
+    if take { items.append(URLQueryItem(name: "take", value: "1")) }
+    parts.queryItems = items
     var request = URLRequest(url: parts.url!)
     request.setValue("\(access.address.sessionCookieName)=\(access.cookie)", forHTTPHeaderField: "Cookie")
     request.setValue(access.address.originHeader, forHTTPHeaderField: "Origin")

@@ -1,5 +1,5 @@
 import type { ComputerManager } from './manager.ts';
-import { HARD_LIMIT, MINUTE } from './lease-state.ts';
+import { HARD_LIMIT, MINUTE, PERSON_CONTROL_IDLE_MS } from './lease-state.ts';
 
 export function status(manager: ComputerManager) {
   return {
@@ -37,8 +37,12 @@ export function status(manager: ComputerManager) {
       sandbox: c.sandbox?.state ?? null,
       controller: c.lease ? (c.control?.by ?? 'bot') : null,
       controlRevision: c.controlRevision ?? 0,
+      controlSince: c.lease && c.control ? c.control.since : null,
+      controlExpiresAt: c.lease && c.control ? c.control.lastInput + PERSON_CONTROL_IDLE_MS : null,
       needsHuman: c.lease ? !!c.needsHuman : false,
       needsHumanReason: c.lease ? (c.needsHuman?.reason ?? null) : null,
+      needsHumanHost: c.lease ? (c.needsHuman?.host ?? null) : null,
+      needsHumanAt: c.lease ? (c.needsHuman?.at ?? null) : null,
       lease: c.lease
         ? {
             jobId: c.lease.jobId,

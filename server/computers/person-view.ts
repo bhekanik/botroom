@@ -47,15 +47,18 @@ function currentLease(
   chatId: string,
   owner: 0 | 1,
 ): { jobId: string; lease: LeaseGrant; computer: ComputerRecord } | null {
-  const rows = cloud.db
-    .prepare(
-      'SELECT id,lease FROM cloud_bindings WHERE chatId=? AND owner=? AND lease IS NOT NULL ORDER BY created DESC',
-    )
-    .all(chatId, owner) as Pick<BindingRow, 'id' | 'lease'>[];
-  for (const row of rows) {
-    const lease = JSON.parse(row.lease as string) as LeaseGrant;
-    const computer = running(cloud, lease, row.id);
-    if (computer) return { jobId: row.id, lease, computer };
+  const byId = cloud.db.prepare(
+    'SELECT id,lease FROM cloud_bindings WHERE id=? AND chatId=? AND owner=? AND lease IS NOT NULL',
+  );
+  for (const computer of cloud.manager.data.computers) {
+    if (computer.state !== 'running' || !computer.lease?.jobId) continue;
+    const row = byId.get(computer.lease.jobId, chatId, owner) as
+      | Pick<BindingRow, 'id' | 'lease'>
+      | undefined;
+    if (!row?.lease) continue;
+    const lease = JSON.parse(row.lease) as LeaseGrant;
+    const live = running(cloud, lease, row.id);
+    if (live) return { jobId: row.id, lease, computer: live };
   }
   return null;
 }
@@ -89,6 +92,7 @@ export function personView(
       'view_unavailable',
     );
   const { viewAsset, viewOpen } = provider;
+  let lastSaved = 0;
   return {
     computerId: computer.id,
     jobId,
@@ -100,7 +104,15 @@ export function personView(
     },
     input: () => {
       const live = running(cloud, lease, jobId);
-      if (live?.control && !own) live.control.lastInput = cloud.manager.now();
+      if (!live) return;
+      const now = cloud.manager.now();
+      live.lastActivity = now;
+      if (live.control && !own) live.control.lastInput = now;
+      if (now - lastSaved >= 30_000) {
+        lastSaved = now;
+        cloud.manager.save();
+        if (live.control && !own) cloud.onStateChange?.(chatId, chat.botId);
+      }
     },
     asset: (path) => viewAsset.call(provider, lease.providerId, mode, path),
     open: (ticket) => viewOpen.call(provider, lease.providerId, mode, ticket),

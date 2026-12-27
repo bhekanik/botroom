@@ -245,7 +245,11 @@ export const BotComputerTakeover = z.strictObject({
   jobId: z.string().min(1),
   note: z.string().max(500).optional(),
 });
-export const BotComputerHandback = z.strictObject({ jobId: z.string().min(1) });
+export const BotComputerHandback = z.strictObject({
+  jobId: z.string().min(1),
+  note: z.string().max(500).optional(),
+  resume: z.boolean().optional(),
+});
 export const BotComputerDismissTakeover = z.strictObject({ jobId: z.string().min(1) });
 export const BotComputerTakeoverDismissed = z.looseObject({
   ok: z.literal(true),

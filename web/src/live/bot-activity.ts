@@ -1,5 +1,5 @@
 import { strongest, type Activity, type ActivityState } from '@/faces';
-import type { WorkspaceState } from '@/data';
+import { panelSnapshot, type WorkspaceState } from '@/data';
 import { liveText, toolName } from '@/transcript';
 
 type Derivable = Exclude<ActivityState, 'done'>;
@@ -33,7 +33,9 @@ export function botActivity(
         ? 'Needs a setting from you'
         : item?.target.startsWith('credential-')
           ? 'Needs a credential from you'
-          : 'Needs your approval';
+          : item?.target.startsWith('computer-')
+            ? 'Needs you in its browser'
+            : 'Needs your approval';
     candidates.push({
       state: 'needs-you',
       chatId: item?.chatId ?? attention.find((a) => a.pending)?.chatId ?? null,
@@ -139,14 +141,46 @@ export function botActivity(
       });
     }
   }
+  const computer = panelSnapshot(state).botComputers.get(botId);
+  const fallbackChatId = selected?.id ?? chats.find((c) => !c.parentId && !c.groupId)?.id ?? null;
+  if (computer?.needsYou && computer.controlledBy !== 'you') {
+    candidates.push({
+      state: 'needs-you',
+      chatId: fallbackChatId,
+      label: 'Needs you in its browser',
+      since: null,
+    });
+  } else if (computer?.controlledBy === 'you') {
+    candidates.push({
+      state: 'working',
+      chatId: fallbackChatId,
+      label: 'You have control of its browser',
+      since: null,
+    });
+  } else if (computer?.state === 'starting') {
+    candidates.push({
+      state: 'working',
+      chatId: fallbackChatId,
+      label: 'Starting its computer',
+      since: null,
+    });
+  } else if (computer?.state === 'running') {
+    candidates.push({
+      state: 'working',
+      chatId: fallbackChatId,
+      label: 'Using its computer',
+      since: null,
+    });
+  }
   const winner = strongest(candidates.map((c) => c.state));
   const chosen = candidates.find((c) => c.state === winner);
+  const computerNeeds = computer?.needsYou && computer.controlledBy !== 'you' && !needsYou ? 1 : 0;
   return {
     state: winner,
     chatId: chosen?.chatId ?? null,
     label: chosen?.label ?? '',
     since: chosen?.since ? new Date(chosen.since).toISOString() : null,
-    needsYou,
+    needsYou: needsYou + computerNeeds,
   };
 }
 

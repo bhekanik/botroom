@@ -22,6 +22,7 @@ export function CloudComputer({ bot, chatId, cloud }: { bot: Bot; chatId: string
       <CloudScreen
         bot={bot}
         chatId={chatId}
+        cloud={cloud}
         session={session}
         onControl={setControl}
         onTakeOver={() => setTakeOver(true)}
@@ -32,6 +33,7 @@ export function CloudComputer({ bot, chatId, cloud }: { bot: Bot; chatId: string
       {botJob && !held && (
         <TakeOverDialog
           chatId={chatId}
+          botId={bot.id}
           botName={bot.name}
           job={botJob}
           open={takeOver}

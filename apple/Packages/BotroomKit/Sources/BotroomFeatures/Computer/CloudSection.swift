@@ -48,10 +48,10 @@ struct CloudSection: View {
             Spacer(minLength: 0)
           }
           if bots.needsYou, let reason = bots.needsReason {
-            Text(reason).font(Typography.meta).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            Text(bots.needsHost.map { "\($0) · \(reason)" } ?? reason).font(Typography.meta).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
           }
           WrappedRow(spacing: 14) {
-            Button("Take over") { sheet = .takeOver(bots) }.buttonStyle(GroupButtonStyle()).disabled(busy).accessibilityIdentifier("computer.takeOver")
+            Button("Take control") { sheet = .takeOver(bots) }.buttonStyle(GroupButtonStyle(prominent: bots.needsYou)).disabled(busy).accessibilityIdentifier("computer.takeOver")
             if bots.view { liveLink }
           }
         }
@@ -116,8 +116,8 @@ struct CloudSection: View {
           Button { Task { await store.handBack(job) } } label: { Text(store.work == .handingBack ? "Handing back…" : "Hand back").lineLimit(1).minimumScaleFactor(0.7) }.buttonStyle(GroupButtonStyle()).disabled(busy).accessibilityIdentifier("computer.handBack")
         }
       }
-      Text(job.owner ? "Click the screenshot to click there. Never type passwords here."
-           : "\(name) is waiting while you have control. Click the screenshot to click there. Never type passwords here.")
+      Text(job.owner ? "Click the screenshot to interact. Your input stays on this computer and isn’t sent to the model."
+           : "\(name) is waiting while you have control. Click the screenshot to interact—your input stays on this computer and isn’t sent to the model.")
         .font(Typography.caption).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
       if job.view {
         liveLink

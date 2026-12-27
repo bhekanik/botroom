@@ -221,11 +221,20 @@ async function household(t: TestContext) {
   ).data;
   const chatId = (await (await post('/api/v1/desks', { botId: bot.id }, owner)).json()).data.chatId;
   const page = `/api/v1/chats/${chatId}/bot-computer/view/`;
-  const socket = (auth: Auth, jobId: string, mode: string, headers: Auth = { origin }) =>
-    connect(`${url.replace('http', 'ws')}${page}ws?${new URLSearchParams({ jobId, mode })}`, {
-      ...headers,
-      ...auth,
-    });
+  const socket = (
+    auth: Auth,
+    jobId: string,
+    mode: string,
+    headers: Auth = { origin },
+    extra: Record<string, string> = {},
+  ) =>
+    connect(
+      `${url.replace('http', 'ws')}${page}ws?${new URLSearchParams({ jobId, mode, ...extra })}`,
+      {
+        ...headers,
+        ...auth,
+      },
+    );
   return { runtime, access, host, url, owner, naledi, token, chatId, botId: bot.id, page, socket };
 }
 
@@ -335,10 +344,10 @@ test('the viewer opens only for the bot’s owner, signed in, on a host that ser
   const assets = ['/', '/client.js', '/worker.js', '/inter.woff2', '/favicon.ico'];
   assert.deepEqual(
     h.host.assets,
-    [...assets, ...assets, ...assets, '/client.js'],
-    'a path off the allowlist never reaches the computer',
+    [...assets, ...assets, '/client.js'],
+    'a path off the allowlist never reaches the computer and warm viewer opens reuse cached assets',
   );
-  assert.deepEqual(h.host.modes, [...Array(5).fill('watch'), ...Array(11).fill('control')]);
+  assert.deepEqual(h.host.modes, [...Array(5).fill('watch'), ...Array(6).fill('control')]);
   await refusals(mine.jobId, 'control');
 
   h.host.viewer = false;
@@ -579,4 +588,20 @@ test('a takeover moves the same lease’s view from watch to control and a hand 
   assert.ok(again.ws);
   await until(() => h.host.tickets.length === 3, 'the watch view opened again');
   assert.deepEqual(h.host.modes.slice(-1), ['watch']);
+
+  const second = await h.socket(h.owner, lease.jobId, 'watch');
+  assert.equal(await second.closed, 4409, 'without take=1 a second viewer gets busy');
+
+  const transferred = await h.socket(h.owner, lease.jobId, 'watch', { origin }, { take: '1' });
+  assert.ok(transferred.ws, 'same owner with take=1 transfers the live stream cleanly');
+  assert.equal(await again.closed, 4410, 'the earlier viewer closes when transferred');
+  await until(() => h.host.tickets.length === 4, 'transferred view opened');
+  assert.equal(
+    await (
+      await h.socket(h.naledi, lease.jobId, 'watch', { origin }, { take: '1' })
+    ).closed,
+    4403,
+    'another account can never transfer the owner’s viewer',
+  );
+  transferred.ws.close();
 });

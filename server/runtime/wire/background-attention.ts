@@ -31,6 +31,7 @@ export function wireAttention(before: BackgroundInput, late: Late, extra: Extra)
     interactions,
     scheduleRuns,
     credentialRequests,
+    cloud,
     constraints,
     live,
     monitor,
@@ -123,6 +124,29 @@ export function wireAttention(before: BackgroundInput, late: Late, extra: Extra)
             priority: 'normal',
           });
         }
+      }
+      const credentialChats = new Set(
+        pending.filter((item) => item.target.startsWith('credential-')).map((item) => item.chatId),
+      );
+      for (const computer of cloud.manager.data.computers) {
+        if (
+          computer.state !== 'running' ||
+          !computer.lease ||
+          computer.control ||
+          !computer.needsHuman
+        )
+          continue;
+        const binding = store.db
+          .prepare('SELECT chatId, owner FROM cloud_bindings WHERE id=?')
+          .get(computer.lease.jobId) as { chatId: string; owner: number } | undefined;
+        if (!binding || binding.owner || credentialChats.has(binding.chatId)) continue;
+        pending.push({
+          id: computer.lease.jobId,
+          chatId: binding.chatId,
+          kind: 'input',
+          target: `computer-${computer.lease.jobId}`,
+          at: computer.needsHuman.at,
+        });
       }
       for (const row of store.db
         .prepare(

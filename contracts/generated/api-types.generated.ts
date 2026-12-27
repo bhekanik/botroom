@@ -1340,8 +1340,11 @@ export interface StateEnvelope {
         state: "none" | "starting" | "running" | "stopped" | "needs_review";
         host: string | null;
         controlledBy?: ("you" | "bot") | null;
+        controlSince?: number | null;
+        controlExpiresAt?: number | null;
         needsYou?: boolean;
         needsReason?: string | null;
+        needsHost?: string | null;
       };
     };
   };
@@ -8941,8 +8944,11 @@ export interface PanelClientCloudJob {
   computerId: string | null;
   view?: boolean;
   heldByYou?: boolean;
+  controlSince?: number | null;
+  controlExpiresAt?: number | null;
   needsYou?: boolean;
   needsReason?: string | null;
+  needsHost?: string | null;
   [k: string]: unknown;
 }
 /**
@@ -8988,8 +8994,11 @@ export interface PanelClientCloud {
     computerId: string | null;
     view?: boolean;
     heldByYou?: boolean;
+    controlSince?: number | null;
+    controlExpiresAt?: number | null;
     needsYou?: boolean;
     needsReason?: string | null;
+    needsHost?: string | null;
     [k: string]: unknown;
   }[];
   notice: string;
@@ -9009,8 +9018,11 @@ export interface PanelClientBotComputer {
   }[];
   minutesThisMonth: number | null;
   controlledBy?: ("you" | "bot") | null;
+  controlSince?: number | null;
+  controlExpiresAt?: number | null;
   needsYou?: boolean;
   needsReason?: string | null;
+  needsHost?: string | null;
   privateRange: {
     cidr: string;
     reason: string;
@@ -9361,8 +9373,11 @@ export interface PanelClientSnapshot {
       computerId: string | null;
       view?: boolean;
       heldByYou?: boolean;
+      controlSince?: number | null;
+      controlExpiresAt?: number | null;
       needsYou?: boolean;
       needsReason?: string | null;
+      needsHost?: string | null;
       [k: string]: unknown;
     }[];
     notice: string;
@@ -9380,8 +9395,11 @@ export interface PanelClientSnapshot {
       }[];
       minutesThisMonth: number | null;
       controlledBy?: ("you" | "bot") | null;
+      controlSince?: number | null;
+      controlExpiresAt?: number | null;
       needsYou?: boolean;
       needsReason?: string | null;
+      needsHost?: string | null;
       privateRange: {
         cidr: string;
         reason: string;
@@ -14054,6 +14072,8 @@ export interface BotComputerTakeover {
  */
 export interface BotComputerHandback {
   jobId: string;
+  note?: string;
+  resume?: boolean;
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema

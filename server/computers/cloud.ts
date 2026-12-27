@@ -70,7 +70,11 @@ export class Cloud {
     chatId: string;
     account: string;
     jobId: string;
+    revision?: number;
     needsHuman: boolean;
+    note?: string | null;
+    lastHost?: string | null;
+    lastLine?: string | null;
   }) => void;
   declare onStateChange?: (chatId: string, botId: string | null) => void;
 

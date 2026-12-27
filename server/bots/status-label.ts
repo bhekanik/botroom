@@ -112,6 +112,12 @@ export function formatToolStatus(
       );
       return topic ? `Researching “${topic}”` : fallback;
     }
+    case 'cloud_acquire':
+      return 'Starting its computer';
+    case 'cloud_release':
+      return 'Pausing its computer';
+    case 'cloud_request_takeover':
+      return 'Asking you to take over its browser';
     case 'cloud_action': {
       const rawAction = input.action;
       const actionObj = recordOf(rawAction);
@@ -120,10 +126,17 @@ export function formatToolStatus(
       ).toLowerCase();
       const op = stringOf(actionObj.op).toLowerCase();
       const host = safeHost(actionObj.url ?? input.url, redact);
+      const target = sanitizeStatusText(actionObj.target, 32, redact);
       if (type === 'browse') {
         if (op === 'secret_fill') return 'Signing in on its computer';
         if (op === 'read') return host ? `Reading ${host}` : 'Reading a page on its computer';
-        if (op === 'click' || op === 'fill') return 'Working in its browser';
+        if (op === 'click') return target ? `Clicking “${target}”` : 'Clicking in its browser';
+        if (op === 'fill') {
+          if (Array.isArray(actionObj.fields) && actionObj.fields.length > 1)
+            return `Filling ${actionObj.fields.length} fields in its browser`;
+          return target ? `Filling “${target}”` : 'Filling a form in its browser';
+        }
+        if (op === 'back') return 'Going back a page';
         return host ? `Browsing ${host}` : 'Browsing on its computer';
       }
       if (['open', 'navigate', 'goto'].includes(type))

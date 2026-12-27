@@ -166,8 +166,11 @@ export const CloudJobSchema = z.looseObject({
   computerId: optText,
   view: z.boolean().optional(),
   heldByYou: z.boolean().optional(),
+  controlSince: z.number().nullable().optional(),
+  controlExpiresAt: z.number().nullable().optional(),
   needsYou: z.boolean().optional(),
   needsReason: z.string().nullable().optional(),
+  needsHost: z.string().nullable().optional(),
 });
 export const CloudSchema = z.looseObject({
   enabled: bool,
@@ -197,8 +200,11 @@ export const BotComputerSchema = z.looseObject({
   ),
   minutesThisMonth: num,
   controlledBy: z.enum(['you', 'bot']).nullable().catch(null).optional(),
+  controlSince: z.number().nullable().optional(),
+  controlExpiresAt: z.number().nullable().optional(),
   needsYou: z.boolean().optional(),
   needsReason: z.string().nullable().optional(),
+  needsHost: z.string().nullable().optional(),
   privateRange: maybe(z.looseObject({ cidr: text, reason: text, expiresAt: num })),
 });
 const BotComputersSchema = z.preprocess(

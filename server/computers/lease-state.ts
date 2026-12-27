@@ -26,7 +26,13 @@ import type {
 export const MINUTE = 60_000;
 export const HARD_LIMIT = 50 * MINUTE;
 export const PERSON_CONTROL_IDLE_MS = 5 * MINUTE;
+export const NEEDS_HUMAN_WAIT_MS = 15 * MINUTE;
 export const ACTIVE = new Set(activeStates);
+
+export function needsHumanActive(manager: ComputerManager, c: ComputerRecord): boolean {
+  if (!c.lease || !c.needsHuman) return false;
+  return manager.now() - c.needsHuman.at < NEEDS_HUMAN_WAIT_MS;
+}
 
 export const hostOf = (c: Pick<ComputerRecord, 'hostId' | 'providerId'>): string | null =>
   c.hostId ??
@@ -434,6 +440,11 @@ export function expired(manager: ComputerManager, c: ComputerRecord) {
 export function idle(manager: ComputerManager, c: ComputerRecord): boolean {
   if (c.persistent) return false;
   if (c.control) return false;
+  if (needsHumanActive(manager, c)) {
+    c.lastActivity = manager.now();
+    manager.save();
+    return false;
+  }
   let waiting = false;
   if (c.lease) {
     try {

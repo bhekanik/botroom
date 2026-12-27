@@ -179,101 +179,7 @@ export async function whileBotControls<Result>(
   }
 }
 
-const TAKEOVER_REFUSALS: Record<string, [reason: string, message: string]> = {
-  contain_update_required: [
-    'takeover_update_required',
-    'This computer’s host needs an update before you can take over here. Nothing changed.',
-  ],
-  containment_baseline_missing: [
-    'takeover_restart_required',
-    'This computer started before taking over could be made safe. Stop it and start it again, then take over. Nothing changed.',
-  ],
-  containment_survivors: ['takeover_not_contained', ''],
-  containment_reload_failed: ['takeover_not_contained', ''],
-  containment_failed: ['takeover_not_contained', ''],
-};
-const NOT_CONTAINED =
-  'Botroom could not stop everything the bot left running, so you did not take over. Try again in a moment.';
-
-export function controlError(cloud: Cloud, error: unknown): unknown {
-  const refusal = TAKEOVER_REFUSALS[(error as ComputerFault)?.code ?? ''];
-  if (refusal)
-    return Object.assign(new Error(refusal[1] || NOT_CONTAINED), {
-      status: 403,
-      apiCode: refusal[0],
-    });
-  if ((error as ComputerFault)?.code === 'controller_is_bot')
-    return new Error('Take over first: the bot has control of this computer.');
-  if ((error as ComputerFault)?.code === 'controller_is_person')
-    return new Error('Someone else has control of this computer.');
-  if (
-    (error as ComputerFault)?.code === 'not_leased' ||
-    (error as ComputerFault)?.code === 'computer_not_running' ||
-    (error as ComputerFault)?.code === 'stale_lease'
-  )
-    return new Error('The bot is not using this computer now, so there is nothing to take over.');
-  return error;
-}
-
-export async function takeover(
-  cloud: Cloud,
-  {
-    jobId,
-    chatId,
-    account = 'owner',
-    note = null,
-  }: { jobId: string; chatId: string; account?: string; note?: unknown },
-) {
-  const lease = cloud.controlledLease({ jobId, chatId, account, verb: 'take over' });
-  try {
-    const control = await cloud.manager.takeover(lease, {
-      person: `person:${account}`,
-      note: typeof note === 'string' && note.trim() ? note.trim().slice(0, 500) : null,
-    });
-    cloud.onStateChange?.(chatId, cloud.store.chat(chatId).botId);
-    return control;
-  } catch (error) {
-    throw cloud.controlError(error);
-  }
-}
-
-export async function handback(
-  cloud: Cloud,
-  { jobId, chatId, account = 'owner' }: { jobId: string; chatId: string; account?: string },
-) {
-  const lease = cloud.controlledLease({ jobId, chatId, account, verb: 'hand back' });
-  const before = cloud.manager.data.computers.find((c) => c.id === lease.computerId);
-  const wasTakenOver = before?.control?.by === `person:${account}`;
-  const needsHuman = Boolean(before?.needsHuman);
-  try {
-    const control = await cloud.manager.handback(lease, { person: `person:${account}` });
-    cloud.onStateChange?.(chatId, cloud.store.chat(chatId).botId);
-    if (wasTakenOver) cloud.onHandBack?.({ chatId, account, jobId, needsHuman });
-    return control;
-  } catch (error) {
-    throw cloud.controlError(error);
-  }
-}
-
-export function controlledLease(
-  cloud: Cloud,
-  {
-    jobId,
-    chatId,
-    account,
-    verb,
-  }: { jobId: string; chatId: string; account: string; verb: string },
-): LeaseGrant {
-  cloud.requireHosts(account);
-  const binding = cloud.binding(jobId, chatId);
-  if (binding.owner)
-    throw new Error(`This is your own session on the computer. There is no bot to ${verb} from.`);
-  if ((cloud.ownerOf(binding.botId) ?? 'owner') !== account)
-    throw new Error(`Only this bot’s owner can ${verb} its computer.`);
-  if (!binding.lease)
-    throw new Error('The bot is not using this computer now, so there is nothing to take over.');
-  return JSON.parse(binding.lease) as LeaseGrant;
-}
+export { controlError, controlledLease, handback, takeover } from './cloud-takeover.ts';
 
 export function knows(cloud: Cloud, jobId: unknown, chatId: string): boolean {
   return (
@@ -448,8 +354,17 @@ export async function release(
   }
   const released = await cloud.manager.release(lease, {
     status,
+    keepIfControlled: !owner,
     ...(checkpointApprovalId ? { checkpointApprovalId } : {}),
   });
+  if ('kept' in released && released.kept)
+    return {
+      status: 'kept',
+      released: false,
+      jobId,
+      reason:
+        'Not released: the person currently has control of this computer. Wait until they hand control back.',
+    };
   cloud.onStateChange?.(chatId, cloud.store.chat(chatId).botId);
   return released;
 }

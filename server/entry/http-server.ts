@@ -198,7 +198,10 @@ export function createHttpServer(
     if ('token' in identity) return reject(socket, '403 Forbidden');
     const jobId = params.get('jobId');
     const mode = params.get('mode');
-    if (!jobId || (mode !== 'control' && mode !== 'watch') || params.size !== 2)
+    const takeParam = params.get('take');
+    const take = takeParam === '1';
+    const validParams = (takeParam === null && params.size === 2) || (take && params.size === 3);
+    if (!jobId || (mode !== 'control' && mode !== 'watch') || !validParams)
       return reject(socket, '400 Bad Request');
     const account = accountKey(identity);
     const principal = Object.freeze({
@@ -215,19 +218,29 @@ export function createHttpServer(
         accountKey(current) === account
       );
     });
-    viewRelay.browser(req, socket, head, identity.context, async (): Promise<ViewDecision> => {
-      try {
-        const target = await application!.openBotComputerView!(principal, chatId);
-        return target.jobId === jobId && target.mode === mode
-          ? target
-          : { close: VIEW_CLOSE.ended, reason: 'The view no longer matches the current session.' };
-      } catch (error) {
-        if (!(error instanceof ApplicationFailure)) throw error;
-        if (error.reason === 'no_person_session' || error.reason === 'view_unavailable')
-          return { close: VIEW_CLOSE.ended, reason: error.message };
-        return { close: VIEW_CLOSE.forbidden, reason: error.message };
-      }
-    });
+    viewRelay.browser(
+      req,
+      socket,
+      head,
+      identity.context,
+      async (): Promise<ViewDecision> => {
+        try {
+          const target = await application!.openBotComputerView!(principal, chatId);
+          return target.jobId === jobId && target.mode === mode
+            ? target
+            : {
+                close: VIEW_CLOSE.ended,
+                reason: 'The view no longer matches the current session.',
+              };
+        } catch (error) {
+          if (!(error instanceof ApplicationFailure)) throw error;
+          if (error.reason === 'no_person_session' || error.reason === 'view_unavailable')
+            return { close: VIEW_CLOSE.ended, reason: error.message };
+          return { close: VIEW_CLOSE.forbidden, reason: error.message };
+        }
+      },
+      { take, account },
+    );
   }
   async function phoneListenSocket(
     req: IncomingMessage,

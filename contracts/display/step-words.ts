@@ -151,6 +151,7 @@ const TOOL_NAMES: Record<string, string> = {
   run_outcome: 'Recording the result',
   cloud_acquire: 'Acquiring a cloud computer',
   cloud_action: 'Using a cloud computer',
+  cloud_request_takeover: 'Asking you to take over its browser',
   cloud_release: 'Pausing the cloud computer',
 };
 

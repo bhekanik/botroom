@@ -103,6 +103,15 @@ export function createWorkspaceReads(runtime: HttpRuntime, privacy: Privacy) {
       !!runtime.credentialRequests &&
       !!target?.startsWith('credential-') &&
       runtime.credentialRequests.accountOf(target.slice('credential-'.length)) !== account;
+    const otherComputer = (target: string | undefined) => {
+      if (!target?.startsWith('computer-') || !runtime.cloud) return false;
+      const jobId = target.slice('computer-'.length);
+      const binding = runtime.store.db
+        .prepare('SELECT botId FROM cloud_bindings WHERE id=?')
+        .get(jobId) as { botId: string } | undefined;
+      if (!binding) return true;
+      return (runtime.cloud.ownerOf(binding.botId) ?? 'owner') !== account;
+    };
     const filtered = privacy
       ? filterAttention(
           attention,
@@ -111,12 +120,18 @@ export function createWorkspaceReads(runtime: HttpRuntime, privacy: Privacy) {
           runtime,
           (item) =>
             runtime.skillProposals?.hiddenFrom(item, account) === true ||
-            otherCredential(item.target),
+            otherCredential(item.target) ||
+            otherComputer(item.target),
         )
       : attention;
     return privacy
       ? filtered
-      : { ...filtered, items: filtered.items.filter((item) => !otherCredential(item.target)) };
+      : {
+          ...filtered,
+          items: filtered.items.filter(
+            (item) => !otherCredential(item.target) && !otherComputer(item.target),
+          ),
+        };
   };
   const chatAttention = async (
     account: string,

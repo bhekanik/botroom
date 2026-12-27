@@ -31,7 +31,7 @@ final class NativeLiveScreenTests: XCTestCase {
       confirm.tap()
       wait(element("computer.live.label", in: app), "label == 'You have control'")
       for control in ["type", "press", "shell", "handBack"] { XCTAssertTrue(app.buttons["computer.live.\(control)"].waitForExistence(timeout: 10), control) }
-      XCTAssertEqual(element("computer.live.note", in: app).label, "ButlerBot is waiting while you have control. Click and type on the screen. Never type passwords here.")
+      XCTAssertEqual(element("computer.live.note", in: app).label, "ButlerBot is waiting while you have control. Click and type on the screen—your input stays on this computer and isn’t sent to the model.")
       wait(element("computer.live.ended", in: app), "label == 'The computer could not open its screen.'")
       capture(app, "live-control-\(theme)")
 

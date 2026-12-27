@@ -178,22 +178,31 @@ export function wireComputers(before: Before, late: Late) {
       if (late.closing) return;
       late.tell('chat.updated', { chatId, botId }, privacy.chatAudience(chatId));
     },
-    onHandBack: ({ chatId, account, jobId, needsHuman }) => {
-      if (late.closing || store.run(chatId)) return;
-      const latest = store.latestRun(chatId);
-      if (!needsHuman && !latest) return;
-      const origin = handBackOrigin(store.db, {
-        jobId,
-        chatId,
-        latestRootId: latest?.rootRunId ?? null,
-      });
-      if (!origin) return void sayWorkStopped(chatId, account, jobId);
-      void Promise.resolve(
-        late.submit(chatId, HAND_BACK_MESSAGE, `handback-${jobId}-${Date.now()}`, null, {
-          ...origin,
-          account,
-        }),
-      ).catch(() => sayWorkStopped(chatId, account, jobId));
+    onHandBack: ({ chatId, account, jobId, revision, needsHuman, note, lastHost }) => {
+      if (late.closing) return;
+      if (!needsHuman && !note && !store.latestRun(chatId)) return;
+      const trimmedNote = typeof note === 'string' ? note.trim() : '';
+      const where = lastHost ? ` on ${lastHost}` : '';
+      const message = trimmedNote
+        ? `I handed control of the computer back${where}: ${trimmedNote}`
+        : `I finished at the computer${where} and handed control back. Check the current page and continue.`;
+      const requestId = `handback-${jobId}-${revision ?? Date.now()}`;
+      const deliver = (attempt: number) => {
+        if (late.closing) return;
+        void Promise.resolve(
+          late.submit(chatId, message, requestId, null, {
+            source: 'owner',
+            words: 'person',
+            account,
+          }),
+        ).catch(() => {
+          if (attempt < 2 && !late.closing) {
+            const timer = setTimeout(() => deliver(attempt + 1), 400);
+            timer.unref();
+          }
+        });
+      };
+      deliver(0);
     },
   } satisfies Partial<Cloud>);
   const accessReviews = new AccessReviews(store, execution, policy, cloud);

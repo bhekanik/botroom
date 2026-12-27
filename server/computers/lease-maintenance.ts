@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { decideCheckpoint } from './checkpoint.machine.ts';
 import type { CheckpointDecision } from './checkpoint.machine.ts';
 import { ComputerError, text } from '../../workers/protocol/computer-actions.ts';
+import { needsHumanActive } from './lease-state.ts';
 import type { ComputerManager } from './manager.ts';
 import type { ProviderInfo, ProviderRefresh } from './provider.ts';
 import type {
@@ -100,7 +101,7 @@ export async function reclaimIdle(manager: ComputerManager, jobId: string): Prom
 }
 
 export function needed(manager: ComputerManager, c: ComputerRecord): boolean {
-  if (c.control) return true;
+  if (c.control || needsHumanActive(manager, c)) return true;
   try {
     return (
       manager.inUse(c.jobId as string) !== false || manager.awaiting(c.jobId as string) === true

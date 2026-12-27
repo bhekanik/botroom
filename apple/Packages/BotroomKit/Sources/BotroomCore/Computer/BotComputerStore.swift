@@ -148,7 +148,7 @@ public final class BotComputerStore {
   }
 
   private func firstLook(_ value: ComputerSnapshot) async {
-    guard let job = value.cloud?.controlled, job.id != firstShot, work == nil else { return }
+    guard let job = value.cloud?.controlled, !job.view, job.id != firstShot, work == nil else { return }
     firstShot = job.id
     if shot?.jobId != job.id { await screenshot(job) }
   }

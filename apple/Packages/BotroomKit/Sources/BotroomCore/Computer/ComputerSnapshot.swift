@@ -6,8 +6,11 @@ public struct CloudJob: Equatable, Identifiable, Sendable {
   public let state: String
   public let view: Bool
   public let heldByYou: Bool
+  public let controlSince: Double?
+  public let controlExpiresAt: Double?
   public let needsYou: Bool
   public let needsReason: String?
+  public let needsHost: String?
   let requestId: String
 
   public var isActive: Bool { !ComputerJob.terminal.contains(state) }
@@ -18,8 +21,11 @@ public struct CloudJob: Equatable, Identifiable, Sendable {
     owner = row["owner"] as? Bool ?? false
     view = row["view"] as? Bool ?? false
     heldByYou = row["heldByYou"] as? Bool ?? false
+    controlSince = JSON.number(row["controlSince"])
+    controlExpiresAt = JSON.number(row["controlExpiresAt"])
     needsYou = row["needsYou"] as? Bool ?? false
     needsReason = JSON.string(row["needsReason"])
+    needsHost = JSON.string(row["needsHost"])
     requestId = row["requestId"] as? String ?? ""
   }
 }

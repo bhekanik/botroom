@@ -3525,6 +3525,13 @@
           "jobId": {
             "minLength": 1,
             "type": "string"
+          },
+          "note": {
+            "maxLength": 500,
+            "type": "string"
+          },
+          "resume": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -20851,6 +20858,18 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
         "properties": {
+          "controlExpiresAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "controlSince": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "controlledBy": {
             "default": null,
             "enum": [
@@ -20868,6 +20887,12 @@
           "minutesThisMonth": {
             "type": [
               "number",
+              "null"
+            ]
+          },
+          "needsHost": {
+            "type": [
+              "string",
               "null"
             ]
           },
@@ -21087,6 +21112,18 @@
                     "null"
                   ]
                 },
+                "controlExpiresAt": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "controlSince": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
                 "created": {
                   "type": [
                     "number",
@@ -21098,6 +21135,12 @@
                 },
                 "id": {
                   "type": "string"
+                },
+                "needsHost": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "needsReason": {
                   "type": [
@@ -21156,6 +21199,18 @@
               "null"
             ]
           },
+          "controlExpiresAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "controlSince": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "created": {
             "type": [
               "number",
@@ -21167,6 +21222,12 @@
           },
           "id": {
             "type": "string"
+          },
+          "needsHost": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "needsReason": {
             "type": [
@@ -22176,6 +22237,18 @@
                 "computer": {
                   "additionalProperties": {},
                   "properties": {
+                    "controlExpiresAt": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "controlSince": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
                     "controlledBy": {
                       "default": null,
                       "enum": [
@@ -22193,6 +22266,12 @@
                     "minutesThisMonth": {
                       "type": [
                         "number",
+                        "null"
+                      ]
+                    },
+                    "needsHost": {
+                      "type": [
+                        "string",
                         "null"
                       ]
                     },
@@ -22396,6 +22475,18 @@
                         "null"
                       ]
                     },
+                    "controlExpiresAt": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "controlSince": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
                     "created": {
                       "type": [
                         "number",
@@ -22407,6 +22498,12 @@
                     },
                     "id": {
                       "type": "string"
+                    },
+                    "needsHost": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "needsReason": {
                       "type": [
@@ -31939,6 +32036,18 @@
               "botComputers": {
                 "additionalProperties": {
                   "properties": {
+                    "controlExpiresAt": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "controlSince": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
                     "controlledBy": {
                       "enum": [
                         "you",
@@ -31947,6 +32056,12 @@
                       "type": "string"
                     },
                     "host": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "needsHost": {
                       "type": [
                         "string",
                         "null"

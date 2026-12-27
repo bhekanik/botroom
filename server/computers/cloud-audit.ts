@@ -87,7 +87,9 @@ export function auditControl(
     takeover: note
       ? `Took over from the bot. Note: ${note}`
       : 'Took over from the bot. Bot input is paused.',
-    handed_back: `Handed back to the bot${minutes}.`,
+    handed_back: note
+      ? `Handed back to the bot${minutes}. Note: ${note}`
+      : `Handed back to the bot${minutes}.`,
     timed_out: `Control returned to the bot${minutes}: no input from the person for 5 minutes.`,
     lease_ended: `Control ended with the bot’s lease${minutes}${reason ? ` (${reason})` : ''}.`,
   }[change];
@@ -104,6 +106,8 @@ export function auditControl(
     reason: words,
     actor: account,
   });
+  if ((change === 'timed_out' || change === 'lease_ended') && binding?.chatId)
+    cloud.onStateChange?.(binding.chatId, botId);
 }
 
 export function auditSandboxRefused(

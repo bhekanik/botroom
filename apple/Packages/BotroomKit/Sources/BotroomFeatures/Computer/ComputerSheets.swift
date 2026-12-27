@@ -35,7 +35,7 @@ enum ComputerControl: String, CaseIterable, Sendable {
   }
   var hint: String {
     switch self {
-    case .type: "Typed where the cursor is. Never enter passwords or API keys here."
+    case .type: "Typed where the cursor is on this computer. Your input is not sent to the model."
     case .press: "Separated by commas, for example ctrl,l or enter."
     case .shell: "Runs in the isolated cloud computer for at most 30 seconds, with no access to your computers or vault. It starts in an empty folder; the bot’s files are in /home/botroom."
     }
@@ -68,9 +68,9 @@ struct ComputerSheetView: View {
         await store.cancel(job)
       }
     case .takeOver(let job):
-      ConfirmSheet(title: "Take over from \(name)?",
+      ConfirmSheet(title: "Take control from \(name)?",
                    message: "\(name) waits where it is. Botroom stops anything it left running in the computer and reloads the open page. Then the screen is yours until you hand it back.",
-                   confirm: "Take over", destructive: false) { await store.takeOver(job) }
+                   confirm: "Take control", destructive: false) { await store.takeOver(job) }
     case .release(let job):
       ConfirmSheet(title: "Release and pause?", message: "The computer pauses with its files kept. Nothing runs on it until it’s started again.", confirm: "Release & pause", destructive: false) {
         await store.release(job, asCleanStart: cleanStart)

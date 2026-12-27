@@ -53,7 +53,7 @@ test('a leased computer takes one screenshot and sends only clicks that have a p
   const image = await screen.findByRole('img', { name: /cloud computer\. Click to click there/ });
   expect(actions(calls)).toEqual([{ type: 'screenshot' }]);
   const target = image.closest('button')!;
-  expect(target.tabIndex).toBe(-1);
+  expect(target.tabIndex).toBe(0);
   vi.spyOn(target, 'getBoundingClientRect').mockReturnValue({
     left: 10,
     top: 20,

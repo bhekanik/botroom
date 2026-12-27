@@ -95,21 +95,36 @@ export function takeover(
   });
 }
 
+export type HandbackOutcome = ControlView & {
+  changed: boolean;
+  hadNeedsHuman: boolean;
+  lastHost: string | null;
+};
+
 export function handback(
   manager: ComputerManager,
   lease: LeaseGrant,
-  { person }: { person: string },
-): Promise<ControlView> {
+  { person, note = null }: { person: string; note?: string | null },
+): Promise<HandbackOutcome> {
   return manager.serial(async () => {
     text(person, 'controller');
+    if (note !== null) text(note, 'note', 500);
     const c = manager.checkLease(lease);
-    manager.expireControl(c);
-    if (!c.control) return manager.controlOf(c);
+    const lastHost = c.needsHuman?.host ?? null;
+    const hadNeedsHuman = Boolean(c.needsHuman);
+    const timedOut = manager.expireControl(c);
+    if (!c.control) {
+      if (hadNeedsHuman && c.needsHuman) {
+        c.needsHuman = null;
+        manager.save();
+      }
+      return { ...manager.controlOf(c), changed: timedOut, hadNeedsHuman, lastHost };
+    }
     if (c.control.by !== person) throw new ComputerError('controller_is_person');
     const control = c.control;
     const job = manager.data.jobs[c.lease.jobId];
     try {
-      manager.returnControl(c, job, 'handed_back', { strict: true });
+      manager.returnControl(c, job, 'handed_back', { strict: true, note });
     } catch (error) {
       c.control = control;
       c.controlRevision = (c.controlRevision ?? 1) - 1;
@@ -117,7 +132,7 @@ export function handback(
       throw error;
     }
     manager.save();
-    return manager.controlOf(c);
+    return { ...manager.controlOf(c), changed: true, hadNeedsHuman, lastHost };
   });
 }
 
@@ -125,10 +140,11 @@ export function controlOf(manager: ComputerManager, c: ComputerRecord): ControlV
   return { controller: c.control?.by ?? 'bot', revision: c.controlRevision ?? 0 };
 }
 
-export function expireControl(manager: ComputerManager, c: ComputerRecord): void {
-  if (!c.control || manager.now() - c.control.lastInput < PERSON_CONTROL_IDLE_MS) return;
+export function expireControl(manager: ComputerManager, c: ComputerRecord): boolean {
+  if (!c.control || manager.now() - c.control.lastInput < PERSON_CONTROL_IDLE_MS) return false;
   manager.returnControl(c, c.lease ? manager.data.jobs[c.lease.jobId] : undefined, 'timed_out');
   manager.save();
+  return true;
 }
 
 export function returnControl(
@@ -136,7 +152,7 @@ export function returnControl(
   c: ComputerRecord,
   job: JobRecord | undefined,
   outcome: ControlEvent['change'],
-  { strict = false }: { strict?: boolean } = {},
+  { strict = false, note = null }: { strict?: boolean; note?: string | null } = {},
 ): void {
   const control = c.control as PersonControl;
   if (job) {
@@ -157,6 +173,7 @@ export function returnControl(
     hostId: hostOf(c),
     jobId: c.lease?.jobId ?? job?.id ?? null,
     by: control.by,
+    ...(note ? { note } : {}),
     durationMs: Math.max(0, manager.now() - control.since),
   };
   if (strict) manager.onControl(event);

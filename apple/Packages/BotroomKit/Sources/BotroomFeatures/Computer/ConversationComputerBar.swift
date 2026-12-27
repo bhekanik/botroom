@@ -13,8 +13,9 @@ struct ConversationComputerBar: View {
 
   private enum BusyAction { case takingOver, handingBack, dismissing }
 
-  private var held: Bool { status.controlledBy == "you" || store.value?.cloud?.held != nil }
-  private var needsYou: Bool { !held && status.needsYou == true }
+  private var ownSession: Bool { store.value?.cloud?.leased != nil && store.value?.cloud?.held == nil }
+  private var held: Bool { !ownSession && (store.value?.cloud?.held != nil || status.controlledBy == "you") }
+  private var needsYou: Bool { !held && !ownSession && status.needsYou == true }
   private var isTakingOver: Bool { busyAction == .takingOver || store.work == .takingOver }
   private var isHandingBack: Bool { busyAction == .handingBack || store.work == .handingBack }
   private var isDismissing: Bool { busyAction == .dismissing || store.work == .dismissing }
@@ -29,6 +30,7 @@ struct ConversationComputerBar: View {
   private var heading: String {
     if needsYou { return "\(bot.name) needs you in its browser" }
     if held { return "You have control of \(bot.name)’s browser" }
+    if ownSession { return "Your session on \(bot.name)’s computer" }
     if status.state == "starting" { return "\(bot.name) is starting its computer" }
     return "\(bot.name) is using its computer"
   }
@@ -36,24 +38,25 @@ struct ConversationComputerBar: View {
   private var detail: String? {
     if needsYou { return status.needsReason ?? "Complete the check or sign-in, then tap Hand back." }
     if held { return "\(bot.name) is paused until you hand control back." }
+    if ownSession { return "Open the screen to work directly, or release it when done." }
     return nil
   }
 
   private var tint: Color {
     if needsYou { return Palette.rosterInput }
-    if held { return Palette.info }
+    if held || ownSession { return Palette.info }
     return Palette.muted
   }
 
   private var surface: Color {
     if needsYou { return Palette.rosterInput.opacity(0.12) }
-    if held { return Palette.info.opacity(0.12) }
+    if held || ownSession { return Palette.info.opacity(0.12) }
     return Palette.card
   }
 
   private var stroke: Color {
     if needsYou { return Palette.rosterInput.opacity(0.4) }
-    if held { return Palette.info.opacity(0.4) }
+    if held || ownSession { return Palette.info.opacity(0.4) }
     return Palette.border
   }
 
@@ -94,8 +97,10 @@ struct ConversationComputerBar: View {
           }
         }
         Spacer(minLength: 4)
-        if !needsYou && !held {
+        if !needsYou && !held && !ownSession {
           watchButton("Watch live")
+        } else if ownSession {
+          openScreenButton
         }
       }
       if needsYou || held {
@@ -106,7 +111,9 @@ struct ConversationComputerBar: View {
             dismissButton
           } else {
             openScreenButton
-            handBackButton
+            if store.value?.cloud?.held != nil {
+              handBackButton
+            }
           }
           Spacer(minLength: 0)
         }

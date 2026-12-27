@@ -95,7 +95,7 @@ test(
     await accessible(page, '[data-bot-panel]');
     await shot(page, info, 'watching');
 
-    await panel.getByRole('button', { name: 'Take over' }).click();
+    await panel.getByRole('button', { name: 'Take control' }).click();
     const dialog = page.getByRole('alertdialog');
     await expect(
       dialog.getByText(
@@ -104,7 +104,7 @@ test(
     ).toBeVisible();
     await accessible(page, '[role="alertdialog"]');
     await shot(page, info, 'confirm');
-    await dialog.getByRole('button', { name: 'Take over' }).click();
+    await dialog.getByRole('button', { name: 'Take control' }).click();
 
     await expect(panel.getByText('You have control', { exact: true })).toBeVisible();
     await expect(screen.locator('img')).toBeVisible();
@@ -147,9 +147,60 @@ test(
 
     await page.goto(`${BASE}/b/${bot.id}/c/${chat.id}?panel=computer`);
     await expect(panel.getByText('Needs you at the keyboard')).toBeVisible();
-    await expect(panel.getByRole('button', { name: 'Take over' })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Take control' })).toBeVisible();
     await accessible(page, '[data-bot-panel]');
     await shot(page, info, 'needs-you');
+
+    await page.goto(`${BASE}/b/${bot.id}/c/${chat.id}`);
+    const bar = page.locator('[data-bot-computer-bar="needs-you"]');
+    await expect(bar).toBeVisible();
+    await expect(bar.getByText('This site asks you to sign in.')).toBeVisible();
+    await accessible(page, '[data-bot-computer-bar]');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await accessible(page, '[data-bot-computer-bar]');
+    await shot(page, info, 'needs-you-bar-light');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await bar.getByRole('button', { name: 'Take control' }).click();
+
+    const stage = page.locator('[data-computer-stage]');
+    await expect(stage).toBeVisible();
+    await expect(stage.getByText('You have control')).toBeVisible();
+    const stageFrame = stage.locator('iframe[title="ButlerBot’s cloud computer"]');
+    await expect(stageFrame).toBeVisible();
+    const box = await stageFrame.boundingBox();
+    expect(box).not.toBeNull();
+    if (!info.project.name.startsWith('phone')) {
+      expect(box!.width).toBeGreaterThanOrEqual(600);
+    }
+    await stage.getByRole('button', { name: 'Activity' }).click();
+    await expect(stage.getByRole('list', { name: 'Recent actions' })).toBeVisible();
+    await accessible(page, '[data-computer-stage]');
+    await shot(page, info, 'stage-control');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await accessible(page, '[data-computer-stage]');
+    await shot(page, info, 'stage-control-light');
+    await page.emulateMedia({ colorScheme: 'dark' });
+
+    await stage
+      .getByLabel('Optional note for ButlerBot when handing back')
+      .fill('Signed in cleanly');
+    await stage.getByRole('button', { name: 'Hand back' }).click();
+    await expect(stage).toHaveCount(0);
+    expect(handed.at(-1)).toEqual({
+      jobId: (taken[0] as { jobId: string }).jobId,
+      note: 'Signed in cleanly',
+    });
+    await expect
+      .poll(
+        async () => {
+          await messages.evaluate((el) => {
+            el.scrollTop = el.scrollHeight;
+          });
+          return (await messages.textContent()) ?? '';
+        },
+        { timeout: 20_000 },
+      )
+      .toContain('Signed in cleanly');
     expect(problems).toEqual([]);
   },
 );

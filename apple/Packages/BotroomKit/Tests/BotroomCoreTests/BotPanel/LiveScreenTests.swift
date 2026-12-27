@@ -22,11 +22,11 @@ import Testing
 
     let held = try #require(Self.cloud(Self.job("bot", owner: false, held: true))?.live)
     #expect(held.mode == .control && held.label(botName: "Planner") == "You have control")
-    #expect(held.note(botName: "Planner") == "Planner is waiting while you have control. Click and type on the screen. Never type passwords here.")
+    #expect(held.note(botName: "Planner") == "Planner is waiting while you have control. Click and type on the screen—your input stays on this computer and isn’t sent to the model.")
 
     let mine = try #require(Self.cloud([Self.job("mine", owner: true), Self.job("bot", owner: false)].joined(separator: ","))?.live)
     #expect(mine == LiveTarget(jobId: "mine", mode: .control, owner: true, needsYou: false), "the person’s own lease wins, as on the web")
-    #expect(mine.note(botName: "Planner") == "Click and type on the screen. Never type passwords here.")
+    #expect(mine.note(botName: "Planner") == "Click and type on the screen. Your input stays on this computer and isn’t sent to the model.")
 
     #expect(Self.cloud(Self.job("mine", owner: true, view: false))?.live == nil, "a host without a live view keeps the screenshot")
     #expect(Self.cloud(Self.job("bot", owner: false, view: false))?.live == nil)

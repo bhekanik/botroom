@@ -18,6 +18,8 @@ export function Confirm({
   title,
   description,
   confirmLabel,
+  workingLabel = 'Working…',
+  workingDetail,
   destructive = true,
   onConfirm,
   children,
@@ -27,6 +29,8 @@ export function Confirm({
   title: string;
   description: ReactNode;
   confirmLabel: string;
+  workingLabel?: string;
+  workingDetail?: string;
   destructive?: boolean;
   onConfirm: () => Promise<unknown>;
   children?: ReactNode;
@@ -58,6 +62,11 @@ export function Confirm({
           </AlertDialogDescription>
         </AlertDialogHeader>
         {children}
+        {action.busy && workingDetail && (
+          <p role="status" aria-live="polite" className="text-xs text-muted-foreground">
+            {workingDetail}
+          </p>
+        )}
         <Problem>{action.problem}</Problem>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={action.busy}>Cancel</AlertDialogCancel>
@@ -66,7 +75,7 @@ export function Confirm({
             disabled={action.busy}
             onClick={() => void confirm()}
           >
-            {action.busy ? 'Working…' : confirmLabel}
+            {action.busy ? workingLabel : confirmLabel}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -4,6 +4,9 @@ import type { Cloud } from './cloud.ts';
 import type { BindingRow } from './cloud-bindings.ts';
 
 const TERMINAL_JOB = ['completed', 'failed', 'cancelled', 'needs_review'];
+const STATUS_JOBS_LIMIT = 50;
+const STILL_NOTIFY_GAP_MS = 800;
+const stillNotified = new WeakMap<Cloud, Map<string, number>>();
 
 export type BotComputerView = {
   state: 'none' | 'running' | 'starting' | 'needs_review' | 'stopped';
@@ -11,8 +14,11 @@ export type BotComputerView = {
   passedOver: { name: string; reason: 'full' | 'offline' }[];
   minutesThisMonth: number;
   controlledBy: 'you' | 'bot' | null;
+  controlSince?: number;
+  controlExpiresAt?: number;
   needsYou?: true;
   needsReason?: string;
+  needsHost?: string;
   privateRange: PrivateRange | null;
 };
 
@@ -30,15 +36,23 @@ export function noteActed(
   }: Omit<ActedEvent, 'person'> & { person?: string | null },
 ): void {
   if (ok === false || !botId || person) return;
-  if (
-    (
-      cloud.db.prepare('SELECT owner FROM cloud_bindings WHERE id=?').get(jobId) as
-        | Pick<BindingRow, 'owner'>
-        | undefined
-    )?.owner
-  )
-    return;
-  cloud.stills.record({ computerId, botId, action, frame, screen });
+  const binding = cloud.db
+    .prepare('SELECT chatId, owner FROM cloud_bindings WHERE id=?')
+    .get(jobId) as Pick<BindingRow, 'chatId' | 'owner'> | undefined;
+  if (binding?.owner) return;
+  const recorded = cloud.stills.record({ computerId, botId, action, frame, screen });
+  if (!recorded || !binding?.chatId || !cloud.onStateChange) return;
+  let byComputer = stillNotified.get(cloud);
+  if (!byComputer) {
+    byComputer = new Map();
+    stillNotified.set(cloud, byComputer);
+  }
+  const now = cloud.manager.now();
+  const prev = byComputer.get(computerId) ?? 0;
+  if (now - prev >= STILL_NOTIFY_GAP_MS) {
+    byComputer.set(computerId, now);
+    cloud.onStateChange(binding.chatId, botId);
+  }
 }
 
 export function stillFor(cloud: Cloud, botId: string) {
@@ -98,10 +112,13 @@ export function botComputers(
           ? 'you'
           : 'bot'
         : null,
+      ...(live?.controlSince != null ? { controlSince: live.controlSince } : {}),
+      ...(live?.controlExpiresAt != null ? { controlExpiresAt: live.controlExpiresAt } : {}),
       ...(live?.needsHuman
         ? {
             needsYou: true as const,
             ...(live.needsHumanReason ? { needsReason: live.needsHumanReason } : {}),
+            ...(live.needsHumanHost ? { needsHost: live.needsHumanHost } : {}),
           }
         : {}),
       privateRange: ranges.get(botId) ?? null,
@@ -127,31 +144,36 @@ export function status(cloud: Cloud, chatId?: string | null, account?: string | 
     };
   }
   const seesScreen = !!botId && !!account && (cloud.ownerOf(botId) ?? 'owner') === account;
+  const jobsById = new Map(status.jobs.map((j) => [j.id, j]));
+  const computerByJob = new Map(
+    status.computers.flatMap((c) => (c.lease?.jobId ? [[c.lease.jobId, c] as const] : [])),
+  );
   return {
     ...status,
     jobs: chatId
       ? (
           cloud.db
             .prepare(
-              'SELECT id,rootId,requestKey,created,owner FROM cloud_bindings WHERE chatId=? ORDER BY created DESC',
+              'SELECT id,rootId,requestKey,created,owner FROM cloud_bindings WHERE chatId=? ORDER BY created DESC LIMIT ?',
             )
-            .all(chatId) as Pick<BindingRow, 'id' | 'rootId' | 'requestKey' | 'created' | 'owner'>[]
-        ).map((binding) => ({
-          ...binding,
-          requestId: binding.requestKey.slice(chatId.length + 1),
-          requestKey: undefined,
-          state: status.jobs.find((j) => j.id === binding.id)?.status || 'unknown',
-          computerId: status.computers.find((c) => c.lease?.jobId === binding.id)?.id,
-          ...heldAndNeeded(status.computers.find((c) => c.lease?.jobId === binding.id)),
-          ...(seesScreen &&
-          viewable(
-            cloud,
-            status.computers.find((c) => c.lease?.jobId === binding.id)?.providerId,
-            binding.owner ? 'control' : 'watch',
-          )
-            ? { view: true }
-            : {}),
-        }))
+            .all(chatId, STATUS_JOBS_LIMIT) as Pick<
+            BindingRow,
+            'id' | 'rootId' | 'requestKey' | 'created' | 'owner'
+          >[]
+        ).map((binding) => {
+          const computer = computerByJob.get(binding.id);
+          const mode: ViewMode =
+            binding.owner || computer?.controller?.startsWith('person:') ? 'control' : 'watch';
+          return {
+            ...binding,
+            requestId: binding.requestKey.slice(chatId.length + 1),
+            requestKey: undefined,
+            state: jobsById.get(binding.id)?.status || 'unknown',
+            computerId: computer?.id,
+            ...heldAndNeeded(computer),
+            ...(seesScreen && viewable(cloud, computer?.providerId, mode) ? { view: true } : {}),
+          };
+        })
       : [],
     notice:
       'Cloud is opt-in. Copies use the latest owner-confirmed clean checkpoint; released copies pause with their files retained. For an authorized saved login, use browse secret_fill on a protected computer within its existing vault scope. Never put a secret in chat or a shell.',
@@ -160,14 +182,26 @@ export function status(cloud: Cloud, chatId?: string | null, account?: string | 
 
 function heldAndNeeded(
   computer:
-    | { controller: string | null; needsHuman: boolean; needsHumanReason?: string | null }
+    | {
+        controller: string | null;
+        controlSince?: number | null;
+        controlExpiresAt?: number | null;
+        needsHuman: boolean;
+        needsHumanReason?: string | null;
+        needsHumanHost?: string | null;
+      }
     | undefined,
 ) {
   return {
     ...(computer?.controller?.startsWith('person:') ? { heldByYou: true } : {}),
+    ...(computer?.controlSince != null ? { controlSince: computer.controlSince } : {}),
+    ...(computer?.controlExpiresAt != null ? { controlExpiresAt: computer.controlExpiresAt } : {}),
     ...(computer?.needsHuman ? { needsYou: true } : {}),
     ...(computer?.needsHuman && computer.needsHumanReason
       ? { needsReason: computer.needsHumanReason }
+      : {}),
+    ...(computer?.needsHuman && computer.needsHumanHost
+      ? { needsHost: computer.needsHumanHost }
       : {}),
   };
 }

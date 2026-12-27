@@ -612,6 +612,11 @@ test('the owner sees the last frame a bot’s computer showed; another account g
   assert.equal(share.status, 200, JSON.stringify(share.body));
   assert.equal((await h.call(`/api/v1/bots/${bot.id}`, { auth: h.naledi })).status, 200);
   assert.equal(
+    (await raw(h.naledi)).status,
+    403,
+    'sharing a bot does not share screenshots from its computer',
+  );
+  assert.equal(
     (await h.call(actions, { auth: h.naledi, method: 'GET' })).status,
     403,
     'sharing a bot does not share what its computer did',

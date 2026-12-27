@@ -9,6 +9,7 @@ const NEEDS: Readonly<Record<string, string>> = Object.freeze({
   schedule: 'Needs you to confirm a schedule',
   setup: 'Needs you to finish setting up',
   reconnect: 'Needs you to sign in to an app again',
+  computer: 'Needs you in its browser',
 });
 export const NEEDS_KINDS: readonly string[] = Object.freeze(Object.keys(NEEDS));
 const APPROVALS = new Set(['approval', 'policy', 'skill', 'schedule']);

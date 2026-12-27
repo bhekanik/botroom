@@ -70,11 +70,27 @@ export function refreshEgress(manager: ComputerManager) {
 export function release(
   manager: ComputerManager,
   lease: LeaseGrant,
-  outcome: { status?: FenceOutcome; checkpointApprovalId?: string | null } = {},
+  outcome: {
+    status?: FenceOutcome;
+    checkpointApprovalId?: string | null;
+    keepIfControlled?: boolean;
+  } = {},
 ) {
   return manager.serial(async () => {
     const c = manager.checkLease(lease);
     manager.account();
+    manager.expireControl(c);
+    if (outcome.keepIfControlled && c.control) {
+      return {
+        computerId: c.id,
+        state: c.state,
+        retained: true,
+        paused: false,
+        kept: true as const,
+        checkpoint: null,
+        checkpointProblem: null,
+      };
+    }
     const status = outcome.status ?? 'completed';
     if (!['completed', 'failed', 'cancelled', 'needs_review'].includes(status))
       throw new ComputerError('invalid_outcome');

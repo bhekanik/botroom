@@ -166,14 +166,16 @@ function DesktopPanel({
   );
 }
 
+type ComputerBadge = 'needs-you' | 'held' | 'live' | null;
+
 function PanelTabBadge({
   value,
   waitingCount,
-  computerLive,
+  computerBadge,
 }: {
   value: PanelTab;
   waitingCount: number;
-  computerLive: boolean;
+  computerBadge: ComputerBadge;
 }) {
   if (value === 'work' && waitingCount > 0) {
     return (
@@ -185,12 +187,21 @@ function PanelTabBadge({
       </span>
     );
   }
-  if (value === 'computer' && computerLive) {
+  if (value === 'computer' && computerBadge) {
+    const label =
+      computerBadge === 'needs-you'
+        ? 'Needs you in browser'
+        : computerBadge === 'held'
+          ? 'You have control'
+          : 'Computer live';
+    const dot =
+      computerBadge === 'needs-you'
+        ? 'bg-amber-500'
+        : computerBadge === 'held'
+          ? 'bg-info'
+          : 'bg-emerald-500';
     return (
-      <span
-        aria-label="Computer live"
-        className="ml-0.5 inline-block size-1.5 rounded-full bg-emerald-500"
-      />
+      <span aria-label={label} className={`ml-0.5 inline-block size-1.5 rounded-full ${dot}`} />
     );
   }
   return null;
@@ -230,7 +241,16 @@ function PanelBody({
     0,
   );
   const computer = snapshot.botComputers.get(bot.id);
-  const computerLive = computer?.state === 'running' || computer?.controlledBy === 'bot';
+  const computerBadge: ComputerBadge =
+    computer?.controlledBy === 'you'
+      ? 'held'
+      : computer?.needsYou
+        ? 'needs-you'
+        : computer?.state === 'running' ||
+            computer?.state === 'starting' ||
+            computer?.controlledBy === 'bot'
+          ? 'live'
+          : null;
 
   return (
     <div
@@ -246,6 +266,7 @@ function PanelBody({
         if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)
           return;
         if (overlayAtKey.current) return;
+        if (tab === 'computer' && computer?.controlledBy === 'you') return;
         onClose();
       }}
     >
@@ -283,7 +304,7 @@ function PanelBody({
               <PanelTabBadge
                 value={value}
                 waitingCount={waitingCount}
-                computerLive={computerLive}
+                computerBadge={computerBadge}
               />
             </TabsTrigger>
           ))}

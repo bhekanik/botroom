@@ -43,9 +43,11 @@ type Ticket = {
 type View = {
   computerId: string;
   context: string;
+  account: string | null;
   current(): boolean;
   end(code: number, reason: string): void;
 };
+export type ViewStartOptions = { take?: boolean; account?: string | null };
 
 const EARLY_BYTES = 1024 * 1024;
 const BACKLOG_BYTES = 64 * 1024 * 1024;
@@ -83,9 +85,10 @@ export class ViewRelay {
     head: Buffer,
     context: string,
     decide: () => Promise<ViewDecision>,
+    options: ViewStartOptions = {},
   ): void {
     this.browsers.handleUpgrade(req, socket, head, (ws) => {
-      this.start(ws, context, decide).catch(() => ws.terminate());
+      this.start(ws, context, decide, options).catch(() => ws.terminate());
     });
   }
 
@@ -93,6 +96,7 @@ export class ViewRelay {
     browser: WebSocket,
     context: string,
     decide: () => Promise<ViewDecision>,
+    options: ViewStartOptions = {},
   ): Promise<void> {
     const state: { phase: ViewRelayPhase } = { phase: 'deciding' };
     const step = (event: ViewRelayEvent): boolean => {
@@ -126,11 +130,18 @@ export class ViewRelay {
       return;
     }
     const held = this.views.get(target.computerId);
-    if (held?.current()) {
+    const canPreempt =
+      options.take === true &&
+      held !== undefined &&
+      ((options.account != null && held.account === options.account) || held.context === context);
+    if (held?.current() && !canPreempt) {
       step('close');
       return browser.close(VIEW_CLOSE.busy, 'Another viewer has this computer open.');
     }
-    held?.end(VIEW_CLOSE.ended, 'Control of this computer changed.');
+    held?.end(
+      VIEW_CLOSE.ended,
+      canPreempt ? 'Opened in another tab or device.' : 'Control of this computer changed.',
+    );
     if (!step('decided')) return;
 
     let worker: WebSocket | null = null,
@@ -153,7 +164,13 @@ export class ViewRelay {
       )
         worker.close(1000, 'The viewer closed.');
     };
-    const view: View = { computerId: target.computerId, context, current: target.current, end };
+    const view: View = {
+      computerId: target.computerId,
+      context,
+      account: options.account ?? null,
+      current: target.current,
+      end,
+    };
     this.views.set(target.computerId, view);
     browser.on('close', () => end(1000, 'The viewer closed.'));
     const ending =

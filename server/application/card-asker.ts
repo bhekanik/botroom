@@ -79,6 +79,14 @@ function linkedAsker(db: DatabaseSync, card: Card): string | null | undefined {
         after('credential-'),
       ),
     );
+  if (target.startsWith('computer-'))
+    return (
+      field(
+        db,
+        'SELECT account AS value FROM cloud_binding_requesters WHERE id=?',
+        after('computer-'),
+      ) ?? WORKSPACE_OWNER
+    );
   if (target.startsWith('policy-')) return askerOfPolicyCard(db, chatId, after('policy-'));
   if (target.startsWith('setting-'))
     return askerOfRoot(

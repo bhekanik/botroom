@@ -104,17 +104,20 @@ extension BotComputerStore {
     return await takeOver(job)
   }
 
-  @discardableResult public func handBack(_ job: CloudJob) async -> ChangeOutcome {
+  @discardableResult public func handBack(_ job: CloudJob, note: String? = nil) async -> ChangeOutcome {
     guard let chat = value?.chatId else { return .dropped }
-    return await change(.handingBack, in: chat, "\(Self.computer(chat))/handback", ["jobId": job.id], timeout: 45, decode: PanelAccess.accepted) { now in
+    let trimmed = note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    var body: [String: String] = ["jobId": job.id]
+    if !trimmed.isEmpty { body["note"] = String(trimmed.prefix(500)) }
+    return await change(.handingBack, in: chat, "\(Self.computer(chat))/handback", body, timeout: 45, decode: PanelAccess.accepted) { now in
       now.cloud?.jobs.first { $0.id == job.id }?.heldByYou != true
     }.0
   }
 
-  @discardableResult public func handBackActiveBot() async -> ChangeOutcome {
+  @discardableResult public func handBackActiveBot(note: String? = nil) async -> ChangeOutcome {
     if value?.cloud?.held == nil || !fresh { await refresh() }
     guard let job = value?.cloud?.held else { return .done }
-    return await handBack(job)
+    return await handBack(job, note: note)
   }
 
   @discardableResult public func dismissTakeover(_ job: CloudJob) async -> ChangeOutcome {

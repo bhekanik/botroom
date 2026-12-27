@@ -20,11 +20,35 @@ function memorySummary(notes: number): string {
   return notes > 1 ? `${notes} notes` : 'Empty';
 }
 
-function computerSummary(live: boolean, state: string | undefined): string {
-  if (live) return 'Live';
-  if (state === 'needs_review') return 'Needs look';
-  if (state === 'starting') return 'Starting';
-  return 'Idle';
+type ComputerMood = 'needs-you' | 'held' | 'live' | 'starting' | 'needs-review' | 'idle';
+
+function computerMoodOf(
+  computer: { state?: string; controlledBy?: string | null; needsYou?: boolean } | undefined,
+): ComputerMood {
+  if (!computer) return 'idle';
+  if (computer.controlledBy === 'you') return 'held';
+  if (computer.needsYou) return 'needs-you';
+  if (computer.state === 'running' || computer.controlledBy === 'bot') return 'live';
+  if (computer.state === 'starting') return 'starting';
+  if (computer.state === 'needs_review') return 'needs-review';
+  return 'idle';
+}
+
+function computerSummary(mood: ComputerMood): string {
+  switch (mood) {
+    case 'needs-you':
+      return 'Needs you';
+    case 'held':
+      return 'In control';
+    case 'live':
+      return 'Live';
+    case 'starting':
+      return 'Starting';
+    case 'needs-review':
+      return 'Needs look';
+    default:
+      return 'Idle';
+  }
 }
 
 export function PanelOverviewStrip({ bot, onTab }: { bot: Bot; onTab?: (tab: PanelTab) => void }) {
@@ -38,7 +62,7 @@ export function PanelOverviewStrip({ bot, onTab }: { bot: Bot; onTab?: (tab: Pan
     (s) => s.botId === bot.id && s.spec.type !== 'arrival_watch' && s.enabled,
   ).length;
   const computer = snapshot.botComputers.get(bot.id);
-  const computerLive = computer?.state === 'running' || computer?.controlledBy === 'bot';
+  const computerMood = computerMoodOf(computer);
 
   return (
     <div
@@ -104,9 +128,13 @@ export function PanelOverviewStrip({ bot, onTab }: { bot: Bot; onTab?: (tab: Pan
         onClick={() => onTab?.('computer')}
         className={cn(
           CELL_BASE,
-          computerLive
-            ? 'bg-emerald-500/[0.06] hover:bg-emerald-500/[0.11] focus-visible:bg-emerald-500/[0.11]'
-            : 'hover:bg-accent/60 focus-visible:bg-accent/60',
+          computerMood === 'needs-you'
+            ? 'bg-amber-500/[0.08] hover:bg-amber-500/[0.13] focus-visible:bg-amber-500/[0.13]'
+            : computerMood === 'held'
+              ? 'bg-info/[0.08] hover:bg-info/[0.13] focus-visible:bg-info/[0.13]'
+              : computerMood === 'live'
+                ? 'bg-emerald-500/[0.06] hover:bg-emerald-500/[0.11] focus-visible:bg-emerald-500/[0.11]'
+                : 'hover:bg-accent/60 focus-visible:bg-accent/60',
         )}
       >
         <span className="flex w-full items-center gap-1 text-[11px] font-medium text-muted-foreground">
@@ -118,11 +146,26 @@ export function PanelOverviewStrip({ bot, onTab }: { bot: Bot; onTab?: (tab: Pan
             strokeWidth={1.75}
           />
         </span>
-        <span className="flex items-center gap-1.5 truncate text-sm font-medium text-foreground">
-          {computerLive && (
-            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
+        <span
+          className={cn(
+            'flex items-center gap-1.5 truncate text-sm font-medium',
+            computerMood === 'needs-you' ? 'text-amber-800 dark:text-amber-400' : 'text-foreground',
           )}
-          <span className="truncate">{computerSummary(computerLive, computer?.state)}</span>
+        >
+          {(computerMood === 'live' || computerMood === 'needs-you' || computerMood === 'held') && (
+            <span
+              aria-hidden
+              className={cn(
+                'size-1.5 shrink-0 rounded-full',
+                computerMood === 'needs-you'
+                  ? 'bg-amber-500'
+                  : computerMood === 'held'
+                    ? 'bg-info'
+                    : 'bg-emerald-500',
+              )}
+            />
+          )}
+          <span className="truncate">{computerSummary(computerMood)}</span>
         </span>
       </button>
     </div>

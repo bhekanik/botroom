@@ -11,6 +11,7 @@ struct LiveScreenView: View {
   let address: BotroomAddress
   @State private var controller: LiveScreenController?
   @State private var sheet: ComputerSheet?
+  @State private var handBackNote = ""
   @Environment(\.dismiss) private var dismiss
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -31,6 +32,17 @@ struct LiveScreenView: View {
       if let ended = controller?.ended { reopen(ended) }
       if case .refused(let words) = controller?.phase { ProfileFailure(words: words, identifier: "computer.live.problem") { Task { await controller?.reopen() } } }
       if let target = cloud?.live {
+        if target.mode == .control, let job = cloud?.controlled, !job.owner {
+          HStack(spacing: 8) {
+            TextField("Optional note for \(name) when handing back…", text: $handBackNote)
+              .panelInput(Typography.caption)
+              .disabled(busy)
+              .onChange(of: handBackNote) { _, next in
+                if next.count > 500 { handBackNote = String(next.prefix(500)) }
+              }
+              .accessibilityIdentifier("computer.live.handBackNote")
+          }
+        }
         actions(target)
         if let note = target.note(botName: name) {
           Text(note).font(Typography.caption).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("computer.live.note")
@@ -46,7 +58,10 @@ struct LiveScreenView: View {
     #endif
     .task { await store.watch() }
     .task(id: Visit(target: target, chat: store.value?.chatId)) {
-      if controller == nil, let access = store.liveAccess { controller = LiveScreenController(access: access, signedOut: store.liveSignedOut) }
+      if let access = store.liveAccess, controller?.chatId != access.chatId {
+        controller?.stop()
+        controller = LiveScreenController(access: access, signedOut: store.liveSignedOut)
+      }
       await controller?.show(target)
     }
     .onDisappear { controller?.stop() }
@@ -105,7 +120,11 @@ struct LiveScreenView: View {
   private func reopen(_ words: String) -> some View {
     VStack(alignment: .leading, spacing: 4) {
       Text(words).font(Typography.meta).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("computer.live.ended")
-      ProfileAction("Open again", identifier: "computer.live.reopen") { Task { await controller?.reopen() } }
+      if controller?.endedBusy == true {
+        ProfileAction("Show here", identifier: "computer.live.take") { Task { await controller?.reopen(take: true) } }
+      } else {
+        ProfileAction("Open again", identifier: "computer.live.reopen") { Task { await controller?.reopen() } }
+      }
     }
   }
 
@@ -120,10 +139,16 @@ struct LiveScreenView: View {
         if job.owner {
           Button("Release & pause") { sheet = .release(job) }.buttonStyle(GroupButtonStyle()).disabled(busy).accessibilityIdentifier("computer.live.release")
         } else {
-          Button(store.work == .handingBack ? "Handing back…" : "Hand back") { Task { await store.handBack(job) } }.buttonStyle(GroupButtonStyle()).disabled(busy).accessibilityIdentifier("computer.live.handBack")
+          Button(store.work == .handingBack ? "Handing back…" : "Hand back") {
+            let note = handBackNote
+            Task {
+              let outcome = await store.handBack(job, note: note)
+              if outcome == .done { handBackNote = "" }
+            }
+          }.buttonStyle(GroupButtonStyle(prominent: true)).disabled(busy).accessibilityIdentifier("computer.live.handBack")
         }
       } else if let job = cloud?.bots {
-        Button("Take over") { sheet = .takeOver(job) }.buttonStyle(GroupButtonStyle()).disabled(busy).accessibilityIdentifier("computer.live.takeOver")
+        Button("Take control") { sheet = .takeOver(job) }.buttonStyle(GroupButtonStyle(prominent: job.needsYou)).disabled(busy).accessibilityIdentifier("computer.live.takeOver")
       }
     }
   }

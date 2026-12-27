@@ -1,5 +1,6 @@
 import { useOnChange } from '@/lib';
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   releaseBotComputer,
   takeOverBotComputer,
@@ -12,34 +13,46 @@ import { useWorkspace } from '@/workspace-context';
 import { Confirm } from '../Confirm';
 import { Field, inputClass, PanelSheet, Problem, textareaClass } from '@/forms';
 import { useBusyAction as useAction } from '@/forms';
+import { botActionsKey } from './computer-stage-store';
 
 export type Control = 'type' | 'press' | 'shell' | null;
 
 export function TakeOverDialog({
   chatId,
+  botId,
   botName,
   job,
   open,
   onOpenChange,
+  onTakenOver,
 }: {
   chatId: string;
+  botId?: string;
   botName: string;
   job: CloudJob;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onTakenOver?: () => void;
 }) {
   const { refresh } = useWorkspace();
+  const queryClient = useQueryClient();
   return (
     <Confirm
       open={open}
       onOpenChange={onOpenChange}
-      title={`Take over from ${botName}?`}
-      confirmLabel="Take over"
+      title={`Take control from ${botName}?`}
+      confirmLabel="Take control"
+      workingLabel="Preparing browser…"
+      workingDetail="Stopping background tasks and reloading the open page…"
       destructive={false}
       description={`${botName} waits where it is. Botroom stops anything it left running in the computer and reloads the open page. Then the screen is yours until you hand it back.`}
       onConfirm={async () => {
         await takeOverBotComputer(chatId, { jobId: job.id });
-        await refresh();
+        await Promise.allSettled([
+          refresh(chatId),
+          ...(botId ? [queryClient.invalidateQueries({ queryKey: botActionsKey(botId) })] : []),
+        ]);
+        onTakenOver?.();
       }}
     />
   );
@@ -152,7 +165,7 @@ export function ControlSheet({
     type: {
       title: 'Type text',
       label: 'Text',
-      hint: 'Typed where the cursor is. Never enter passwords or API keys here.',
+      hint: 'Typed where the cursor is on this computer. Your input is not sent to the model.',
     },
     press: {
       title: 'Press keys',

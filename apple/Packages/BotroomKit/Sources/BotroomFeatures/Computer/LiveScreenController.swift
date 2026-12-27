@@ -10,6 +10,7 @@ import WebKit
 
   private(set) var phase: Phase = .idle
   private(set) var ended: String?
+  private(set) var endedBusy = false
   private(set) var target: LiveTarget?
   @ObservationIgnored private(set) var view: WKWebView?
   @ObservationIgnored private let access: LiveScreenAccess
@@ -17,6 +18,9 @@ import WebKit
   @ObservationIgnored private var socket: LiveSocket?
   @ObservationIgnored private var relay = LiveRelay()
   @ObservationIgnored private var generation = 0
+  @ObservationIgnored private var pendingTake = false
+
+  var chatId: String { access.chatId }
 
   init(access: LiveScreenAccess, signedOut: @escaping @MainActor () -> Void) {
     self.access = access
@@ -55,10 +59,11 @@ import WebKit
     }
   }
 
-  func reopen() async {
+  func reopen(take: Bool = false) async {
     let shown = target
     target = nil
     phase = .idle
+    pendingTake = take
     await show(shown)
   }
 
@@ -68,6 +73,7 @@ import WebKit
     socket = nil
     relay.ended()
     ended = nil
+    endedBusy = false
     if let view {
       view.stopLoading()
       view.navigationDelegate = nil
@@ -122,8 +128,11 @@ import WebKit
   private func connect() {
     guard let target else { return }
     ended = nil
+    endedBusy = false
+    let take = pendingTake
+    pendingTake = false
     let started = generation
-    socket = LiveSocket(access.socket(target)) { [weak self] event in
+    socket = LiveSocket(access.socket(target, take: take)) { [weak self] event in
       Task { @MainActor in self?.socket(event, started) }
     }
   }
@@ -143,6 +152,7 @@ import WebKit
       relay.ended()
       call("close()")
       if status == 401 { signedOut(); return }
+      endedBusy = code == 4409
       ended = LiveScreenAccess.closing(code: code, reason: reason, status: status)
     }
   }
