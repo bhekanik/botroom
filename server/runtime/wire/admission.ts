@@ -255,6 +255,7 @@ export function wireAdmission(before: AdmissionInput, late: Late) {
     timers,
     trackedRuns,
     activeRuns,
+    submissionStarts,
     stopEpochs,
     monitor,
     modelFallback,

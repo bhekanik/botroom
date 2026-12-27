@@ -363,7 +363,7 @@ export function createAdmittedDelivery<
       )
         deps.correctWorkOwner?.(run, content, receipt.token, account);
       const threadKind = store.thread(id)?.kind;
-      if (deps.monitor && threadKind !== 'task' && threadKind !== 'helper')
+      if (deps.monitor && !chatRow.parentId && threadKind !== 'task' && threadKind !== 'helper')
         await deps.monitor(id).catch(() => {});
       submission = await c.submit(
         {

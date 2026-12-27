@@ -49,6 +49,7 @@ export type RunTrackingDeps<Scheduled extends ScheduledTask = ScheduledTask> = {
   timers: Map<string, NodeJS.Timeout>;
   trackedRuns: Map<string, Promise<void>>;
   activeRuns: Map<string, string>;
+  submissionStarts?: { has(chatId: string): boolean };
   stopEpochs: { get(chatId: string): number | undefined };
   monitor: (chatId: string) => Promise<{ entries: PiEntry[] }>;
   modelFallback: {
