@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { groupKey, useGroupTranscript } from '@/data';
 import type { Bot, Chat, WorkspaceState } from '@/data';
+import { useDismissed } from '@/lib';
 import { canSend, canStartChats, chatGroup, startBlockedLine } from '@/sharing';
 import { StopRunButton } from './StopRunButton';
+import { isStopRetryOpen } from './stop-retry';
 import { Button } from '@/components/ui/button';
 
 type ComposerBlockedProps = {
@@ -35,7 +37,10 @@ function GroupThreadStop({
 }) {
   const client = useQueryClient();
   const { data } = useGroupTranscript(groupId);
-  const retry = data?.stopRetry.find((row) => row.chatId === chatId && row.runId === runId);
+  const dismissed = useDismissed();
+  const retry = data?.stopRetry.find(
+    (row) => row.chatId === chatId && row.runId === runId && isStopRetryOpen(row, dismissed),
+  );
   if (
     !retry &&
     !data?.status.some((row) => row.chatId === chatId && row.forYou && row.stopRunId === runId)

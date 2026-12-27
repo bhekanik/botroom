@@ -15,7 +15,7 @@ import { retryableSend } from './composer-send';
 import { useWorkspace, type Sending } from '@/workspace-context';
 import { LAYER_SELECTOR, useShortcut } from '@/shortcuts';
 import { useComposerDraft } from './use-composer-draft';
-import { useKeyboardInset } from '@/lib';
+import { useDismissed, useKeyboardInset } from '@/lib';
 import { ComposerCard } from './ComposerCard';
 import { composerNotices } from './ComposerNotices';
 import { composerBlocked } from './ComposerBlocked';
@@ -23,6 +23,7 @@ import { ComposerAttachmentList } from './ComposerAttachmentList';
 import { composerTools } from './ComposerTools';
 import { useComposerHistory } from './composer-history';
 import { StopRunButton } from './StopRunButton';
+import { isStopRetryOpen } from './stop-retry';
 import { useComposerAttachments } from './use-composer-attachments';
 
 function compactComposer(options: {
@@ -63,8 +64,9 @@ function isSubmitKey(event: KeyboardEvent<HTMLTextAreaElement>): boolean {
   );
 }
 
-function stopRetryOf(chat: Chat | null) {
-  return chat?.stopRetry?.runId === chat?.lastRunId ? chat?.stopRetry : null;
+function stopRetryOf(chat: Chat | null, dismissed: ReadonlySet<string>) {
+  const retry = chat?.stopRetry?.runId === chat?.lastRunId ? chat?.stopRetry : null;
+  return retry && isStopRetryOpen(retry, dismissed) ? retry : null;
 }
 
 export function Composer({ history = [] }: { history?: readonly string[] }) {
@@ -109,10 +111,21 @@ export function Composer({ history = [] }: { history?: readonly string[] }) {
 
   const isSending = !!sending;
   const canStop = canStopChat(chat, state);
-  const stopRetry = stopRetryOf(chat);
+  const stopRetry = stopRetryOf(chat, useDismissed());
   const attachmentsBusyRef = useRef<() => boolean>(() => false);
 
-  const { send, failed, problem, setProblem, recovery, recoverSend, live } = useComposerSend({
+  const {
+    send,
+    failed,
+    problem,
+    setProblem,
+    recovery,
+    recoverSend,
+    dismissProblem,
+    dismissRecovery,
+    emptied,
+    live,
+  } = useComposerSend({
     draftKey: key,
     text,
     opening,
@@ -186,6 +199,7 @@ export function Composer({ history = [] }: { history?: readonly string[] }) {
       onText={(value) => {
         setText(value);
         recall.edited();
+        if (!value.trim()) emptied();
       }}
       mentions={{ bots: teammates, label: 'Bots to ask' }}
       onKeyDown={onKeyDown}
@@ -209,6 +223,8 @@ export function Composer({ history = [] }: { history?: readonly string[] }) {
         elsewhereName,
         recovery,
         recoverSend,
+        dismissProblem,
+        dismissRecovery,
         live,
       })}
       above={

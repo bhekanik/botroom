@@ -1,5 +1,4 @@
-import { parseAttachmentReceipt } from '../../../contracts/generated/client.generated.mjs';
-import { ApiError, unexplained, unreachable, v1Failure } from './api';
+import { ApiError, unexplained } from './api';
 import { assertFileLimits, defaultFileName, resolveMime } from './composer-file-limits';
 import type {
   MessageQuote,
@@ -24,6 +23,7 @@ type Pending = {
   text: string;
   attachmentIds: string[];
   replyTo?: MessageTarget;
+  dismissed?: boolean;
 } | null;
 type Draft = {
   files: DraftFile[];
@@ -41,7 +41,12 @@ import { attachmentDeletePath, attachmentUploadPath } from './conversation-api';
 
 export type FileRequest = (
   path: string,
-  init: { method: 'POST'; headers?: Record<string, string>; body?: Blob; signal?: AbortSignal },
+  init: {
+    method: 'POST';
+    headers?: Record<string, string>;
+    body?: Blob;
+    signal?: AbortSignal;
+  },
 ) => Promise<{ status?: FileStatus; truncated?: boolean }>;
 export type MessageInput = {
   chatId: string;
@@ -177,7 +182,7 @@ export class ComposerFiles {
             Array.isArray(value.pending.attachmentIds)
               ? value.pending
               : null;
-          if (pending) this.receipt(key, { type: 'restore' });
+          if (pending && !pending.dismissed) this.receipt(key, { type: 'restore' });
           this.drafts.set(key, {
             ...value,
             pending,
@@ -345,7 +350,11 @@ export class ComposerFiles {
 
   async remove(scope: FileScope, item: DraftFile) {
     item.controller?.abort();
-    await this.request(attachmentDeletePath(scope.chatId, item.id), { method: 'POST' });
+    const deleting = this.request(attachmentDeletePath(scope.chatId, item.id), {
+      method: 'POST',
+    });
+    if (item.status === 'error') void deleting.catch(() => {});
+    else await deleting;
     if (scope.context !== this.context) return;
     const draft = this.draft(scope.chatId);
     draft.files = draft.files.filter((file) => file !== item);
@@ -373,6 +382,7 @@ export class ComposerFiles {
         attachmentIds,
         ...(replyTo ? { replyTo } : {}),
       };
+    draft.pending.dismissed = false;
     this.receipt(scope.chatId, { type: 'attempt' });
     draft.text = text;
     this.save();
@@ -397,6 +407,13 @@ export class ComposerFiles {
       }
       draft.pending = null;
     }
+    this.save();
+  }
+
+  forget(chatId: string) {
+    const draft = this.draft(chatId);
+    if (draft.pending) draft.pending.dismissed = true;
+    this.receipt(chatId, { type: 'attempt' });
     this.save();
   }
 
@@ -458,32 +475,3 @@ export class ComposerFiles {
     return { fate, text: pending.text, cleared };
   }
 }
-
-export const fileRequest: FileRequest = async (path, init) => {
-  let response: Response;
-  try {
-    response = await fetch(path, init);
-  } catch (error) {
-    if ((error as Error)?.name === 'AbortError') throw error;
-    throw unreachable();
-  }
-  if (!response.ok) {
-    const failure: unknown = await response.json().catch(() => undefined);
-    throw v1Failure(response.status, failure);
-  }
-  const value: unknown = await response.json().catch(() => undefined);
-  const data = value && typeof value === 'object' && 'data' in value ? value.data : undefined;
-  const receipt = parseAttachmentReceipt(data);
-  const url = new URL(path, 'https://botroom.invalid');
-  const route = /^\/api\/v1\/chats\/([^/]+)\/attachments(?:\/([^/]+)\/delete)?$/.exec(url.pathname);
-  const attachmentId = route?.[2]
-    ? decodeURIComponent(route[2])
-    : url.searchParams.get('operationId');
-  if (
-    !route ||
-    receipt.chatId !== decodeURIComponent(route[1]!) ||
-    receipt.attachmentId !== attachmentId
-  )
-    throw new Error('Could not confirm this file. Try again before sending.');
-  return receipt;
-};

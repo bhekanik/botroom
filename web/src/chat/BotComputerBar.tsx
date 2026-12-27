@@ -118,14 +118,17 @@ function BarActions({
   onTakeOver: () => void;
   onHandBack: () => void;
   onDismiss: () => void;
-  onHide: () => void;
+  onHide: (() => void) | null;
   onSetupComputer: () => void;
 }) {
   if (mode === 'no-computer') {
     return (
-      <Button variant="outline" size="sm" onClick={onSetupComputer}>
-        Set up computer
-      </Button>
+      <>
+        <Button variant="outline" size="sm" onClick={onSetupComputer}>
+          Set up computer
+        </Button>
+        <HideButton onHide={onHide} />
+      </>
     );
   }
   if (mode === 'needs-you') {
@@ -153,6 +156,7 @@ function BarActions({
           )}
           {busy === 'takeover' ? 'Taking control…' : 'Take control'}
         </Button>
+        <HideButton onHide={onHide} />
       </>
     );
   }
@@ -173,6 +177,7 @@ function BarActions({
             {busy === 'handback' ? 'Handing back…' : 'Hand back'}
           </Button>
         )}
+        <HideButton onHide={onHide} />
       </>
     );
   }
@@ -182,17 +187,7 @@ function BarActions({
         <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden />
         Watch live
       </Button>
-      <IconTip label="Hide">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Hide computer banner"
-          className="ml-auto pointer-coarse:size-11 sm:ml-0"
-          onClick={onHide}
-        >
-          <X className="size-3.5" strokeWidth={1.75} aria-hidden />
-        </Button>
-      </IconTip>
+      <HideButton onHide={onHide} />
     </>
   );
 }
@@ -265,6 +260,33 @@ function useComputerBarActions(chatId: string | null, botJob: CloudJob | null) {
   return { busy, problem, openComputer, takeOver, handBack, dismiss };
 }
 
+function HideButton({ onHide }: { onHide: (() => void) | null }) {
+  if (!onHide) return null;
+  return (
+    <IconTip label="Hide">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Hide computer banner"
+        className="ml-auto pointer-coarse:size-11 sm:ml-0"
+        onClick={onHide}
+      >
+        <X className="size-3.5" strokeWidth={1.75} aria-hidden />
+      </Button>
+    </IconTip>
+  );
+}
+
+function useHiddenBar(info: ReturnType<typeof describeBar>) {
+  const [mode, setMode] = useState<BarMode | null>(null);
+  const hideable = info && (info.mode === 'working' || !info.botJob) ? info.mode : null;
+  if (mode && mode !== hideable) setMode(null);
+  return {
+    hidden: hideable !== null && mode === hideable,
+    hide: hideable ? () => setMode(hideable) : null,
+  };
+}
+
 export function BotComputerBar({
   bot,
   chatId,
@@ -277,10 +299,8 @@ export function BotComputerBar({
   const info = describeBar(bot, chatId, state);
   const actions = useComputerBarActions(chatId, info?.botJob ?? null);
   const settings = useSettingsNavigation();
-  const [hidden, setHidden] = useState(false);
-  const working = info?.mode === 'working';
-  if (hidden && !working) setHidden(false);
-  if (!info || (hidden && working)) return null;
+  const hiding = useHiddenBar(info);
+  if (!info || hiding.hidden) return null;
 
   return (
     <div className="mx-auto mb-2 w-full max-w-[720px] shrink-0 px-4 sm:px-6">
@@ -323,7 +343,7 @@ export function BotComputerBar({
             onTakeOver={() => void actions.takeOver()}
             onHandBack={() => void actions.handBack()}
             onDismiss={() => void actions.dismiss()}
-            onHide={() => setHidden(true)}
+            onHide={hiding.hide}
             onSetupComputer={() => settings.open('computers')}
           />
         </div>

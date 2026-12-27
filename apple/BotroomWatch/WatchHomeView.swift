@@ -6,6 +6,7 @@ struct WatchHomeView: View {
   let recorder: WatchRecorder
   let speaker: WatchSpeaker
   @Binding var quickLaunchBanner: String?
+  @State private var confirmsDiscard = false
 
   private var session: WatchSessionManager { recorder.session }
   private var isRecording: Bool { recorder.startedAt != nil }
@@ -46,10 +47,7 @@ struct WatchHomeView: View {
           }
 
           if let error = recorder.errorMessage ?? session.transferError {
-            Text(error)
-              .font(.caption2)
-              .foregroundStyle(.orange)
-              .multilineTextAlignment(.center)
+            WatchErrorButton(message: error) { recorder.dismissError() }
           }
         }
         .padding(.horizontal, 6)
@@ -270,6 +268,16 @@ struct WatchHomeView: View {
         .foregroundStyle(.orange)
         .multilineTextAlignment(.center)
       }
+      Button(total == 1 ? "Don’t send" : "Don’t send any", role: .destructive) { confirmsDiscard = true }
+        .font(.caption2)
+        .buttonStyle(.bordered)
+        .controlSize(.mini)
+        .confirmationDialog(total == 1 ? "Delete this item?" : "Delete \(total) items?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
+          Button("Delete", role: .destructive) { session.discardQueued() }
+          Button("Keep", role: .cancel) {}
+        } message: {
+          Text("Messages and recordings that are still on this Watch are deleted and not sent.")
+        }
     } else if let sent = session.lastSentAt {
       Text("Sent to \(session.lastSentBotName ?? session.selectedBotName) \(sent, style: .relative) ago")
         .font(.caption2)

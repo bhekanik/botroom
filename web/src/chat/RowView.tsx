@@ -57,7 +57,7 @@ export function RowView({
     case 'helper-asked':
       return <HelperAskedRow row={row} />;
     case 'search-setup':
-      return <SearchSetupCard resumable={row.resumable} />;
+      return <SearchSetupCard key={row.key} id={row.key} resumable={row.resumable} />;
     case 'card':
       return <CardRow card={row.card} more={row.more} />;
   }

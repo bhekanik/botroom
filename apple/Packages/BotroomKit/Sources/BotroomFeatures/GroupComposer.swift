@@ -75,10 +75,10 @@ struct GroupComposer: View {
         Text(problem).font(Typography.caption).foregroundStyle(Palette.muted)
           .fixedSize(horizontal: false, vertical: true)
       }
-      if let pending = store.pending, pending.state == .unknown || pending.state == .refused {
+      if store.pending?.state == .unknown || store.pending?.state == .refused {
         HStack(spacing: 18) {
           Button(Copy.sendAgain) { Task { await store.sendAgain() } }.disabled(!connected || store.isSending)
-          if pending.state == .refused { Button("Edit message") { store.editRefused() } }
+          Button("Edit message") { store.editPending() }.disabled(store.isSending)
         }.font(Typography.caption).buttonStyle(.plain).foregroundStyle(Palette.primary)
       }
       if store.isOverLimit {

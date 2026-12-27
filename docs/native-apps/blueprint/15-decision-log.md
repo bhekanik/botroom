@@ -1479,3 +1479,17 @@ This amends D-NAT-206 and follows D-1280. `BotComputerStatus.isWorking` and `Clo
 ### D-NAT-229. The earlier-unread pill marks the whole conversation read (BK, 2026-12-27)
 
 This amends D-NAT-226 and follows D-1286. `EarlierUnreadPill` calls `ConversationAttention.readAll()` after `showFirstUnread()`. It sends one `attention.readThrough` for the conversation, then receipts for its unread failures. A request that fails stays pending and is sent again after the next read of the conversation, also in a later visit.
+
+### D-NAT-230. People can dismiss a failed message with a button or a swipe (2026-12-27)
+
+This follows D-1287 and amends D-NAT-206.
+
+- **Unsent message:** `UnsentMessageRow` has **Send again** or **Check**, and a cross. On the iPhone and iPad, a long drag or a quick flick to the left also dismisses it. A swipe to the right does nothing, because iOS uses it to go back.
+- **What is deleted:** `ComposerStore.discard(_:)` closes the entry in the command ledger, so the row does not come back after a restart. Words in the message box stay. The message's files are deleted from the device unless the draft still has them.
+- **Unconfirmed messages:** they can be dismissed too. The message may have arrived, so nothing is deleted on the server.
+- **Unfinished Stop:** `dismissStop()` records the server's operation id in the ledger. The same offer does not come back, but a new one shows. The bot keeps working if the Stop did not reach it.
+- **Unconfirmed retry:** `ReplyRetryStore.abandon()` frees the message box. The reply can be retried again.
+- **Computer bar:** **Dismiss** hides the bar even when the server refuses. The bar comes back when the bot asks for something new (`BotComputerStatus.showsBarAgain`).
+- **Other notices:** a cross removes a file problem, a refused reaction, a message that could not be found, a failed read of unread messages and a problem on an answered card. The web search setup card has **Not now**. On the Mac, a meeting can be deleted from its context menu, because a list there has no swipe.
+- **Watch:** a tap removes an error. **Don't send** deletes what is still queued, after a confirmation. The deleted messages also leave the Watch chat. "Thinking" ends after 90 seconds. The iPhone stops looking for a reply after about 45 seconds.
+- **Deleted bot:** a queued Watch message for a deleted bot blocked every later one. The iPhone now drops it and tells the Watch. It keeps a voice note, which can be hours long, and sends the ones after it.

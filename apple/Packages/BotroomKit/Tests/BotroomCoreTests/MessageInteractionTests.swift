@@ -102,6 +102,24 @@ import Testing
     #expect(fixture.http.count(read) == 2)
   }
 
+  @Test func aRefusedReactionCanBeDismissedButAnUnconfirmedOneCannot() async {
+    let fixture = ComposerFixture()
+    defer { try? FileManager.default.removeItem(at: fixture.base) }
+    let read = "POST /api/v1/chats/chat/message-interactions/read"
+    fixture.http.replies[read] = [ScriptedCommands.ok(200, readBody), ScriptedCommands.ok(200, readBody), ScriptedCommands.ok(200, readBody)]
+    fixture.http.replies["POST /api/v1/chats/chat/reactions"] = [ScriptedCommands.error(409, "revision_conflict", "This message changed."), .failure(.unreachable)]
+    let value = store(fixture)
+    await value.read([target])
+    await value.choose("👍", for: target)
+    #expect(value.error != nil && value.pending == nil)
+    value.dismissError()
+    #expect(value.error == nil)
+    await value.choose("👍", for: target)
+    #expect(value.pending != nil)
+    value.dismissError()
+    #expect(value.error != nil)
+  }
+
   @Test func discardPendingKeepsPendingAndSetsErrorWhenLedgerWriteFails() async throws {
     let fixture = ComposerFixture()
     defer {

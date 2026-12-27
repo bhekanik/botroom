@@ -33,6 +33,7 @@ enum ReplyRetryEvent: Equatable, Sendable {
   case checkEnded
   case transcriptShowedRetry(inputHasRunId: Bool)
   case conversationMovedOn
+  case abandoned
 }
 
 enum ReplyRetryEffect: Equatable, Sendable {
@@ -120,6 +121,10 @@ enum ReplyRetryMachine {
     case .conversationMovedOn:
       guard case .awaitingRun = state else { return .refused(.nothingToConfirm) }
       return .applied(ReplyRetryStep(state: .idle))
+
+    case .abandoned:
+      guard case .unresolved = state else { return .refused(.notAllowedNow) }
+      return .applied(ReplyRetryStep(state: .idle, effects: [.settleLedger(errorCode: "abandoned")]))
     }
   }
 

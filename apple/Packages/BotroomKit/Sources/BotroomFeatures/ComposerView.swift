@@ -53,6 +53,8 @@ struct ComposerView: View {
             Text(Copy.retryUnknown)
             if composer.replyRetry.canCheck {
               Button(Copy.check) { Task { await composer.replyRetry.check() } }.disabled(!connected)
+              Spacer(minLength: 0)
+              DismissCross(identifier: "composer.retry.abandon") { composer.replyRetry.abandon() }
             }
           }.font(Typography.caption)
         case .refused(let message):
@@ -83,34 +85,26 @@ struct ComposerView: View {
               Button(Copy.check) { Task { await composer.check() } }
                 .disabled(composer.stopPressed || !connected)
             }
+            if composer.canDismissNotice(now: context.date) {
+              Spacer(minLength: 0)
+              DismissCross(identifier: "composer.notice.dismiss") { composer.dismissNotice() }
+            }
           }
         }
       }
       if composer.stopRetry != nil && composer.notice == nil {
-        Text(Copy.stopUnknown)
-          .font(Typography.caption)
-          .foregroundStyle(Palette.destructive)
-          .fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: 0) {
+          Text(Copy.stopUnknown)
+            .font(Typography.caption)
+            .foregroundStyle(Palette.destructive)
+            .fixedSize(horizontal: false, vertical: true)
+          Spacer(minLength: 0)
+          DismissCross(identifier: "composer.stopRetry.dismiss") { composer.dismissStop() }.disabled(composer.stopPressed)
+        }
       }
       StopRetryButton(composer: composer, connected: connected)
       ForEach(composer.recoverable) { entry in
-        HStack {
-          Text(entry.text ?? "").font(Typography.caption).lineLimit(2).textSelection(.enabled)
-          Spacer(minLength: 4)
-          TimelineView(.periodic(from: .now, by: 1)) { context in
-            Button(entry.state == .unknown ? Copy.check : Copy.sendAgain) {
-              Task {
-                if entry.state == .unknown { await composer.check(entry.id) }
-                else { await composer.sendAgain(entry.id, working: working) }
-              }
-            }
-            .disabled(entry.state == .unknown
-              ? !connected || composer.busy || composer.recovering || retryWait(context.date)
-              : !composer.canSendAgain(connected: connected, now: context.date))
-          }
-        }
-        .padding(8)
-        .background(Palette.card, in: RoundedRectangle(cornerRadius: 10))
+        UnsentMessageRow(entry: entry, composer: composer, connected: connected, working: working)
       }
       if composer.isOverLimit { Text(Copy.messageTooLong).font(Typography.caption).foregroundStyle(Palette.destructive) }
       if composer.isOverBodyLimit { Text(Copy.messageTooLarge).font(Typography.caption).foregroundStyle(Palette.destructive) }
@@ -345,11 +339,6 @@ struct ComposerView: View {
     Task { await composer.send(working: working) }
   }
 
-  private func retryWait(_ now: Date) -> Bool {
-    if case .tooMany(let until) = composer.notice { return until > now }
-    return false
-  }
-
   private func words(_ notice: ComposerNotice, now: Date) -> String {
     switch notice {
     case .refused(let text): text
@@ -399,11 +388,15 @@ struct StopRetryFeedback: View {
             .buttonStyle(.bordered)
             .font(Typography.caption)
             .disabled(!connected || composer.stopPressed || composer.busy || composer.recovering)
+          DismissCross(identifier: "composer.stopFeedback.dismiss") { composer.dismissStop() }.disabled(composer.stopPressed)
         } else if case .stopRefused = composer.notice {
           Button(Copy.done) { composer.dismissNotice() }
             .buttonStyle(.plain)
             .font(Typography.caption)
             .foregroundStyle(Palette.muted)
+        } else {
+          Spacer(minLength: 0)
+          DismissCross(identifier: "composer.stopFeedback.dismiss") { composer.dismissStop() }.disabled(composer.stopPressed)
         }
       }
       .accessibilityIdentifier("composer.stopFeedback")

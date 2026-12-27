@@ -84,7 +84,13 @@ struct DecisionCardRow: View {
                          act: { act in Task { await store.act(act, on: card) } },
                          undo: { Task { await store.undo(card, bot: context.bot.name, zone: context.zone) } },
                          openPanel: context.openPanel)
-          if let notice = activity.notice?.text(for: card) { Text(notice).font(Typography.caption).foregroundStyle(Palette.destructive).accessibilityIdentifier("card.notice") }
+          if let notice = activity.notice?.text(for: card) {
+            HStack(spacing: 0) {
+              Text(notice).font(Typography.caption).foregroundStyle(Palette.destructive).accessibilityIdentifier("card.notice")
+              Spacer(minLength: 0)
+              DismissCross(identifier: "card.notice.dismiss") { store.clearNotice(card.id) }.disabled(activity.busy != nil)
+            }
+          }
           if let failedNote = activity.failedRevisionNote {
             revisionRecovery(store: store, card: card, note: failedNote, activity: activity)
           }

@@ -319,6 +319,10 @@ struct BotroomApp: App {
       }
       return chosenBotId
     }
+    WatchSessionBridge.shared.isBotGone = { botId in
+      guard let profile = account.currentProfile, let room = rooms.room(for: profile), room.hasFreshSnapshot, !room.bots.isEmpty else { return false }
+      return pickTargetBot(id: botId) == nil
+    }
     WatchSessionBridge.shared.onSubmitWatchMessage = { botId, text in
       await submitWatchText(botId, text) != nil
     }

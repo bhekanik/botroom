@@ -86,3 +86,24 @@ test('a greeting reply with a confirmed receipt refreshes the chat without askin
   expect(screen.queryByRole('alert')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Start a daily brief' })).toBeNull();
 });
+
+test('a quick reply problem can be dismissed, and pressing the reply again is the same request', async () => {
+  const attempts: unknown[] = [];
+  stubFetch((path, body) => {
+    if (!path.endsWith('/messages')) return {};
+    attempts.push(body);
+    if (attempts.length === 1) throw new Error('Connection lost');
+    return acceptedSend(path, body);
+  });
+  await renderInRouter(
+    <GreetingQuickReplies bot={{ id: 'pa', name: 'PA' }} chatId="chat-pa" />,
+    workspaceValue(snapshot()),
+    '/',
+  );
+  fireEvent.click(screen.getByRole('button', { name: /watch my email/i }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Dismiss this problem' }));
+  expect(screen.queryByRole('alert')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /watch my email/i }));
+  await waitFor(() => expect(attempts).toHaveLength(2));
+  expect(attempts[1]).toEqual(attempts[0]);
+});

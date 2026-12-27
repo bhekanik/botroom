@@ -121,7 +121,10 @@ export function GroupComposer({
               {draft.box.trim().length.toLocaleString()} / 4,000). Shorten this message to send it.
             </p>
           )}
-          <GroupSendProblem problem={draft.problem} onEdit={draft.refused ? draft.release : null} />
+          <GroupSendProblem
+            problem={draft.problem}
+            onEdit={draft.pending && !draft.sending ? draft.release : null}
+          />
         </>
       }
       above={

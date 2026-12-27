@@ -81,7 +81,10 @@ public final class GroupConversationStore {
       replyTo = nil
       pending = nil
     }
+    if pending?.state == .unknown { problem = Self.unconfirmed }
   }
+
+  static let unconfirmed = "Could not confirm whether your message was sent. Send again retries the same message."
 
   func restore(from cache: GroupCache) {
     self.cache = cache
@@ -295,7 +298,7 @@ public final class GroupConversationStore {
       guard save() else { pending = nil; return false }
     } catch { return false }
     let accepted = await postPending()
-    if pending?.operationId == id, pending?.state == .refused { editRefused() }
+    if pending?.operationId == id, pending?.state == .refused { editPending() }
     return accepted
   }
 
@@ -305,8 +308,8 @@ public final class GroupConversationStore {
     await postPending()
   }
 
-  public func editRefused() {
-    guard !invalidated, isCurrent(), !isSending, pending?.state == .refused else { return }
+  public func editPending() {
+    guard !invalidated, isCurrent(), !isSending, pending?.state == .refused || pending?.state == .unknown else { return }
     let old = pending
     let typed = draftText
     pending = nil
@@ -355,7 +358,7 @@ public final class GroupConversationStore {
       onSignedOut()
     case .offline, .unknown:
       pending?.advance(.unconfirmed)
-      problem = "Could not confirm whether your message was sent. Send again retries the same message."
+      problem = Self.unconfirmed
       _ = save()
     }
     return false

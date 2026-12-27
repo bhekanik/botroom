@@ -247,11 +247,7 @@ struct WatchBotTalkView: View {
               }
 
               if let error = recorder.errorMessage ?? session.transferError {
-                Text(error)
-                  .font(.caption2)
-                  .foregroundStyle(.orange)
-                  .multilineTextAlignment(.center)
-                  .frame(maxWidth: .infinity)
+                WatchErrorButton(message: error) { recorder.dismissError() }
               }
             }
             .padding(.top, 4)

@@ -66,6 +66,11 @@ final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
     }
   }
 
+  func dismissError() {
+    errorMessage = nil
+    session.dismissTransferError()
+  }
+
   func currentLevel() -> Float {
     guard let recorder, recorder.isRecording else { return 0 }
     recorder.updateMeters()

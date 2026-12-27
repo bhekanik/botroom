@@ -79,11 +79,11 @@ export {
   ACCEPT,
   ComposerFiles,
   MAX_FILES,
-  fileRequest,
   type DraftFile,
   type FileScope,
   type MessageInput,
 } from './composer-files';
+export { fileRequest } from './composer-file-request';
 export {
   acquireBotComputer,
   actOnBotComputer,

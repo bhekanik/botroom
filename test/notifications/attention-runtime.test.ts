@@ -197,24 +197,22 @@ test(
     );
   },
 );
-test('a paused setup whose bot is gone neither stops a restart nor asks for attention', async (t) => {
-  const dir = await mkdtemp(join(tmpdir(), 'botroom-orphan-setup-'));
+test('a setup the person skipped does not ask for them', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'botroom-skipped-setup-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const options = {
+  const runtime = await createRuntime(dir, {
     models: modelsWithAcknowledgement(),
     modelChoices: [{ provider: 'openai', id: 'gpt-4.1', name: 'Fixture' }],
-  };
-  const first = await createRuntime(dir, options);
-  first.store.db
-    .prepare(
-      "INSERT INTO bot_onboarding VALUES ('ghost','ghost-chat','ghost-chat','paused',0,0,0,'','{}','[]')",
-    )
-    .run();
-  await first.close();
-  const restarted = await createRuntime(dir, options);
-  t.after(() => restarted.close());
-  assert.equal(
-    restarted.attention.pending().some((item) => item.target === 'setup-ghost'),
-    false,
+  });
+  t.after(() => runtime.close());
+  const bot = runtime.createBot({ name: 'A' });
+  const chat = await runtime.createChat(bot.id);
+  const { changes } = runtime.store.db
+    .prepare("UPDATE bot_onboarding SET status='paused',introChatId=? WHERE botId=?")
+    .run(chat.id, bot.id);
+  assert.equal(changes, 1);
+  assert.deepEqual(
+    runtime.attention.pending().filter((item) => item.chatId === chat.id),
+    [],
   );
 });

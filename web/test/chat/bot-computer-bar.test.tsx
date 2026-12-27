@@ -65,3 +65,25 @@ test.each([
   );
   expect(screen.getByText(label)).toBeTruthy();
 });
+
+test('a computer banner this conversation cannot act on can be hidden', async () => {
+  const elsewhere = {
+    ...inUse,
+    needsYou: true,
+    needsReason: 'Sign in to the bank',
+  };
+  const noJob = (computer: Record<string, unknown>) =>
+    workspaceValue(
+      snapshot({
+        cloud: { enabled: true, computers: [], notice: '', jobs: [] },
+        botComputers: { bot: computer },
+      }),
+    );
+  const view = await renderInRouter(<Bar />, noJob(elsewhere));
+  expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Hide computer banner' }));
+  expect(shown()).toBeNull();
+  view.update(noJob(on));
+  view.update(noJob(elsewhere));
+  expect(shown()).toBeTruthy();
+});

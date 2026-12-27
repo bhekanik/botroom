@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import {
-  ApiError,
   groupActions,
   isNetworkFailure,
   mentioned,
@@ -16,12 +15,6 @@ import { useLatest } from './use-latest';
 
 type GroupPost = NonNullable<SavedGroupDraft['pending']>;
 type Begun = { draft: SavedGroupDraft; post: GroupPost };
-
-const refusedByServer = (error: unknown) =>
-  error instanceof ApiError &&
-  !error.network &&
-  (error.status ?? 0) >= 400 &&
-  (error.status ?? 0) < 500;
 
 function groupSendProblem(error: unknown): string {
   if (isNetworkFailure(error))
@@ -88,7 +81,6 @@ export function useGroupSend({
       onSend?.({ type: 'failed', operationId });
       if (unsent !== null) show(boxText({ text: unsent, next: draft.typedNext.current }));
     }
-    draft.setRefused(refusedByServer(error));
     draft.setProblem(groupSendProblem(error));
   };
 

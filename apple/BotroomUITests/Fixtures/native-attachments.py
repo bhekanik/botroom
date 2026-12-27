@@ -152,6 +152,9 @@ class Handler(BaseHTTPRequestHandler):
         if url.path.endswith('/messages'):
             with lock:
                 world['submits'].append(data)
+                if world['control'].get('dropSends', 0) > 0:
+                    world['control']['dropSends'] -= 1
+                    return self.drop()
                 fresh = data['operationId'] not in world['operations']
                 world['operations'][data['operationId']] = True
                 if fresh:

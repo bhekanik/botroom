@@ -231,6 +231,11 @@ public final class MessageInteractionStore {
     messages[rollback.target] = rollback.previous
   }
 
+  public func dismissError() {
+    guard pending == nil else { return }
+    error = nil
+  }
+
   public func discardPending() async {
     guard !invalidated, isCurrent(), !busy, var entry = pending else { return }
     busy = true

@@ -12,6 +12,7 @@ enum WatchVoiceTurnResult: Sendable {
 @MainActor
 final class WatchSessionBridge: NSObject, WCSessionDelegate {
   static let shared = WatchSessionBridge()
+  private static let botGoneMessage = "This bot is no longer in Botroom, so your message was not sent."
   private nonisolated static let logger = Logger(subsystem: "xyz.planetaryescape.Botroom", category: "watch-bridge")
 
   private nonisolated struct InboxItem: Codable, Sendable {
@@ -106,6 +107,7 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
   var onSubmitWatchVoiceTurn: ((_ botId: String?, _ durationSec: Int, _ data: Data) async -> WatchVoiceTurnResult)?
   var onSubmitWatchMessage: ((_ botId: String?, _ text: String) async -> Bool)?
   var onStartWatchCall: ((_ botId: String?) async -> Bool)?
+  var isBotGone: ((_ botId: String) -> Bool)?
   private var draining = false
   private var drainingMessages = false
   private var lastContextDigest: String?
@@ -243,7 +245,13 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
         item.remove()
         continue
       }
+      let botGone = item.botId.map { isBotGone?($0) == true } ?? false
       if item.kind == "voice_turn" {
+        if botGone {
+          pushVoiceError(botId: item.botId, message: Self.botGoneMessage)
+          item.remove()
+          continue
+        }
         guard let submitVoiceTurn = onSubmitWatchVoiceTurn else { continue }
         switch await submitVoiceTurn(item.botId, item.durationSec, data) {
         case .sent(let resolvedBotId, let transcript):
@@ -258,7 +266,7 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
         }
         continue
       }
-      guard let submit = onSubmitWatchAudio else { continue }
+      guard !botGone, let submit = onSubmitWatchAudio else { continue }
       let title = "Watch note · \(formatter.string(from: item.startedAt))"
       let uploaded = await submit(item.botId, title, item.durationSec, data)
       if uploaded {
@@ -276,6 +284,11 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
     defer { drainingMessages = false }
     var allSent = true
     for item in MessageInboxItem.loadAll() {
+      if let botId = item.botId, isBotGone?(botId) == true {
+        pushVoiceError(botId: botId, message: Self.botGoneMessage)
+        item.remove()
+        continue
+      }
       let ok = await submit(item.botId, item.text)
       if ok {
         item.remove()

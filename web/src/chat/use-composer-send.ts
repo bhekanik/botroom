@@ -173,5 +173,29 @@ export function useComposerSend({
   const checkSend = useCallback(async () => {
     await recoverSend();
   }, [recoverSend]);
-  return { send, failed, problem, setProblem, recovery, recoverSend: checkSend, live };
+  const dismissRecovery = () => {
+    lostSend.current = null;
+    if (chatId) files.forget(chatId);
+  };
+  const dismissProblem = () => {
+    setProblem('');
+    setFailed(null);
+    if (!recovery || !live) dismissRecovery();
+  };
+  const emptied = () => {
+    if (failed) dismissProblem();
+    else if (recovery === 'not_landed') dismissRecovery();
+  };
+  return {
+    send,
+    failed,
+    problem,
+    setProblem,
+    recovery,
+    recoverSend: checkSend,
+    dismissProblem,
+    dismissRecovery,
+    emptied,
+    live,
+  };
 }
