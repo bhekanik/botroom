@@ -311,7 +311,9 @@ export async function wireHarness(before: Before, late: Late) {
     late.continuations.watchExternal('todo', op.id, op.chatId, run);
   await before.workControls.recover();
   migrateInboxWatches(store.db);
-  late.automation = new Automation(store, submitSchedule);
+  late.automation = new Automation(store, submitSchedule, {
+    rehearsal: process.env.BOTROOM_REHEARSAL === '1',
+  });
   late.automation.requesters = requesters;
   late.automation.mayRun = (account, chatId) => {
     const groupId = groups.groupOfChat(chatId);

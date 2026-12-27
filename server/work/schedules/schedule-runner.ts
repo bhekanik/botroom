@@ -95,6 +95,7 @@ export function createScheduleRunner(deps: ScheduleRunnerDeps) {
     account: string,
     scheduleId: string,
   ) {
+    if (deps.rehearsal) return { id: requestId };
     let row = scheduleRuns.get(requestId);
     if (!row) {
       const original = store.chat(id),
