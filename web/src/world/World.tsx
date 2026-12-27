@@ -234,6 +234,7 @@ export function World({
   bots: given,
   scene,
   onOpen,
+  onWarm,
   still = false,
   sky,
   clockTime,
@@ -434,6 +435,7 @@ export function World({
             still={still}
             register={register}
             onOpen={onOpen}
+            onWarm={onWarm}
           />
         ))}
       <ul className="sr-only" aria-label="What each bot is doing">

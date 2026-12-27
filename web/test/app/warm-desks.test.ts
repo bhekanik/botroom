@@ -37,3 +37,40 @@ test('a bot with no desk yet is not warmed', () => {
 
   expect(warmTargets(state, null)).toEqual(['desk-b']);
 });
+
+test('warming puts unread and waiting desks ahead of idle bots', () => {
+  const state = snapshot({
+    bots: [bot('a'), bot('b'), bot('c'), bot('d')],
+    chats: ['a', 'b', 'c', 'd'].map(desk),
+    attention: {
+      context: 'ctx',
+      count: 2,
+      chats: [
+        {
+          chatId: 'desk-c',
+          botId: 'c',
+          unread: 3,
+          replies: 3,
+          failures: 0,
+          pending: 0,
+          actionable: 0,
+        },
+        {
+          chatId: 'desk-d',
+          botId: 'd',
+          unread: 0,
+          replies: 0,
+          failures: 0,
+          pending: 1,
+          actionable: 1,
+        },
+      ],
+      items: [],
+      received: [],
+      unread: [],
+    },
+  });
+
+  expect(warmTargets(state, null, 3)).toEqual(['desk-c', 'desk-d', 'desk-a']);
+  expect(warmTargets(state, 'desk-c', 2)).toEqual(['desk-d', 'desk-a']);
+});

@@ -6,7 +6,9 @@ import {
 } from '../../../contracts/generated/client.generated.mjs';
 import { isRestored } from './state-cache';
 
-export function accountBase(client: QueryClient): WorkspaceState | undefined {
+export function accountBaseRecord(
+  client: QueryClient,
+): { at: number; data: WorkspaceState } | undefined {
   let latest: { at: number; data: WorkspaceState } | undefined;
   for (const query of client.getQueryCache().findAll({ queryKey: ['state'] })) {
     const chatId = query.queryKey[1];
@@ -17,7 +19,11 @@ export function accountBase(client: QueryClient): WorkspaceState | undefined {
     if (data?.attention?.context && (!latest || query.state.dataUpdatedAt > latest.at))
       latest = { at: query.state.dataUpdatedAt, data };
   }
-  return latest?.data;
+  return latest;
+}
+
+export function accountBase(client: QueryClient): WorkspaceState | undefined {
+  return accountBaseRecord(client)?.data;
 }
 
 export function withAccount(chat: WorkspaceState, base: WorkspaceState): WorkspaceState | null {

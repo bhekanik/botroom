@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { WorkspaceState } from '@/data';
-import { loadAround, unreadLanding } from '@/transcript';
+import { loadAround, unreadEventsForChat, unreadLanding } from '@/transcript';
 
 type Visit = { chat: string; context: string } & ReturnType<typeof unreadLanding>;
 
@@ -20,7 +20,7 @@ function visitFor(stored: Visit | null, { state, chatId, loadingChat, context }:
     chat: chatId,
     context,
     ...unreadLanding(
-      state.attention?.unread ?? [],
+      unreadEventsForChat(state.attention, chatId),
       new Set(state.view.entries.map((entry) => String(entry.id))),
     ),
   };

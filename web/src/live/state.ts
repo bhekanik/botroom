@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { withActivityPatches } from './activity-patches';
 import { withChatPatches } from './chat-patches';
@@ -13,7 +13,7 @@ import {
   windowOf,
 } from '@/transcript';
 import { confirmAccount, isRestored, markFetched, markViewed } from './state-cache';
-import { accountBase, withAccount } from './chat-scope';
+import { accountBase, accountBaseRecord, withAccount } from './chat-scope';
 import { takeEarlyRead } from './early-read';
 import { useLive } from './live-status';
 import { noteRefresh, useRefreshFailure } from './refresh-failures';
@@ -136,6 +136,21 @@ function latestState(client: QueryClient): WorkspaceState | undefined {
 const LIVE_FRESH_MS = 15_000;
 const CATCH_UP_MS = 10_000;
 
+function freshAccountBase(
+  client: QueryClient,
+  chatId: string | null,
+  current: WorkspaceState | undefined,
+  dataUpdatedAt: number,
+  isPlaceholder: boolean,
+): WorkspaceState | undefined {
+  if (!chatId || !current || isPlaceholder) return undefined;
+  const heldState = client.getQueryState(stateKey(chatId));
+  const base = accountBaseRecord(client);
+  if (!base) return undefined;
+  if (!heldState?.isInvalidated && base.at <= dataUpdatedAt) return undefined;
+  return base.data;
+}
+
 export function useWorkspaceState(
   chatId: string | null,
   { enabled = true }: { enabled?: boolean } = {},
@@ -166,8 +181,19 @@ export function useWorkspaceState(
       return base ? withoutChatScope(base) : undefined;
     },
   });
+  const base = freshAccountBase(
+    client,
+    chatId,
+    query.data,
+    query.dataUpdatedAt,
+    query.isPlaceholderData,
+  );
+  const data = useMemo(
+    () => (query.data && base ? (withAccount(query.data, base) ?? query.data) : query.data),
+    [query.data, base],
+  );
   return {
-    data: query.data,
+    data,
     isPlaceholderData: query.isPlaceholderData,
     refetch: query.refetch,
     error: query.error ?? behind,
@@ -179,7 +205,11 @@ export function useWarmConversation() {
   const client = useQueryClient();
   return (chatId: string): Promise<void> => {
     const held = client.getQueryState(stateKey(chatId));
-    if (status !== 'live' || held?.data !== undefined || held?.fetchStatus === 'fetching')
+    if (
+      status !== 'live' ||
+      held?.fetchStatus === 'fetching' ||
+      (held?.data !== undefined && !held.isInvalidated)
+    )
       return Promise.resolve();
     return client.prefetchQuery({
       queryKey: stateKey(chatId),

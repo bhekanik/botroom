@@ -13,6 +13,7 @@ import { runSources, type SearchView } from './web-search';
 import { htmlCardOf } from './html-cards';
 import { pageCallOf } from './page-calls';
 import { messageKeys } from './transcript-messages';
+import { unreadItemEventsForChat } from './unread-landing';
 import { askQueue, chatCards, liveSetupMode, waitingCards, type Placed } from './transcript-cards';
 import { foldTaskResult, step } from './transcript-steps';
 import type { Row, Step } from './transcript-rows';
@@ -73,10 +74,11 @@ export function buildTranscript(
   for (const m of messages)
     if (m.role === 'toolResult' && m.toolCallId) results.set(m.toolCallId, m);
   const received = new Map(
-    [...(state.view?.receipts ?? []), ...(state.attention?.received ?? [])].map((e) => [
-      e.messageKey,
-      e.id,
-    ]),
+    [
+      ...unreadItemEventsForChat(state.attention, chatId),
+      ...(state.view?.receipts ?? []),
+      ...(state.attention?.received ?? []),
+    ].map((e) => [e.messageKey, e.id]),
   );
   const children = state.chats.filter((c) => c.parentId === chatId);
 

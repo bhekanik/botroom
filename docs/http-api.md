@@ -321,7 +321,7 @@ A `read` token calls `attention.read`, and a token narrowed to bots gets only th
 
 | Operation | Route | Input and result |
 | --- | --- | --- |
-| `attention.read` | `GET /api/v1/attention?chat=&window=` | `{context, chats[{chatId, botId, unread, replies, failures, pending, actionable}], items[{chatId, kind, target, eventId?, at, crossing?}], unread[{eventId, chatId, messageKey, kind, at}], received[...]}`. `unread` and `received` cover the chat named by `chat`. The number in the title and on the badge is `attention.count` of `state.read`. |
+| `attention.read` | `GET /api/v1/attention?chat=&window=` | `{context, chats[{chatId, botId, unread, replies, failures, pending, actionable}], items[{chatId, kind, target, eventId?, messageKey?, at, crossing?}], unread[{eventId, chatId, messageKey, kind, at}], received[...]}`. `unread` and `received` cover the chat named by `chat`. The number in the title and on the badge is `attention.count` of `state.read`. |
 | `attention.receipt` | `POST /api/v1/attention/receipts` | `{chatId, context, eventIds}`, 1 to 100 positive ids that belong to the chat. `{saved: true}`. A repeat is a no-op. |
 | `attention.readThrough` | `POST /api/v1/attention/read-through` | `{through, context, chatId?, groups?}`. Marks every unread reply up to `through` in the chats the caller can see, in one transaction, and never a failure. Each `groups` entry `{groupId, through, replyAt}` marks that group through the message and reply the page showed. `{saved: true, marked}`; a retry marks 0. |
 | `attention.seen` | `POST /api/v1/attention/seen` | `{chatId, runId, context}`. The failed run (or `job-<id>`) is in front of the person. `{saved}` is `false` for a run that has not failed. |

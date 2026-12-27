@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { WorkspaceState } from '@/data';
-import type { Row } from '@/transcript';
+import { unreadEventsForChat, type Row } from '@/transcript';
 import type { TranscriptHandle } from './TranscriptList';
 import type { useUnreadVisit } from './use-unread-visit';
 
@@ -54,11 +54,15 @@ export function useEarlierUnread({
       if (moved.current) reached.current = chatId;
       return 0;
     }
-    const unread = new Set((attention?.unread ?? []).map((event) => event.id));
+    const events = unreadEventsForChat(attention, chatId);
+    const unreadIds = new Set(events.map((event) => event.id));
+    const unreadKeys = new Set(events.map((event) => event.messageKey));
     const total = attention?.chats.find((chat) => chat.chatId === chatId)?.unread ?? 0;
     const inOrBelowView = rows.filter((row, index) => {
+      if (row.kind !== 'bot' && row.kind !== 'failure') return false;
       const id = receivedOf(row);
-      if (id === null || !unread.has(id)) return false;
+      const key = row.kind === 'failure' && row.key.startsWith('f-') ? row.key.slice(2) : row.key;
+      if ((id === null || !unreadIds.has(id)) && !unreadKeys.has(key)) return false;
       const bounds = list.current?.bounds(row.key, index);
       return !bounds || bounds.end - top >= Math.min(SEEN_PX, bounds.end - bounds.start);
     }).length;
