@@ -409,7 +409,9 @@ test('the worker refuses shell and full-access native work unless its own config
     { send: () => {}, shellBinary: () => '/bin/sh' },
   );
   t.after(() => worker.close());
-  assert.equal((await worker.inventory()).capabilities.includes('exec:general'), false);
+  const { capabilities } = await worker.inventory();
+  assert.equal(capabilities.includes('exec:general'), false);
+  assert.equal(capabilities.includes('protocol:personal_profile_v1'), false);
   worker.config.engines.codex = { binary: native };
   await worker.execute(
     {
@@ -1114,7 +1116,9 @@ test('the command string reaches the shell as exactly one -c argument', async (t
     { mode: 0o700 },
   );
   const { worker } = generalWorker(t, () => fake);
-  assert.ok((await worker.inventory()).capabilities.includes('exec:general'));
+  const { capabilities } = await worker.inventory();
+  assert.ok(capabilities.includes('exec:general'));
+  assert.ok(capabilities.includes('protocol:personal_profile_v1'));
   const command = `echo "a b" '; touch pwned' $(id) && rm -rf ~/x | cat`;
   await worker.execute(
     {

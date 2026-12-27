@@ -1,3 +1,4 @@
+import { PERSONAL_PROFILE_CAPABILITY } from '../../../workers/protocol/computer-files.ts';
 import type { wireToolGroups } from './tools-groups.ts';
 import type { wireToolPrompt } from './tools-prompt.ts';
 import { Type } from 'typebox';
@@ -141,7 +142,11 @@ export function wireToolExtension(before: ToolsInput, late: Late, extra: Extra) 
                 (worker) =>
                   worker.inventory?.connectors?.mxr || worker.capabilities.includes('tool:mxr'),
               ),
-              personalProfile: workers.some((worker) => worker.access === 'full'),
+              personalProfile: workers.some(
+                (worker) =>
+                  worker.access === 'full' &&
+                  worker.inventory.capabilities?.includes(PERSONAL_PROFILE_CAPABILITY),
+              ),
             };
           },
           codingHarnessAvailable: (account) => hasCodingHarnessWorker(execution.workers(), account),
