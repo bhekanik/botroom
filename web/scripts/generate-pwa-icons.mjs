@@ -1,11 +1,13 @@
-import { mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 
 const OUT = join(import.meta.dirname, '..', 'public', 'icons');
+const SITE = join(import.meta.dirname, '..', '..', 'site');
 const PORT = Number(process.env.ICON_PORT ?? 4600);
 const ICONS = [
+  { file: 'favicon.svg', size: 16, kind: 'any' },
   { file: 'icon-192.png', size: 192, kind: 'any' },
   { file: 'icon-512.png', size: 512, kind: 'any' },
   { file: 'icon-maskable-512.png', size: 512, kind: 'maskable' },
@@ -43,7 +45,20 @@ try {
     await icon.waitFor();
     await page.waitForSelector('[data-icon] svg');
     await page.waitForTimeout(300);
-    await icon.screenshot({ path: join(OUT, file), omitBackground: true });
+    if (file === 'favicon.svg') {
+      const svg = await icon.locator('svg').evaluate((node) => {
+        for (const attr of ['class', 'role', 'aria-label', 'width', 'height'])
+          node.removeAttribute(attr);
+        return node.outerHTML;
+      });
+      writeFileSync(join(OUT, '..', file), svg + '\n');
+      copyFileSync(join(OUT, '..', file), join(SITE, file));
+    } else {
+      await icon.screenshot({ path: join(OUT, file), omitBackground: true });
+      if (file === 'icon-192.png')
+        copyFileSync(join(OUT, file), join(SITE, 'assets', 'favicon.png'));
+      if (kind === 'apple') copyFileSync(join(OUT, file), join(SITE, 'assets', file));
+    }
     await context.close();
     console.log('wrote', file);
   }
