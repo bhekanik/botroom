@@ -107,20 +107,31 @@ for (const mode of ['normal', 'app', 'system'] as const) {
     if (mode === 'app')
       await page.addInitScript(() => localStorage.setItem('botroom.motion', 'reduce'));
     await home(page);
-    const dialog = await openSettings(page, 'General');
-    const motion = await dialog.evaluate((element) => {
-      const style = getComputedStyle(element);
-      return {
-        animation: style.animationName,
-        duration: style.animationDuration,
-        scale: Number(style.getPropertyValue('--tw-enter-scale')),
-      };
+    const motion = await page.evaluateHandle(() => {
+      const transitions: Record<string, { duration: number; from: string; to: string }> = {};
+      document.addEventListener('transitionrun', ({ target }) => {
+        if (!(target instanceof HTMLElement) || !target.matches('[role="dialog"]')) return;
+        for (const transition of target.getAnimations()) {
+          const effect = transition.effect;
+          if (!(transition instanceof CSSTransition) || !(effect instanceof KeyframeEffect))
+            continue;
+          const frames = effect.getKeyframes();
+          const property = transition.transitionProperty;
+          transitions[property] = {
+            duration: Number(effect.getTiming().duration),
+            from: String(frames[0]![property]),
+            to: String(frames.at(-1)![property]),
+          };
+        }
+      });
+      return transitions;
     });
-    expect(motion).toEqual({
-      animation: 'enter',
-      duration: mode === 'normal' ? '0.2s' : '0.08s',
-      scale: mode === 'normal' ? 0.95 : 1,
-    });
+    await openSettings(page, 'General');
+    const opacity = { duration: mode === 'normal' ? 160 : 80, from: '0', to: '1' };
+    const scale = { duration: 200, from: '0.98', to: 'none' };
+    await expect
+      .poll(() => motion.jsonValue())
+      .toEqual(mode === 'normal' ? { opacity, scale } : { opacity });
   });
 }
 

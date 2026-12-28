@@ -8,8 +8,11 @@ export type {
   BotroomIconVariant,
   BotroomWordmarkProps,
 } from './BotroomLogo';
+export { composerMotion } from './composer-motion';
+export { ComposerExpansion, ComposerControls } from './ComposerExpansion';
 export { DismissButton } from './DismissButton';
 export { IconTip } from './icon-tip';
+export { tooltipEscapes } from './tooltip-escapes';
 export { lazySurface } from './lazy-surface';
 export { RailTip } from './rail-tip';
 export { ToastProvider, useToast } from './toast';

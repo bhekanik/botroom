@@ -3,7 +3,7 @@ import { FileText, Plus } from 'lucide-react';
 import { LIMITS, byteLength, readPicked, type SkillFileBody } from '@/data';
 import { Group, Row } from '@/forms';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { HiddenFileInput } from '@/components/ui/input';
 
 export function SupportFiles({
   files,
@@ -48,12 +48,9 @@ export function SupportFiles({
         </Button>
       }
     >
-      <Input
+      <HiddenFileInput
         ref={input}
-        type="file"
         multiple
-        className="sr-only"
-        tabIndex={-1}
         aria-label="Add support files"
         onChange={(e) => void add(e.target.files)}
       />

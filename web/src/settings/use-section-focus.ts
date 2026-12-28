@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { topSection, type SectionId, type SettingsParam } from '@/routes';
+import { parentOf, sectionLabel, topSection, type SectionId, type SettingsParam } from '@/routes';
 
 export function useSectionFocus(
   section: SectionId | null,
@@ -9,6 +9,7 @@ export function useSectionFocus(
   const content = useRef<HTMLDivElement>(null);
   const sectionNav = useRef<HTMLElement>(null);
   const picked = useRef(false);
+  const fromPage = useRef<{ child: SectionId; top: number } | null>(null);
   const place = useRef<{ id: SectionId; top: number | null } | null>(null);
 
   const focusHeading = () => {
@@ -21,6 +22,7 @@ export function useSectionFocus(
   useLayoutEffect(() => {
     if (!open) {
       picked.current = false;
+      fromPage.current = null;
       place.current = null;
       return;
     }
@@ -33,6 +35,22 @@ export function useSectionFocus(
         ?.focus({ preventScroll: top !== null });
       place.current = null;
       return;
+    }
+    const origin = fromPage.current;
+    if (origin && origin.child !== section) {
+      fromPage.current = null;
+      if (section === parentOf(origin.child) && content.current) {
+        const label = sectionLabel(origin.child);
+        const row = Array.from(content.current.querySelectorAll('button [data-slot="item-title"]'))
+          .find((title) => title.textContent === label)
+          ?.closest('button');
+        if (row) {
+          picked.current = false;
+          content.current.scrollTop = origin.top;
+          row.focus({ preventScroll: true });
+          return;
+        }
+      }
     }
     if (!picked.current || !section) return;
     picked.current = false;
@@ -52,11 +70,15 @@ export function useSectionFocus(
       return;
     }
     if (!section && sectionNav.current) place.current = { id, top: sectionNav.current.scrollTop };
+    if (section && parentOf(id) === section && content.current) {
+      fromPage.current = { child: id, top: content.current.scrollTop };
+    }
     picked.current = true;
     show(id);
   };
 
   const menu = () => {
+    fromPage.current = null;
     if (!place.current && section) place.current = { id: topSection(section), top: null };
     show('menu');
   };

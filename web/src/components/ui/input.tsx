@@ -15,4 +15,10 @@ function Input({ className, type, ...props }: React.ComponentProps<typeof InputP
   );
 }
 
-export { Input };
+function HiddenFileInput(
+  props: Omit<React.ComponentProps<typeof InputPrimitive>, 'type' | 'className' | 'tabIndex'>,
+) {
+  return <InputPrimitive {...props} type="file" tabIndex={-1} className="sr-only" />;
+}
+
+export { HiddenFileInput, Input };
