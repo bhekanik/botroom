@@ -582,7 +582,7 @@ struct BotroomApp: App {
 
     MenuBarExtra {
       MenuBarPanel(rooms: rooms, account: account) {
-        QuickEntryController.shared.open()
+        QuickEntryController.shared.open(fromMenu: true)
       }
         .environment(calls)
     } label: {

@@ -324,7 +324,6 @@ private struct PanelAction: View {
 private struct HoverRow<Label: View>: View {
   let action: () -> Void
   @ViewBuilder let label: Label
-  @State private var hovering = false
 
   var body: some View {
     Button(action: action) {
@@ -332,12 +331,10 @@ private struct HoverRow<Label: View>: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(hovering ? Palette.accent : .clear, in: RoundedRectangle(cornerRadius: 6))
         .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TactilePressStyle(scale: 1, pressedOpacity: 0.76, hoverCornerRadius: 6, hoverOpacity: 0.9))
     .padding(.horizontal, 6)
-    .onHover { hovering = $0 }
   }
 }
 #endif

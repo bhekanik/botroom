@@ -14,6 +14,10 @@ public enum TactileMotion {
   public static let gentle = Animation.spring(response: 0.34, dampingFraction: 0.88)
   public static let impact = Animation.spring(response: 0.24, dampingFraction: 0.56)
   public static let hover = Animation.easeOut(duration: 0.14)
+
+  public static func change(reduced: Bool) -> Animation {
+    .easeOut(duration: reduced ? 0.08 : 0.16)
+  }
 }
 
 public struct TactilePressStyle: ButtonStyle {

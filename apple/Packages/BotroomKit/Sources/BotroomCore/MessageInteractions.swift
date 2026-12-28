@@ -175,7 +175,7 @@ public final class MessageInteractionStore {
     }
   }
 
-  public func choose(_ emoji: String?, for target: MessageReference) async {
+  public func choose(_ emoji: String?, for target: MessageReference, onApplied: () -> Void = {}) async {
     guard !invalidated, isCurrent(), !busy, pending == nil, let message = messages[target] else { return }
     let id = CommandClient.newOperationId()
     let input: [String: Any] = ["operationId": id, "target": ["entryId": target.entryId, "messageIndex": target.messageIndex],
@@ -187,6 +187,7 @@ public final class MessageInteractionStore {
     optimisticRollback = (target, message)
     messages[target] = message.applying(emoji: emoji)
     activeWriteTarget = target
+    onApplied()
     defer { activeWriteTarget = nil }
     await retry()
   }

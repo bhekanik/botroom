@@ -1,5 +1,6 @@
 import BotroomCore
 import BotroomDesign
+import BotroomFaces
 import SwiftUI
 
 struct SaveMemorySheet: View {
@@ -9,6 +10,9 @@ struct SaveMemorySheet: View {
   @State private var note: String
   @State private var problem: String?
   @State private var duplicate = false
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @ReducedMotion private var reduced
+  @AccessibilityFocusState private var readingProblem: Bool
   @Environment(\.dismiss) private var dismiss
 
   init(message: TranscriptMessage, context: MessageActionContext) {
@@ -23,51 +27,18 @@ struct SaveMemorySheet: View {
 
   var body: some View {
     NavigationStack {
-      ScrollView {
-        VStack(alignment: .leading, spacing: 16) {
-          Text("A private note for \(context.bot.name). It is remembered only where the people who can see this chat are present.")
-            .font(Typography.meta).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
-          VStack(alignment: .leading, spacing: 6) {
-            Text("Title").font(Typography.meta.weight(.medium)).accessibilityHidden(true)
-            TextField("Title", text: $title, axis: .vertical)
-              .textFieldStyle(.plain).font(Typography.body).foregroundStyle(Palette.foreground)
-              .padding(12)
-              .background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
-              .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.border, lineWidth: 1))
-              .accessibilityIdentifier("message.memory.title")
-          }
-          VStack(alignment: .leading, spacing: 6) {
-            Text("Note").font(Typography.meta.weight(.medium)).accessibilityHidden(true)
-            MessageTextEditor(text: $note, label: "Note", identifier: "message.memory.note", font: Typography.body)
-              .frame(height: 220)
-            if note.utf16.count >= ReplyText.memoryBodyLimit {
-              Text("Only the first \(ReplyText.memoryBodyLimit.formatted()) characters fit in a note.")
-                .font(Typography.caption).foregroundStyle(Palette.muted)
+      ScrollViewReader { scroll in
+        ScrollView { fields }
+          .onChange(of: problem) { _, message in
+            guard message != nil else { return }
+            withAnimation(reduced ? nil : TactileMotion.snappy) {
+              scroll.scrollTo("problem", anchor: .bottom)
             }
+            readingProblem = true
           }
-          if let problem {
-            VStack(alignment: .leading, spacing: 6) {
-              Text(problem).font(Typography.meta).foregroundStyle(Palette.destructive).fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("message.memory.problem")
-              if duplicate {
-                Button("Open Memory") {
-                  dismiss()
-                  context.desk.opening = .memory
-                }
-                .buttonStyle(.plain)
-                .font(Typography.meta.weight(.medium))
-                .foregroundStyle(Palette.primary)
-                .frame(minHeight: CardLayout.isPhone ? 44 : 28, alignment: .leading)
-                .accessibilityIdentifier("message.memory.open")
-              }
-            }
-          }
-        }
-        .disabled(saving)
-        .padding(16)
       }
       .background(Palette.background)
-      .navigationTitle("Save as memory")
+      .navigationTitle(typeSize.isAccessibilitySize ? "Memory" : "Save as memory")
       #if os(iOS)
       .navigationBarTitleDisplayMode(.large)
       .scrollDismissesKeyboard(.interactively)
@@ -94,6 +65,54 @@ struct SaveMemorySheet: View {
       let fitted = ReplyText.prefix(next, ReplyText.memoryBodyLimit)
       if fitted != next { note = fitted }
     }
+  }
+
+  private var fields: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      Text("A private note for \(context.bot.name). It is remembered only where the people who can see this chat are present.")
+        .font(Typography.meta).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+      VStack(alignment: .leading, spacing: 6) {
+        Text("Title").font(Typography.meta.weight(.medium)).accessibilityHidden(true)
+        TextField("Title", text: $title, axis: .vertical)
+          .textFieldStyle(.plain).font(Typography.body).foregroundStyle(Palette.foreground)
+          .padding(12)
+          .background(Palette.card, in: RoundedRectangle(cornerRadius: 12))
+          .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.border, lineWidth: 1))
+          .accessibilityIdentifier("message.memory.title")
+      }
+      VStack(alignment: .leading, spacing: 6) {
+        Text("Note").font(Typography.meta.weight(.medium)).accessibilityHidden(true)
+        MessageTextEditor(text: $note, label: "Note", identifier: "message.memory.note", font: Typography.body)
+          .frame(height: 220)
+        if note.utf16.count >= ReplyText.memoryBodyLimit {
+          Text("Only the first \(ReplyText.memoryBodyLimit.formatted()) characters fit in a note.")
+            .font(Typography.caption).foregroundStyle(Palette.muted)
+        }
+      }
+      if let problem {
+        VStack(alignment: .leading, spacing: 6) {
+          Text(problem).font(Typography.meta).foregroundStyle(Palette.destructive).fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("message.memory.problem")
+            .accessibilityFocused($readingProblem)
+          if duplicate {
+            Button("Open Memory") {
+              dismiss()
+              context.desk.opening = .memory
+            }
+            .buttonStyle(.plain)
+            .font(Typography.meta.weight(.medium))
+            .foregroundStyle(Palette.primary)
+            .frame(minHeight: CardLayout.isPhone ? 44 : 28, alignment: .leading)
+            .accessibilityIdentifier("message.memory.open")
+          }
+        }
+        .id("problem")
+        .transition(reduced ? .opacity : .offset(y: -6).combined(with: .opacity))
+      }
+    }
+    .disabled(saving)
+    .animation(TactileMotion.change(reduced: reduced), value: problem)
+    .padding(16)
   }
 
   private func save() {

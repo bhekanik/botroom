@@ -38,6 +38,53 @@ enum PaletteMove {
 
 enum PaletteClose { case cancelled, chose }
 
+@MainActor
+final class SearchReturnFocus {
+  private weak var view: NSView?
+  private let selection: NSRange?
+
+  init(responder: NSResponder?) {
+    let editor = responder as? NSTextView
+    view = editor?.isFieldEditor == true ? editor?.delegate as? NSView : responder as? NSView
+    selection = editor?.selectedRange()
+  }
+
+  func restore() {
+    guard let view, let window = view.window, window.makeFirstResponder(view),
+          let editor = window.firstResponder as? NSTextView, !editor.hasMarkedText(),
+          let selection, NSMaxRange(selection) <= editor.string.utf16.count else { return }
+    editor.setSelectedRange(selection)
+  }
+}
+
+struct SearchOverlay<Content: View>: View {
+  let presented: Bool
+  let dismiss: () -> Void
+  @ViewBuilder var content: () -> Content
+  @ReducedMotion private var reduced
+
+  var body: some View {
+    GeometryReader { space in
+      let top = max(24, space.size.height * 0.14)
+      ZStack(alignment: .top) {
+        if presented {
+          Palette.background.opacity(0.55).ignoresSafeArea()
+            .contentShape(Rectangle())
+            .onTapGesture(perform: dismiss)
+            .accessibilityHidden(true)
+            .transition(.opacity)
+          content()
+            .padding(.top, top)
+            .transition(reduced ? .opacity : .offset(y: -top).combined(with: .scale(scale: 0.96, anchor: .topTrailing)).combined(with: .opacity))
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+    .allowsHitTesting(presented)
+    .accessibilityHidden(!presented)
+  }
+}
+
 struct SearchPalette: View {
   let room: RoomStore
   let opener: SearchOpener
@@ -46,6 +93,7 @@ struct SearchPalette: View {
   @State private var selected: String?
   @State private var pointer = NSEvent.mouseLocation
   @State private var selectedByPointer = false
+  @ReducedMotion private var reduced
   @State private var problem: String?
   @Environment(\.colorScheme) private var scheme
 
@@ -113,6 +161,7 @@ struct SearchPalette: View {
       }
     }
     .frame(width: 620)
+    .background(Palette.card.opacity(0.94))
     .botroomGlass(in: RoundedRectangle(cornerRadius: 14, style: .continuous), interactive: false)
     .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.18), radius: 24, y: 10)
     .foregroundStyle(Palette.foreground)
@@ -160,7 +209,11 @@ struct SearchPalette: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isSelected ? Palette.accent : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background {
+          RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(isSelected ? Palette.accent : .clear)
+            .animation(reduced ? nil : TactileMotion.hover, value: isSelected)
+        }
         .contentShape(Rectangle())
     }
     .buttonStyle(TactilePressStyle(scale: 0.99, pressedOpacity: 0.9))

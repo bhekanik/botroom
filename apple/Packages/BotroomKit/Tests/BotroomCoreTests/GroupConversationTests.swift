@@ -134,6 +134,7 @@ private func transcript(_ group: String = "g1", items: String = "[]", status: St
     await first.send()
     let original = try #require(await http.requests.first?.httpBody)
     #expect(first.pending?.state == .unknown)
+    #expect(first.composerSendCount == 1)
     first.invalidate()
 
     await http.append(transcript())
@@ -147,7 +148,9 @@ private func transcript(_ group: String = "g1", items: String = "[]", status: St
     #expect(restored.addressed == ["chef"])
     await http.append(envelope(#"{"id":12,"addressed":["chef"]}"#, status: 201))
     await http.append(transcript())
+    #expect(restored.composerSendCount == 0)
     await restored.sendAgain()
+    #expect(restored.composerSendCount == 1)
     let posts = await http.requests.filter { $0.httpMethod == "POST" }
     #expect(posts.count == 2)
     #expect(posts[1].httpBody == original)
@@ -192,6 +195,7 @@ private func transcript(_ group: String = "g1", items: String = "[]", status: St
     await http.append(.success(refusal))
     #expect(await store.sendSpoken("And a dessert.") == false)
     #expect(store.pending == nil && store.problem != nil)
+    #expect(store.composerSendCount == 0)
     #expect(store.draft == DictationDraft.appended("And a dessert.", to: "Half a typed thought"))
   }
 
@@ -205,6 +209,7 @@ private func transcript(_ group: String = "g1", items: String = "[]", status: St
     let task = Task { await store.send() }
     await http.waitUntilHeld()
     await store.send()
+    #expect(store.composerSendCount == 1)
     store.draft = "Changed during POST"
     #expect(store.draft == "Plan lunch")
     #expect(try GroupDraftStore(partition: "one", base: folder).load(groupId: "g1")?.pending?.state == .sent)
@@ -243,6 +248,7 @@ private func transcript(_ group: String = "g1", items: String = "[]", status: St
     let archived = summaryJSON.replacingOccurrences(of: #""archived":false"#, with: #""archived":true"#)
     store.update(try groupSummary(archived))
     await store.send()
+    #expect(store.composerSendCount == 0)
     #expect(await http.requests.isEmpty)
   }
 
@@ -258,6 +264,7 @@ private func transcript(_ group: String = "g1", items: String = "[]", status: St
     store.draft = "New words"
     await store.send()
     #expect(store.storageFailed)
+    #expect(store.composerSendCount == 0)
     #expect(try Data(contentsOf: file) == Data("corrupt".utf8))
     #expect(await http.requests.isEmpty)
   }

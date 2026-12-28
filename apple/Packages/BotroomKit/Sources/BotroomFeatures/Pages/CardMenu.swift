@@ -1,5 +1,6 @@
 import BotroomCore
 import BotroomDesign
+import BotroomFaces
 import SwiftUI
 
 struct CardSourceSelection: Identifiable, Equatable {
@@ -11,7 +12,8 @@ struct CardMenu: View {
   let message: TranscriptMessage
   let output: TranscriptOutput
   let context: MessageActionContext
-  @State private var reading = false
+  @Environment(\.scenePhase) private var phase
+  @State private var request: UUID?
 
   private var library: BotLibraryStore { context.room.botProfiles.library(forBot: context.bot.id) }
 
@@ -29,23 +31,30 @@ struct CardMenu: View {
       }
     } label: {
       Group {
-        if reading { Text("…").font(Typography.meta).foregroundStyle(Palette.muted) } else { Image(systemName: "ellipsis").foregroundStyle(Palette.muted) }
+        if request != nil { Text("…").font(Typography.meta).foregroundStyle(Palette.muted) } else { Image(systemName: "ellipsis").foregroundStyle(Palette.muted) }
       }
       .frame(width: 44, height: 44).contentShape(Rectangle())
     }
     .menuOrder(.fixed)
     .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
-    .disabled(reading)
+    .disabled(request != nil)
+    .onDisappear { request = nil }
+    .onChange(of: phase) { _, phase in
+      if phase == .background { request = nil }
+    }
     .help("Card actions")
     .accessibilityLabel("Card actions")
     .accessibilityIdentifier("card.actions.\(output.callId)")
   }
 
   private func read(_ then: @escaping (CardSource) -> Void) {
-    reading = true
+    let id = UUID()
+    request = id
     Task {
-      await context.readCard(message, output, then)
-      reading = false
+      await context.readCard(message, output) { source in
+        if request == id { then(source) }
+      }
+      if request == id { request = nil }
     }
   }
 }
@@ -102,8 +111,8 @@ struct PageRow: View {
 
 struct CardSourceSheet: View {
   let source: CardSource
-  let copy: () -> Void
-  @State private var copied = false
+  @State private var copies = MessageCopyFeedback()
+  @ReducedMotion private var reduced
   @Environment(\.dismiss) private var dismiss
 
   private var lines: [Substring] { source.html.split(separator: "\n", omittingEmptySubsequences: false) }
@@ -130,10 +139,14 @@ struct CardSourceSheet: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(Copy.done) { dismiss() }.accessibilityIdentifier("card.source.close") }
         ToolbarItem(placement: .primaryAction) {
-          Button(copied ? "HTML copied" : "Copy HTML") {
-            copy()
-            copied = true
+          Button { copies.copyHTML(source.html) } label: {
+            Text("Copy HTML").hidden().overlay {
+              Text(copies.receipt.map { $0.copied ? "Copied" : "Try again" } ?? "Copy HTML")
+                .contentTransition(.opacity)
+                .animation(TactileMotion.change(reduced: reduced), value: copies.receipt)
+            }
           }
+          .accessibilityLabel(copies.receipt?.outcome.notice ?? "Copy HTML")
           .accessibilityIdentifier("card.source.copy")
         }
       }

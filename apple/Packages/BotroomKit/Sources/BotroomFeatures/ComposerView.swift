@@ -32,7 +32,6 @@ struct ComposerView: View {
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @Environment(CallCoordinator.self) private var envCalls: CallCoordinator?
   @AppStorage(AccentPreference.storageKey) private var accent = AccentPreference.bot
-  @ReducedMotion private var reduceMotion
 
   private var isCallActiveForThisBot: Bool {
     let calls = envCalls ?? CallCoordinator.installed
@@ -113,7 +112,7 @@ struct ComposerView: View {
         ConversationModelChip(model: modelOverride, isPresented: $modelExplanationPresented)
           .padding(.horizontal, 12).padding(.top, 4)
       }
-      if let quote = composer.replyTo {
+      ComposerExpansion(composer.replyTo) { quote in
         MessageQuotePreview(quote: quote, botName: bot.name, draft: true) {
           Haptics.play(.soft)
           composer.replyTo = nil
@@ -121,12 +120,10 @@ struct ComposerView: View {
         }
           .accessibilityIdentifier("composer.reply")
           .padding(.leading, 8).padding(.trailing, 6).padding(.top, 8)
-          .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
       }
-      if !composer.attachments.isEmpty || composer.attachments.problem != nil || composer.attachments.removed != nil {
-        AttachmentStrip(composer: composer)
+      ComposerExpansion(AttachmentStrip.Contents(composer)) { contents in
+        AttachmentStrip(composer: composer, contents: contents)
           .padding(.top, 10)
-          .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
       }
       if let room {
         VoiceModeBar(store: room.voicePreferences.voiceMode, key: voiceKey, title: bot.name, address: room.profile.address, face: bot)
@@ -159,72 +156,13 @@ struct ComposerView: View {
             return .handled
           }
           #endif
-        if let room {
-          if !room.voicePreferences.voiceMode.active && !isCallActiveForThisBot {
-            DictationButton(store: room.voicePreferences.dictation, draft: DictationDraft(composer, room))
-          }
-          if !isCallActiveForThisBot && composer.trimmedIsEmpty && (!working || room.voicePreferences.voiceMode.isOn(voiceKey)) {
-            VoiceModeButton(store: room.voicePreferences.voiceMode, key: voiceKey, blocked: room.voicePreferences.dictation.active)
-              .transition(reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
-          }
+        if let room, !room.voicePreferences.voiceMode.active && !isCallActiveForThisBot {
+          DictationButton(store: room.voicePreferences.dictation, draft: DictationDraft(composer, room))
         }
-        if !isCallActiveForThisBot && composer.trimmedIsEmpty && working && composer.stopRetry == nil {
-          Button {
-            Haptics.play(.stop)
-            stopPulse &+= 1
-            Task { await composer.stop() }
-          } label: {
-            Image(systemName: "stop.fill").font(.system(size: 15, weight: .semibold))
-              .frame(width: 36, height: 36).background(Palette.accent, in: Circle())
-              .impactPop(trigger: stopPulse, scale: 1.12, hitstopMs: TactileMetrics.hitstopStopMs)
-              .impactRing(trigger: stopPulse, color: Palette.foreground, cornerRadius: 18, hitstopMs: TactileMetrics.hitstopStopMs)
-              .frame(width: 44, height: 44)
-              .contentShape(Rectangle())
-          }
-          .buttonStyle(TactileIconStyle(scale: 0.9, hoverSize: 36, hoverOpacity: 0.95))
-          .foregroundStyle(Palette.foreground)
-          .disabled(!connected || composer.stopPressed || composer.stopping || composer.busy || composer.recovering || composer.replyRetry.busy || composer.replyRetry.awaitingRun || composer.recoverable.contains(where: { $0.state == .unknown }) || composer.activeRunId() == nil)
-          .accessibilityLabel(Copy.stop)
-          .accessibilityIdentifier("composer.stop")
-          .transition(reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
-        } else if !(room != nil && composer.trimmedIsEmpty) {
-          TimelineView(.periodic(from: .now, by: 1)) { context in
-            let enabled = composer.canSend(connected: connected, working: working, now: context.date) && !dictating
-            let sendStyle = PersonBubbleStyle.resolve(bot: bot, accent: accent, scheme: colorScheme)
-            let activeFill = sendStyle.tinted ? sendStyle.background : Palette.foreground
-            let activeForeground = sendStyle.tinted ? sendStyle.foreground : Palette.background
-            Button(action: send) {
-              Image(systemName: "arrow.up")
-                .font(.system(size: 17, weight: .semibold))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(TactileIconStyle(scale: 0.9, hoverSize: 36, hoverOpacity: 0))
-            .foregroundStyle(enabled ? activeForeground : Palette.muted.opacity(0.45))
-            .background {
-              Circle().fill(enabled ? activeFill : Palette.accent).padding(4)
-                .overlay {
-                  if enabled, let edge = sendStyle.edge {
-                    Circle().strokeBorder(edge, lineWidth: 1).padding(4)
-                  }
-                }
-            }
-            .impactPop(trigger: composer.sendCount, scale: 1.14, hitstopMs: TactileMetrics.hitstopSendMs)
-            .impactRing(trigger: composer.sendCount, color: activeFill, cornerRadius: 22, hitstopMs: TactileMetrics.hitstopSendMs)
-            .disabled(!enabled)
-            .accessibilityLabel(Copy.send)
-            .accessibilityHint(Copy.returnToSend)
-            .accessibilityIdentifier("composer.send")
-          }
-          .transition(reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
-        }
+        composerActions
       }
       .padding(.horizontal, 6).padding(.vertical, 4)
       }
-      .animation(reduceMotion ? nil : TactileMotion.snappy, value: composer.replyTo != nil)
-      .animation(reduceMotion ? nil : TactileMotion.snappy, value: composer.attachments.isEmpty)
-      .animation(reduceMotion ? nil : TactileMotion.snappy, value: composer.trimmedIsEmpty)
-      .animation(reduceMotion ? nil : TactileMotion.snappy, value: working)
       .modifier(ComposerMaterial(reduceTransparency: reduceTransparency))
       #if os(macOS)
       .background {
@@ -293,12 +231,59 @@ struct ComposerView: View {
     .onAppear { focused = true }
     .onChange(of: bot.id) { _, _ in focused = true }
     #endif
-    .onChange(of: composer.sendCount) { _, _ in Haptics.play(.send) }
-    .onChange(of: composer.notice) { _, notice in
-      if let notice, notice != .checking { Haptics.play(.error) }
+  }
+
+  private var feedback: ComposerFeedback {
+    ComposerFeedback(owner: ObjectIdentifier(composer), sends: composer.composerSendCount, notice: composer.notice, retry: composer.replyRetry.result)
+  }
+
+  private var control: ComposerControl {
+    if !isCallActiveForThisBot && composer.trimmedIsEmpty && working && composer.stopRetry == nil { return .stop }
+    guard let room, composer.trimmedIsEmpty else { return .send }
+    if isCallActiveForThisBot || (working && !room.voicePreferences.voiceMode.isOn(voiceKey)) { return .hidden }
+    return .voice
+  }
+
+  @ViewBuilder private var composerActions: some View {
+    let style = PersonBubbleStyle.resolve(bot: bot, accent: accent, scheme: colorScheme)
+    let action = control
+    if action == .stop, let room, room.voicePreferences.voiceMode.isOn(voiceKey) {
+      VoiceModeButton(store: room.voicePreferences.voiceMode, key: voiceKey, blocked: room.voicePreferences.dictation.active)
     }
-    .onChange(of: composer.replyRetry.result) { _, result in
-      if case .refused = result { Haptics.play(.error) }
+    ComposerActionSlot(control: action, style: style, feedback: feedback) {
+      switch action {
+      case .voice:
+        if let room {
+          VoiceModeButton(store: room.voicePreferences.voiceMode, key: voiceKey, blocked: room.voicePreferences.dictation.active)
+        }
+      case .stop:
+        Button {
+          Haptics.play(.stop)
+          stopPulse &+= 1
+          Task { await composer.stop() }
+        } label: {
+          Image(systemName: "stop.fill").font(.system(size: 15, weight: .semibold))
+            .frame(width: 36, height: 36).background(Palette.accent, in: Circle())
+            .impactPop(trigger: stopPulse, scale: 1.12, hitstopMs: TactileMetrics.hitstopStopMs)
+            .impactRing(trigger: stopPulse, color: Palette.foreground, cornerRadius: 18, hitstopMs: TactileMetrics.hitstopStopMs)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TactileIconStyle(scale: 0.9, hoverSize: 36, hoverOpacity: 0.95))
+        .foregroundStyle(Palette.foreground)
+        .disabled(!connected || composer.stopPressed || composer.stopping || composer.busy || composer.recovering || composer.replyRetry.busy || composer.replyRetry.awaitingRun || composer.recoverable.contains(where: { $0.state == .unknown }) || composer.activeRunId() == nil)
+        .accessibilityLabel(Copy.stop)
+        .accessibilityIdentifier("composer.stop")
+      case .send:
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+          let enabled = composer.canSend(connected: connected, working: working, now: context.date) && !dictating
+          ComposerSendButton(enabled: enabled, style: style, send: send)
+            .accessibilityHint(Copy.returnToSend)
+            .accessibilityIdentifier("composer.send")
+        }
+      case .hidden:
+        EmptyView()
+      }
     }
   }
 
