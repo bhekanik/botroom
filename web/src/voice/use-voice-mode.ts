@@ -250,19 +250,22 @@ export function useVoiceMode({
     });
   }
 
-  useEffect(
-    () =>
-      session.current!.subscribe(() => {
-        const snapshot = session.current!.snapshot();
-        voiceMode.publish(snapshot);
-        if (snapshot.phase === 'idle' && voiceMode.snapshot().wanted) {
-          voiceMode.request(false);
-          if (snapshot.stopped?.message && !voiceMode.snapshot().notice)
-            voiceMode.setNotice({ message: snapshot.stopped.message, settings: false });
-        }
-      }),
-    [],
-  );
+  useEffect(() => {
+    const current = session.current!;
+    const unsubscribe = current.subscribe(() => {
+      const snapshot = current.snapshot();
+      voiceMode.publish(snapshot);
+      if (snapshot.phase === 'idle' && voiceMode.snapshot().wanted) {
+        voiceMode.request(false);
+        if (snapshot.stopped?.message && !voiceMode.snapshot().notice)
+          voiceMode.setNotice({ message: snapshot.stopped.message, settings: false });
+      }
+    });
+    return () => {
+      current.stop();
+      unsubscribe();
+    };
+  }, [chatId]);
 
   useEffect(() => {
     const current = session.current!;
@@ -402,20 +405,12 @@ export function useVoiceMode({
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [wanted]);
-  useEffect(
-    () => () => {
-      session.current!.stop();
-    },
-    [chatId],
-  );
   useEffect(() => {
     const timer = setInterval(() => session.current!.tick(now()), 250);
     return () => clearInterval(timer);
   }, []);
   useEffect(
     () => () => {
-      const current = session.current!;
-      current.stop();
       if (ackTimer.current) {
         clearTimeout(ackTimer.current);
         ackTimer.current = null;
@@ -427,7 +422,6 @@ export function useVoiceMode({
       recorder.current?.cancel();
       detector.current?.close();
       detector.current = null;
-      voiceMode.request(false);
     },
     [],
   );

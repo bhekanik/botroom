@@ -27,6 +27,7 @@ export class SpeechDetector {
           startOnLoad: false,
           ortConfig: (ort) => {
             ort.env.wasm.numThreads = 1;
+            ort.env.wasm.proxy = globalThis.Worker != null;
           },
           getStream: async () => this.current(),
           pauseStream: async () => {},

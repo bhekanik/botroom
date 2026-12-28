@@ -215,68 +215,301 @@ function countMessages(page: Page): string[] {
   return posts;
 }
 
-test('voice mode: it listens, sends when you pause, reads the reply, listens again, and Esc ends it with the microphone off', async ({
-  page,
-}) => {
-  test.setTimeout(90_000);
-  const problems = watch(page);
-  await reset(page);
-  await addKey(page, 'groq', GROQ);
-  await fakeSpeech(page);
-  await openChat(page, 'InvestBot');
-  await micSilent(page);
-  const posts = countMessages(page);
-  let deliver = () => {};
-  const held = new Promise<void>((resolve) => (deliver = resolve));
-  await page.route('**/vad/*.onnx', async (route) => {
-    await held;
-    await route.continue();
+async function closeIntoComposer(page: Page, button: Locator, content = button) {
+  const firstFrame = await content.evaluateHandle((element) => {
+    const strip = element.closest<HTMLElement>('[data-expansion]')!;
+    const view = document.querySelector('#transcript')!;
+    const stamp = [...view.querySelectorAll('article time')].at(-1)!;
+    let gap: number | undefined;
+    const resize = new ResizeObserver(() => {
+      if (!strip.inert) return;
+      resize.disconnect();
+      gap = strip.getBoundingClientRect().top - stamp.getBoundingClientRect().bottom;
+    });
+    resize.observe(view);
+    const observer = new MutationObserver(() => {
+      if (!strip.inert) return;
+      observer.disconnect();
+      const motion = strip.getAnimations()[0]!;
+      motion.pause();
+      motion.currentTime = Number(motion.effect!.getTiming().duration) / 2;
+    });
+    observer.observe(strip, { attributes: true, attributeFilter: ['inert'] });
+    return () => gap;
   });
-  await page.getByRole('button', { name: 'Start voice mode' }).click();
-  await expect(strip(page, 'listening')).toBeVisible();
-  await expect.poll(() => micOpen(page)).toBe(1);
-  await expect(strip(page, 'listening').getByText('Waiting for the microphone')).toBeVisible();
-  deliver();
-  await expect(strip(page, 'listening').getByText('Listening', { exact: true })).toBeVisible({
-    timeout: LOAD_WAIT_MS + 5_000,
+  await button.click();
+  const closing = page.locator('[data-expansion][inert]');
+  await expect(closing).toHaveCount(1);
+  await expect(closing).toBeInViewport({ ratio: 0.25 });
+  expect.soft(await firstFrame.evaluate((gap) => gap())).toBeGreaterThanOrEqual(0);
+  await firstFrame.dispose();
+  const opacity = await closing.evaluate((strip) => {
+    const current = Number(getComputedStyle(strip).opacity);
+    for (const motion of strip.getAnimations()) motion.finish();
+    return current;
   });
-  expect(await micOpen(page)).toBe(1);
-  await talkUntil(page, strip(page, 'listening').getByText(/sends when you pause/));
-  await expect.poll(() => posts.length, { timeout: 20_000 }).toBe(1);
-  expect(JSON.parse(posts[0]!).text).toBe('Book the dentist for Tuesday.');
-  await expect(page.getByText('Book the dentist for Tuesday.').first()).toBeVisible({
-    timeout: 20_000,
-  });
-  await expect
-    .poll(
-      async () => {
-        const spoken = (await spokenOf(page)).map((s) => s.text).join(' ');
-        if (!spoken.includes('Got it') && spoken.trim().length > 0) await finishSpeech(page);
-        return spoken;
+  expect(opacity).toBeGreaterThan(0);
+  expect(opacity).toBeLessThan(1);
+  await expect(closing).toHaveCount(0);
+}
+
+async function trackTimestamp(page: Page) {
+  const stamp = page.locator('#transcript article time').last();
+  await expect(stamp).toBeInViewport({ ratio: 1 });
+  const sample = await stamp.evaluateHandle((element) => {
+    const ratios: number[] = [];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) ratios.push(entry.intersectionRatio);
       },
-      { timeout: 30_000 },
-    )
-    .toContain('Got it');
-  await expect(strip(page, 'speaking').getByText(/talk to interrupt/)).toBeVisible();
-  expect(await micOpen(page)).toBe(1);
-  await expect
-    .poll(
-      async () => {
-        await finishSpeech(page);
-        return strip(page, 'listening').count();
+      { threshold: [0.99999, 1] },
+    );
+    observer.observe(element);
+    return { observer, ratios };
+  });
+  return async () => {
+    const ratios = await sample.evaluate(({ observer, ratios }) => {
+      observer.disconnect();
+      return ratios;
+    });
+    expect.soft(Math.min(...ratios)).toBeCloseTo(1, 5);
+    await sample.dispose();
+  };
+}
+
+async function trackVoiceControls(page: Page) {
+  const stop = strip(page).getByRole('button', { name: 'Stop', exact: true });
+  const sample = await stop.evaluateHandle(async (button) => {
+    const field = button.closest('form')!.querySelector('textarea')!;
+    const slot = button.closest('[data-expansion]')!;
+    await Promise.allSettled(slot.getAnimations().map((animation) => animation.finished));
+    const positions = new Set<string>();
+    let frame: number;
+    function record() {
+      const { x, y } = button.getBoundingClientRect();
+      positions.add([x, y, field.getBoundingClientRect().y].join(','));
+      frame = requestAnimationFrame(record);
+    }
+    record();
+    return () => {
+      cancelAnimationFrame(frame);
+      return [...positions];
+    };
+  });
+  return async () => {
+    const positions = await sample.evaluate((finish) => finish());
+    await sample.dispose();
+    expect(positions).toHaveLength(1);
+  };
+}
+
+async function checkVoiceLayout(bar: Locator) {
+  const issues = await bar.evaluate((element) => {
+    const buttons = [...element.querySelectorAll('button')].map((b) => b.getBoundingClientRect());
+    const bounds = element.getBoundingClientRect();
+    const clipped = [...element.querySelectorAll<HTMLElement>('[role="status"], .tabular')].filter(
+      (text) => {
+        const box = text.getBoundingClientRect();
+        return (
+          text.scrollWidth > text.clientWidth + 1 ||
+          box.width === 0 ||
+          buttons.some(
+            (b) =>
+              b.left < box.right && b.right > box.left && b.top < box.bottom && b.bottom > box.top,
+          )
+        );
       },
-      { timeout: 10_000 },
-    )
-    .toBe(1);
-  expect((await spokenOf(page)).map((s) => s.text).join(' ')).toContain('report back.');
-  expect(await micOpen(page)).toBe(1);
-  await page.keyboard.press('Escape');
-  await expect(strip(page)).toHaveCount(0);
-  expect(await micOpen(page)).toBe(0);
-  expect(posts.length).toBe(1);
-  await reset(page);
-  expect(problems).toEqual([]);
-});
+    );
+    return {
+      clipped: clipped.map((text) => text.innerText),
+      overflow: buttons.some((b) => b.left < bounds.left || b.right > bounds.right),
+    };
+  });
+  expect.soft(issues).toEqual({ clipped: [], overflow: false });
+}
+
+test(
+  'Listen keeps playback controls in reach, even at 320 pixels',
+  { tag: '@phone' },
+  async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+    await reset(page);
+    await fakeSpeech(page);
+    await openChat(page, 'InvestBot');
+    const field = page.getByLabel('Message InvestBot');
+    const before = await field.boundingBox();
+    const message = page.getByRole('article', { name: 'InvestBot said' }).last();
+    if (isMobile) {
+      const actions = message.locator('[data-message-actions]').getByRole('button');
+      const rows = await actions.evaluateAll((buttons) =>
+        buttons.map((button) => button.getBoundingClientRect().y),
+      );
+      expect(new Set(rows).size).toBe(1);
+    }
+    const check = await trackTimestamp(page);
+    await message.getByRole('button', { name: /Read the message .* aloud/ }).click();
+    const bar = page.getByRole('region', { name: 'Read aloud' });
+    await bar.getByRole('button', { name: 'Pause reading' }).click();
+    const resume = bar.getByRole('button', { name: 'Resume reading' });
+    await expect(resume).toBeVisible();
+    const paused = await resume.boundingBox();
+    await bar.getByRole('button', { name: /Playback speed/ }).click();
+    await page.getByRole('button', { name: '1.25×', exact: true }).click();
+    await expect(bar.getByRole('button', { name: /Playback speed 1.25×/ })).toBeVisible();
+    expect(await resume.boundingBox()).toEqual(paused);
+    expect(await bar.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+    const controls = bar.getByRole('button');
+    await expect(controls).toHaveCount(6);
+    for (const button of await controls.all()) {
+      await expect(button).toBeInViewport({ ratio: 1 });
+      if (isMobile) {
+        const target = await button.boundingBox();
+        expect(Math.min(target!.height, target!.width)).toBeGreaterThanOrEqual(44);
+      }
+    }
+    await bar.getByRole('button', { name: 'Show spoken script' }).click();
+    const script = bar.getByText('Spoken script', { exact: true });
+    await expect(script).toBeVisible();
+    expect(await resume.boundingBox()).toEqual(paused);
+    await closeIntoComposer(page, bar.getByRole('button', { name: 'Hide spoken script' }), script);
+    expect(await resume.boundingBox()).toEqual(paused);
+    await bar.getByRole('button', { name: 'Show spoken script' }).click();
+    await expect(script).toBeVisible();
+    await closeIntoComposer(page, bar.getByRole('button', { name: 'Stop reading' }));
+    await expect(bar).toHaveCount(0);
+    expect(await field.boundingBox()).toEqual(before);
+    await check();
+  },
+);
+
+test(
+  'closing dictation and voice mode leaves the field in place and releases the microphone',
+  { tag: '@phone' },
+  async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+    await reset(page);
+    await addKey(page, 'groq', GROQ);
+    await fakeSpeech(page);
+    await openChat(page, 'InvestBot');
+    await micSilent(page);
+    const field = page.getByLabel('Message InvestBot');
+    const before = await field.boundingBox();
+    const posts = countMessages(page);
+    const check = await trackTimestamp(page);
+    await page.getByRole('button', { name: 'Dictate', exact: true }).click();
+    await expect.poll(() => micOpen(page)).toBe(1);
+    expect(await field.boundingBox()).toEqual(before);
+    const bar = page.getByRole('region', { name: 'Voice dictation' });
+    await expect(bar.getByText('Listening')).toBeVisible();
+    await checkVoiceLayout(bar);
+    await closeIntoComposer(page, page.getByRole('button', { name: 'Cancel dictation' }));
+    await expect.poll(() => micOpen(page)).toBe(0);
+    await page.getByRole('button', { name: 'Start voice mode' }).click();
+    await expect.poll(() => micOpen(page)).toBe(1);
+    expect(await field.boundingBox()).toEqual(before);
+    await closeIntoComposer(page, strip(page).getByRole('button', { name: 'Stop', exact: true }));
+    await expect.poll(() => micOpen(page)).toBe(0);
+    expect(await field.boundingBox()).toEqual(before);
+    await check();
+    expect(posts).toHaveLength(0);
+  },
+);
+
+test(
+  'voice mode: it listens, sends when you pause, reads the reply, listens again, and Esc ends it with the microphone off',
+  { tag: '@phone' },
+  async ({ page, isMobile }) => {
+    if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+    test.setTimeout(90_000);
+    const problems = watch(page);
+    await reset(page);
+    await addKey(page, 'groq', GROQ);
+    await fakeSpeech(page);
+    await openChat(page, 'InvestBot');
+    await micSilent(page);
+    const posts = countMessages(page);
+    const workers = new Set(page.workers());
+    let deliver = () => {};
+    const held = new Promise<void>((resolve) => (deliver = resolve));
+    await page.route('**/vad/*.onnx', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.getByRole('button', { name: 'Start voice mode' }).click();
+    await expect(strip(page, 'listening')).toBeVisible();
+    await expect.poll(() => micOpen(page)).toBe(1);
+    await expect(strip(page, 'listening').getByText('Waiting for the microphone')).toBeVisible();
+    await checkVoiceLayout(strip(page, 'listening'));
+    const checkPositions = await trackVoiceControls(page);
+    deliver();
+    await expect(strip(page, 'listening').getByText('Listening', { exact: true })).toBeVisible({
+      timeout: LOAD_WAIT_MS + 5_000,
+    });
+    expect(await micOpen(page)).toBe(1);
+    const detectors = page.workers().filter((worker) => !workers.has(worker));
+    expect(detectors.map((worker) => new URL(worker.url()).origin)).toEqual([BASE]);
+    await talkUntil(page, strip(page, 'listening').getByText(/sends when you pause/));
+    await expect.poll(() => posts.length, { timeout: 20_000 }).toBe(1);
+    expect(JSON.parse(posts[0]!).text).toBe('Book the dentist for Tuesday.');
+    await expect(page.getByText('Book the dentist for Tuesday.').first()).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect
+      .poll(
+        async () => {
+          const spoken = (await spokenOf(page)).map((s) => s.text).join(' ');
+          if (!spoken.includes('Got it') && spoken.trim().length > 0) await finishSpeech(page);
+          return spoken;
+        },
+        { timeout: 30_000 },
+      )
+      .toContain('Got it');
+    await expect(strip(page, 'speaking').getByText(/talk to interrupt/)).toBeVisible();
+    await checkVoiceLayout(strip(page, 'speaking'));
+    const pause = strip(page).getByRole('button', { name: 'Pause', exact: true });
+    const resume = strip(page).getByRole('button', { name: 'Resume', exact: true });
+    await pause.focus();
+    await page.keyboard.press('Enter');
+    await expect(resume).toBeFocused();
+    expect(await micOpen(page)).toBe(0);
+    const startMic = await page.evaluateHandle(() => {
+      const devices = navigator.mediaDevices;
+      const open = devices.getUserMedia.bind(devices);
+      const gate = Promise.withResolvers<void>();
+      devices.getUserMedia = async (constraints) => {
+        await gate.promise;
+        return open(constraints);
+      };
+      return gate.resolve;
+    });
+    await page.keyboard.press('Enter');
+    await expect(pause).toBeFocused();
+    await expect(strip(page, 'speaking').getByText('Starting microphone…')).toBeVisible();
+    expect(await micOpen(page)).toBe(0);
+    await startMic.evaluate((start) => start());
+    await expect(strip(page, 'speaking').getByText(/talk to interrupt/)).toBeVisible();
+    expect(await micOpen(page)).toBe(1);
+    await expect
+      .poll(
+        async () => {
+          await finishSpeech(page);
+          return strip(page, 'listening').count();
+        },
+        { timeout: 10_000 },
+      )
+      .toBe(1);
+    expect((await spokenOf(page)).map((s) => s.text).join(' ')).toContain('report back.');
+    await expect(strip(page, 'listening').getByText('Listening', { exact: true })).toBeVisible();
+    expect(await micOpen(page)).toBe(1);
+    await checkPositions();
+    await page.keyboard.press('Escape');
+    await expect(strip(page)).toHaveCount(0);
+    expect(await micOpen(page)).toBe(0);
+    expect(posts.length).toBe(1);
+    await reset(page);
+    expect(problems).toEqual([]);
+  },
+);
 
 test('voice mode: talking over the reply stops it, and the new words are sent', async ({
   page,
