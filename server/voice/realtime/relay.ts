@@ -19,6 +19,7 @@ import { createStreamingCascadeDriver } from './streaming-cascade.ts';
 import { resolveCallEngineChain, type ResolvedCallEngine } from './resolve-engine.ts';
 import {
   buildVoiceSystemPrompt,
+  buildVoiceToolPrompt,
   DEFAULT_TOOL_CALL_TIMEOUT_MS,
   extractReplyAfterRun,
   liveTextFromDoc,
@@ -365,8 +366,18 @@ export class RealtimeVoiceRelay {
       onToolCall: async (call) => {
         const ac = new AbortController();
         toolCalls.add(ac);
+        const now = Date.now();
+        let recentUser: string | null = null;
+        for (let i = transcriptTurns.length - 1; i >= 0; i -= 1) {
+          const turn = transcriptTurns[i]!;
+          if (turn.role === 'user' && now - turn.at <= 20_000) {
+            recentUser = turn.text;
+            break;
+          }
+        }
+        const prompt = buildVoiceToolPrompt(call.request, call.callerTranscript ?? recentUser);
         try {
-          return await runBotroomTurn(call.request, () => {}, ac.signal, this.toolTimeoutMs);
+          return await runBotroomTurn(prompt, () => {}, ac.signal, this.toolTimeoutMs);
         } finally {
           toolCalls.delete(ac);
         }

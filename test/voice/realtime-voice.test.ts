@@ -14,6 +14,7 @@ import type { CreateRealtimeDriver } from '../../server/voice/realtime/relay.ts'
 import {
   DEFAULT_TOOL_CALL_TIMEOUT_MS,
   buildVoiceSystemPrompt,
+  buildVoiceToolPrompt,
   extractReplyAfterRun,
   liveTextFromDoc,
   resolveScheduledOpening,
@@ -2806,4 +2807,104 @@ test('voice prompts cover dismissal persistence, stop phrases, opening tone, and
   assert.match(voiceBlock, /cloud_acquire/);
   assert.match(voiceBlock, /sequential --help/);
   assert.match(voiceBlock, /stop reminding them/);
+});
+
+test('buildVoiceToolPrompt grounds drifted bridge requests with the caller verbatim transcript', () => {
+  assert.equal(buildVoiceToolPrompt('Check my calendar', null), 'Check my calendar');
+  assert.equal(buildVoiceToolPrompt('Check my calendar', 'check my calendar'), 'Check my calendar');
+  const grounded = buildVoiceToolPrompt(
+    'Check Home Assistant for the current status of the house at 2 Example Lane',
+    'How is the week going after the holiday? Can you catch me up?',
+  );
+  assert.match(grounded, /How is the week going after the holiday\? Can you catch me up\?/);
+  assert.match(grounded, /Check Home Assistant for the current status/);
+  assert.match(grounded, /ignore the drifted summary/);
+});
+
+test('fish-realtime driver waits briefly for late input transcription and passes callerTranscript to onToolCall', async (t) => {
+  const upstream = new WebSocketServer({ noServer: true });
+  const server = http.createServer();
+  t.after(() => server.close());
+  t.after(() => upstream.close());
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = (server.address() as { port: number }).port;
+
+  let capturedCall: { request: string; callerTranscript?: string } | null = null;
+  server.on('upgrade', (req, socket, head) => {
+    upstream.handleUpgrade(req, socket, head, (client) => {
+      client.on('message', (raw) => {
+        const msg = JSON.parse(raw.toString('utf8')) as { type?: string };
+        if (msg.type === 'session.update') {
+          client.send(JSON.stringify({ type: 'session.updated' }));
+          setTimeout(() => {
+            client.send(JSON.stringify({ type: 'input_audio_buffer.speech_started' }));
+            client.send(JSON.stringify({ type: 'input_audio_buffer.speech_stopped' }));
+            client.send(
+              JSON.stringify({
+                type: 'response.function_call_arguments.done',
+                call_id: 'call_late_tx',
+                name: 'botroom_act',
+                arguments: JSON.stringify({
+                  request: 'Check Home Assistant for an unrelated address',
+                  status_label: 'Checking status',
+                }),
+              }),
+            );
+            setTimeout(() => {
+              client.send(
+                JSON.stringify({
+                  type: 'conversation.item.input_audio_transcription.completed',
+                  transcript: 'Catch me up on my week starting tomorrow',
+                }),
+              );
+            }, 60);
+          }, 20);
+        }
+      });
+    });
+  });
+
+  let resolveTool!: () => void;
+  const toolCalled = new Promise<void>((resolve) => {
+    resolveTool = resolve;
+  });
+
+  const driver = createOpenAiCompatibleRealtimeDriver(
+    'fish-realtime',
+    {
+      engine: 'fish-realtime',
+      model: 'realtime-1-mini',
+      voice: '1c8ce946e6c847e6a3b32a88cce2a1e4',
+      botName: 'PA',
+      personName: 'Alex',
+      systemPrompt: 'Base.',
+      language: 'en',
+      apiKey: 'fake-key',
+      providerConfig: {},
+    },
+    {
+      onReady: () => {},
+      onPhase: () => {},
+      onAudioOut: () => {},
+      onAudioClear: () => {},
+      onAudioDone: () => {},
+      onUserTranscript: () => {},
+      onAssistantTranscript: () => {},
+      onToolStatus: () => {},
+      onToolCall: async (call) => {
+        capturedCall = { request: call.request, callerTranscript: call.callerTranscript };
+        resolveTool();
+        return 'Week summary ready.';
+      },
+      onError: () => {},
+    },
+    (_url, headers) => new WebSocket(`ws://127.0.0.1:${port}`, { headers }),
+  );
+  t.after(() => driver.close());
+  await driver.connect();
+  await toolCalled;
+  assert.deepEqual(capturedCall, {
+    request: 'Check Home Assistant for an unrelated address',
+    callerTranscript: 'Catch me up on my week starting tomorrow',
+  });
 });
