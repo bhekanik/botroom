@@ -399,3 +399,61 @@ test('automated scheduled, wake, heartbeat, and teammate prompts skip source rev
   assert.ok(loaded);
   assert.deepEqual(loaded.sources, [webTools[1]]);
 });
+
+test('researchTurn includes code_mode result_read and knowledge_search while still requiring external sources, and review skips table header and blank lines', async () => {
+  const codeReadback = result('result_read', '{"tool":"code_mode","text":"ZIMRA VAT is 15.5%"}');
+  const memoryNote = result(
+    'knowledge_search',
+    '[{"title":"Company structure","body":"Parent in Mauritius"}]',
+  );
+  const turn = researchTurn({ messages: [...context.messages, codeReadback, memoryNote] });
+  assert.ok(turn);
+  assert.ok(turn.sources.includes(codeReadback));
+  assert.ok(turn.sources.includes(memoryNote));
+
+  const memoryOnlyTurn = researchTurn({
+    messages: [request, result('web_search', 'snippet'), memoryNote],
+  });
+  assert.ok(memoryOnlyTurn);
+  assert.match(
+    await review([], { messages: [request, result('web_search', 'snippet'), memoryNote] }),
+    /^\*\*Unverified/,
+  );
+
+  const tableDraft = '\n| Layer | Rate |\n|---|---|\n| Corporate tax | 25% |';
+  const answer = fake<AssistantMessage>({
+    role: 'assistant',
+    stopReason: 'stop',
+    content: [{ type: 'text', text: tableDraft }],
+  });
+  let seenPrompt = '';
+  const events: AssistantMessageEvent[] = [];
+  for await (const event of reviewResearch(turn, streamOf(answer), fake<PiModel>({}), {
+    getModel: () => undefined,
+    streamSimple: (_model, ctx) => {
+      seenPrompt = String(ctx.messages[0]?.content ?? '');
+      return streamOf(
+        fake<AssistantMessage>({
+          stopReason: 'toolUse',
+          content: [
+            {
+              type: 'toolCall',
+              name: 'check_sources',
+              id: 'check',
+              arguments: { unsupported: [1, 2, 3] },
+            },
+          ],
+        }),
+      );
+    },
+  })) {
+    events.push(event);
+  }
+  assert.match(seenPrompt, /Workspace knowledge note for personal context only/);
+  assert.equal(
+    events[0]!.type === 'done' &&
+      events[0]!.message.content[0]!.type === 'text' &&
+      events[0]!.message.content[0]!.text,
+    tableDraft,
+  );
+});

@@ -36,7 +36,7 @@ import { decideSecretEvent } from './vault-secret-state.ts';
 import { vaultResolve, vaultFillValue } from './vault-secret-use.ts';
 import {
   starlingCredential,
-  STARLING_REVIEW_SCHEMA,
+  ensureStarlingReviewSchema,
   connectStarling,
 } from './starling-credential.ts';
 import { OneTimeSecrets } from './one-time-secrets.ts';
@@ -92,7 +92,7 @@ export class Vault {
     CREATE TABLE IF NOT EXISTS vault_audit (
       id INTEGER PRIMARY KEY, created INTEGER NOT NULL, account TEXT NOT NULL, event TEXT NOT NULL, name TEXT NOT NULL,
       botId TEXT, chatId TEXT, jobId TEXT, detail TEXT NOT NULL DEFAULT '')`);
-    db.exec(STARLING_REVIEW_SCHEMA);
+    ensureStarlingReviewSchema(db);
   }
   connectStarling(account: string, botId: string, token: string) {
     connectStarling(this, account, botId, token);

@@ -16,7 +16,7 @@ import { skillTools } from '../../skills/index.ts';
 import { vaultTools } from '../../vault/index.ts';
 import { trustTools } from '../../trust/index.ts';
 import { goalTools, workTools } from '../../work/index.ts';
-import { connectorTools } from '../../connectors/index.ts';
+import { connectorTools, createWhatsAppVoiceNoteSynthesizer } from '../../connectors/index.ts';
 import { executionTools } from '../../execution/index.ts';
 import { botComputerTools } from '../../computers/index.ts';
 import { everydayTools, stampZone } from '../../tools/index.ts';
@@ -372,6 +372,9 @@ export function wireToolGroups(before: ToolsInput, late: Late) {
       appleHealth: before.appleHealth,
       whatsapp: before.whatsapp,
       resolveWhatsAppMedia: createWhatsAppMediaResolver(before),
+      synthesizeWhatsAppVoiceNote: before.voice
+        ? createWhatsAppVoiceNoteSynthesizer(before.voice)
+        : null,
       publicOrigin: () => pagesConfig.appOrigin || process.env.BOTROOM_PUBLIC_ORIGIN || null,
       assertPrivate: before.assertPrivateConnection,
       scheduledRoot,

@@ -20,11 +20,36 @@ export const STARLING_REVIEW_SCHEMA = `CREATE TABLE IF NOT EXISTS starling_crede
   PRIMARY KEY (account, botId)
 );
 CREATE TRIGGER IF NOT EXISTS invalidate_saved_starling
-AFTER UPDATE OF bots,uses,fields,version ON vault_secrets
-WHEN OLD.bots<>NEW.bots OR OLD.uses<>NEW.uses OR OLD.fields<>NEW.fields OR OLD.version<>NEW.version
+AFTER UPDATE OF uses,fields,version ON vault_secrets
+WHEN OLD.uses<>NEW.uses OR OLD.fields<>NEW.fields OR OLD.version<>NEW.version
 BEGIN
   DELETE FROM starling_credential_reviews WHERE secretId=OLD.id AND usage='${SAVED_USE}';
+END;
+CREATE TRIGGER IF NOT EXISTS prune_saved_starling_bots
+AFTER UPDATE OF bots ON vault_secrets
+WHEN OLD.bots<>NEW.bots
+BEGIN
+  DELETE FROM starling_credential_reviews
+  WHERE secretId=OLD.id AND usage='${SAVED_USE}'
+    AND (
+      NEW.bots='["*"]'
+      OR NOT EXISTS (
+        SELECT 1 FROM json_each(NEW.bots) WHERE value=starling_credential_reviews.botId
+      )
+    );
 END`;
+
+export function ensureStarlingReviewSchema(db: Vault['db']) {
+  const existing = db
+    .prepare(
+      `SELECT sql FROM sqlite_master WHERE type='trigger' AND name='invalidate_saved_starling'`,
+    )
+    .get() as { sql?: string } | undefined;
+  if (existing?.sql?.includes('OLD.bots<>NEW.bots')) {
+    db.exec('DROP TRIGGER IF EXISTS invalidate_saved_starling');
+  }
+  db.exec(STARLING_REVIEW_SCHEMA);
+}
 
 type Review = {
   usage: string;
@@ -61,7 +86,7 @@ export function approvedStarling(vault: Vault, { account, botId }: BotUse) {
     if (!vault.allows(account, row.name, botId)) return null;
     if (review.usage === SAVED_USE) {
       const scope = savedScope(row);
-      return scope?.botId === botId && scope.field === review.field ? { row, review } : null;
+      return scope?.botIds.includes(botId) && scope.field === review.field ? { row, review } : null;
     }
     const use = JSON.parse(row.uses) as DeclaredUse;
     if (

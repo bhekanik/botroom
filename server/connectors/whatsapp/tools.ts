@@ -71,8 +71,17 @@ export type ResolveWhatsAppMedia = (input: {
   fileName?: string;
 }) => Promise<ResolvedWhatsAppOutboundMedia>;
 
+export type SynthesizeWhatsAppVoiceNote = (input: {
+  account: string;
+  text: string;
+  botId: string;
+  chatId: string;
+  signal?: AbortSignal;
+}) => Promise<ResolvedWhatsAppOutboundMedia>;
+
 type WhatsAppSendArgs = {
   message?: string;
+  voiceNote?: boolean;
   artifactId?: string;
   attachmentId?: string;
   path?: string;
@@ -89,6 +98,7 @@ export function buildWhatsAppTools<Tool>({
   Type,
   whatsapp,
   resolveMedia,
+  synthesizeVoiceNote,
   vault,
   assertPrivate,
   accountOf,
@@ -105,6 +115,7 @@ export function buildWhatsAppTools<Tool>({
   Type: typeof TypeBuilder;
   whatsapp?: WhatsAppService | null;
   resolveMedia?: ResolveWhatsAppMedia | null;
+  synthesizeVoiceNote?: SynthesizeWhatsAppVoiceNote | null;
   vault?: Pick<Vault, 'leaks'> | null;
   assertPrivate?: AssertPrivateConnection | null;
   accountOf: (chat: ToolChat) => string;
@@ -123,14 +134,21 @@ export function buildWhatsAppTools<Tool>({
   return [
     tool<WhatsAppSendArgs>(
       'whatsapp_send',
-      'Send a WhatsApp text message or file (image, PDF, audio, or document up to 25 MB) from this account’s linked bot number directly to the account owner’s WhatsApp number. Give message, or attach one file via artifactId, attachmentId, or a bot computer path with jobId (message becomes the caption). Cannot message external people.',
+      'Send a WhatsApp text message, spoken text-to-speech voice note, or file (image, PDF, audio, or document up to 25 MB) from this account’s linked bot number directly to the account owner’s WhatsApp number. Give message, set voiceNote: true with message to synthesize and send an audio voice note using the account’s configured TTS voice, or attach one file via artifactId, attachmentId, or a bot computer path with jobId (message becomes the caption). Cannot message external people.',
       Type.Object(
         {
           message: Type.Optional(
             Type.String({
               minLength: 1,
               maxLength: 8000,
-              description: 'Plain-text WhatsApp message (or caption when sending a file).',
+              description:
+                'Plain-text WhatsApp message, spoken script when voiceNote is true, or caption when sending a file.',
+            }),
+          ),
+          voiceNote: Type.Optional(
+            Type.Boolean({
+              description:
+                'Set true to synthesize message into a spoken WhatsApp voice note using the account’s configured text-to-speech voice. Cannot be combined with artifactId, attachmentId, or path.',
             }),
           ),
           artifactId: Type.Optional(
@@ -198,8 +216,21 @@ export function buildWhatsAppTools<Tool>({
         if (args.jobId && !args.path) {
           throw new ApplicationFailure('invalid_input', 'jobId is used only together with path.');
         }
+        const wantVoiceNote = args.voiceNote === true;
         const messageText = args.message?.trim() ?? '';
         const hasMedia = mediaSources.length === 1;
+        if (wantVoiceNote && hasMedia) {
+          throw new ApplicationFailure(
+            'invalid_input',
+            'Cannot combine voiceNote with artifactId, attachmentId, or path.',
+          );
+        }
+        if (wantVoiceNote && !messageText) {
+          throw new ApplicationFailure(
+            'invalid_input',
+            'Give message text to speak when voiceNote is true.',
+          );
+        }
         if (!hasMedia && !messageText) {
           throw new ApplicationFailure(
             'invalid_input',
@@ -227,13 +258,21 @@ export function buildWhatsAppTools<Tool>({
           requestKey: `tool-${api.taskId}`,
           deadline: capture.run.deadline,
           review: {
-            words: hasMedia
-              ? `send you a file over WhatsApp${targetLabel ? ` (${targetLabel})` : ''}`
-              : 'send you a WhatsApp message',
-            title: hasMedia ? 'Send you a file on WhatsApp' : 'Send you a WhatsApp message',
-            reason: hasMedia
-              ? `Send a file${targetLabel ? ` (${targetLabel})` : ''} to ${ownerPhone} on WhatsApp.`
-              : `Send a WhatsApp message to ${ownerPhone}.`,
+            words: wantVoiceNote
+              ? 'send you a voice note on WhatsApp'
+              : hasMedia
+                ? `send you a file over WhatsApp${targetLabel ? ` (${targetLabel})` : ''}`
+                : 'send you a WhatsApp message',
+            title: wantVoiceNote
+              ? 'Send you a voice note on WhatsApp'
+              : hasMedia
+                ? 'Send you a file on WhatsApp'
+                : 'Send you a WhatsApp message',
+            reason: wantVoiceNote
+              ? `Send a spoken voice note to ${ownerPhone} on WhatsApp.`
+              : hasMedia
+                ? `Send a file${targetLabel ? ` (${targetLabel})` : ''} to ${ownerPhone} on WhatsApp.`
+                : `Send a WhatsApp message to ${ownerPhone}.`,
             destination: ownerPhone,
           },
         });
@@ -269,6 +308,34 @@ export function buildWhatsAppTools<Tool>({
           publicOrigin?.() || process.env.BOTROOM_PUBLIC_ORIGIN || '',
           bot.id,
         );
+        if (wantVoiceNote) {
+          if (!synthesizeVoiceNote) {
+            throw new ApplicationFailure(
+              'unavailable',
+              'Voice note synthesis is not available in this runtime. Check Settings → Voice.',
+            );
+          }
+          const synthesized = await synthesizeVoiceNote({
+            account,
+            text: messageText,
+            botId: bot.id,
+            chatId: chat.id,
+            signal: _ctx.abortSignal,
+          });
+          return whatsapp.sendMediaToOwner(account, {
+            bytes: synthesized.bytes,
+            fileName: args.fileName?.trim() || synthesized.fileName,
+            mime: synthesized.mime,
+            caption: null,
+            botId: bot.id,
+            botName: bot.name,
+            chatId: chat.id,
+            chatUrl,
+            includeLink: false,
+            runId: capture.run.id,
+            priority: 'tool',
+          });
+        }
         if (!hasMedia) {
           return whatsapp.sendToOwner(account, {
             message: messageText,

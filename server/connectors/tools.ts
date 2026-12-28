@@ -415,6 +415,7 @@ export function connectorTools<Tool>({
         Type,
         whatsapp,
         resolveMedia: deps.resolveWhatsAppMedia,
+        synthesizeVoiceNote: deps.synthesizeWhatsAppVoiceNote,
         vault: deps.vault,
         assertPrivate,
         accountOf,

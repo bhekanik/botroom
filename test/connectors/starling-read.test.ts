@@ -5,8 +5,14 @@ import { readStarling } from '../../server/connectors/starling/read.ts';
 import {
   STARLING_HOST,
   STARLING_REVIEW_SCHEMA,
+  ensureStarlingReviewSchema,
   starlingScopeAuditId,
 } from '../../server/vault/starling-credential.ts';
+import {
+  SAVED_STARLING,
+  reviewSavedStarling,
+  savedStarlingView,
+} from '../../server/vault/starling-saved.ts';
 import { Vault } from '../../server/vault/vault.ts';
 
 const token = 'mock-Starling-bearer.123456789';
@@ -312,4 +318,140 @@ test('revoking the grant during a read discards the response', async (t) => {
     return Response.json({ accounts: [] });
   });
   assert.deepEqual(await f.read(), { ok: false, error: 'not_authorized' });
+});
+
+test('saved Starling key supports sharing across explicit bots without revoking already-approved bots', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const vault = new Vault(db, 'synthetic-encryption-key');
+  vault.owns = (account, bot) =>
+    account === 'owner' && ['finance-bot', 'accountant-bot', 'third-bot'].includes(bot);
+  vault.add(
+    'owner',
+    {
+      name: SAVED_STARLING,
+      label: 'Starling read-only API token',
+      botIds: ['finance-bot'],
+      knownBotIds: ['finance-bot', 'accountant-bot', 'third-bot'],
+      use: { hosts: [STARLING_HOST], commands: ['curl'] },
+    },
+    { value: token },
+  );
+  const fetcher = t.mock.fn<typeof fetch>(async () =>
+    Response.json({
+      accounts: [{ accountUid, currency: 'GBP', name: 'Joint', defaultCategory: accountUid }],
+    }),
+  );
+
+  const initialView = savedStarlingView(vault, 'owner');
+  assert.ok(initialView);
+  assert.equal(initialView.approved, false);
+  reviewSavedStarling(vault, 'owner', {
+    action: 'approve',
+    botId: initialView.botId,
+    fingerprint: initialView.fingerprint,
+  });
+  assert.equal(
+    (await readStarling(vault, { account: 'owner', botId: 'finance-bot' }, accounts, { fetcher }))
+      .ok,
+    true,
+  );
+  assert.deepEqual(
+    await readStarling(vault, { account: 'owner', botId: 'accountant-bot' }, accounts, { fetcher }),
+    { ok: false, error: 'not_authorized' },
+  );
+
+  vault.update('owner', SAVED_STARLING, {
+    botIds: ['finance-bot', 'accountant-bot'],
+    knownBotIds: ['finance-bot', 'accountant-bot', 'third-bot'],
+  });
+  assert.equal(
+    (await readStarling(vault, { account: 'owner', botId: 'finance-bot' }, accounts, { fetcher }))
+      .ok,
+    true,
+  );
+  assert.deepEqual(
+    await readStarling(vault, { account: 'owner', botId: 'accountant-bot' }, accounts, { fetcher }),
+    { ok: false, error: 'not_authorized' },
+  );
+
+  const expandedView = savedStarlingView(vault, 'owner');
+  assert.ok(expandedView);
+  assert.equal(expandedView.approved, false);
+  reviewSavedStarling(vault, 'owner', {
+    action: 'approve',
+    botId: expandedView.botId,
+    fingerprint: expandedView.fingerprint,
+  });
+  assert.equal(savedStarlingView(vault, 'owner')?.approved, true);
+  assert.equal(
+    (await readStarling(vault, { account: 'owner', botId: 'finance-bot' }, accounts, { fetcher }))
+      .ok,
+    true,
+  );
+  assert.equal(
+    (
+      await readStarling(vault, { account: 'owner', botId: 'accountant-bot' }, accounts, {
+        fetcher,
+      })
+    ).ok,
+    true,
+  );
+
+  vault.update('owner', SAVED_STARLING, {
+    botIds: ['accountant-bot'],
+    knownBotIds: ['finance-bot', 'accountant-bot', 'third-bot'],
+  });
+  assert.deepEqual(
+    await readStarling(vault, { account: 'owner', botId: 'finance-bot' }, accounts, { fetcher }),
+    { ok: false, error: 'not_authorized' },
+  );
+  assert.equal(
+    (
+      await readStarling(vault, { account: 'owner', botId: 'accountant-bot' }, accounts, {
+        fetcher,
+      })
+    ).ok,
+    true,
+  );
+
+  vault.update('owner', SAVED_STARLING, { allBots: true });
+  assert.equal(savedStarlingView(vault, 'owner'), undefined);
+  assert.deepEqual(
+    await readStarling(vault, { account: 'owner', botId: 'accountant-bot' }, accounts, { fetcher }),
+    { ok: false, error: 'not_authorized' },
+  );
+});
+
+test('ensureStarlingReviewSchema upgrades legacy invalidate_saved_starling trigger in place', (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  db.exec(`CREATE TABLE vault_secrets (
+    id TEXT PRIMARY KEY, account TEXT NOT NULL, name TEXT NOT NULL, label TEXT NOT NULL, purpose TEXT NOT NULL,
+    fields TEXT NOT NULL, uses TEXT NOT NULL, bots TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,
+    created INTEGER NOT NULL, updated INTEGER NOT NULL, lastUsed INTEGER, UNIQUE(account, name));
+  CREATE TABLE starling_credential_reviews (
+    account TEXT NOT NULL, botId TEXT NOT NULL, reviewedBy TEXT NOT NULL, secretId TEXT NOT NULL,
+    secretName TEXT NOT NULL, secretVersion INTEGER NOT NULL, field TEXT NOT NULL, host TEXT NOT NULL,
+    usage TEXT NOT NULL, scopeAuditId INTEGER NOT NULL, revokedAt INTEGER, PRIMARY KEY (account, botId));
+  CREATE TRIGGER invalidate_saved_starling
+  AFTER UPDATE OF bots,uses,fields,version ON vault_secrets
+  WHEN OLD.bots<>NEW.bots OR OLD.uses<>NEW.uses OR OLD.fields<>NEW.fields OR OLD.version<>NEW.version
+  BEGIN
+    DELETE FROM starling_credential_reviews WHERE secretId=OLD.id AND usage='starling_saved_read';
+  END;`);
+
+  ensureStarlingReviewSchema(db);
+  const trigger = db
+    .prepare(
+      `SELECT sql FROM sqlite_master WHERE type='trigger' AND name='invalidate_saved_starling'`,
+    )
+    .get() as { sql: string };
+  assert.ok(!trigger.sql.includes('OLD.bots<>NEW.bots'));
+  const pruneTrigger = db
+    .prepare(
+      `SELECT sql FROM sqlite_master WHERE type='trigger' AND name='prune_saved_starling_bots'`,
+    )
+    .get() as { sql?: string } | undefined;
+  assert.ok(pruneTrigger?.sql);
 });

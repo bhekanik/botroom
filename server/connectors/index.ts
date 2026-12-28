@@ -7,7 +7,12 @@ export {
   classifyWhatsAppMediaKind,
   detectWhatsAppMediaMime,
 } from './whatsapp/media-mime.ts';
-export type { ResolveWhatsAppMedia, ResolvedWhatsAppOutboundMedia } from './whatsapp/tools.ts';
+export type {
+  ResolveWhatsAppMedia,
+  ResolvedWhatsAppOutboundMedia,
+  SynthesizeWhatsAppVoiceNote,
+} from './whatsapp/tools.ts';
+export { createWhatsAppVoiceNoteSynthesizer, transcodeToOggOpus } from './whatsapp/voice-note.ts';
 export {
   markdownToWhatsApp,
   normalizeWhatsAppPhone,

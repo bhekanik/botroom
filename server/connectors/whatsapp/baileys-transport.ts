@@ -14,6 +14,7 @@ import {
   messageTimestampMs,
 } from './baileys-message.ts';
 import type { MinimalLogger } from './baileys-message.ts';
+import { isOggOpus } from './media-mime.ts';
 import { jidToPhone } from './phone.ts';
 import type {
   WhatsAppDisconnectKind,
@@ -334,11 +335,14 @@ export function createBaileysTransport(): WhatsAppTransport {
                   ...(media.caption ? { caption: media.caption } : {}),
                 }
               : media.kind === 'audio'
-                ? {
-                    audio: media.bytes,
-                    mimetype: media.mime,
-                    ptt: media.mime.includes('ogg'),
-                  }
+                ? (() => {
+                    const opusVoiceNote = media.mime.includes('ogg') && isOggOpus(media.bytes);
+                    return {
+                      audio: media.bytes,
+                      mimetype: opusVoiceNote ? 'audio/ogg; codecs=opus' : media.mime,
+                      ptt: opusVoiceNote,
+                    };
+                  })()
                 : {
                     document: media.bytes,
                     mimetype: media.mime,

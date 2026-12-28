@@ -19,6 +19,7 @@ import {
   type RealtimeServerEvent,
 } from './openai-session.ts';
 import { createToolWaitGate } from './tool-wait-gate.ts';
+import { createCallerTranscriptTracker } from './caller-transcript.ts';
 
 export function createOpenAiCompatibleRealtimeDriver(
   variant: RealtimeProviderVariant,
@@ -32,7 +33,7 @@ export function createOpenAiCompatibleRealtimeDriver(
   let ready = false;
   let speaking = false;
   let spokeSinceUser = false;
-  let userTranscript = '';
+  const callerSpeech = createCallerTranscriptTracker();
   let assistantTranscript = '';
   let hangupReason: string | null = null;
   let awaitingGoodbyeSpeech = false;
@@ -57,6 +58,7 @@ export function createOpenAiCompatibleRealtimeDriver(
     hangupTimer = null;
     if (pendingToolFlushTimer) clearTimeout(pendingToolFlushTimer);
     pendingToolFlushTimer = null;
+    callerSpeech.reset();
   }
 
   function flushAssistantTranscript(): void {
@@ -169,9 +171,21 @@ export function createOpenAiCompatibleRealtimeDriver(
     toolWaitGate.toolStarted(speaking);
     callbacks.onToolStatus(statusLabel);
     if (!speaking) callbacks.onPhase('thinking');
+    await callerSpeech.waitForFinal(900, () => closed);
+    if (closed) {
+      if (toolWaitGate.toolFinished()) callbacks.onToolStatus(null);
+      return;
+    }
+    const callerTranscript = callerSpeech.current();
     let output: string;
     try {
-      output = await callbacks.onToolCall({ id, name, request, urgentSummary: statusLabel });
+      output = await callbacks.onToolCall({
+        id,
+        name,
+        request,
+        urgentSummary: statusLabel,
+        ...(callerTranscript ? { callerTranscript } : {}),
+      });
     } catch (error) {
       output = `Error: ${error instanceof Error ? error.message : 'Action failed.'}`;
     } finally {
@@ -279,7 +293,7 @@ export function createOpenAiCompatibleRealtimeDriver(
         }
 
         if (type === 'input_audio_buffer.speech_started') {
-          userTranscript = '';
+          callerSpeech.speechStarted();
           spokeSinceUser = false;
           toolWaitGate.resetOnBargeIn();
           if (speaking) {
@@ -299,15 +313,13 @@ export function createOpenAiCompatibleRealtimeDriver(
         }
 
         if (type === 'conversation.item.input_audio_transcription.delta' && event.delta) {
-          userTranscript += event.delta;
-          const clean = userTranscript.trim();
+          const clean = callerSpeech.delta(event.delta);
           if (clean) callbacks.onUserTranscript(clean, false);
           return;
         }
 
         if (type === 'conversation.item.input_audio_transcription.completed' && event.transcript) {
-          userTranscript = '';
-          const text = event.transcript.trim();
+          const text = callerSpeech.completed(event.transcript);
           if (text) callbacks.onUserTranscript(text, true);
           return;
         }

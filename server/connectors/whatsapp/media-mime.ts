@@ -12,6 +12,7 @@ export const WHATSAPP_MAX_IMAGE_BYTES = 16 * 1024 * 1024;
 const WHATSAPP_MAX_CAPTION_CHARS = 1_024;
 
 const IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const OPUS_HEAD = Buffer.from('OpusHead', 'ascii');
 const AUDIO_MIMES = new Set([
   'audio/ogg',
   'audio/mpeg',
@@ -21,6 +22,11 @@ const AUDIO_MIMES = new Set([
   'audio/x-wav',
   'audio/webm',
 ]);
+
+export function isOggOpus(bytes: Buffer): boolean {
+  if (bytes.length < 36 || bytes.subarray(0, 4).toString('ascii') !== 'OggS') return false;
+  return bytes.subarray(0, Math.min(bytes.length, 64)).includes(OPUS_HEAD);
+}
 
 function sniffMagicMime(bytes: Buffer): string | null {
   if (

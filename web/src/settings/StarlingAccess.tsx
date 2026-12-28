@@ -13,6 +13,11 @@ type Props = {
   apply: (change: Promise<Vault>) => Promise<void>;
 };
 
+function savedStarlingBotLabel(vault: Vault, fallbackName: string): string {
+  const secret = vault.secrets.find((item) => item.name === 'starling_read_token');
+  return secret?.botNames.length ? secret.botNames.join(', ') : fallbackName;
+}
+
 export function StarlingAccess({ vault, action, apply }: Props) {
   const [open, setOpen] = useState(false);
   const [review, setReview] = useState<string | null>(null);
@@ -24,7 +29,7 @@ export function StarlingAccess({ vault, action, apply }: Props) {
     return (
       <SavedStarlingReview
         saved={saved}
-        botName={savedBot.name}
+        botName={savedStarlingBotLabel(vault, savedBot.name)}
         action={action}
         apply={apply}
         onDone={() => setReview(null)}
