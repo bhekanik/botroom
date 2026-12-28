@@ -69,7 +69,9 @@ To change one bot’s model, open its panel and select `Details > Default model`
 
 ## Botroom on iPhone, Mac and Apple Watch
 
-Get [Botroom for iPhone and Apple Watch](https://apps.apple.com/app/id6834351064) from the App Store. It needs iOS 26 or later. Open the app and enter the address of your Botroom server. To run the Mac app, [build it from source](apple/README.md).
+Get Botroom for [Mac](https://apps.apple.com/app/id6834351064?platform=mac) or [iPhone and Apple Watch](https://apps.apple.com/app/id6834351064) from the App Store. Each app needs version 26 or later of its operating system.
+
+On your Mac or iPhone, enter your Botroom server address and sign in. You can also [build the apps from source](apple/README.md#build-and-run).
 
 Scout lets you know your train to Edinburgh now leaves 40 minutes earlier. Pip drafts a note to Jo and waits for you to tap `Send`.
 
