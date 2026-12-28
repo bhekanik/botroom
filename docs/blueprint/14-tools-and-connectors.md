@@ -182,7 +182,7 @@ A `worker_command` may pin a narrower sink in its registration when the configur
 
 | Tool | What it does | Sink · class |
 |---|---|---|
-| `web_search` | Tavily search with optional parallel Exa blending/fallback (`BOTROOM_EXA_API_KEY`) and automatic `HomeBackedSearch` fallback to home Firecrawl, source ids, fenced | `net.read` · public |
+| `web_search` | Tavily search with optional parallel Exa blending/fallback (`BOTROOM_EXA_API_KEY`) and automatic `HomeBackedSearch` fallback to home Firecrawl. Explicit Treg searches cover social posts and product reviews. Results have source IDs and fenced text. | `net.read` · public |
 | `web_read` | Read one public `https` page or home/Tailscale/loopback `http`/`https` endpoint server-side (up to 2 MiB fetch, 32 KiB text, extracted `links`, and home Firecrawl PDF extraction) | `net.read` · public |
 | `job_search` | One Firecrawl Alexandria call: roles, employers, contacts, team, one work email, or public context; fenced | `net.read` · private |
 | `home_assistant` | The account's own Home Assistant: entity states, one entity's state, or one service call on one entity; fenced. A call asks unless a grant covers its domain; locks, alarms, garage doors and scripts ask every time (D-566) | `net.read` · private for reads, `net.send` · private for a call |
@@ -596,7 +596,11 @@ When the CLI is not installed or not signed in the tool returns `setup_needed` w
 
 Provider-native search was rejected because it works only for that provider's models and hides the sources, caps, policy and price inside a console (D-258). Botroom owns all four, so any model on any route can search.
 
-**The call.** `web_search {query, freshness?, site?, max_results?}`: `query` 1–400 characters with whitespace collapsed, `freshness` one of `day`, `week`, `month`, `year`, `site` one bare hostname with no scheme or path, `max_results` 1–10 (5 by default). One basic Tavily search of one credit, with Tavily's own answer switched off.
+**The call.** `web_search {query, source?, freshness?, site?, max_results?}`: `query` 1–400 characters with whitespace collapsed, `freshness` one of `day`, `week`, `month`, `year`, `site` one bare hostname with no scheme or path, `max_results` 1–10 (5 by default). Without `source`, a basic Tavily search uses one credit and excludes Tavily’s own answer.
+
+**Social posts and reviews.** In Settings → Tools → Web search, add a [Treg key](https://treg.to/free). Botroom checks and encrypts the key for your account. Turn off **Use Treg** to pause searches and keep the key. Choose **Remove** to delete it.
+
+Set `source` to `x` or `reddit` for public keywords, `g2` for a product slug, or `amazon` for a 10-character ASIN. Omit `site` and `freshness`. Treg and its providers receive the query, so keep private details out. These searches use only Treg’s free endpoints. At the free limit, the call stops. Reviews without individual links can share a product’s review page.
 
 **The provider** is data in a registry, as speech providers are, so a second one is an entry. Tavily is the account-configured entry in Settings: keys start `tvly-`, a search costs $0.008, and the free allowance is 1,000 searches a month. Setup copies the key, turns off "Allow use of query data", and pastes it.
 

@@ -24,9 +24,10 @@ enum ServiceFixtures {
     return SettingsServer.ok(#"{"providers":[\#(providers.joined(separator: ","))],"limit":5,"storage":true}"#)
   }
 
-  static func search(last4: String? = nil) -> HTTPResult {
-    SettingsServer.ok(#"""
-    {"allowed":true,"provider":"tavily","label":"Tavily","price":"Free.","connected":\#(last4 != nil),"readable":\#(last4 != nil),"last4":\#(last4.map { "\"\($0)\"" } ?? "null"),"usingHouseholdKey":false,"storage":true,
+  static func search(last4: String? = nil, treg: Bool? = nil) -> HTTPResult {
+    let extra = treg.map { #""treg":{"connected":true,"readable":true,"last4":"71x9","enabled":\#($0)},"# } ?? ""
+    return SettingsServer.ok(#"""
+    {\#(extra)"allowed":true,"provider":"tavily","label":"Tavily","price":"Free.","connected":\#(last4 != nil),"readable":\#(last4 != nil),"last4":\#(last4.map { "\"\($0)\"" } ?? "null"),"usingHouseholdKey":false,"storage":true,
      "budget":{"spentMicros":120000,"capMicros":null,"state":"ok"},"setup":{"steps":["Copy it."],"cost":"Free.","keysUrl":"javascript:alert(1)","linkLabel":"Get a key"}}
     """#)
   }

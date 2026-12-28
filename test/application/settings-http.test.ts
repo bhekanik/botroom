@@ -675,3 +675,28 @@ test('app connections use owner sessions over HTTP and never expose Composio IDs
     ['second@example.test'],
   );
 });
+
+test('a Treg key stays on its account when paused, replaced and removed', async (t) => {
+  const h = await household(t);
+  h.runtime.webSearch.fetchImpl = async () => Response.json({ org_id: 1 });
+  const path = '/api/v1/web-search/key';
+  const save = async (json: unknown) => {
+    const reply = await h.call(path, { auth: h.owner, json });
+    assert.equal(reply.status, 200);
+    return reply.body.data.treg;
+  };
+  const key = 'treg_' + randomUUID();
+  assert.deepEqual(await save({ provider: 'treg', key }), {
+    connected: true,
+    enabled: true,
+    last4: key.slice(-4),
+    readable: true,
+  });
+  const other = await h.call('/api/v1/web-search', { auth: h.naledi });
+  assert.equal(other.body.data.treg.connected, false);
+  assert.equal((await save({ provider: 'treg', enabled: false })).enabled, false);
+  assert.equal((await save({ provider: 'treg', key: 'treg_' + randomUUID() })).enabled, false);
+  assert.equal((await save({ provider: 'treg', enabled: true })).enabled, true);
+  const removed = await h.call(path + '/remove', { auth: h.owner, json: { provider: 'treg' } });
+  assert.equal(removed.body.data.treg.connected, false);
+});

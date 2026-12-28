@@ -218,7 +218,11 @@ export function toolEffect(name: string, args: ToolArgs): Effect {
   if (['worker_command', 'native_agent'].includes(name))
     return jobEffect({ ...args, kind: name === 'native_agent' ? 'agent' : 'command' } as JobInput);
   if (name === 't3_thread') return jobEffect({ ...args, kind: 't3_code' } as JobInput);
-  if (name === 'web_search') return { action: 'web_read', resource: DEFAULT_SEARCH_PROVIDER };
+  if (name === 'web_search')
+    return {
+      action: 'web_read',
+      resource: args?.source === undefined ? DEFAULT_SEARCH_PROVIDER : 'treg',
+    };
   if (name === 'job_search') return { action: 'web_read', resource: 'firecrawl' };
   if (name === 'web_read') {
     let host = 'invalid';

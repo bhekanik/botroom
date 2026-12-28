@@ -8,6 +8,7 @@ import type { SettingsState } from '@/data';
 export type ToolStatus = { value?: string; help?: string };
 
 export function searchStatus(data: WebSearchSettings): ToolStatus {
+  if (data.treg?.enabled && data.treg.readable) return { value: 'Treg on' };
   if (!data.connected) return { help: 'Add a key so bots can search the web.' };
   if (data.readable === false)
     return { value: 'Can’t read the key', help: 'Remove it and add it again.' };

@@ -2,6 +2,15 @@ import Foundation
 import Observation
 
 public struct WebSearchSettings: Equatable, Sendable, Decodable {
+  public struct Treg: Equatable, Sendable, Decodable {
+    public let connected: Bool
+    public let enabled: Bool
+    public let readable: Bool?
+    public let last4: String?
+    var saved: SavedKey { SavedKey(connected: connected, readable: readable == true, last4: last4) }
+  }
+
+  public let treg: Treg?
   public struct Setup: Equatable, Sendable, Decodable {
     public let steps: [String]
     public let cost: String
@@ -33,7 +42,7 @@ public struct WebSearchSettings: Equatable, Sendable, Decodable {
 
   public var status: String {
     if usingHouseholdKey && !connected { return "Searching on the household’s shared key until you add your own." }
-    if !connected { return "Not set up. Bots can’t search the web until you add a key." }
+    if !connected { return "Add a key to use this provider." }
     if readable == false { return "Your saved key can’t be read. Remove it and add it again." }
     return "Key ending \(last4 ?? "····"). Only your requests use it."
   }
@@ -44,7 +53,8 @@ public struct WebSearchSettings: Equatable, Sendable, Decodable {
   }
 
   public var tool: ToolStatus {
-    if !connected { return ToolStatus(value: "Not set up", help: "Bots can’t search the web until you add a key.") }
+    if treg?.enabled == true && treg?.readable == true { return ToolStatus(value: "Treg on") }
+    if !connected { return ToolStatus(value: "Not set up", help: "Add a search provider key.") }
     if readable == false { return ToolStatus(value: "Can’t read the key", help: "Remove it and add it again.") }
     return ToolStatus(value: "Key ending \(last4 ?? "····")")
   }
@@ -65,6 +75,9 @@ public enum ServiceLink {
 @MainActor @Observable
 public final class WebSearchStore {
   public enum Key {
+    public static let saveTreg = "treg-key"
+    public static let removeTreg = "treg-remove"
+    public static let toggleTreg = "treg-toggle"
     public static let save = "key"
     public static let remove = "remove"
   }
@@ -80,6 +93,22 @@ public final class WebSearchStore {
     guard let provider = value?.provider else { return false }
     let ending = key.ending
     return await page.change(Key.save, .service("/api/v1/web-search/key", ["provider": provider, "key": key.value])) { $1.saved.landed(ending, since: $0.saved) }
+  }
+
+  @discardableResult public func saveTreg(_ key: SecretText) async -> Bool {
+    let ending = key.ending
+    return await page.change(Key.saveTreg, .service("/api/v1/web-search/key", ["provider": "treg", "key": key.value])) {
+      $1.treg?.saved.landed(ending, since: $0.treg?.saved ?? SavedKey()) == true
+    }
+  }
+
+  @discardableResult public func toggleTreg(_ enabled: Bool) async -> Bool {
+    struct Change: Encodable { let provider = "treg"; let enabled: Bool }
+    return await page.change(Key.toggleTreg, .service("/api/v1/web-search/key", Change(enabled: enabled))) { _, now in now.treg?.enabled == enabled }
+  }
+
+  @discardableResult public func removeTreg() async -> Bool {
+    return await page.change(Key.removeTreg, .service("/api/v1/web-search/key/remove", ["provider": "treg"])) { _, now in now.treg?.connected == false }
   }
 
   @discardableResult public func remove() async -> Bool {
