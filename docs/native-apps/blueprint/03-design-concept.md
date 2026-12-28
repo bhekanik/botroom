@@ -181,38 +181,46 @@ Numerals in times, counts and the elapsed timer are tabular (`monospacedDigit`).
 
 ## Motion
 
-The main blueprint's motion vocabulary applies unchanged ([03 Motion](../../blueprint/03-design-concept.md#motion), D-087). Its easing `cubic-bezier(.2,.8,.2,1)` becomes `Animation.timingCurve(0.2, 0.8, 0.2, 1, duration:)`. Native additions:
+Start a reply, type a draft and cancel the reply. The quote closes into the composer while the draft stays visible. Use the [web motion rules](../../blueprint/03-design-concept.md#motion) for the same action on each platform. Keep system navigation and sheet gestures (D-NAT-231).
 
 | What | Duration | Note |
 |---|---|---|
 | Push and pop of a conversation | System | The system's navigation transition. Never replaced |
 | Sheet present and dismiss | System | The system's sheet. Detents are fixed per sheet ([09](09-the-iphone-app.md)) |
+| Voice, Send and Stop | 160 ms | Swap controls in a single 44 pt slot |
+| Reply and attachments | 160 ms | Expand above the field and close back into it |
+| Listen, dictation and voice mode | 160 ms | Open above the field and close towards it. Keep Pause still while the timeline loads or the speed changes. At large text sizes, give the controls a second row so the whole speed stays legible. |
+| iPhone transcript | 160 ms | Move new rows into place once while following the end of a live chat |
+| Search on Mac | 160 ms | Open from the toolbar. Escape restores the previous focus. |
+| Save confirmation on iPhone and Mac | 160 ms | Show the result just above the field. Keep the message actions still as the confirmation appears and clears. |
+| Watch recording | 220 ms | Expand from Talk, Note or the waiting item. Discard returns to that control. |
+| Watch playback | 180 ms | Replace Play with Stop in the same spot. Reserve room for the status above the conversation so the reply and Talk stay still. |
+| Watch reply | 180 ms | Reveal the top of the reply above the controls. With Reduce Motion, brighten the text in place over 80 ms. |
 | Composer growing with text | 120 ms | Height only, up to 6 lines, then the field scrolls |
 | Header face turning to thinking on send | 300 ms | A face-engine transition, not a view animation ([06](06-faces-and-the-room.md)) |
-| Quick panel in / out (Mac) | 140 ms in, scale 0.98 → 1 plus fade; 160 ms out toward the menu bar | Out only after the server's receipt (D-NAT-068) |
+| Quick message on Mac | 140 ms in, 160 ms out | Fade and scale from the top. Return towards the menu bar after a receipt or on Escape. A failed send keeps the draft. |
 | Glass controls morphing (iPhone) | System | `glassEffectID` morphs between the face pill and the header's expanded state |
 
-Haptics are part of tactile motion on both iPhone (Core Haptics `CHHapticEngine` with UIKit fallback, `playsHapticsOnly = true`, `isAutoShutdownEnabled = true`) and Mac (Force Touch trackpad via `NSHapticFeedbackManager`), amended by D-NAT-197 and D-NAT-199. Settings → Appearance offers a **Haptics** toggle (`appearance.haptics`, default on).
+In **Settings → Appearance**, turn off **Haptics** to silence feedback. The iPhone passes this setting and the app's **Reduce Motion** setting to its paired Watch. iPhone uses Core Haptics with a UIKit fallback. Mac requests trackpad feedback where available. Watch uses system feedback.
 
-| Moment | Feedback | Core Haptics texture (iPhone) |
-|---|---|---|
-| Send (direct, group, voice mode) | Release click (`.send`) | 2-beat crisp transient release (`0 ms` + `48 ms` micro-settle) |
-| Stop bot or destructive confirm | Weighted brake (`.stop`) | Sharp transient hit (`0 ms`) + damped continuous decay (`24 ms`, `68 ms` duration) |
-| Approve decision card | Committed latch (`.approve`) | 2-beat confident latch (`0 ms` + `70 ms` rising confirmation) |
-| Bot done while open | Warm arrival (`.arrival`) | Soft double heartbeat (`0 ms` + `95 ms`) |
-| Decision arriving | Shoulder knock (`.decisionArrived`) | Double tap (`0 ms` + `110 ms`) |
-| Swipe-to-reply / dictation lock | Physical detent (`.detent`) | Single crisp high-sharpness click (`0 ms`) |
-| Reaction toggle | Crisp spring pop (`.reaction`) | Tight double pop (`0 ms` + `38 ms`) |
-| Copy message | Crisp stamp (`.copy`) | Tight double stamp (`0 ms` + `32 ms`) |
-| Navigation tap, Reply, Listen, Jump | Light tap (`.tap`) | Crisp light transient (`0 ms`) |
-| Dictation end, sheet open/dismiss | Soft cushion (`.soft`) | Soft low-sharpness transient (`0 ms`) |
-| Tab, recipient, face, model, pin/mute | Selection tick (`.selection`) | Micro-sharp tick (`0 ms`) |
-| Warning / caution state | Double nudge (`.warning`) | 2-beat caution pulse (`0 ms` + `120 ms`) |
-| Refused send, failed pin/mute, error | Triple stumble (`.error`) | 3-beat crisp drop (`0 ms`, `85 ms`, `170 ms`) |
+| Action | When to give feedback |
+|---|---|
+| Send | Once when the composer accepts a new send. A refusal gets an error cue. |
+| Allow or decline | Wait for the local decision to settle on the server. Give one confirmation or stop cue. |
+| Copy | Confirm a successful copy on the message or the card’s Copy button. Copying again restarts the 1.5 second timer. |
+| React | Give feedback for the choice. Restore the saved reaction on refusal. |
+| Dictate | A detent marks the start of recording. A soft tap marks the end. |
+| Group recipients | Give a selection tick when a recipient changes. |
+| Bot activity | Give a cue for a new decision or completion in the active conversation. A new decision takes priority. Loading and reconnecting stay silent. |
+| Record on Watch | Signal the start and end of a recording. If it fails, the error takes priority. |
 
-Interactive controls use spring press feedback (`TactilePressStyle` and `TactileIconStyle`), transient impact confirmation rings/pops (`.impactRing` / `.impactPop`), and subtle macOS hover plates, all respecting Reduce Motion.
+On Mac, move the pointer over a menu bar row, press it and drag away. The hover highlight and press should both clear without opening the row. The button keeps its hit area throughout.
 
-**Reduced motion.** Nothing translates, scales or rotates. Fades drop to 80 ms. Faces keep their per-state eye shapes but lose body motion, sway and effects (D-087). The quick panel appears and disappears without the shrink. Haptics stay, because they are not motion.
+On Watch, open a chat with twelve messages and scroll back. When a new reply arrives, the message you were reading should stay in place. **Jump to latest** should take you to the reply even if another message still says **Queued on Watch**.
+
+The [haptic patterns](../../../apple/Packages/BotroomKit/Sources/BotroomDesign/Haptics.swift) define the iPhone pulse times and strengths. A single cue can contain several pulses. Test the switch on hardware by copying from the message menu with Haptics on, then off.
+
+**Reduced motion.** Turn on **Reduce Motion** and repeat the reply check. The controls change in place. The quote, search panel and recording controls use an 80 ms fade. Faces keep their expressions without moving. The haptics switch works independently.
 
 ## Hierarchy and restraint
 

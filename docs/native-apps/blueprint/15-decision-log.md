@@ -1493,3 +1493,19 @@ This follows D-1287 and amends D-NAT-206.
 - **Other notices:** a cross removes a file problem, a refused reaction, a message that could not be found, a failed read of unread messages and a problem on an answered card. The web search setup card has **Not now**. On the Mac, a meeting can be deleted from its context menu, because a list there has no swipe.
 - **Watch:** a tap removes an error. **Don't send** deletes what is still queued, after a confirmation. The deleted messages also leave the Watch chat. "Thinking" ends after 90 seconds. The iPhone stops looking for a reply after about 45 seconds.
 - **Deleted bot:** a queued Watch message for a deleted bot blocked every later one. The iPhone now drops it and tells the Watch. It keeps a voice note, which can be hours long, and sends the ones after it.
+
+### D-NAT-231. Feedback follows the action that caused it (2026-12-28)
+
+This amends D-NAT-197 and D-NAT-199. The message menu and quick actions share one copy receipt. A local approval waits for the server's answer. Restoring history, reconnecting or changing the default bot on Watch gives no action cue.
+
+Confirm a copy only after the clipboard accepts it. Keep the card title still by giving **Copy HTML** and **Copied** the same space. A save confirmation belongs above the composer. Inserting it into the list can move the next button away from a finger as the confirmation expires.
+
+Keep both ends of a transition visible. On Mac, a failed quick message keeps the original text and retry ID. A late receipt must leave a newer draft alone.
+
+On Watch, **Queued on Watch** means the recording is still local. Show **Note on iPhone** only when the phone acknowledges that recording. Follow the last turn by ID because the list stops growing at twelve turns. Track the reply separately from the delivery label so **Jump to latest** still works while a message is queued.
+
+Reveal each reply above the delivery label and controls. Keep the previous line readable as it moves up. A delay between the two messages can leave the reader looking at an empty screen. With Reduce Motion, start the new text at partial brightness so it stays visible throughout.
+
+On Watch, a new spoken reply can start before the previous one reports that it stopped. Match each completion to the utterance that started it. Leave Stop on the current reply. Let the speech synthesizer manage its own audio session and keep automatic playback quiet during recording.
+
+Check [Motion](03-design-concept.md#motion) with normal and reduced motion. Verify physical feedback separately on hardware.
