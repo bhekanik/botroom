@@ -11,18 +11,18 @@ struct BotroomWatchApp: App {
       WatchHomeView(recorder: recorder, speaker: speaker, quickLaunchBanner: $quickLaunchBanner)
         .onAppear {
           recorder.session.onBotReply = { _, text, turnId in
-            if speaker.autoSpeak {
+            if speaker.autoSpeak && !recorder.busy {
               speaker.speak(text, turnId: turnId)
             }
           }
         }
         .onOpenURL { url in
           guard url.scheme?.lowercased() == "botroom-watch" else { return }
+          speaker.stop()
           if url.host?.lowercased() == "record" {
             Task { await recorder.start(mode: .voiceNote) }
           } else {
             quickLaunchBanner = nil
-            speaker.stop()
             Task { await recorder.start(mode: .voiceTurn) }
           }
         }
