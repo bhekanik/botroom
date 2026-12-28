@@ -59,6 +59,7 @@ export type ToolsInput = Pick<
     | 'budgets'
     | 'openrouter'
     | 'outboundPhone'
+    | 'voice'
     | 'webSearch'
     | 'jobSearch'
     | 'homeAssistant'

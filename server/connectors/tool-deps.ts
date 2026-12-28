@@ -7,7 +7,7 @@ import type { AppConnections } from './managed/app-connections.ts';
 import type { Mail } from './managed/mail.ts';
 import type { McpServerManager } from './mcp/mcp-servers.ts';
 import type { WhatsAppService } from './whatsapp/service.ts';
-import type { ResolveWhatsAppMedia } from './whatsapp/tools.ts';
+import type { ResolveWhatsAppMedia, SynthesizeWhatsAppVoiceNote } from './whatsapp/tools.ts';
 
 export type AssertPrivateConnection = (
   account: string,
@@ -91,6 +91,7 @@ export type ConnectorToolDeps = {
   appleHealth?: AppleHealth | null;
   whatsapp?: WhatsAppService | null;
   resolveWhatsAppMedia?: ResolveWhatsAppMedia | null;
+  synthesizeWhatsAppVoiceNote?: SynthesizeWhatsAppVoiceNote | null;
   publicOrigin?: () => string | null;
   assertPrivate?: AssertPrivateConnection | null;
   scheduledRoot: (rootRunId: string) => unknown;

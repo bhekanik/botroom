@@ -10,7 +10,9 @@ import {
   WHATSAPP_MAX_IMAGE_BYTES,
   classifyWhatsAppMediaKind,
   detectWhatsAppMediaMime,
+  isOggOpus,
 } from '../../server/connectors/whatsapp/media-mime.ts';
+import { createWhatsAppVoiceNoteSynthesizer } from '../../server/connectors/whatsapp/voice-note.ts';
 import { WhatsAppService } from '../../server/connectors/whatsapp/service.ts';
 import { buildWhatsAppTools } from '../../server/connectors/whatsapp/tools.ts';
 import type {
@@ -360,6 +362,155 @@ describe('WhatsAppService outbound media delivery', () => {
     await assert.rejects(() => invoke({ artifactId: 'art-secret' }), /saved secret/i);
     await assert.rejects(() => invoke({ path: 'file.pdf' }), /jobId/i);
     await assert.rejects(() => invoke({}), /message or a file/i);
+
+    await whatsapp.close();
+  });
+
+  it('detects Ogg Opus headers and synthesizes built-in TTS voice notes cleanly via whatsapp_send', async () => {
+    const opusHeader = Buffer.concat([
+      Buffer.from('OggS', 'ascii'),
+      Buffer.alloc(24, 0),
+      Buffer.from('OpusHead', 'ascii'),
+      Buffer.alloc(16, 0),
+    ]);
+    const vorbisHeader = Buffer.concat([
+      Buffer.from('OggS', 'ascii'),
+      Buffer.alloc(24, 0),
+      Buffer.from('\x01vorbis', 'binary'),
+      Buffer.alloc(16, 0),
+    ]);
+    assert.equal(isOggOpus(opusHeader), true);
+    assert.equal(isOggOpus(vorbisHeader), false);
+    assert.equal(isOggOpus(Buffer.from('RIFF0000WAVE')), false);
+
+    const speakCalls: Array<{ account: string; text: string; botId?: string | null }> = [];
+    const synthOpus = createWhatsAppVoiceNoteSynthesizer(
+      {
+        async speak(account, input) {
+          speakCalls.push({ account, text: input.text, botId: input.botId });
+          return { bytes: Buffer.from('fake-mp3-bytes'), type: 'audio/mpeg' };
+        },
+      },
+      { transcode: async () => opusHeader },
+    );
+    const opusOut = await synthOpus({
+      account: 'owner',
+      text: '**Morning brief:** Check [your calendar](https://example.com).',
+      botId: 'bot-pa',
+      chatId: 'chat-1',
+    });
+    assert.equal(opusOut.fileName, 'voice-note.ogg');
+    assert.equal(opusOut.mime, 'audio/ogg');
+    assert.equal(isOggOpus(opusOut.bytes), true);
+    assert.equal(speakCalls[0]!.text, 'Morning brief: Check your calendar.');
+
+    const synthFallback = createWhatsAppVoiceNoteSynthesizer(
+      {
+        async speak() {
+          return { bytes: Buffer.from('fake-mp3-bytes'), type: 'audio/mpeg' };
+        },
+      },
+      { transcode: async () => null },
+    );
+    const mp3Out = await synthFallback({
+      account: 'owner',
+      text: 'Quick update',
+      botId: 'bot-pa',
+      chatId: 'chat-1',
+    });
+    assert.equal(mp3Out.fileName, 'voice-note.mp3');
+    assert.equal(mp3Out.mime, 'audio/mpeg');
+
+    const db = new DatabaseSync(':memory:');
+    const fake = createFakeMediaTransport();
+    const whatsapp = new WhatsAppService({
+      db,
+      secret: 'secret-value-for-voice-note-test',
+      transport: fake.transport,
+      autoConnect: false,
+      chunkDelayMs: 0,
+    });
+    await whatsapp.startPairing('owner', { ownerPhone: '+447700900123' });
+    fake.connects[0]!.handlers.onOpen({
+      botJid: '447700900456:1@s.whatsapp.net',
+      botPhone: '+447700900456',
+    });
+    const runRow: RunRow = {
+      id: 'run-voice-1',
+      chatId: 'chat-1',
+      requestId: 'wa-req-1',
+      rootRunId: 'run-voice-1',
+      deadline: Date.now() + 60_000,
+      status: 'running',
+      created: Date.now(),
+    };
+    type ToolRunner = (
+      args: Record<string, unknown>,
+      api: { taskId: string },
+      ctx: { abortSignal?: AbortSignal },
+      chat: { id: string; lineage: string[] },
+      bot: { id: string; name: string },
+      capture: { run: RunRow; stopEpoch: number; route: string },
+    ) => unknown;
+    let runWhatsAppSend: ToolRunner | null = null;
+    let synthCount = 0;
+    buildWhatsAppTools({
+      tool: (_name, _desc, _params, run) => {
+        runWhatsAppSend = run as ToolRunner;
+        return {};
+      },
+      Type,
+      whatsapp,
+      synthesizeVoiceNote: async (input) => {
+        synthCount += 1;
+        return synthOpus(input);
+      },
+      vault: {
+        leaks: (_account, text) => text.includes('super-secret-token-999'),
+      },
+      accountOf: () => 'owner',
+      policy: { decideToolCall: () => ({ decision: 'allow' }) },
+      trustOfRoot: () => ({ labels: { integrity: 'trusted', confidentiality: 'private' } }),
+      scheduledRoot: () => false,
+      initiativeRoot: () => false,
+      store: { run: () => runRow },
+      continuations: { watchExternal: () => {} },
+      publicOrigin: () => 'https://botroom.example',
+    });
+    const invoke = async (args: Record<string, unknown>) =>
+      await runWhatsAppSend!(
+        args,
+        { taskId: randomUUID() },
+        {},
+        { id: 'chat-1', lineage: [] },
+        { id: 'bot-pa', name: 'PA' },
+        { run: runRow, stopEpoch: 0, route: '' },
+      );
+
+    const res = (await invoke({ message: 'Here is your brief.', voiceNote: true })) as {
+      status: string;
+      mediaKind: string;
+      mime: string;
+      fileName: string;
+    };
+    assert.equal(res.status, 'sent');
+    assert.equal(res.mediaKind, 'audio');
+    assert.equal(res.mime, 'audio/ogg');
+    assert.equal(res.fileName, 'voice-note.ogg');
+    assert.equal(synthCount, 1);
+    assert.equal(fake.sentMedia.length, 1);
+    assert.equal(fake.sentMedia[0]!.media.kind, 'audio');
+
+    await assert.rejects(
+      () => invoke({ message: 'Token super-secret-token-999', voiceNote: true }),
+      /saved secret/i,
+    );
+    assert.equal(synthCount, 1);
+    await assert.rejects(() => invoke({ voiceNote: true }), /message text/i);
+    await assert.rejects(
+      () => invoke({ message: 'Hi', voiceNote: true, artifactId: 'art-1' }),
+      /Cannot combine voiceNote/i,
+    );
 
     await whatsapp.close();
   });
