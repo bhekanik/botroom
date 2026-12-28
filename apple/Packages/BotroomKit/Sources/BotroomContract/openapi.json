@@ -48155,6 +48155,43 @@
                   "properties": {
                     "data": {
                       "properties": {
+                        "replyTo": {
+                          "properties": {
+                            "role": {
+                              "type": "string"
+                            },
+                            "target": {
+                              "properties": {
+                                "entryId": {
+                                  "maxLength": 800,
+                                  "minLength": 1,
+                                  "type": "string"
+                                },
+                                "messageIndex": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": 0,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "entryId",
+                                "messageIndex"
+                              ],
+                              "type": "object"
+                            },
+                            "text": {
+                              "maxLength": 32000,
+                              "minLength": 1,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "target",
+                            "role",
+                            "text"
+                          ],
+                          "type": "object"
+                        },
                         "runId": {
                           "type": "string"
                         },
