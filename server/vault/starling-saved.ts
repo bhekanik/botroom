@@ -11,6 +11,7 @@ export function savedScope(row: SecretRow) {
   const use = JSON.parse(row.uses) as DeclaredUse;
   const fields = JSON.parse(row.fields) as StoredFields;
   const bots = JSON.parse(row.bots) as string[];
+  const botIds = Array.isArray(bots) ? [...new Set(bots)] : [];
   if (
     use.serverConnector !== undefined ||
     !Array.isArray(use.hosts) ||
@@ -19,40 +20,52 @@ export function savedScope(row: SecretRow) {
     !Array.isArray(use.commands) ||
     use.commands.length !== 1 ||
     use.commands[0] !== 'curl' ||
-    !Array.isArray(bots) ||
-    bots.length !== 1 ||
-    !bots[0] ||
-    bots[0] === '*' ||
+    !botIds.length ||
+    botIds.length > 64 ||
+    botIds.some((id) => typeof id !== 'string' || !id.trim() || id === '*') ||
     !Array.isArray(fields) ||
     fields.length !== 1 ||
     fields[0].secret !== true
   )
     return null;
-  return { botId: bots[0], field: fields[0].name };
+  return { botIds, field: fields[0].name };
 }
 
 function candidate(vault: Vault, account: string) {
   const row = vault.row(account, SAVED_STARLING);
   if (!row) return;
   const scope = savedScope(row);
-  if (!scope || !vault.owns?.(account, scope.botId)) return;
-  const review = vault.db
-    .prepare(`SELECT scopeAuditId,revokedAt FROM starling_credential_reviews
-    WHERE account=? AND secretId=? AND secretVersion=? AND botId=? AND usage=? AND reviewedBy=account AND field=? AND host=?`)
-    .get(account, row.id, row.version, scope.botId, SAVED_USE, scope.field, STARLING_HOST) as
-    | { scopeAuditId: number; revokedAt: number | null }
-    | undefined;
-  if (review?.revokedAt !== null && vault.row(account, 'starling_server_read')) return;
+  if (!scope || scope.botIds.some((botId) => !vault.owns?.(account, botId))) return;
+  const reviews = vault.db
+    .prepare(`SELECT botId,scopeAuditId,revokedAt FROM starling_credential_reviews
+    WHERE account=? AND secretId=? AND secretVersion=? AND usage=? AND reviewedBy=account AND field=? AND host=?
+    ORDER BY botId`)
+    .all(account, row.id, row.version, SAVED_USE, scope.field, STARLING_HOST) as Array<{
+    botId: string;
+    scopeAuditId: number;
+    revokedAt: number | null;
+  }>;
+  const activeBots = new Set(
+    reviews
+      .filter((review) => review.revokedAt === null && scope.botIds.includes(review.botId))
+      .map((review) => review.botId),
+  );
+  const approved = activeBots.size === scope.botIds.length;
+  if (activeBots.size === 0 && vault.row(account, 'starling_server_read')) return;
   const fingerprint = createHash('sha256')
-    .update(JSON.stringify([row.id, row.version, row.updated, scope, review]))
+    .update(JSON.stringify([row.id, row.version, row.updated, scope, reviews]))
     .digest('hex');
-  return { row, scope, fingerprint, approved: review?.revokedAt === null };
+  return { row, scope, fingerprint, approved };
 }
 
 export function savedStarlingView(vault: Vault, account: string) {
   const target = candidate(vault, account);
   if (!target) return;
-  return { botId: target.scope.botId, fingerprint: target.fingerprint, approved: target.approved };
+  return {
+    botId: target.scope.botIds[0]!,
+    fingerprint: target.fingerprint,
+    approved: target.approved,
+  };
 }
 
 export function reviewSavedStarling(
@@ -66,7 +79,7 @@ export function reviewSavedStarling(
     const approve = change.action === 'approve';
     if (
       !target ||
-      target.scope.botId !== change.botId ||
+      !target.scope.botIds.includes(change.botId) ||
       target.fingerprint !== change.fingerprint ||
       target.approved === approve ||
       (approve && !vault.available)
@@ -75,30 +88,38 @@ export function reviewSavedStarling(
         status: 409,
       });
     const { row, scope } = target;
-    vault.record(account, approve ? 'starling_approved' : 'starling_revoked', row.name, {
-      botId: scope.botId,
-      detail: SAVED_USE,
-    });
     if (approve) {
       vault.db
         .prepare('DELETE FROM starling_credential_reviews WHERE account=? AND usage=?')
         .run(account, SAVED_USE);
-      vault.db
-        .prepare(`INSERT INTO starling_credential_reviews
-        (account,botId,reviewedBy,secretId,secretName,secretVersion,field,host,usage,scopeAuditId)
-        VALUES (?,?,?,?,?,?,?,?,?,last_insert_rowid())`)
-        .run(
-          account,
-          scope.botId,
-          account,
-          row.id,
-          row.name,
-          row.version,
-          scope.field,
-          STARLING_HOST,
-          SAVED_USE,
-        );
+      for (const botId of scope.botIds) {
+        vault.record(account, 'starling_approved', row.name, {
+          botId,
+          detail: SAVED_USE,
+        });
+        vault.db
+          .prepare(`INSERT INTO starling_credential_reviews
+          (account,botId,reviewedBy,secretId,secretName,secretVersion,field,host,usage,scopeAuditId)
+          VALUES (?,?,?,?,?,?,?,?,?,last_insert_rowid())`)
+          .run(
+            account,
+            botId,
+            account,
+            row.id,
+            row.name,
+            row.version,
+            scope.field,
+            STARLING_HOST,
+            SAVED_USE,
+          );
+      }
     } else {
+      for (const botId of scope.botIds) {
+        vault.record(account, 'starling_revoked', row.name, {
+          botId,
+          detail: SAVED_USE,
+        });
+      }
       vault.db
         .prepare(
           'UPDATE starling_credential_reviews SET revokedAt=? WHERE account=? AND secretId=? AND usage=?',

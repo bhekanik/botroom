@@ -44,11 +44,27 @@ const APPLY: Record<string, Apply> = {
   auto_review: (i, state) =>
     setAutoReview({ enabled: i.enabled === true, expectedRevision: policyRevision(state) }),
   revoke_rule: (i, state) => revokeRule(text(i.ruleId), policyRevision(state)),
-  secret_bots: (i) =>
-    updateSecret(
-      text(i.name),
+  secret_bots: async (i) => {
+    const name = text(i.name);
+    const updated = await updateSecret(
+      name,
       i.allBots === true ? { allBots: true } : { botIds: (i.botIds as string[]) ?? [] },
-    ),
+    );
+    if (
+      name === 'starling_read_token' &&
+      updated.savedStarling &&
+      !updated.savedStarling.approved
+    ) {
+      return updateSecret(name, {
+        starling: {
+          action: 'approve',
+          botId: updated.savedStarling.botId,
+          fingerprint: updated.savedStarling.fingerprint,
+        },
+      });
+    }
+    return updated;
+  },
   remove_secret: (i) => deleteSecret(text(i.name)),
   budget: (i) =>
     setBudget({ source: text(i.source), monthlyUsd: (i.monthlyUsd as number | null) ?? null }),
