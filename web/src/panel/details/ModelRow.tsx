@@ -103,7 +103,7 @@ export function ModelRow({ bot }: { bot: Bot }) {
           value={shown}
           onSelect={(value) => void choose(value)}
           disabled={action.busy || !state.models.length || !owner}
-          triggerClassName="max-w-44"
+          triggerClassName="max-w-44 max-md:min-h-11 pointer-coarse:min-h-11"
         />
       )}
     </Row>

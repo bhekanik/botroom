@@ -1,4 +1,4 @@
-import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, useLayoutEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { WrapText } from 'lucide-react';
 import { cn } from '@/lib';
@@ -8,6 +8,7 @@ import { useMessageActions } from './use-message-actions';
 import { MediaCard } from './ReplyMedia';
 import { useHighlightedCode } from './highlight';
 import { MermaidBlock } from './MermaidBlock';
+import { useCopyFeedback } from './use-copy-feedback';
 import { CopySourceButton } from './CopySourceButton';
 import { SaveCodeButton } from './SaveCodeButton';
 import type { ReplyRender } from './markdown';
@@ -152,26 +153,9 @@ function CodeBlock({
   actions: boolean;
 }) {
   const api = useMessageActions();
-  const [copied, setCopied] = useState(false);
+  const { copied, onCopy: copy } = useCopyFeedback(code, api.copy, 'Code copied');
   const [wrapped, setWrapped] = useState(false);
-  const copyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const highlighted = useHighlightedCode(code, language);
-
-  useEffect(
-    () => () => {
-      clearTimeout(copyTimer.current);
-    },
-    [],
-  );
-
-  const copy = () => {
-    void api.copy(code, 'Code copied').then((ok) => {
-      if (!ok) return;
-      setCopied(true);
-      clearTimeout(copyTimer.current);
-      copyTimer.current = setTimeout(() => setCopied(false), 1500);
-    });
-  };
 
   const canSave = actions && entryId !== null && api.canWrite;
   const label = language?.trim() || 'code';

@@ -1,1 +1,2 @@
-export { Home, loadHome } from './lazy';
+export { Room } from './Room';
+export { loadHome } from './lazy';

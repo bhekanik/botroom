@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { loadConversation, preloadChatParts } from '@/chat';
-import { loadGroupPanel, loadGroupView, loadNewGroup } from '@/groups';
+import { loadGroupView, loadNewGroup } from '@/groups';
 import { preloadModelList } from '@/models';
 import { preloadPalette } from '@/palette';
 import { preloadPanel } from '@/panel';
@@ -14,7 +14,6 @@ const LOADS = [
   preloadPalette,
   loadHome,
   loadGroupView,
-  loadGroupPanel,
   loadNewGroup,
   newBotDialog.preload,
   loadConversation,

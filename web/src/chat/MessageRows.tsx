@@ -90,7 +90,29 @@ function useLongPress(onLong: () => void) {
   };
 }
 
+export function UserBubble({
+  text,
+  replyTo,
+  botName,
+}: {
+  text: string;
+  replyTo?: MessageQuote;
+  botName: string;
+}) {
+  return (
+    <div
+      data-accent="bubble"
+      data-message-body
+      className="max-w-[80%] whitespace-pre-wrap break-words rounded-[18px] bg-bot-bubble px-4 py-2.5 text-body text-bot-bubble-foreground"
+    >
+      {replyTo && <QuotedSource quote={replyTo} botName={botName} onBubble />}
+      {text}
+    </div>
+  );
+}
+
 export const UserMessage = memo(function UserMessage({
+  rowKey,
   text,
   date,
   entryId,
@@ -103,6 +125,7 @@ export const UserMessage = memo(function UserMessage({
   canEdit,
   onShowNewer,
 }: {
+  rowKey?: string;
   anchor?: string;
   text: string;
   date: DateInfo | null;
@@ -130,7 +153,7 @@ export const UserMessage = memo(function UserMessage({
   }, [editing]);
   if (editing) {
     return (
-      <div className="flex animate-rise flex-col items-end gap-1 pt-3">
+      <div className="flex flex-col items-end gap-1 pt-3">
         <EditMessage
           text={text}
           pending={api.pending.edit}
@@ -146,25 +169,20 @@ export const UserMessage = memo(function UserMessage({
   return (
     <article
       ref={wrapper}
+      data-sent-message={rowKey}
       {...(anchor ? { 'data-anchor': anchor } : {})}
       aria-label="Your message"
       aria-describedby={date && !superseded ? timeId : undefined}
       data-message
       tabIndex={-1}
       className={cn(
-        'group flex animate-rise flex-col items-end gap-1 rounded-lg pt-3 focus-visible:outline-offset-2',
+        'group flex flex-col items-end gap-1 rounded-lg pt-3 focus-visible:outline-offset-2',
         superseded && 'opacity-85',
       )}
       data-superseded={superseded || undefined}
       {...(superseded ? {} : press)}
     >
-      <div
-        data-accent="bubble"
-        className="max-w-[80%] whitespace-pre-wrap break-words rounded-[18px] bg-bot-bubble px-4 py-2.5 text-body text-bot-bubble-foreground"
-      >
-        {replyTo && <QuotedSource quote={replyTo} botName={api.botName} onBubble />}
-        {text}
-      </div>
+      <UserBubble text={text} replyTo={replyTo} botName={api.botName} />
       {superseded ? (
         <Replaced text="Replaced by your edit" onShowNewer={onShowNewer} />
       ) : (
@@ -194,26 +212,34 @@ export const UserMessage = memo(function UserMessage({
 });
 
 export function PendingUserMessage({
+  started,
   text,
   accepted = false,
+  day,
+  replyTo,
+  botName,
 }: {
   text: string;
+  started?: number;
   accepted?: boolean;
+  day: DateInfo | null;
+  replyTo?: MessageQuote;
+  botName: string;
 }) {
   return (
-    <article
-      aria-label={accepted ? 'Your message' : 'Your message, sending'}
-      data-pending-message
-      className="flex animate-rise flex-col items-end gap-1 pt-3"
-    >
-      <div
-        data-accent="bubble"
-        className="max-w-[80%] whitespace-pre-wrap break-words rounded-[18px] bg-bot-bubble px-4 py-2.5 text-body text-bot-bubble-foreground"
+    <>
+      {day && <DaySeparator label={day.label} zone={day.zone} />}
+      <article
+        aria-label={accepted ? 'Your message' : 'Your message, sending'}
+        data-pending-message={started}
+        className="flex flex-col items-end gap-1 pt-3"
       >
-        {text}
-      </div>
-      <p className="pr-1 text-xs text-muted-foreground">{accepted ? 'Sent' : 'Sending…'}</p>
-    </article>
+        <UserBubble text={text} replyTo={replyTo} botName={botName} />
+        <p className="min-h-12 pr-1 text-xs text-muted-foreground pointer-coarse:min-h-16">
+          {accepted ? 'Sent' : 'Sending…'}
+        </p>
+      </article>
+    </>
   );
 }
 
@@ -358,7 +384,7 @@ export const BotMessage = memo(function BotMessage({
     >
       <Gutter botId={botId} runStart={runStart} live={live} />
       <div className={cn('min-w-0 flex-1', superseded && 'opacity-60')}>
-        <div className="prose-bot">
+        <div data-message-body className="prose-bot">
           <MessageBody
             html={reply.html}
             entryId={entryId}

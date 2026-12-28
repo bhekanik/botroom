@@ -36,7 +36,10 @@ export function composerNotices({
   return (
     <>
       {problem && (
-        <div role="alert" className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-2 text-sm">
+        <div
+          role="alert"
+          className="send-problem mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-2 text-sm"
+        >
           <span className="text-destructive">{problem}</span>
           {retryable && (
             <Button

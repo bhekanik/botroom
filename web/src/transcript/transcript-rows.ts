@@ -115,7 +115,7 @@ export type Row =
   | { kind: 'steps'; key: string; steps: Step[]; finished: boolean }
   | { kind: 'recent-work'; key: string; brief: RecentWork }
   | { kind: 'goals'; key: string; goals: ConversationGoals }
-  | { kind: 'queued-user'; key: string; text: string }
+  | { kind: 'queued-user'; key: string; text: string; replyTo?: MessageQuote }
   | { kind: 'live'; key: 'live'; text: string }
   | { kind: 'card'; key: string; card: CardRef; more?: number }
   | { kind: 'cost'; key: string; runIds: string[]; text: string }

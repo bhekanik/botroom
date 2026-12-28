@@ -34,7 +34,7 @@ export function RowView({
   newer: string | null;
   showNewer: (key: string) => void;
 }) {
-  const { state } = useWorkspace();
+  const { state, bot } = useWorkspace();
   if (isConversationMessage(row))
     return <ConversationMessageRow row={row} latest={latest} newer={newer} showNewer={showNewer} />;
   if (isConversationNotice(row)) return <ConversationNoticeRow row={row} />;
@@ -49,7 +49,7 @@ export function RowView({
     case 'goals':
       return <ConversationGoalList chatId={row.key} goals={row.goals} />;
     case 'queued-user':
-      return <QueuedSteeringMessage text={row.text} />;
+      return <QueuedSteeringMessage row={row} botName={bot!.name} />;
     case 'work':
       return <WorkLine row={row} />;
     case 'bot-talk':
@@ -89,6 +89,7 @@ function ConversationMessageRow({
     case 'user':
       return (
         <UserMessage
+          rowKey={row.key}
           messageTarget={row.messageTarget}
           replyTo={row.replyTo}
           anchor={row.anchor}

@@ -17,3 +17,19 @@ export type DecorProps = SceneSize & {
   doorLeft: number;
   clockTime?: RoomClockTime;
 };
+
+export const ROOM_LOOKS: readonly RoomLook[] = [
+  {
+    id: 'lounge',
+    name: 'Lounge',
+    window: 'arch',
+    counter: 'kettle',
+  },
+  { id: 'library', name: 'Library', window: 'tall', counter: 'trolley' },
+  { id: 'kitchen', name: 'Kitchen', window: 'wide', counter: 'sink' },
+  { id: 'studio', name: 'Studio', window: 'grid', counter: 'bench' },
+];
+
+export function roomIndex(day: number) {
+  return ((day % ROOM_LOOKS.length) + ROOM_LOOKS.length) % ROOM_LOOKS.length;
+}

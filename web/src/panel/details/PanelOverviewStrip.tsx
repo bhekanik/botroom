@@ -9,7 +9,10 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 
 const CELL_BASE =
-  'group flex min-w-0 flex-col gap-0.5 px-3 py-2 text-left transition-colors duration-[120ms] focus-visible:outline-none';
+  'group flex min-w-0 flex-col gap-0.5 px-3 py-2 text-left @max-[344px]:px-2 transition-colors duration-[120ms] focus-visible:outline-none';
+
+const CHEVRON =
+  'size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 @max-[344px]:hidden pointer-coarse:hidden';
 
 function workSummary(waitingCount: number, openWork: number, schedules: number): string {
   if (waitingCount > 0) return `${waitingCount} waiting`;
@@ -48,7 +51,7 @@ export function PanelOverviewStrip({ bot, onTab }: { bot: Bot; onTab?: (tab: Pan
       variant="muted"
       size="none"
       data-panel-overview
-      className="grid grid-cols-3 divide-x divide-border/70 overflow-hidden"
+      className="@container grid grid-cols-3 divide-x divide-border/70 overflow-hidden"
     >
       <Button
         onClick={() => onTab?.('work')}
@@ -71,11 +74,7 @@ export function PanelOverviewStrip({ bot, onTab }: { bot: Bot; onTab?: (tab: Pan
             <CheckCircle2 aria-hidden className="size-3" strokeWidth={1.75} />
           )}
           <span className="min-w-0 flex-1 truncate">Work</span>
-          <ChevronRight
-            aria-hidden
-            className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
-            strokeWidth={1.75}
-          />
+          <ChevronRight aria-hidden className={CHEVRON} strokeWidth={1.75} />
         </span>
         <span
           className={cn(
@@ -94,11 +93,7 @@ export function PanelOverviewStrip({ bot, onTab }: { bot: Bot; onTab?: (tab: Pan
         <span className="flex w-full items-center gap-1 text-[11px] font-medium text-muted-foreground">
           <Brain aria-hidden className="size-3" strokeWidth={1.75} />
           <span className="min-w-0 flex-1 truncate">Memory</span>
-          <ChevronRight
-            aria-hidden
-            className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
-            strokeWidth={1.75}
-          />
+          <ChevronRight aria-hidden className={CHEVRON} strokeWidth={1.75} />
         </span>
         <span className="truncate text-sm font-medium tabular text-foreground">
           {memorySummary(snapshot.knowledge.length)}
@@ -117,11 +112,7 @@ export function PanelOverviewStrip({ bot, onTab }: { bot: Bot; onTab?: (tab: Pan
         <span className="flex w-full items-center gap-1 text-[11px] font-medium text-muted-foreground">
           <Monitor aria-hidden className="size-3" strokeWidth={1.75} />
           <span className="min-w-0 flex-1 truncate">Computer</span>
-          <ChevronRight
-            aria-hidden
-            className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
-            strokeWidth={1.75}
-          />
+          <ChevronRight aria-hidden className={CHEVRON} strokeWidth={1.75} />
         </span>
         <span className="flex items-center gap-1.5 truncate text-sm font-medium text-foreground">
           {computerLive && (

@@ -1,5 +1,6 @@
 import { ArrowUp } from 'lucide-react';
-import { stateKey, composerKey, statusReason, type WorkspaceState } from '@/data';
+import { JumpToLatest } from './JumpToLatest';
+import { stateKey, composerKey, dateInfo, statusReason, type WorkspaceState } from '@/data';
 import { activeSetupHere, loadEarlier, windowOf, canStopChat } from '@/transcript';
 import { HowContext } from './how-context';
 import { MessageInteractionScope, ReactionRecoveryNotice } from './message-interaction-context';
@@ -20,8 +21,6 @@ import { CardMotion } from '@/decision-cards';
 import type { useConversation } from './use-conversation';
 import { Button } from '@/components/ui/button';
 
-const NEAR_BOTTOM = 120;
-
 export function renderConversation({
   howFor,
   context,
@@ -34,13 +33,17 @@ export function renderConversation({
   retryStatus,
   retryingStatus,
   scroller,
-  following,
-  nearBottom,
+  trackScroll,
+  restoreReadingLine,
+  finishScroll,
+  showLatest,
+  jumpToLatest,
   scheduleReceipts,
   markIntent,
   beginLanding,
   pendingText,
   sentText,
+  sentHeights,
   loadingChat,
   anchorPending,
   hasConversation,
@@ -75,6 +78,18 @@ export function renderConversation({
   sending,
   chat,
 }: NonNullable<ReturnType<typeof useConversation>>) {
+  const zone = state.settings.timezone;
+  const empty =
+    !hasConversation &&
+    !pendingText &&
+    !sentText.length &&
+    !loadingChat &&
+    !anchorPending &&
+    !(chatId && activeSetupHere(state, chatId)) &&
+    !state.intentQuestions.some(
+      (question) => question.chatId === chatId && question.status === 'pending',
+    );
+  let lastDay = sentText.length ? rows.findLast((row) => row.kind === 'day')?.key : undefined;
   return (
     <HowContext.Provider value={howFor}>
       <MessageInteractionScope
@@ -124,14 +139,12 @@ export function renderConversation({
           <div
             ref={scroller}
             onScroll={() => {
-              const el = scroller.current!;
-              const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
-              if (gap <= 1) following.current = false;
-              nearBottom.current = following.current || gap < NEAR_BOTTOM;
+              trackScroll();
               scheduleReceipts();
               countEarlierUnread();
               checkFailureSeen();
             }}
+            onScrollEnd={finishScroll}
             onWheel={markIntent}
             onTouchStart={markIntent}
             onPointerDown={markIntent}
@@ -144,20 +157,22 @@ export function renderConversation({
             role="region"
             aria-label="Messages"
             tabIndex={0}
-            className="scroll-quiet min-h-0 flex-1 overflow-y-auto focus-visible:outline-offset-[-2px]"
+            className="scroll-quiet min-h-0 flex-1 overflow-y-auto [overflow-anchor:none] focus-visible:outline-offset-[-2px]"
           >
-            <div className="mx-auto flex min-h-full w-full max-w-[720px] flex-col px-4 pt-16 pb-4 sm:px-6">
-              {pendingText ? (
-                <PendingUserMessage text={pendingText} />
+            <div className="mx-auto flex min-h-full w-full max-w-[720px] flex-col overflow-clip px-4 pt-16 pb-4 sm:px-6">
+              <EmptyChat visible={empty} />
+              {pendingText && !sentText.length ? (
+                <PendingUserMessage
+                  started={sending?.started}
+                  text={pendingText}
+                  day={dateInfo(sending?.started, zone)}
+                  botName={bot.name}
+                  replyTo={sending?.replyTo}
+                />
               ) : loadingChat || anchorPending ? (
                 <TranscriptSkeleton />
               ) : (
                 <>
-                  {!hasConversation &&
-                    !(chatId && activeSetupHere(state, chatId)) &&
-                    !state.intentQuestions.some(
-                      (question) => question.chatId === chatId && question.status === 'pending',
-                    ) && <EmptyChat />}
                   {hasEarlier && chatId && (
                     <LoadEarlier
                       key={chatId}
@@ -177,8 +192,11 @@ export function renderConversation({
                     />
                   )}
                   <TranscriptList
+                    restoreReadingLine={restoreReadingLine}
+                    sentHeights={sentHeights}
                     ref={list}
                     rows={history}
+                    streaming={tail.some((row) => row.kind === 'live')}
                     scroller={scroller}
                     render={(row) => {
                       const view = (
@@ -205,13 +223,19 @@ export function renderConversation({
                       );
                     }}
                   />
-                  {sentText.map((sent) => (
-                    <PendingUserMessage
-                      key={sent.started}
-                      text={sent.text}
-                      accepted={sent.accepted}
-                    />
-                  ))}
+                  {sentText.map((sent) => {
+                    const day = dateInfo(sent.started, zone);
+                    const separator = day && lastDay !== `day-${day.key}` ? day : null;
+                    if (separator) lastDay = `day-${separator.key}`;
+                    return (
+                      <PendingUserMessage
+                        key={sent.started}
+                        {...sent}
+                        day={separator}
+                        botName={bot.name}
+                      />
+                    );
+                  })}
                   <div aria-live="off">
                     {tail.map((row) => {
                       if (row.kind !== 'card')
@@ -254,6 +278,7 @@ export function renderConversation({
               )}
             </div>
           </div>
+          <JumpToLatest controls="transcript" visible={showLatest} onJump={jumpToLatest} />
           <BotComputerBar bot={bot} chatId={chatId} state={state} />
           <StatusLine
             input={feedbackInput}

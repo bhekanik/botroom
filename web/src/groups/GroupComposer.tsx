@@ -1,10 +1,10 @@
 import { useImperativeHandle, useRef, type KeyboardEvent, type Ref } from 'react';
 import { useWorkspace } from '@/workspace-context';
 import { composerKey, type Group } from '@/data';
-import { ComposerCard } from '@/chat';
+import { ComposerCard, ComposerQuote } from '@/chat';
 import { useKeyboardInset } from '@/lib';
 import { useDictation } from '@/voice';
-import { GroupRecipients, GroupReplyQuote, GroupSendProblem } from './GroupComposerNotes';
+import { GroupRecipients, GroupSendProblem } from './GroupComposerNotes';
 import type { GroupSendEvent } from './SentInGroup';
 import { useDraftMirror } from './use-draft-mirror';
 import { useGroupDraft, type GroupDraftState } from './use-group-draft';
@@ -129,18 +129,23 @@ export function GroupComposer({
       }
       above={
         <>
-          {draft.quote && !draft.inFlight && (
-            <GroupReplyQuote
-              quote={draft.quote}
-              disabled={!draft.editable}
-              onCancel={() => draft.changeQuote(null)}
-            />
-          )}
+          <ComposerQuote
+            replyTo={draft.inFlight ? null : draft.quote}
+            botName="A bot"
+            disabled={!draft.editable}
+            onCancel={() => {
+              draft.changeQuote(null);
+              field.current?.focus();
+            }}
+          />
           <GroupRecipients
             to={draft.to}
             bots={bots}
             disabled={!draft.editable}
-            onRemove={(id) => draft.remember(draft.to.filter((other) => other !== id))}
+            onRemove={(id) => {
+              draft.remember(draft.to.filter((other) => other !== id));
+              field.current?.focus({ preventScroll: true });
+            }}
           />
         </>
       }

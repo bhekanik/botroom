@@ -2,6 +2,8 @@ import type { WorkspaceState } from '@/data';
 import { isPanelTab, PANEL_DEFAULT, usePanelWidth, type WorkspaceSearch } from '@/routes';
 import { useShortcut } from '@/shortcuts';
 import { setSidebarCollapsed, useWorkspaceLayout } from '@/workspace-context';
+import { prefersReducedMotion } from '@/decision-cards';
+import { usePanelMotion } from './use-panel-motion';
 import type { WorkspaceRoute } from './workspace-route';
 
 export function usePanelLayout({
@@ -23,9 +25,11 @@ export function usePanelLayout({
     panel === 'group' &&
     !!state?.groups.some((g) => g.id === groupId);
   const [savedPanelWidth] = usePanelWidth();
+  const panelOpen = !narrow && (botPanelOpen || groupPanelOpen);
+  const motion = usePanelMotion(panelOpen, narrow ? null : (groupId ?? routeBot));
   const layout = useWorkspaceLayout({
-    panelOpen: !narrow && (botPanelOpen || groupPanelOpen),
-    panelWidth: groupPanelOpen ? PANEL_DEFAULT : savedPanelWidth,
+    panelOpen: panelOpen || (motion.closing && prefersReducedMotion()),
+    panelWidth: groupId ? PANEL_DEFAULT : savedPanelWidth,
   });
   useShortcut(
     'sidebar',
@@ -34,5 +38,5 @@ export function usePanelLayout({
     },
     !narrow,
   );
-  return layout;
+  return { ...layout, motion };
 }

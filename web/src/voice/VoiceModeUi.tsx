@@ -7,9 +7,9 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { AudioLines, Pause, Play, RotateCcw, SkipForward, Square, Volume2, X } from 'lucide-react';
+import { Pause, Play, RotateCcw, SkipForward, Square, Volume2, X } from 'lucide-react';
 import { cn } from '@/lib';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { ComposerExpansion, ComposerControls } from '@/components';
 import { BotFace } from '@/faces';
 import { useSettingsNavigation } from '@/routes';
 import { useWorkspace } from '@/workspace-context';
@@ -64,40 +64,6 @@ export function VoiceModeDriver(props: VoiceModeProps) {
   return Engine ? <Engine {...props} /> : null;
 }
 
-export function VoiceModeButton({ blocked }: { blocked: boolean }) {
-  const { wanted } = useView();
-  const label = wanted ? 'Stop voice mode' : 'Start voice mode';
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            aria-label={label}
-            aria-pressed={wanted}
-            aria-disabled={blocked && !wanted}
-            onClick={() => {
-              if (!(blocked && !wanted)) voiceMode.request(!wanted);
-            }}
-            variant="ghost"
-            size="icon-lg"
-            className={cn(
-              'pointer-coarse:size-11 rounded-full aria-disabled:opacity-40',
-              wanted
-                ? 'bg-destructive/15 text-destructive hover:bg-destructive/25'
-                : 'bg-accent text-foreground hover:bg-accent/70',
-            )}
-          >
-            <AudioLines aria-hidden className="size-[18px]" strokeWidth={1.75} />
-          </Button>
-        }
-      />
-      <TooltipContent>
-        {wanted ? 'Stop voice mode · Esc' : blocked ? 'Finish dictating first' : 'Talk hands-free'}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
 function VoiceModePresence({
   phase,
   live,
@@ -134,7 +100,24 @@ function VoiceModePresence({
 }
 
 export function VoiceModeBar({ botName }: { botName: string }) {
-  const { wanted, session, notice } = useView();
+  const view = useView();
+  return (
+    <ComposerExpansion>
+      {(view.wanted || view.session.phase !== 'idle' || view.notice) && (
+        <VoiceModeControls botName={botName} view={view} />
+      )}
+    </ComposerExpansion>
+  );
+}
+
+function VoiceModeControls({
+  botName,
+  view,
+}: {
+  botName: string;
+  view: ReturnType<typeof useView>;
+}) {
+  const { wanted, session, notice } = view;
   const { bot, faces } = useWorkspace();
   const speech = useQuery({ ...voiceQuery, enabled: wanted }).data;
   const meter = useRef<HTMLSpanElement>(null);
@@ -167,10 +150,10 @@ export function VoiceModeBar({ botName }: { botName: string }) {
       variant="outline"
       size="none"
       data-voice-mode={phase}
-      className="mx-3 mb-1.5 gap-1.5 bg-background px-3 py-2 text-sm animate-rise"
+      className="@container mx-3 mt-1.5 gap-1.5 bg-background px-3 py-2 text-sm"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        <div className="flex min-w-0 min-h-10 flex-1 items-center gap-2.5 @max-[592px]:basis-full">
           <VoiceModePresence phase={phase} live={live} lead={lead} haloRef={halo} />
           <div className="flex min-w-0 flex-1 flex-col leading-tight">
             <div className="flex items-center gap-2">
@@ -179,7 +162,7 @@ export function VoiceModeBar({ botName }: { botName: string }) {
                 role="status"
                 aria-live="polite"
                 className={cn(
-                  'min-w-0 truncate text-sm font-medium',
+                  'min-w-0 text-sm font-medium wrap-anywhere',
                   shimmer ? 'status-band text-foreground' : 'text-foreground',
                 )}
               >
@@ -187,13 +170,18 @@ export function VoiceModeBar({ botName }: { botName: string }) {
               </span>
               <VoiceLevelMeter meterRef={meter} active={live} />
             </div>
-            {subline && <span className="truncate text-xs text-muted-foreground">{subline}</span>}
+            {subline && (
+              <span className="wrap-anywhere text-xs text-muted-foreground">{subline}</span>
+            )}
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {actions}
-          <span className="hidden px-1 text-xs text-muted-foreground sm:inline">Esc</span>
+        <div className="ml-auto flex shrink-0 items-center gap-1">
+          <div className="grid">
+            <ComposerControls phase={phase}>{actions}</ComposerControls>
+          </div>
+          <span className="hidden px-1 text-xs text-muted-foreground @min-[608px]:inline">Esc</span>
           <Button
+            data-control-return
             onClick={() => voiceMode.request(false)}
             variant="destructive"
             className="ml-1 rounded-full border-transparent bg-destructive/12 text-xs hover:bg-destructive/20 pointer-coarse:h-11"
@@ -216,7 +204,7 @@ function ModeNotice({ notice }: { notice: Notice }) {
       variant="outline"
       size="none"
       role="alert"
-      className="flex-row mx-3 mb-1.5 min-h-11 items-center gap-2 bg-background py-1.5 pr-1.5 pl-3 text-sm"
+      className="flex-row mx-3 mt-1.5 min-h-11 items-center gap-2 bg-background py-1.5 pr-1.5 pl-3 text-sm"
     >
       <span className="min-w-0 flex-1 text-foreground">{notice.message}</span>
       {target && (
@@ -338,34 +326,39 @@ function sessionStatus(
         />
       ),
       headline: `${botName} is speaking`,
-      subline: interruptible && live ? 'Live · talk to interrupt' : 'Microphone off while speaking',
+      subline: {
+        closed: 'Microphone off while speaking',
+        opening: 'Starting microphone…',
+        live: interruptible ? 'Live · talk to interrupt' : 'Microphone on',
+      }[mic],
       shimmer: false,
       actions: (
         <>
           <Button
             variant="ghost"
-            className="pointer-coarse:h-11 rounded-full text-xs text-foreground"
+            className="pointer-coarse:h-11 @max-[316px]:w-11 rounded-full text-xs text-foreground"
             aria-label="Rewind 15 seconds"
             onClick={() => act.current?.rewind()}
           >
             <RotateCcw aria-hidden className="size-3.5" strokeWidth={1.75} />
-            -15s
+            <span className="@max-[316px]:sr-only">-15s</span>
           </Button>
           <Button
             variant="ghost"
-            className="pointer-coarse:h-11 rounded-full text-xs text-foreground"
+            className="pointer-coarse:h-11 @max-[316px]:w-11 rounded-full text-xs text-foreground"
+            data-control-focus
             onClick={() => act.current?.pause()}
           >
             <Pause aria-hidden className="size-3.5" strokeWidth={1.75} />
-            Pause
+            <span className="@max-[316px]:sr-only">Pause</span>
           </Button>
           <Button
             variant="ghost"
-            className="pointer-coarse:h-11 rounded-full text-xs text-foreground"
+            className="pointer-coarse:h-11 @max-[316px]:w-11 rounded-full text-xs text-foreground"
             onClick={() => act.current?.skip()}
           >
             <SkipForward aria-hidden className="size-3.5" strokeWidth={1.75} />
-            Skip
+            <span className="@max-[316px]:sr-only">Skip</span>
           </Button>
         </>
       ),
@@ -393,6 +386,7 @@ function sessionStatus(
         <Button
           variant="inverse"
           className="pointer-coarse:h-11 rounded-full text-xs"
+          data-control-focus
           onClick={() => act.current?.resume()}
         >
           <Play aria-hidden className="size-3 fill-current" strokeWidth={0} />

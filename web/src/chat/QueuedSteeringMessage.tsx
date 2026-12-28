@@ -1,13 +1,23 @@
-export function QueuedSteeringMessage({ text }: { text: string }) {
+import type { Row } from '@/transcript';
+import { UserBubble } from './MessageRows';
+
+export function QueuedSteeringMessage({
+  row,
+  botName,
+}: {
+  row: Extract<Row, { kind: 'queued-user' }>;
+  botName: string;
+}) {
   return (
-    <article aria-label="Your queued message" className="flex flex-col items-end gap-1 pt-3">
-      <div
-        data-accent="bubble"
-        className="max-w-[80%] whitespace-pre-wrap break-words rounded-[18px] bg-bot-bubble px-4 py-2.5 text-body text-bot-bubble-foreground"
-      >
-        {text}
-      </div>
-      <p className="pr-1 text-xs text-muted-foreground">Sent · the bot will read this next</p>
+    <article
+      data-sent-message={row.key}
+      aria-label="Your queued message"
+      className="flex flex-col items-end gap-1 pt-3"
+    >
+      <UserBubble text={row.text} replyTo={row.replyTo} botName={botName} />
+      <p className="min-h-12 pr-1 text-xs text-muted-foreground pointer-coarse:min-h-16">
+        Sent · the bot will read this next
+      </p>
     </article>
   );
 }

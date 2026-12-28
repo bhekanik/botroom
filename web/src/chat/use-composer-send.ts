@@ -10,6 +10,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { composerKey, drafts, sendFate, sendFailure, sendMessage, type FileScope } from '@/data';
 import { refreshStateSoon, useLive } from '@/live';
+import { haptic } from '@/lib';
 import { composerBridge } from '@/voice';
 import { useWorkspace } from '@/workspace-context';
 import { draftAfterSend, planSendFailure, type FailedSend } from './composer-send';
@@ -21,6 +22,7 @@ import {
   sendOperation,
   subscribeCarried,
 } from './composer-send-state';
+import { returnSend } from './return-send';
 import { sendReply } from './message-interactions-api';
 import type { useComposerFiles } from './use-composer-files';
 
@@ -108,23 +110,30 @@ export function useComposerSend({
     setProblem('');
     setFailed(null);
     lostSend.current = null;
-    const shown = fresh || words === undefined ? content : undefined;
     const started = Date.now();
-    setSending({ chatId, botId: sender, started, text: shown });
+    const outgoing = {
+      botId: sender,
+      started,
+      text: fresh || words === undefined ? content : undefined,
+      replyTo: chatId ? files.draft(chatId).replyTo : undefined,
+    };
+    setSending({ chatId, ...outgoing });
+    if (words === undefined) haptic('send');
     try {
       const scope = await ensureScope();
       advanceSend({ type: 'scoped', chatId: scope.chatId });
-      setSending({ chatId: scope.chatId, botId: sender, started, text: shown });
       if (fresh && words === undefined && drafts.get(composerKey(scope.chatId)) === content)
         drafts.delete(composerKey(scope.chatId));
       const input = files.prepare(scope, content);
+      const replyTo = input.replyTo ? files.draft(scope.chatId).replyTo : undefined;
+      setSending({ ...outgoing, chatId: scope.chatId, replyTo });
       if (input.replyTo) await sendReply(input);
       else await sendMessage(input);
       const sameQuote =
         JSON.stringify(files.draft(scope.chatId).replyTo?.target) === JSON.stringify(input.replyTo);
       files.sent(scope, input);
       if (!fresh && words === undefined && mounted.current) {
-        acceptSend(scope.chatId, { started, text: content });
+        acceptSend(scope.chatId, { started, text: content, replyTo });
       }
       const target = composerKey(scope.chatId);
       const rest = draftAfterSend({
@@ -143,6 +152,7 @@ export function useComposerSend({
       else if (!live) void refresh().catch(() => {});
       return true;
     } catch (error) {
+      returnSend(started);
       const failure = sendFailure(error);
       const intent = sendOperation.phase === 'sending' ? sendOperation.intent : null;
       if (intent) {

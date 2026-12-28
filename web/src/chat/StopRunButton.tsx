@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Square } from 'lucide-react';
 import { ApiError, stopRun, unexplained } from '@/data';
-import { DismissButton } from '@/components';
+import { ComposerControls, DismissButton } from '@/components';
 import { dismiss } from '@/lib';
 import { stopRetryKey } from './stop-retry';
 import { useOnceAction } from './use-once-action';
@@ -57,32 +57,34 @@ export function StopRunButton({
     }
   };
 
-  if (
+  const done =
     finished !== null &&
     finished.runId === runId &&
-    (!retry || retry.operationId === finished.operationId)
-  )
-    return null;
+    (!retry || retry.operationId === finished.operationId);
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-2">
-      <Button
-        onClick={() => void stop()}
-        aria-label={pending || message ? undefined : label}
-        aria-busy={pending}
-        disabled={pending}
-        variant="ghost"
-        className="rounded-full px-2"
-      >
-        <Square aria-hidden className="size-2.5 fill-current" strokeWidth={0} />
-        {pending ? 'Stopping…' : message ? 'Try Stop again' : 'Stop'}
-      </Button>
-      {message && (
-        <span role="alert" className="min-w-0 break-words text-sm text-destructive">
-          {message}
-        </span>
+    <ComposerControls className="flex min-w-0 flex-wrap items-center gap-x-2">
+      {!done && (
+        <>
+          <Button
+            onClick={() => void stop()}
+            aria-label={pending || message ? undefined : label}
+            aria-busy={pending}
+            disabled={pending}
+            variant="ghost"
+            className="rounded-full px-2 pointer-coarse:h-11"
+          >
+            <Square aria-hidden className="size-2.5 fill-current" strokeWidth={0} />
+            {pending ? 'Stopping…' : message ? 'Try Stop again' : 'Stop'}
+          </Button>
+          {message && (
+            <span role="alert" className="min-w-0 break-words text-sm text-destructive">
+              {message}
+            </span>
+          )}
+          {message && <DismissButton label="Dismiss Stop problem" onClick={dismissProblem} />}
+        </>
       )}
-      {message && <DismissButton label="Dismiss Stop problem" onClick={dismissProblem} />}
-    </div>
+    </ComposerControls>
   );
 }

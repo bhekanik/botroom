@@ -18,6 +18,7 @@ export function SidebarToggle({ rail }: { rail: boolean }) {
     <RailTip label={label} keys={keyText(keys)}>
       <Button
         aria-label={label}
+        data-sidebar-toggle=""
         aria-keyshortcuts={ariaKeys(keys)}
         onClick={() => setSidebarCollapsed(!rail)}
         variant="sidebar"
@@ -61,12 +62,12 @@ export function RailBotRow({
         {selected && (
           <span
             aria-hidden
-            className="absolute -left-2.5 top-[10px] h-[28px] w-[3px] rounded-r-full bg-bot"
+            className="selection-bar absolute -left-2.5 top-[10px] h-[28px] w-[3px] rounded-r-full bg-bot"
           />
         )}
         <RailTip label={words ? `${bot.name} · ${words}` : bot.name}>
           <Button
-            data-bot-row
+            data-bot-row={bot.id}
             onClick={onOpen}
             {...warm.pointer}
             onFocus={warm.soon}
@@ -82,7 +83,7 @@ export function RailBotRow({
               pulse && 'animate-pulse-bot',
             )}
           >
-            <Face botId={bot.id} size={pinned ? 38 : 32} decorative />
+            <Face botId={bot.id} size={pinned ? 38 : 32} className="roster-face" decorative />
             {signal && (
               <span
                 aria-hidden

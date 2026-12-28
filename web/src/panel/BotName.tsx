@@ -84,7 +84,7 @@ export function BotName({
         onClick={() => setEditing(true)}
         title={`Rename ${name}`}
         variant="ghost"
-        className="group -ml-1.5 max-w-full min-w-0 px-1.5 text-[17px] text-foreground leading-tight font-semibold tracking-tight"
+        className="group -ml-1.5 max-md:-mt-1.5 max-md:min-h-11 pointer-coarse:-mt-1.5 pointer-coarse:min-h-11 max-w-full min-w-0 px-1.5 text-[17px] text-foreground leading-tight font-semibold tracking-tight"
       >
         <span className="truncate">{name}</span>
         <Pencil

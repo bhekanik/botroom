@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Captions, Check } from 'lucide-react';
-import { cn } from '@/lib';
+import { cn, prefersReducedMotion } from '@/lib';
+import { useIsPresent } from 'motion/react';
 import { IconTip } from '@/components';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { player, RATES, type PlayerState } from './player';
@@ -26,7 +27,7 @@ export function SpeedPicker({
             aria-expanded={open}
             variant="outline"
             size="sm"
-            className="tabular min-w-10 rounded-full border-border/80 bg-background/80 text-xs pointer-coarse:h-11 pointer-coarse:min-w-11"
+            className="tabular min-w-14 rounded-full border-border/80 bg-background/80 px-2 text-xs pointer-coarse:h-11"
           >
             {rate}×
           </Button>
@@ -70,10 +71,12 @@ export function SpeedPicker({
 
 export function ScriptToggleButton({
   open,
+  disabled,
   adapted,
   onToggle,
 }: {
   open: boolean;
+  disabled: boolean;
   adapted: boolean;
   onToggle: () => void;
 }) {
@@ -87,6 +90,7 @@ export function ScriptToggleButton({
       <Button
         aria-label={open ? 'Hide spoken script' : 'Show spoken script'}
         aria-pressed={open}
+        disabled={disabled}
         onClick={onToggle}
         variant="ghost"
         size="icon"
@@ -117,7 +121,10 @@ export function SpokenScriptDrawer({
   const activeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    activeRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    activeRef.current?.scrollIntoView({
+      block: 'nearest',
+      behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+    });
   }, [activeChunk]);
 
   if (!sections.length) return null;
@@ -211,7 +218,7 @@ function handlePlayerKey(event: KeyboardEvent, ctx: ShortcutCtx) {
 }
 
 export function usePlayerShortcuts(ctx: ShortcutCtx) {
-  const active = ctx.now.status !== 'idle' && ctx.now.chrome !== 'none';
+  const active = useIsPresent() && ctx.now.status !== 'idle' && ctx.now.chrome !== 'none';
   const latest = useRef(ctx);
 
   useEffect(() => {

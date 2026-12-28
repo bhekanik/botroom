@@ -772,6 +772,47 @@ button.wbb:hover .wbb-box {
   color: #a99f93;
 }
 
+@media (pointer: coarse), (hover: none) {
+  .home-room-bar {
+    height: auto;
+  }
+
+  .home-room-pill {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+
+  .home-continue-btn {
+    min-height: 44px;
+  }
+
+  .home-room-pill svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+@media (max-width: 920px) {
+  .home-head {
+    padding-inline: 16px;
+    gap: 8px;
+  }
+
+  .home-head-meta {
+    display: none;
+  }
+
+  .home-continue-btn {
+    max-width: 110px;
+  }
+
+  .home-continue-label {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
 .wbb[data-mode='mini'] {
   pointer-events: none;
 }

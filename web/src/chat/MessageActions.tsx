@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Ellipsis, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib';
 import { useWorkspace } from '@/workspace-context';
@@ -13,6 +13,8 @@ import {
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ReadAloudButton, usePlayerState } from '@/voice';
+import { CopyIcon } from './CopySourceButton';
+import { useCopyFeedback } from './use-copy-feedback';
 import { MessageReactions } from './MessageReactions';
 
 import {
@@ -40,7 +42,11 @@ function MessageIconAction({ item, copied }: { item: Item; copied?: boolean }) {
             size="icon-sm"
             className="text-foreground/75 aria-busy:opacity-60 pointer-coarse:size-11"
           >
-            <Icon aria-hidden className="size-3.5 pointer-coarse:size-5" strokeWidth={1.85} />
+            {item.id === 'copy' ? (
+              <CopyIcon copied={!!copied} className="size-3.5 pointer-coarse:size-5" />
+            ) : (
+              <Icon aria-hidden className="size-3.5 pointer-coarse:size-5" strokeWidth={1.85} />
+            )}
           </Button>
         }
       />
@@ -57,19 +63,6 @@ function useIsReadingMessage(speechId: string | null): boolean {
     playback.status !== 'idle' &&
     playback.chrome !== 'none'
   );
-}
-
-function useCopyAction(text: string, copy: MessageActionsApi['copy']) {
-  const [copied, setCopied] = useState(false);
-  const onCopy = () => {
-    void copy(text).then((ok) => {
-      if (ok) {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      }
-    });
-  };
-  return { copied, onCopy };
 }
 
 function RegenerateModelPicker({
@@ -93,7 +86,7 @@ function RegenerateModelPicker({
       anchorOnly
       align="start"
       side="bottom"
-      triggerClassName="size-0 min-w-0 overflow-hidden p-0"
+      triggerClassName="size-0 min-w-0 overflow-hidden border-0 p-0"
       triggerContent={null}
       note="Regenerate this reply on…"
       onSelect={(value) => {
@@ -110,8 +103,10 @@ function useMessageActionsState(
   align: 'start' | 'end' | undefined,
 ) {
   const { narrow } = useWorkspace();
-  const { copied, onCopy } = useCopyAction(target.text, api.copy);
-  const items = useActionItems(target, api, copied, onCopy).filter((item) => !item.hidden);
+  const { copied, onCopy } = useCopyFeedback(target.text, api.copy);
+  const items = useActionItems(target, api, copied, () => void onCopy()).filter(
+    (item) => !item.hidden,
+  );
   const primary = items.filter((item) => item.primary);
   const more = items.filter((item) => !item.primary && item.id !== 'listen');
   const bot = target.role === 'bot' ? target : null;
@@ -127,7 +122,7 @@ function useMessageActionsState(
     more,
     bot,
     end: (align ?? (target.role === 'user' ? 'end' : 'start')) === 'end',
-    hidden: !target.latest && !narrow && !readingThis,
+    hidden: !target.latest && !narrow && !readingThis && !copied,
     entries,
     withModel: canPickModel(bot, api, entries.length),
   };
@@ -165,7 +160,7 @@ export function MessageActions({
     >
       <div
         className={cn(
-          '-ml-2 flex max-w-full shrink-0 flex-wrap items-center gap-0 [&>button]:shrink-0',
+          '-ml-2 flex max-w-[calc(100%+0.5rem)] shrink-0 flex-wrap items-center gap-0 [&>button]:shrink-0',
           s.end && '-mr-2 ml-0 justify-end',
         )}
       >
@@ -208,6 +203,9 @@ export function MessageActions({
           />
         )}
       </div>
+      <span className="sr-only" role="status">
+        {s.copied && 'Copied'}
+      </span>
       {trailing && <div className="flex min-h-4 items-center whitespace-nowrap">{trailing}</div>}
     </div>
   );
@@ -240,19 +238,26 @@ function MoreActions({
   onPickModel: () => void;
   target: Target;
 }) {
+  const returnFocus = useRef<HTMLElement | null>(null);
   if (!more.length) return null;
   return narrow ? (
     <>
       <Button
+        aria-haspopup="dialog"
+        aria-expanded={sheet}
         aria-label="More actions"
         variant="ghost"
         size="icon-sm"
         className="text-foreground/75 aria-busy:opacity-60 pointer-coarse:size-11"
-        onClick={() => setSheet(true)}
+        onClick={(event) => {
+          returnFocus.current = event.currentTarget;
+          setSheet(true);
+        }}
       >
         <Ellipsis aria-hidden className="size-3.5 pointer-coarse:size-4" strokeWidth={1.75} />
       </Button>
       <ActionSheet
+        returnFocus={returnFocus}
         open={sheet}
         onOpenChange={setSheet}
         items={items}
@@ -307,12 +312,14 @@ function MoreActions({
 }
 
 function ActionSheet({
+  returnFocus,
   open,
   onOpenChange,
   items,
   onPickModel,
   target,
 }: {
+  returnFocus: RefObject<HTMLElement | null>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   items: Item[];
@@ -322,6 +329,7 @@ function ActionSheet({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
+        finalFocus={() => returnFocus.current}
         side="bottom"
         className="max-h-[85dvh] gap-0 rounded-t-[18px] bg-background p-0"
       >
@@ -339,6 +347,10 @@ function ActionSheet({
               className="h-12 rounded-lg px-3 text-base hover:bg-accent active:bg-accent"
               disabled={item.busy ?? false}
               onClick={() => {
+                if (item.id === 'reply')
+                  returnFocus.current =
+                    document.querySelector<HTMLElement>('#composer-message, #group-composer') ??
+                    returnFocus.current;
                 onOpenChange(false);
                 item.run();
               }}

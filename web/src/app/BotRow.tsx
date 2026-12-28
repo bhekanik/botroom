@@ -36,7 +36,7 @@ export function BotRow({
       {lead}
       <div
         className={cn(
-          'group relative flex flex-wrap items-center rounded-[10px]',
+          'group relative flex flex-wrap items-center rounded-[10px] transition-colors duration-[120ms] ease-[var(--ease-quiet)]',
           selected ? 'bg-sidebar-accent' : 'hover:bg-sidebar-accent/60',
         )}
       >
@@ -47,7 +47,7 @@ export function BotRow({
           />
         )}
         <Button
-          data-bot-row
+          data-bot-row={bot.id}
           onClick={onOpen}
           {...warm.pointer}
           onFocus={(event) => {

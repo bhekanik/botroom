@@ -1,4 +1,5 @@
-import { lazy } from 'react';
+import { lazyView } from '@/lib';
 
-export const loadHome = () => import('./Home').then((module) => ({ default: module.Home }));
-export const Home = lazy(loadHome);
+export const { Component: Home, preload: loadHome } = lazyView(() =>
+  import('./Home').then((module) => module.Home),
+);

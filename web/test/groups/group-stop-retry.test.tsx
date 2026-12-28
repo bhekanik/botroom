@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { parseGroupTranscript } from '../../../contracts/client/group-client.ts';
 import { RunStop } from '../../../contracts/schemas/decisions.ts';
 import { composerBlocked } from '@/chat/ComposerBlocked';
-import { Status } from '@/groups/GroupMessageItems';
+import { Status } from '@/groups/GroupStatus';
 import { groupKey } from '@/data';
 import { parseState } from '@/data/schema';
 import { BOT, renderWorkspace, stubFetch, v1Error, workspaceValue } from '../workspace/harness';

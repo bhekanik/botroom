@@ -12,6 +12,7 @@ import {
 import { Face } from '@/workspace-context';
 import { useWorkspace } from '@/workspace-context';
 import { useWorkspaceLayout } from '@/workspace-context';
+import { usePanelFocus } from '@/shortcuts';
 import { PANEL_DEFAULT } from '@/routes';
 import { IconTip, useToast } from '@/components';
 import { errorMessage, groupActions, type Group } from '@/data';
@@ -21,7 +22,13 @@ import { ConfirmGroupAction, type GroupConfirm } from './ConfirmGroupAction';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field';
 
-export function GroupPanelSlot({ groupId }: { groupId: string }) {
+export function GroupPanelSlot({
+  groupId,
+  closing = false,
+}: {
+  groupId: string;
+  closing?: boolean;
+}) {
   const { state, narrow } = useWorkspace();
   const search = useSearch({ strict: false });
   const navigate = useNavigate();
@@ -44,22 +51,24 @@ export function GroupPanelSlot({ groupId }: { groupId: string }) {
           showCloseButton={false}
           className="gap-0 rounded-t-[18px] bg-background p-0 data-[side=bottom]:h-[90dvh]"
         >
-          {open && <GroupPanelBody group={group} onClose={close} sheet />}
+          <GroupPanelBody group={group} onClose={close} sheet />
         </SheetContent>
       </Sheet>
     );
   }
-  if (!open) return null;
+  if (!open && !closing) return null;
   return <DesktopGroupPanel group={group} onClose={close} />;
 }
 
 function DesktopGroupPanel({ group, onClose }: { group: Group; onClose: () => void }) {
+  const panel = usePanelFocus(onClose, '[data-panel-close]');
   const width = useWorkspaceLayout({ panelOpen: true, panelWidth: PANEL_DEFAULT }).panelWidth;
   return (
     <aside
+      ref={panel}
       aria-label="Group"
       style={{ width }}
-      className="animate-panel-in relative flex h-full shrink-0 flex-col border-l border-border bg-background"
+      className="relative flex h-full shrink-0 flex-col border-l border-border bg-background"
     >
       <GroupPanelBody group={group} onClose={onClose} />
     </aside>
@@ -140,9 +149,10 @@ function GroupPanelBody({
           <Button
             onClick={onClose}
             aria-label="Close group panel"
+            data-panel-close=""
             variant="ghost"
             size="icon-lg"
-            className="rounded-full"
+            className="rounded-full max-md:size-11 pointer-coarse:size-11"
           >
             <X className="size-4" strokeWidth={1.75} />
           </Button>

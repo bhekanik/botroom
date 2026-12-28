@@ -493,5 +493,7 @@ export class Player {
 export const player = new Player();
 player.subscribe(() => {
   const now = player.snapshot();
-  playerActivity.set(now.chrome !== 'none' && (now.status !== 'idle' || now.error !== null));
+  playerActivity.set(
+    now.chrome !== 'none' && (now.status !== 'idle' || now.error !== null) ? now : null,
+  );
 });

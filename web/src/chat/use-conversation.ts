@@ -31,7 +31,7 @@ export function useConversation() {
   const ws = useWorkspace();
   const { state, bot, chat, chatId, loadingChat, error, sending, card, settled, refresh } = ws;
   const openChat = chatId ?? null;
-  const { at } = useSearch({ strict: false });
+  const at = useSearch({ strict: false, select: (search) => search.at });
   const scroller = useRef<HTMLDivElement>(null);
   const context = state.attention?.context ?? '';
   usePresence(chatId, settled ? context : '');
@@ -70,25 +70,35 @@ export function useConversation() {
     ready,
     tail.map((row) => row.key),
   );
-  const { nearBottom, following, moved, markIntent, followCard, beginLanding, landOnDivider } =
-    useTranscriptScroll({
-      scroller,
-      list,
-      rows,
-      chatId,
-      botId: bot?.id,
-      loadingChat,
-      anchor,
-      anchorPending,
-      sending,
-      card,
-      at,
-    });
+  const {
+    moved,
+    markIntent,
+    followCard,
+    beginLanding,
+    landOnDivider,
+    trackScroll,
+    restoreReadingLine,
+    finishScroll,
+    showLatest,
+    jumpToLatest,
+  } = useTranscriptScroll({
+    scroller,
+    list,
+    rows,
+    chatId,
+    botId: bot?.id,
+    loadingChat,
+    anchor,
+    anchorPending,
+    sending,
+    card,
+    at,
+  });
   const readAll = useReadAll({ state, chatId, context, refresh });
   const { earlierUnread, countEarlierUnread, jumpToEarlier } = useEarlierUnread({
     chatId: openChat,
     ready: ready && !card && !at,
-    attention: state.attention,
+    attention: visit.attention,
     visit,
     rows,
     list,
@@ -106,6 +116,7 @@ export function useConversation() {
     begin: beginLanding,
   });
   useEntryLanding({
+    at,
     chatId: openChat,
     ready: ready && settled,
     rows,
@@ -132,7 +143,12 @@ export function useConversation() {
     chat,
   });
 
-  const sentText = useSentText(openChat, sendingInto(sending, bot?.id, chatId), rows);
+  const { sentText, sentHeights } = useSentText(
+    openChat,
+    sendingInto(sending, bot?.id, chatId),
+    rows,
+    scroller,
+  );
   const acknowledging = useRequestAcknowledgement(state, chatId, loadingChat || !!error);
   if (!bot) return null;
   const { pendingText, feedbackInput } = sendFeedback({
@@ -154,13 +170,17 @@ export function useConversation() {
     retryStatus,
     retryingStatus,
     scroller,
-    following,
-    nearBottom,
+    trackScroll,
+    restoreReadingLine,
+    finishScroll,
+    showLatest,
+    jumpToLatest,
     scheduleReceipts,
     markIntent,
     beginLanding,
     pendingText,
     sentText,
+    sentHeights,
     loadingChat,
     anchorPending,
     hasConversation,

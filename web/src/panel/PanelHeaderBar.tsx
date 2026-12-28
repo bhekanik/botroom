@@ -71,7 +71,7 @@ function PanelQuickActions({
             aria-label="Share"
             variant="ghost"
             size="icon"
-            className="rounded-full"
+            className="rounded-full max-md:size-11 pointer-coarse:size-11"
           >
             <Share2 className="size-4" strokeWidth={1.75} />
           </Button>
@@ -87,7 +87,7 @@ function PanelQuickActions({
           aria-label="Close panel"
           variant="ghost"
           size="icon"
-          className="rounded-full"
+          className="rounded-full max-md:size-11 pointer-coarse:size-11"
         >
           <X className="size-4" strokeWidth={1.75} />
         </Button>

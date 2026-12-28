@@ -8,6 +8,7 @@ import { sttProviderLabel, voiceQuery } from './voice-data';
 import { NOTICE_ACTION, voiceMode } from './voice-mode-store';
 import { VoiceLevelMeter } from './VoiceWave';
 import type { Dictation } from './use-dictation';
+import { ComposerExpansion } from '@/components';
 import { Button } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
@@ -75,6 +76,16 @@ export function MicButton({ dictation }: { dictation: Dictation }) {
 }
 
 export function DictationBar({ dictation }: { dictation: Dictation }) {
+  return (
+    <ComposerExpansion>
+      {(dictation.phase !== 'idle' || dictation.notice) && (
+        <DictationControls dictation={dictation} />
+      )}
+    </ComposerExpansion>
+  );
+}
+
+function DictationControls({ dictation }: { dictation: Dictation }) {
   const { phase, notice, levelSink } = dictation;
   const meter = useRef<HTMLSpanElement>(null);
   const settings = useSettingsNavigation();
@@ -91,7 +102,7 @@ export function DictationBar({ dictation }: { dictation: Dictation }) {
   if (phase === 'idle' && notice) {
     const target = notice.settings;
     return (
-      <Alert className="mx-3 mb-1.5 flex min-h-11 w-auto items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-3">
+      <Alert className="mx-3 mt-1.5 flex min-h-11 w-auto items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-3">
         <span className="min-w-0 flex-1 text-foreground">{notice.message}</span>
         {target && (
           <Button
@@ -130,19 +141,19 @@ export function DictationBar({ dictation }: { dictation: Dictation }) {
       role="region"
       aria-label="Voice dictation"
       data-dictation-bar=""
-      className="flex-row mx-3 mb-1.5 min-h-11 flex-wrap items-center gap-2 bg-background px-2 py-1.5 text-sm animate-rise"
+      className="@container flex-row mx-3 mt-1.5 min-h-11 flex-wrap items-center gap-1 sm:gap-2 bg-background px-2 py-1.5 text-sm"
     >
       <Button
         onClick={dictation.cancel}
         aria-label="Cancel dictation"
         variant="ghost"
-        className="pointer-coarse:size-11 sm:pointer-coarse:w-auto sm:pointer-coarse:px-3 rounded-full text-xs"
+        className="pointer-coarse:size-11 @min-[440px]:pointer-coarse:w-auto @min-[440px]:pointer-coarse:px-3 rounded-full text-xs"
       >
         <X aria-hidden className="size-4 sm:size-3.5" strokeWidth={1.75} />
-        <span className="hidden sm:inline">Cancel</span>
+        <span className="hidden @min-[440px]:inline">Cancel</span>
       </Button>
 
-      <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
+      <div className="flex min-w-0 flex-1 items-center justify-center gap-1 @min-[300px]:gap-2">
         {recording && (
           <span
             aria-hidden
@@ -153,20 +164,22 @@ export function DictationBar({ dictation }: { dictation: Dictation }) {
           role="status"
           aria-live="polite"
           className={cn(
-            'shrink-0 text-sm font-medium',
+            'min-w-0 text-center text-sm font-medium',
             recording ? 'text-foreground' : 'status-band text-foreground',
           )}
         >
           {statusText}
         </span>
         {recording && sttName && (
-          <span className="hidden text-xs text-muted-foreground sm:inline">· {sttName}</span>
+          <span className="hidden truncate text-xs text-muted-foreground @min-[440px]:inline">
+            · {sttName}
+          </span>
         )}
         <VoiceLevelMeter meterRef={meter} active={recording} />
         {recording && (
           <span className="tabular shrink-0 whitespace-nowrap text-xs text-muted-foreground">
             {clock(dictation.seconds)}
-            <span className="hidden sm:inline"> / {clock(dictation.maxSeconds)}</span>
+            <span className="hidden @min-[440px]:inline"> / {clock(dictation.maxSeconds)}</span>
           </span>
         )}
       </div>
@@ -178,7 +191,7 @@ export function DictationBar({ dictation }: { dictation: Dictation }) {
           variant="inverse"
           className="pointer-coarse:h-11 rounded-full text-xs"
         >
-          <Check aria-hidden className="size-3.5" strokeWidth={2} />
+          <Check aria-hidden className="hidden size-3.5 @min-[300px]:block" strokeWidth={2} />
           Done
         </Button>
       )}
