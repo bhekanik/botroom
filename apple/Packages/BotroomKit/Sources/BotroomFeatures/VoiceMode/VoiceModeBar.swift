@@ -19,13 +19,19 @@ struct VoiceModeBar: View {
     return calls
   }
 
+  private var row: VoiceBarContent<VoiceSessionState>? {
+    guard activeCall == nil else { return nil }
+    if store.isOn(key) { return store.asking ? .permission : .activity(store.state) }
+    return store.notice(for: key).map { .notice($0) }
+  }
+
   var body: some View {
-    if activeCall == nil {
+    ComposerExpansion(row) { row in
       Group {
-        if store.isOn(key) {
-          if store.asking { VoiceModeAskRow(store: store) } else { VoiceModeStatusRow(store: store, title: title, face: face) }
-        } else if let notice = store.notice(for: key) {
-          VoiceModeNoticeRow(store: store, key: key, notice: notice, address: address)
+        switch row {
+        case .permission: VoiceModeAskRow(store: store)
+        case .activity(let state): VoiceModeStatusRow(store: store, state: state, title: title, face: face)
+        case .notice(let notice): VoiceModeNoticeRow(store: store, key: key, notice: notice, address: address)
         }
       }
       .padding(.horizontal, 6).padding(.top, 6)
@@ -77,25 +83,26 @@ struct VoiceModeWords {
 
 private struct VoiceModeStatusRow: View {
   let store: VoiceModeStore
+  let state: VoiceSessionState
   let title: String
   let face: RosterBot?
   @ReducedMotion private var reduceMotion
 
-  private var words: VoiceModeWords { VoiceModeWords(state: store.state, title: title) }
+  private var words: VoiceModeWords { VoiceModeWords(state: state, title: title) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
       ViewThatFits(in: .horizontal) {
         HStack(spacing: 10) {
           status.lineLimit(1)
-          if store.state.mic == .live { DictationLevel(meter: store.meter) }
+          if state.mic == .live { DictationLevel(meter: store.meter) }
           Spacer(minLength: 4)
           actions
         }
         VStack(alignment: .leading, spacing: 4) {
           status
           HStack(spacing: 10) {
-            if store.state.mic == .live { DictationLevel(meter: store.meter) }
+            if state.mic == .live { DictationLevel(meter: store.meter) }
             Spacer(minLength: 4)
             actions
           }
@@ -119,9 +126,9 @@ private struct VoiceModeStatusRow: View {
           .padding(2)
           .overlay(
             Circle().strokeBorder(
-              store.state.mic == .live
+              state.mic == .live
                 ? Palette.destructive.opacity(0.55)
-                : store.state.phase == .speaking
+                : state.phase == .speaking
                   ? Palette.foreground.opacity(0.25)
                   : .clear,
               lineWidth: 2
@@ -155,13 +162,13 @@ private struct VoiceModeStatusRow: View {
 
   private var actions: some View {
     HStack(spacing: 4) {
-      if store.state.phase == .listening && store.state.mic == .live && store.state.heard {
+      if state.phase == .listening && state.mic == .live && state.heard {
         Button("Send now") {
           Haptics.play(.send)
           store.sendNow()
         }.modifier(DictationAction()).accessibilityIdentifier("composer.voiceMode.sendNow")
       }
-      if store.state.phase == .speaking {
+      if state.phase == .speaking {
         Button {
           Haptics.play(.tap)
           store.rewind()
@@ -185,7 +192,7 @@ private struct VoiceModeStatusRow: View {
           store.skip()
         }.modifier(DictationAction(quiet: true)).accessibilityIdentifier("composer.voiceMode.skip")
       }
-      if store.state.phase == .paused && store.state.paused == .manual {
+      if state.phase == .paused && state.paused == .manual {
         Button("Resume") {
           Haptics.play(.tap)
           store.resumeManual()

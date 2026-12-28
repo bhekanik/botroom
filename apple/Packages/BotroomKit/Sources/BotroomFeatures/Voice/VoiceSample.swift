@@ -4,40 +4,45 @@ import BotroomCore
 final class VoiceSample: VoiceSampling {
   private let speech = AVSpeechSynthesizer()
   private var player: AVAudioPlayer?
+  #if os(iOS)
+  private let session = PlaybackSession(.sample)
+  #endif
 
-  func speak(_ words: String, rate: Double) {
-    stop()
-    ready()
+  func speak(_ words: String, rate: Double) async -> Bool {
+    guard await ready() else { return false }
     let utterance = AVSpeechUtterance(string: words)
     if let id = UserDefaults.standard.string(forKey: DeviceVoicePreference.key), !id.isEmpty { utterance.voice = AVSpeechSynthesisVoice(identifier: id) }
     utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, max(AVSpeechUtteranceMinimumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * Float(rate)))
     speech.speak(utterance)
+    return true
   }
 
-  func play(_ audio: Data, rate: Double) -> Bool {
-    stop()
-    ready()
-    guard let player = try? AVAudioPlayer(data: audio) else { return false }
-    player.enableRate = true
-    player.rate = Float(min(2, max(0.5, rate)))
+  func play(_ audio: Data, rate: Double) async -> Bool {
+    guard await ready() else { return false }
+    guard let player = try? await PlaybackSession.prepare(audio, rate: rate) else {
+      if !Task.isCancelled { stop() }
+      return false
+    }
     self.player = player
-    return player.play()
+    guard player.play() else { stop(); return false }
+    return true
   }
 
   func stop() {
-    let played = player != nil || speech.isSpeaking
     player?.stop()
     player = nil
     speech.stopSpeaking(at: .immediate)
     #if os(iOS)
-    if played { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+    session.deactivate()
     #endif
   }
 
-  private func ready() {
+  private func ready() async -> Bool {
+    guard !Task.isCancelled else { return false }
+    stop()
     #if os(iOS)
-    try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-    try? AVAudioSession.sharedInstance().setActive(true)
+    do { try await session.activate() } catch { return false }
     #endif
+    return !Task.isCancelled
   }
 }

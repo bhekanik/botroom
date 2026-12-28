@@ -6,7 +6,8 @@ import Testing
   var spoken: [String] = []
   var played: [Data] = []
   var stops = 0
-  func speak(_ words: String, rate: Double) { spoken.append(words) }
+  var canPlay = true
+  func speak(_ words: String, rate: Double) -> Bool { spoken.append(words); return canPlay }
   func play(_ audio: Data, rate: Double) -> Bool { played.append(audio); return true }
   func stop() { stops += 1 }
 }
@@ -101,6 +102,18 @@ private actor SpeechServer: HTTPClient {
     #expect(try await [server.body(0), server.body(1), server.body(2)] == [#"{"ttsEngine":"deepgram"}"#, #"{"ttsFallback":"browser"}"#, #"{"ttsFallback":null}"#])
   }
 
+  @Test func aCancelledPreviewStaysSilentAndAFailedOneDoesNotClaimToBePlaying() async throws {
+    let sample = FakeSample()
+    let test = VoiceProviderTest(account: fixtures.account(SpeechServer([])), context: { "ctx" }, sample: sample)
+    test.preview(engine: "browser", rate: 1)
+    test.cancel()
+    sample.canPlay = false
+    test.preview(engine: "browser", rate: 1)
+    await settle(test)
+    #expect(sample.spoken == [VoiceProviderTest.phrase])
+    #expect(test.result == .init(ok: false, message: "Could not play this audio. Try again."))
+  }
+
   @Test func aReadAloudTestAsksThatProviderAndPlaysItsAudio() async throws {
     let (store, _) = await store([fixtures.voice()])
     let deepgram = try #require(store.value?.provider("deepgram")), browser = try #require(store.value?.provider("browser"))
@@ -118,6 +131,7 @@ private actor SpeechServer: HTTPClient {
     await settle(test)
     #expect(test.result?.ok == false)
     test.speak(browser)
+    await settle(test)
     #expect(sample.spoken == [VoiceProviderTest.phrase])
     let first = try #require(await server.requests.first)
     let body = try #require(try JSONSerialization.jsonObject(with: first.httpBody ?? Data()) as? [String: String])

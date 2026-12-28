@@ -8,16 +8,25 @@ struct DictationBar: View {
   let draft: DictationDraft
   let address: BotroomAddress
 
-  var body: some View {
-    Group {
-      switch store.phase {
-      case .idle:
-        if let notice = store.notice(for: draft.botId) { DictationNoticeRow(store: store, draft: draft, notice: notice, address: address) }
-      case .asking: DictationAskRow(store: store)
-      case .starting, .recording, .keeping, .transcribing: DictationProgressRow(store: store)
-      }
+  private var row: VoiceBarContent<DictationMachine.Phase>? {
+    switch store.phase {
+    case .idle: store.notice(for: draft.botId).map { .notice($0) }
+    case .asking: .permission
+    case .starting, .recording, .keeping, .transcribing: .activity(store.phase)
     }
-    .padding(.horizontal, 6).padding(.top, 6)
+  }
+
+  var body: some View {
+    ComposerExpansion(row) { row in
+      Group {
+        switch row {
+        case .permission: DictationAskRow(store: store)
+        case .activity(let phase): DictationProgressRow(store: store, phase: phase)
+        case .notice(let notice): DictationNoticeRow(store: store, draft: draft, notice: notice, address: address)
+        }
+      }
+      .padding(.horizontal, 6).padding(.top, 6)
+    }
   }
 }
 
@@ -34,6 +43,7 @@ struct DictationRow: ViewModifier {
 
 private struct DictationProgressRow: View {
   let store: DictationStore
+  let phase: DictationMachine.Phase
   @ReducedMotion private var reduceMotion
 
   var body: some View {
@@ -59,7 +69,7 @@ private struct DictationProgressRow: View {
     .accessibilityIdentifier("composer.dictation")
   }
 
-  private var recording: Bool { store.phase == .recording }
+  private var recording: Bool { phase == .recording }
 
   private var status: some View {
     HStack(spacing: 8) {
@@ -78,7 +88,7 @@ private struct DictationProgressRow: View {
 
   private var words: AttributedString {
     var text: AttributedString
-    switch store.phase {
+    switch phase {
     case .recording:
       text = AttributedString("Listening")
       if let destination = store.destination {

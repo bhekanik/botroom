@@ -129,8 +129,10 @@ def voice():
     stt = by_id[chosen['sttProvider']]
     tts = by_id[chosen['ttsEngine']]
     return {'storage': state['storage'], 'premiumAllowed': True, **chosen, 'voice': 'aura-2-thalia-en', 'autoRead': False, 'voices': [], 'providers': providers, 'keys': keys,
+            'callEngine': 'call-auto', 'callFallback': None,
             'languages': [{'value': 'auto', 'label': 'Automatic'}, {'value': 'en', 'label': 'English'}, {'value': 'zu', 'label': 'isiZulu'}],
-            'ready': {'stt': {'provider': stt['id'], 'ok': stt['state'] == 'ready', 'state': stt['state'], 'reason': stt['reason']}, 'tts': {'provider': tts['id'], 'ok': True, 'state': tts['state'], 'reason': None}},
+            'ready': {'call': {'provider': 'call-auto', 'ok': True, 'state': 'ready', 'reason': None},
+                      'stt': {'provider': stt['id'], 'ok': stt['state'] == 'ready', 'state': stt['state'], 'reason': stt['reason']}, 'tts': {'provider': tts['id'], 'ok': True, 'state': tts['state'], 'reason': None}},
             'limits': {'maxRecordingSeconds': 120, 'maxSpeakChars': 1800}, 'cap': {'capMicros': 5000000 if state['voice_keys'] else None, 'spentMicros': 1230000 if state['voice_keys'] else 0, 'state': 'ok'}}
 
 

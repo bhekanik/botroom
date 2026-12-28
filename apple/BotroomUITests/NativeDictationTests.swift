@@ -180,18 +180,15 @@ final class NativeDictationTests: XCTestCase {
       try scenario([:])
       let app = open(scheme, conversation: false)
       app.buttons["home.accountRow"].tap()
+      XCTAssertTrue(app.buttons["settings.timezone"].waitForExistence(timeout: 10), app.debugDescription)
       for row in ["settings.tools", "settings.voice"] {
-        let found = app.descendants(matching: .any)[row].firstMatch
-        XCTAssertTrue(found.waitForExistence(timeout: 10))
-        found.tap()
+        setting(row, in: app).tap()
       }
       let provider = app.descendants(matching: .any)["settings.voice.dictation"].firstMatch
       XCTAssertTrue(provider.waitForExistence(timeout: 10))
       capture(app, "settings-\(scheme)")
       choose(app, "settings.voice.dictation.language", "isiZulu")
-      let server = app.descendants(matching: .any)["settings.voice.provider.self"].firstMatch
-      for _ in 0..<6 where !(server.exists && server.isHittable) { app.swipeUp() }
-      server.tap()
+      setting("settings.voice.provider.self", in: app).tap()
       let fallback = app.buttons["settings.voice.useFallback"]
       XCTAssertTrue(fallback.waitForExistence(timeout: 10))
       fallback.tap()
@@ -205,12 +202,16 @@ final class NativeDictationTests: XCTestCase {
     }
   }
 
+  @MainActor private func setting(_ id: String, in app: XCUIApplication) -> XCUIElement {
+    let control = app.descendants(matching: .any)[id].firstMatch
+    for _ in 0..<6 where !(control.exists && control.isHittable) { app.swipeUp(velocity: .slow) }
+    XCTAssertTrue(control.exists && control.isHittable, app.debugDescription)
+    return control
+  }
+
   @MainActor private func choose(_ app: XCUIApplication, _ picker: String, _ option: String) {
     let before = (try? audit().saves.count) ?? 0
-    let control = app.descendants(matching: .any)[picker].firstMatch
-    if !control.isHittable { app.swipeUp() }
-    XCTAssertTrue(control.waitForExistence(timeout: 5))
-    control.tap()
+    setting(picker, in: app).tap()
     let choice = app.buttons[option].firstMatch
     XCTAssertTrue(choice.waitForExistence(timeout: 5), app.debugDescription)
     choice.tap()

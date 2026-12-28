@@ -3,6 +3,7 @@ import Foundation
 import os
 
 public enum VoiceAudioOwnership {
+  package static let sessionQueue = DispatchQueue(label: "botroom.audio.session", qos: .userInitiated)
   private static let lock = OSAllocatedUnfairLock(initialState: false)
 
   public static var callKitActive: Bool {
@@ -53,18 +54,23 @@ final class VoiceModeHardware: VoiceModeEngine {
     #if os(macOS)
     guard AVCaptureDevice.default(for: .audio) != nil else { throw .noMicrophone }
     #else
-    guard !VoiceAudioOwnership.callKitActive else { return }
     do {
-      try AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
-      try AVAudioSession.sharedInstance().setActive(true)
+      try VoiceAudioOwnership.sessionQueue.sync {
+        guard !VoiceAudioOwnership.callKitActive else { return }
+        try AVAudioSession.sharedInstance().setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
+        try AVAudioSession.sharedInstance().setActive(true)
+      }
     } catch { throw .failed }
     #endif
   }
 
   func deactivate() {
     #if os(iOS)
-    guard !VoiceAudioOwnership.callKitActive else { return }
-    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    VoiceAudioOwnership.sessionQueue.sync {
+      let session = AVAudioSession.sharedInstance()
+      guard !VoiceAudioOwnership.callKitActive, session.mode == .voiceChat else { return }
+      try? session.setActive(false, options: .notifyOthersOnDeactivation)
+    }
     #endif
   }
 
