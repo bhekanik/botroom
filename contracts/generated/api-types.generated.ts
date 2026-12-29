@@ -391,6 +391,19 @@ export type SettingCardAnswer =
     };
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "WebSearchKey".
+ */
+export type WebSearchKey =
+  | {
+      provider: string;
+      key: string;
+    }
+  | {
+      provider: "treg";
+      enabled: boolean;
+    };
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
  * via the `definition` "ManagedConnectionChange".
  */
 export type ManagedConnectionChange =
@@ -11328,6 +11341,12 @@ export interface VoicePrepared {
  * via the `definition` "WebSearch".
  */
 export interface WebSearch {
+  treg?: {
+    connected: boolean;
+    enabled: boolean;
+    readable: boolean | null;
+    last4: string | null;
+  };
   provider: string;
   label: string;
   price: string;
@@ -14761,14 +14780,6 @@ export interface VoiceSpeak {
 export interface VoicePrepare {
   text: string;
   mode?: "full" | "block";
-}
-/**
- * This interface was referenced by `ApiSchemas`'s JSON-Schema
- * via the `definition` "WebSearchKey".
- */
-export interface WebSearchKey {
-  provider: string;
-  key: string;
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema

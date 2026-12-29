@@ -73,7 +73,7 @@ export class HomeBackedSearch extends WebSearch {
     scope: SearchScope = {},
   ): Promise<SearchOutcome> {
     const checked = checkArgs(args);
-    if (checked.problem) return super.search(account, args, scope);
+    if (args?.source !== undefined || checked.problem) return super.search(account, args, scope);
     const runKey = scope.rootRunId ?? scope.runId ?? null;
     const canTryExa =
       Boolean(this.#exa) &&

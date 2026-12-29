@@ -1,5 +1,6 @@
 type Sentence = `${string}.`;
 export type WebSearchInput = {
+  source?: string;
   query?: string;
   freshness?: string | null;
   site?: string | null;
@@ -25,6 +26,7 @@ export type ProviderResult = {
   title?: unknown;
   content?: unknown;
   published_date?: unknown;
+  reviewKey?: string;
 } | null;
 export type SearchOutcome = { results?: SearchResult[] | null; [field: string]: unknown };
 

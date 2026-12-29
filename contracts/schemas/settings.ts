@@ -165,7 +165,10 @@ export const VoicePrepare = z.strictObject({
   mode: z.enum(['full', 'block']).optional(),
 });
 
-export const WebSearchKey = z.strictObject({ provider: Words, key: z.string().min(1).max(2000) });
+export const WebSearchKey = z.union([
+  z.strictObject({ provider: Words, key: z.string().min(1).max(2000) }),
+  z.strictObject({ provider: z.literal('treg'), enabled: z.boolean() }),
+]);
 export const WebSearchKeyRemove = z.strictObject({ provider: Words });
 
 export const HomeAssistantConnect = z.strictObject({

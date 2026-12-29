@@ -7,13 +7,15 @@ import type {
   Micros,
   SpendHoldHandle,
 } from '../spend/index.ts';
-import { WORKSPACE_OWNER, HOUSEHOLD_OWNER } from '../access/index.ts';
+import { HOUSEHOLD_OWNER } from '../access/index.ts';
 import { Credentials, viaMeta } from '../vault/index.ts';
 import type { AccountCredential, ProviderKeys } from '../vault/index.ts';
 import { budgetState, OverallLimitError } from '../spend/index.ts';
 import { DEFAULT_SEARCH_PROVIDER, searchProvider } from './search-registry.ts';
 import type { SearchProvider } from './search-registry.ts';
 import { fenceSafe } from '../trust/index.ts';
+import { WebSearchError, searchSettings, saveSearchKey } from './web-search-settings.ts';
+import { searchTreg, TREG } from './treg.ts';
 import { Lru, bounded } from './web-search-cache.ts';
 import {
   LIMITS,
@@ -70,19 +72,7 @@ const CACHE_MS = 10 * 60_000,
   CACHE_ENTRIES = 200,
   TIMEOUT_MS = 10_000;
 
-export class WebSearchError extends Error {
-  declare status: number;
-  declare code: string;
-  constructor(
-    message: string,
-    { status = 400, code = 'bad_request' }: { status?: number; code?: string } = {},
-  ) {
-    super(message);
-    this.status = status;
-    this.code = code;
-  }
-}
-
+export { WebSearchError } from './web-search-settings.ts';
 const discard = (response: Response) => response.body?.cancel().catch(() => {});
 
 export class WebSearch {
@@ -127,6 +117,9 @@ export class WebSearch {
       timeoutMs,
       report,
     });
+    keys.db.exec(
+      'CREATE TABLE IF NOT EXISTS treg_settings(account TEXT PRIMARY KEY, enabled INTEGER NOT NULL)',
+    );
     this.cache = new Lru(CACHE_ENTRIES, CACHE_MS, now);
     this.sources = new Map();
     this.holds = new PersonalSpendHolds({ now });
@@ -137,81 +130,42 @@ export class WebSearch {
       (account) => this.holds.unknown(account),
     );
   }
-  base(spec: SearchProvider) {
+  base(spec: Pick<SearchProvider, 'id' | 'base'>) {
     return this.endpoints[spec.id] ?? spec.base;
   }
 
+  tregEnabled(account: string) {
+    return (
+      !!this.keys.keyId(account, 'treg') &&
+      !!this.keys.db
+        .prepare('SELECT 1 FROM treg_settings WHERE account=? AND enabled=1')
+        .get(account)
+    );
+  }
+  setTregEnabled(account: string, enabled: boolean) {
+    if (!this.keys.keyId(account, 'treg')) throw new WebSearchError('Save a Treg key first.');
+    this.keys.db
+      .prepare(
+        'INSERT INTO treg_settings(account,enabled) VALUES (?,?) ON CONFLICT(account) DO UPDATE SET enabled=excluded.enabled',
+      )
+      .run(account, Number(enabled));
+  }
   view(account: string) {
-    const spec = searchProvider(DEFAULT_SEARCH_PROVIDER) as SearchProvider;
-    const status = this.keys.status(account, spec.id);
-    return {
-      unknownHolds: this.holds.unknown(account),
-      provider: spec.id,
-      label: spec.label,
-      storage: this.keys.available,
-      allowed: true,
-      usingHouseholdKey: this.credentials.forAccount(account, spec.id).owner === HOUSEHOLD_OWNER,
-      ...(account === WORKSPACE_OWNER ? { householdCanUse: this.credentials.shared(spec.id) } : {}),
-      connected: status.connected,
-      readable: status.connected ? status.readable : null,
-      last4: status.connected ? status.last4 : null,
-      price: spec.price,
-      setup: {
-        keysUrl: spec.setup.keysUrl,
-        linkLabel: spec.setup.linkLabel,
-        steps: [...spec.setup.steps],
-        cost: spec.setup.cost,
-      },
-      budget: this.capState(account),
-    };
+    return searchSettings(this, account);
   }
   hasKey(account: string) {
     return !!this.credentials.forAccount(account, DEFAULT_SEARCH_PROVIDER).credential;
   }
   async addKey(account: string, provider: unknown, key: unknown) {
-    const spec = searchProvider(provider);
-    if (!spec) throw new WebSearchError('Unknown search provider.');
-    if (!this.keys.available)
-      throw new WebSearchError(
-        'Key storage needs the server secret (BETTER_AUTH_SECRET). Ask whoever runs Botroom.',
-        { status: 503, code: 'no_storage' },
-      );
-    const value = typeof key === 'string' ? key.trim() : '';
-    if (!spec.keyPattern.test(value))
-      throw new WebSearchError(
-        `That doesn’t look like a ${spec.label} key. It starts with tvly-.`,
-        { code: 'bad_key' },
-      );
-    let response: Response;
-    try {
-      response = await this.fetchImpl(`${this.base(spec)}/usage`, {
-        headers: { authorization: `Bearer ${value}` },
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-    } catch {
-      throw new WebSearchError(
-        `Couldn’t reach ${spec.label} to check the key. Nothing was saved. Try again.`,
-        { status: 502, code: 'provider_unreachable' },
-      );
-    }
-    await discard(response);
-    if (response.status === 401 || response.status === 403)
-      throw new WebSearchError(`${spec.label} didn’t accept that key. Check it and try again.`, {
-        code: 'bad_key',
-      });
-    if (!response.ok)
-      throw new WebSearchError(
-        `Couldn’t check the key with ${spec.label}. Nothing was saved. Try again.`,
-        { status: 502, code: 'provider_unreachable' },
-      );
-    this.keys.set(account, spec.id, value);
-    this.cache.drop(`${account}\0${spec.id}\0`);
+    await saveSearchKey(this, account, provider, key);
     return this.view(account);
   }
   removeKey(account: string, provider: unknown) {
-    const spec = searchProvider(provider);
+    const spec = provider === 'treg' ? TREG : searchProvider(provider);
     if (!spec) throw new WebSearchError('Unknown search provider.');
     this.keys.remove(account, spec.id);
+    if (spec === TREG)
+      this.keys.db.prepare('DELETE FROM treg_settings WHERE account=?').run(account);
     this.cache.drop(`${account}\0${spec.id}\0`);
     return this.view(account);
   }
@@ -263,6 +217,48 @@ export class WebSearch {
     const query = typeof args?.query === 'string' ? fenceSafe(args.query, LIMITS.queryChars) : '';
     if (checked.problem)
       return { status: 'refused', query, reason: 'bad_arguments', message: checked.problem };
+    if (args?.source !== undefined) {
+      const source = args.source;
+      const base = { query, provider: 'treg', source };
+      if (!this.tregEnabled(account))
+        return {
+          ...base,
+          status: 'no_key',
+          reason: 'disabled',
+          message:
+            'Treg is off. For a direct request that requires Treg, use propose_setting with open_settings and section web-search.',
+        };
+      let token;
+      try {
+        token = this.keys.get(account, 'treg');
+      } catch {
+        token = null;
+      }
+      if (!token)
+        return {
+          ...base,
+          status: 'no_key',
+          reason: 'unreadable',
+          message: 'Replace the Treg key in Settings → Tools → Web search.',
+        };
+      const reply = await searchTreg(
+        this.fetchImpl,
+        token,
+        source,
+        checked,
+        this.timeoutMs,
+        signal,
+      );
+      if ('status' in reply) return { ...base, ...reply };
+      const results = this.listResults(reply.rows, rootRunId ?? runId, checked.maxResults);
+      if (!results.length)
+        return {
+          ...base,
+          status: reply.rows.length ? 'provider_error' : 'no_results',
+          message: reply.rows.length ? 'Treg returned no usable links.' : 'No results.',
+        };
+      return { ...base, status: 'ok', results, note: UNTRUSTED_NOTE };
+    }
     const base = { query: fenceSafe(checked.query, LIMITS.queryChars), provider: spec.id };
     let key: string | null | undefined;
     const { credential, owner: via } = this.credentials.forAccount(account, spec.id);
@@ -455,7 +451,9 @@ export class WebSearch {
       if (!item || typeof item !== 'object') continue;
       const url = normaliseUrl(item.url);
       if (!url) continue;
-      const key = dedupeUrlKey(url);
+      const key = item.reviewKey
+        ? JSON.stringify([dedupeUrlKey(url), item.reviewKey])
+        : dedupeUrlKey(url);
       if (seen.has(key)) continue;
       seen.add(key);
       const domain = new URL(url).hostname.replace(/^www\./, '');

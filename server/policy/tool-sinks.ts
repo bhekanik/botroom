@@ -385,6 +385,8 @@ export function toolCrossing(
   if (!entry || (!Object.hasOwn(SINKS, entry.sink) && entry.via !== 'job'))
     return { sink: 'unknown', opaque: true };
   if (entry.via === 'job' || entry.sink !== 'net.read') return null;
+  if (name === 'web_search' && args?.source !== undefined)
+    return { sink: 'net.read', hosts: ['treg.to'], methods: ['POST'], hasQuery: true };
   if (entry.ownAccount)
     return {
       sink: 'net.read',

@@ -44,6 +44,9 @@ struct WebSearchSettingsView: View {
             }
           }
         }
+        if let treg = value.treg {
+          TregSettingsSection(store: store, treg: treg, storage: value.storage)
+        }
         Section("Usage") {
           SettingsPageLink { UsageSettingsView(room: room) } label: { ServiceWords(title: "Spent on search", help: value.spent) }
             .accessibilityIdentifier("settings.webSearch.usage")
@@ -63,7 +66,7 @@ struct WebSearchSettingsView: View {
       Button("Keep it", role: .cancel) {}
       Button("Remove key", role: .destructive) { Task { await store.remove() } }
     } message: {
-      Text("Your bots stop searching the web for your requests until you add a key again. Your spend history stays.")
+      Text("This removes your key for this provider. Other search settings and your spend history stay the same.")
     }
   }
 
@@ -75,6 +78,62 @@ struct WebSearchSettingsView: View {
       } else {
         Button("Add key") { editing = true }.disabled(!idle || !value.storage).accessibilityIdentifier("settings.webSearch.add")
       }
+    }
+  }
+}
+
+private struct TregSettingsSection: View {
+  let store: WebSearchStore
+  let treg: WebSearchSettings.Treg
+  let storage: Bool
+  @State private var entry = SecretEntry()
+  @State private var editing = false
+  @State private var removing = false
+
+  private var page: ServicePage<WebSearchSettings> { store.page }
+  private var idle: Bool { page.canChange && page.pending == nil }
+
+  var body: some View {
+    Section {
+      Toggle("Use Treg", isOn: Binding(get: { treg.enabled }, set: { enabled in
+        Task { await store.toggleTreg(enabled) }
+      }))
+      .disabled(!idle || editing || (!treg.enabled && treg.readable != true))
+      if editing {
+        ServiceKeyForm(label: "Treg API key", placeholder: "API key", entry: entry,
+                       saving: page.pending == WebSearchStore.Key.saveTreg, canSave: idle, problem: page.error(for: WebSearchStore.Key.saveTreg),
+                       detail: "Botroom checks the key with Treg and stores it encrypted for your account.", guide: nil) { key in
+          Task { if await store.saveTreg(key) { editing = false } }
+        } cancel: {
+          page.forget(WebSearchStore.Key.saveTreg)
+          editing = false
+        }
+      } else {
+        if treg.connected {
+          Text(treg.readable == true ? "Key ending \(treg.last4 ?? "····")." : "Replace the unreadable key.")
+        } else if let url = URL(string: "https://treg.to/free") {
+          Link("Get a free Treg key", destination: url)
+        }
+        ServiceActions {
+          Button(treg.connected ? "Replace" : "Add key") { editing = true }.disabled(!idle || !storage)
+          if treg.connected {
+            Button("Remove", role: .destructive) { removing = true }.disabled(!idle)
+          }
+        }
+      }
+      ServiceOutcome(page: page, keys: [WebSearchStore.Key.removeTreg, WebSearchStore.Key.toggleTreg])
+    } header: {
+      Text("Social posts and product reviews")
+    } footer: {
+      Text("Saving your first key turns on Treg. Treg and its providers receive search terms for X and Reddit or product IDs for Amazon and G2. Botroom only uses free calls.")
+    }
+    .modifier(SecretVisit(entry: entry))
+    .onChange(of: page.landedLate) { _, key in if key == WebSearchStore.Key.saveTreg { editing = false; page.forget(WebSearchStore.Key.saveTreg) } }
+    .alert("Remove your Treg key?", isPresented: $removing) {
+      Button("Keep it", role: .cancel) {}
+      Button("Remove key", role: .destructive) { Task { await store.removeTreg() } }
+    } message: {
+      Text("This turns off Treg and removes the key from Botroom.")
     }
   }
 }

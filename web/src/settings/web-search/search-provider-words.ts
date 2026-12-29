@@ -11,8 +11,7 @@ export function searchProviderStatus(data: WebSearchSettings): { tone: Tone; wor
       tone: 'online',
       words: 'Searching on the household’s shared key until you add your own.',
     };
-  if (!data.connected)
-    return { tone: 'off', words: 'Not set up. Bots can’t search the web until you add a key.' };
+  if (!data.connected) return { tone: 'off', words: 'Add a key to use this provider.' };
   if (data.readable === false)
     return {
       tone: 'attention',

@@ -87,7 +87,7 @@ export type SettingsDependencies = {
   webSearch: (principal: Principal) => unknown;
   setSearchKey: (
     principal: Principal,
-    change: { provider: string; key: string },
+    change: { provider: string; key: string } | { provider: 'treg'; enabled: boolean },
   ) => Promise<unknown>;
   removeSearchKey: (principal: Principal, provider: string) => unknown;
   managedConnections: (principal: Principal) => unknown;

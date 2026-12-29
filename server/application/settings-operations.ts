@@ -19,7 +19,7 @@ export const SHAPE = {
   voiceProvider: '{provider, config, token?}',
   speak: '{text, provider?}',
   prepareVoice: '{text, mode?}',
-  searchKey: '{provider, key}',
+  searchKey: '{provider, key} or {provider: treg, enabled}',
   home: '{url, token}',
   doctorSettings: '{enabled, expectedRevision?} or {nightlyTime, expectedRevision?}',
   skip: '{actionId}',

@@ -19,6 +19,7 @@ import {
   webSearchKey,
   type WebSearchSettings,
 } from '@/web-search';
+import { TregSettings } from './TregSettings';
 import { SearchProviderRow } from './SearchProviderRow';
 import { searchSpend } from './search-provider-words';
 import { Button } from '@/components/ui/button';
@@ -85,6 +86,7 @@ function Loaded({ data }: { data: WebSearchSettings }) {
         </Help>
         <InlineError message={action.error} />
       </div>
+      {data.treg && <TregSettings status={data.treg} storage={data.storage} />}
       <Group title="Usage">
         <Row label="Spent on search" help={searchSpend(data.budget)}>
           <Button variant="outline" onClick={() => nav.show('usage')}>
@@ -96,7 +98,7 @@ function Loaded({ data }: { data: WebSearchSettings }) {
         open={removing}
         onOpenChange={setRemoving}
         title={`Remove your ${data.label} key?`}
-        description="Your bots stop searching the web for your requests until you add a key again. Your spend history stays."
+        description="This removes your key for this provider. Other search settings and your spend history stay the same."
         confirmLabel="Remove key"
         onConfirm={() => {
           setRemoving(false);

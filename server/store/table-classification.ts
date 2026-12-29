@@ -66,6 +66,7 @@ export const KEEP = Object.freeze({
     'Workspace trust-v2 feature flag and revision; a workspace setting, not bot content.',
   trust_migrations:
     'The one-time trust migrations this database has run (D-607); kept so none runs twice.',
+  treg_settings: "Each account's switch for Treg social searches and product reviews.",
   provider_keys:
     "Each account's own encrypted provider keys (OpenRouter, every speech provider, web search and Home Assistant).",
   home_assistant_links: "Each account's own Home Assistant address; its token is in provider_keys.",
