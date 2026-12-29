@@ -60,6 +60,24 @@ import Testing
     #expect(await server.sent.count == 1)
   }
 
+  @Test func tregKeyCanBePausedAndRemovedWithoutChangingTavily() async throws {
+    let off = fixtures.search(last4: "1234")
+    let on = fixtures.search(last4: "1234", treg: true)
+    let paused = fixtures.search(last4: "1234", treg: false)
+    let server = SettingsServer(page: "/api/v1/web-search", pages: [off], posts: [.reply(on), .reply(paused), .reply(off)])
+    let store = WebSearchStore(fixtures.account(server))
+    await store.page.refresh()
+    #expect(await store.saveTreg(key))
+    #expect(try await server.body(0) == #"{"key":"\#(ServiceFixtures.key)","provider":"treg"}"#)
+    #expect(await store.toggleTreg(false))
+    #expect(try await server.body(1) == #"{"enabled":false,"provider":"treg"}"#)
+    #expect(store.value?.treg?.enabled == false)
+    #expect(store.value?.treg?.connected == true)
+    #expect(await store.removeTreg())
+    #expect(try await server.body(2) == #"{"provider":"treg"}"#)
+    #expect(store.value?.last4 == "1234")
+  }
+
   @Test func aReplacedKeyIsToldApartByItsTimeEvenWithTheSameEnding() async {
     let same = await openRouter([fixtures.openRouter(last4: "71x9", updated: 5), fixtures.openRouter(last4: "71x9", updated: 5)], [.lost])
     #expect(await !same.0.save(key))

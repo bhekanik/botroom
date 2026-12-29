@@ -86,6 +86,7 @@ export function wireToolPrompt(before: ToolsInput, late: Late) {
       ...before.appConnections.hiddenTools(account),
       ...(account && before.whatsapp.isConnected(account) ? [] : ['whatsapp_send']),
     ],
+    tregEnabled: (account) => before.webSearch.tregEnabled(account),
     starlingAvailable: (account, botId) => !!approvedStarling(before.vault, { account, botId }),
     t3CodeAvailable: (account) => hasT3CodeWorker(execution.workers(), account),
     heartbeatsAvailable: () => Boolean(late.heartbeats?.hasAnyRows()),

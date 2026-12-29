@@ -218,8 +218,12 @@ export function createSettingsApplications({
         ...speechScope(chatId),
       }),
     webSearch: (principal) => feature('webSearch').view(principal.account),
-    setSearchKey: (principal, { provider, key }) =>
-      feature('webSearch').addKey(principal.account, provider, key),
+    setSearchKey: async (principal, change) => {
+      const search = feature('webSearch');
+      if ('key' in change) return search.addKey(principal.account, change.provider, change.key);
+      search.setTregEnabled(principal.account, change.enabled);
+      return search.view(principal.account);
+    },
     removeSearchKey: (principal, provider) =>
       feature('webSearch').removeKey(principal.account, provider),
     managedConnections: (principal) => feature('appConnections').view(principal.account),

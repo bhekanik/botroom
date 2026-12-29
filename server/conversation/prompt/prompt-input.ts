@@ -17,7 +17,7 @@ import { withWhatsAppChannelSection } from './whatsapp-channel-context.ts';
 import { beatStartsTaintConfidentiality, withToolEnvelopes } from '../../trust/index.ts';
 import { PUBLIC_RESEARCH_SYSTEM } from '../../tools/index.ts';
 import { OPENROUTER } from '../../models/index.ts';
-import { filterSystemTools } from './prompt-tool-filter.ts';
+import { filterSystemTools, searchToolForAccount } from './prompt-tool-filter.ts';
 import type { RequestMessage } from './request-message.ts';
 import type { UnderstandingContext } from '../turn/request-understanding.ts';
 
@@ -71,17 +71,18 @@ export function createPromptInput(deps: PromptInputDeps) {
     const chat = store.chat(api.conversationId);
     if (publicResearch.get(chat.id)) {
       const research = publicResearch.assertCurrent(chat.id);
+      const tregEnabled = Boolean(research.account && deps.tregEnabled?.(research.account));
       const messages: RequestMessage[] = [
         {
           role: 'system',
           content: '',
           timestamp: 0,
           sections: { public_research: PUBLIC_RESEARCH_SYSTEM },
-          toolsAdded: deps.publicToolDefinitions().map(({ name, description, parameters }) => ({
-            name,
-            description,
-            parameters,
-          })),
+          toolsAdded: deps
+            .publicToolDefinitions()
+            .map(({ name, description, parameters }) =>
+              searchToolForAccount({ name, description, parameters }, tregEnabled),
+            ),
           toolsRemoved: [],
         },
         ...request.messages.filter((message) => message.role !== 'system'),
@@ -485,6 +486,7 @@ export function createPromptInput(deps: PromptInputDeps) {
       hidden.add('starling_read');
     handoff = filterSystemTools(handoff, {
       hidden,
+      tregEnabled: Boolean(account && deps.tregEnabled?.(account)),
       allowHeartbeats: deps.heartbeatsAvailable ? deps.heartbeatsAvailable() : true,
       allowBotHeartbeat: deps.botHasHeartbeat ? deps.botHasHeartbeat(chat.botId) : true,
       isHeartbeatTask: Boolean(deps.isHeartbeatTask?.(chat.id)),

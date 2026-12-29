@@ -38470,6 +38470,33 @@
           "storage": {
             "type": "boolean"
           },
+          "treg": {
+            "properties": {
+              "connected": {
+                "type": "boolean"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "last4": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "readable": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "connected",
+              "enabled"
+            ],
+            "type": "object"
+          },
           "unknownHolds": {
             "items": {
               "properties": {
@@ -38562,23 +38589,43 @@
       },
       "WebSearchKey": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "properties": {
-          "key": {
-            "maxLength": 2000,
-            "minLength": 1,
-            "type": "string"
+        "anyOf": [
+          {
+            "properties": {
+              "key": {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              "provider": {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "provider",
+              "key"
+            ],
+            "type": "object"
           },
-          "provider": {
-            "maxLength": 200,
-            "minLength": 1,
-            "type": "string"
+          {
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "provider": {
+                "const": "treg",
+                "type": "string"
+              }
+            },
+            "required": [
+              "provider",
+              "enabled"
+            ],
+            "type": "object"
           }
-        },
-        "required": [
-          "provider",
-          "key"
-        ],
-        "type": "object"
+        ]
       },
       "WebSearchKeyRemove": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",

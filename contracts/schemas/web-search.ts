@@ -3,6 +3,14 @@ import { UnknownSpendHold } from './spend-holds.ts';
 import type { WebSearch as WebSearchValue } from '../generated/api-types.generated.ts';
 
 export const WebSearch = z.looseObject({
+  treg: z
+    .strictObject({
+      connected: z.boolean(),
+      enabled: z.boolean(),
+      readable: z.boolean().nullable(),
+      last4: z.string().nullable(),
+    })
+    .optional(),
   provider: z.string(),
   label: z.string(),
   price: z.string(),
