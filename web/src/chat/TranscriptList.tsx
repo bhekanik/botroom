@@ -114,13 +114,30 @@ function revealActivity(
   }
 }
 
-function TranscriptEntry({
+const TranscriptEntry = memo(function TranscriptEntry({
   initialArrival,
+  row,
+  render,
+  marginTop,
   ...props
-}: ComponentProps<'div'> & { initialArrival: boolean }) {
+}: ComponentProps<'div'> & {
+  initialArrival: boolean;
+  row: Row;
+  render: Props['render'];
+  marginTop: number;
+}) {
   const [history] = useState(() => !initialArrival);
-  return <div data-history={history || undefined} {...props} />;
-}
+  return (
+    <div
+      data-history={history || undefined}
+      data-row-key={row.key}
+      style={{ position: 'relative', display: 'flow-root', marginTop }}
+      {...props}
+    >
+      {render(row)}
+    </div>
+  );
+});
 
 type Props = {
   rows: Row[];
@@ -406,16 +423,11 @@ export const TranscriptList = memo(
               initialArrival={arriving}
               key={item.key}
               data-index={item.index}
-              data-row-key={row.key}
               ref={virtual.measureElement}
-              style={{
-                position: 'relative',
-                display: 'flow-root',
-                marginTop: item.start - (items[index - 1]?.end ?? margin),
-              }}
-            >
-              {render(row)}
-            </TranscriptEntry>
+              row={row}
+              render={render}
+              marginTop={item.start - (items[index - 1]?.end ?? margin)}
+            />
           );
         })}
       </div>
