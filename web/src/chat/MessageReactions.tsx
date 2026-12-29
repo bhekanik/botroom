@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { AnimatePresence, domAnimation, LazyMotion, useIsPresent } from 'motion/react';
+import * as m from 'motion/react-m';
+import { prefersReducedMotion } from '@/decision-cards';
 import { SmilePlus } from 'lucide-react';
 import type { MessageTarget } from '../../../contracts/generated/api-types.generated.ts';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -15,6 +18,26 @@ const choices = [
   { emoji: '🙏', name: 'Thanks' },
 ];
 
+function Reaction({ children }: { children: ReactNode }) {
+  const present = useIsPresent();
+  const reduced = prefersReducedMotion();
+  const hidden = reduced ? { opacity: 0 } : { opacity: 0, x: -6, scale: 0.88 };
+  return (
+    <LazyMotion features={domAnimation}>
+      <m.div
+        inert={!present}
+        className="inline-flex origin-left"
+        initial={hidden}
+        animate={{ opacity: 1, x: 0, scale: 1 }}
+        exit={hidden}
+        transition={{ duration: reduced ? 0.08 : present ? 0.16 : 0.12, ease: [0.2, 0.8, 0.2, 1] }}
+      >
+        {children}
+      </m.div>
+    </LazyMotion>
+  );
+}
+
 export function MessageReactions({
   target,
   writable,
@@ -26,17 +49,20 @@ export function MessageReactions({
     [open, setOpen] = useState(false);
   const message = target && interaction?.message(target);
   if (!target || !interaction) return null;
+  const loading = !message && !interaction.readFailed;
   const mine = message?.reactions.find((reaction) => reaction.mine)?.emoji;
   return (
     <>
       {writable && (
         <Popover open={open} onOpenChange={setOpen}>
-          <IconTip label="React">
+          <IconTip label={loading ? 'Loading reactions' : 'React'}>
             <PopoverTrigger
               render={
                 <Button
                   aria-label="React"
-                  disabled={(!message && !interaction.readFailed) || interaction.pending}
+                  disabled={loading || interaction.pending}
+                  focusableWhenDisabled
+                  aria-busy={loading || interaction.saving(target) || undefined}
                   variant="ghost"
                   size="icon-sm"
                   className="text-foreground/75 pointer-coarse:size-11"
@@ -71,9 +97,9 @@ export function MessageReactions({
                   aria-label={name}
                   aria-pressed={mine === emoji}
                   disabled={interaction.pending}
-                  onClick={async () => {
-                    if (await interaction.choose(target, mine === emoji ? null : emoji))
-                      setOpen(false);
+                  onClick={() => {
+                    setOpen(false);
+                    void interaction.choose(target, mine === emoji ? null : emoji);
                   }}
                   variant="ghost"
                   size="icon-lg"
@@ -86,24 +112,29 @@ export function MessageReactions({
           </PopoverContent>
         </Popover>
       )}
-      {message?.reactions.map((reaction) => (
-        <Button
-          key={reaction.emoji}
-          aria-label={`${reaction.emoji}, ${reaction.count} ${reaction.count === 1 ? 'reaction' : 'reactions'}${reaction.mine ? ', including yours. Remove reaction' : ''}`}
-          aria-pressed={reaction.mine}
-          disabled={!writable || interaction.pending}
-          onClick={() => {
-            void interaction.choose(target, reaction.mine ? null : reaction.emoji);
-          }}
-          variant="outline"
-          className="ml-1 h-auto min-h-9 min-w-11 gap-1 rounded-full border-border bg-card px-2 text-base font-normal aria-pressed:border-primary/50 aria-pressed:bg-card disabled:opacity-75"
-        >
-          {reaction.emoji}
-          {reaction.count > 1 && (
-            <span className="text-xs text-muted-foreground">{reaction.count}</span>
-          )}
-        </Button>
-      ))}
+      {message && (
+        <AnimatePresence initial={false}>
+          {message.reactions.map((reaction) => (
+            <Reaction key={reaction.emoji}>
+              <Button
+                aria-label={`${reaction.emoji}, ${reaction.count} ${reaction.count === 1 ? 'reaction' : 'reactions'}${reaction.mine ? ', including yours. Remove reaction' : ''}`}
+                aria-pressed={reaction.mine}
+                disabled={!writable || interaction.pending}
+                onClick={() => {
+                  void interaction.choose(target, reaction.mine ? null : reaction.emoji);
+                }}
+                variant="outline"
+                className="ml-1 h-auto min-h-9 min-w-11 gap-1 pointer-coarse:min-h-11 rounded-full border-border bg-card px-2 text-base font-normal aria-pressed:border-primary/50 aria-pressed:bg-card disabled:opacity-75"
+              >
+                {reaction.emoji}
+                {reaction.count > 1 && (
+                  <span className="text-xs text-muted-foreground">{reaction.count}</span>
+                )}
+              </Button>
+            </Reaction>
+          ))}
+        </AnimatePresence>
+      )}
     </>
   );
 }

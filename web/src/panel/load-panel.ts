@@ -1,2 +1,5 @@
-export const preloadPanel = () =>
-  import('./BotPanelView').then((module) => ({ default: module.BotPanelView }));
+import { lazyView } from '@/lib';
+
+export const { Component: PanelPages, preload: preloadPanel } = lazyView(() =>
+  import('./PanelPages').then((module) => module.PanelPages),
+);

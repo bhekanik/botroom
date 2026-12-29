@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { newActionId, errorMessage } from '@/data';
-import { cn, runInOrder } from '@/lib';
+import { cn, haptic, runInOrder } from '@/lib';
 import type { Row } from '@/transcript';
 import {
   messageInteractionKey,
@@ -18,7 +18,12 @@ import {
   readMessageInteractions,
   setMessageReaction,
 } from './message-interactions-api';
-import { chooseReaction, ReactionRecovery, reactionKeepsOperation } from './reaction-recovery';
+import {
+  chooseReaction,
+  pendingReaction,
+  ReactionRecovery,
+  reactionKeepsOperation,
+} from './reaction-recovery';
 import type {
   MessageQuote,
   MessageTarget,
@@ -33,6 +38,7 @@ type MessageState = MessageInteractionsView['messages'][number];
 type Interaction = {
   message: (target: MessageTarget) => MessageState | undefined;
   pending: boolean;
+  saving: (target: MessageTarget) => boolean;
   readFailed: boolean;
   reload: () => void;
   choose: (target: MessageTarget, emoji: string | null) => Promise<boolean>;
@@ -125,10 +131,10 @@ export function MessageInteractionScope({
       if (!chatId || !context || inFlight.current) return false;
       inFlight.current = true;
       setPending(true);
-      await client.cancelQueries({ queryKey });
       try {
         recovery.save(context, storageId!, input);
         setUnconfirmed(input);
+        await client.cancelQueries({ queryKey });
         const result = await setMessageReaction(chatId, input, scope);
         recovery.clear(context, storageId!, input.operationId);
         if (current.current.chatId !== storageId || current.current.context !== context)
@@ -175,6 +181,7 @@ export function MessageInteractionScope({
         toast.show('Confirm your pending reaction before choosing another.');
         return false;
       }
+      if (choice.disposition === 'new' && !inFlight.current) haptic('reaction');
       return submit(choice.input);
     },
     [chatId, storageId, context, messages, recovery, submit, toast],
@@ -189,7 +196,14 @@ export function MessageInteractionScope({
   }, [context, storageId, unconfirmed, recovery]);
   const value = useMemo<Interaction>(
     () => ({
-      message: (target) => messages.get(messageTargetKey(target)),
+      message: (target) => {
+        const message = messages.get(messageTargetKey(target));
+        return pending && unconfirmed && message ? pendingReaction(message, unconfirmed) : message;
+      },
+      saving: (target) =>
+        pending &&
+        !!unconfirmed &&
+        messageTargetKey(target) === messageTargetKey(unconfirmed.target),
       pending,
       readFailed: query.isError,
       reload,
@@ -209,22 +223,24 @@ export function MessageInteractionScope({
 export function ReactionRecoveryNotice() {
   const value = useMessageInteraction();
   if (!value?.unconfirmed) return null;
+  if (value.pending)
+    return (
+      <span role="status" className="sr-only">
+        Saving your reaction…
+      </span>
+    );
   return (
     <div
       role="status"
       className="flex shrink-0 items-center justify-center gap-2 px-4 py-2 text-xs text-muted-foreground"
     >
-      {value.pending ? 'Saving your reaction…' : 'Your last reaction is not confirmed.'}
-      {!value.pending && (
-        <>
-          <Button onClick={value.retry} variant="link" className="min-h-11 font-normal">
-            Try again
-          </Button>
-          <Button onClick={value.dismiss} variant="link" className="min-h-11 font-normal">
-            Cancel
-          </Button>
-        </>
-      )}
+      Your last reaction is not confirmed.
+      <Button onClick={value.retry} variant="link" className="min-h-11 font-normal">
+        Try again
+      </Button>
+      <Button onClick={value.dismiss} variant="link" className="min-h-11 font-normal">
+        Cancel
+      </Button>
     </div>
   );
 }

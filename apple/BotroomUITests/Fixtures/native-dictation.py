@@ -48,12 +48,16 @@ def voice():
     saved, control = world['voice'], world['control']
     ready = not control.get('notSetUp')
     return {'storage': True, 'premiumAllowed': True, 'ttsEngine': 'browser', 'ttsFallback': None, 'voice': 'aura', 'speed': 1, 'autoRead': False, **saved,
+            'callEngine': 'call-auto', 'callFallback': None,
             'voices': [], 'languages': [{'value': value, 'label': label} for value, label in LANGUAGES], 'keys': {},
             'providers': [{'id': i, 'kind': kind, 'label': label, 'price': price, 'privacy': {'status': 'no-processor' if i in ('browser', 'self') else 'dpa', 'note': 'Runs on your own computer.' if i in ('browser', 'self') else 'Kept 30 days for abuse checks.'},
                            'ownerOnly': False, 'selfHosted': i == 'self', 'builtIn': i == 'browser', 'optionalCredential': False, 'fields': [], 'setup': {'steps': [], 'cost': price},
+                           'deprecation': None, 'caveat': None, 'tokenHelp': None,
+                           'credential': {'groq': 'groq', 'nova': 'deepgram'}.get(i), 'credentialLabel': {'groq': 'Groq API key', 'nova': 'Deepgram API key'}.get(i),
                            'state': state if ready or i != 'groq' else 'not-set-up', 'reason': None, 'config': {}, 'languages': None if i != 'groq' else '99 languages, detected automatically.',
                            'isDefault': i in (saved['sttProvider'], 'browser'), 'isFallback': i == saved['sttFallback']} for i, kind, label, state, price in PROVIDERS],
-            'ready': {'stt': {'provider': saved['sttProvider'], 'ok': ready, 'state': 'ready' if ready else 'not-set-up', 'reason': None if ready else 'Add your Groq key first.'},
+            'ready': {'call': {'provider': 'call-auto', 'ok': True, 'state': 'ready', 'reason': None},
+                      'stt': {'provider': saved['sttProvider'], 'ok': ready, 'state': 'ready' if ready else 'not-set-up', 'reason': None if ready else 'Add your Groq key first.'},
                       'tts': {'provider': 'browser', 'ok': True, 'state': 'ready', 'reason': None}},
             'limits': {'maxRecordingSeconds': control.get('maxSeconds', 120), 'maxSpeakChars': 1800}, 'cap': {'capMicros': None, 'spentMicros': 0, 'state': 'ok'}}
 

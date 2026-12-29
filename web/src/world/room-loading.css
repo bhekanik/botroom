@@ -1,0 +1,34 @@
+.room-loading,
+.ws-stage-backdrop {
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: linear-gradient(#302820, #473528 44%, #2c201a 44%, #181310);
+}
+
+.room-loading::before,
+.ws-stage-backdrop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--wr-day-opacity);
+  background:
+    radial-gradient(ellipse at 69% 20%, #fff6dd96, transparent 62%),
+    linear-gradient(#88715a, #bca485 44%, #89664b 44%, #4a3427);
+}
+
+.room-loading {
+  position: absolute;
+  z-index: 4001;
+  pointer-events: none;
+  --wr-day-opacity: var(--room-light);
+}
+
+.dark .room-loading {
+  --wr-day-opacity: calc(var(--room-light) * 0.12);
+}
+
+[data-home] + .room-loading {
+  opacity: 0;
+  transition: opacity 160ms var(--ease-quiet);
+}

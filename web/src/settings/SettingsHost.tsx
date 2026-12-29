@@ -1,14 +1,10 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useShortcut, LAYER_SELECTOR } from '@/shortcuts';
 import { useSearch } from '@tanstack/react-router';
 import { useWorkspace } from '@/workspace-context';
 import { useSettingsNavigation } from '@/routes';
 import type { SettingsParam } from '@/routes';
-import { loadSettingsDialog } from './preload-settings';
-
-const SettingsDialog = lazy(() =>
-  loadSettingsDialog().then((module) => ({ default: module.SettingsDialog })),
-);
+import { SettingsDialog } from './preload-settings';
 
 export function SettingsHost() {
   const { settings } = useSearch({ strict: false }) as { settings?: SettingsParam };

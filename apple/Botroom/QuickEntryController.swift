@@ -2,6 +2,7 @@
 import AppKit
 import BotroomCore
 import BotroomDesign
+import BotroomFeatures
 import Carbon.HIToolbox
 import SwiftUI
 
@@ -15,6 +16,7 @@ final class QuickEntryController: NSObject, NSWindowDelegate {
   private var hotKeyRef: EventHotKeyRef?
   private var eventHandlerRef: EventHandlerRef?
   private var panel: NSPanel?
+  private var presentation: QuickEntryPresentation?
   private var roomProvider: (() -> RoomStore?)?
   private var openBotHandler: ((String, String) -> Void)?
 
@@ -56,14 +58,14 @@ final class QuickEntryController: NSObject, NSWindowDelegate {
   }
 
   func toggle() {
-    if let panel, panel.isVisible {
+    if presentation?.visible == true, panel?.isVisible == true {
       close()
     } else {
       open(prefill: nil, botId: nil)
     }
   }
 
-  func open(prefill: String? = nil, botId: String? = nil) {
+  func open(prefill: String? = nil, botId: String? = nil, fromMenu: Bool = false) {
     guard let room = roomProvider?() else {
       NSApp.activate()
       return
@@ -74,24 +76,27 @@ final class QuickEntryController: NSObject, NSWindowDelegate {
       return
     }
     let selected = botId.flatMap { id in bots.first(where: { $0.id == id })?.id } ?? bots[0].id
+    let visit = QuickEntryPresentation()
+    presentation = visit
     let contentView = QuickEntryView(
-      bots: bots,
+      presentation: visit, bots: bots,
       initialBotId: selected,
       initialText: prefill ?? "",
-      onSend: { [weak self] chosenBotId, text in
-        guard let room = self?.roomProvider?() else { return false }
-        let chatId = await room.sendQuickMessage(botId: chosenBotId, text: text)
+      onSend: { [weak self, weak room] chosenBotId, text, operationID in
+        guard let room, self?.presentation === visit, visit.visible, self?.roomProvider?() === room else { return nil }
+        let chatId = await room.sendQuickMessage(botId: chosenBotId, text: text, operationId: operationID)
+        guard self?.presentation === visit, visit.visible, self?.roomProvider?() === room else { return nil }
         return chatId != nil
       },
-      onOpenConversation: { [weak self] chosenBotId in
-        guard let room = self?.roomProvider?() else { return }
+      onOpenConversation: { [weak self, weak room] chosenBotId in
+        guard let room, self?.presentation === visit, visit.visible, self?.roomProvider?() === room else { return }
         if let chatId = room.chatIds[chosenBotId] {
           self?.openBotHandler?(chosenBotId, chatId)
         }
         self?.close()
       },
       onClose: { [weak self] in
-        self?.close()
+        if self?.presentation === visit { self?.close() }
       }
     )
     let hosting = NSHostingController(rootView: contentView)
@@ -119,13 +124,49 @@ final class QuickEntryController: NSObject, NSWindowDelegate {
       panel = created
       window = created
     }
-    positionPanel(window)
-    NSApp.activate(ignoringOtherApps: true)
+    window.animationBehavior = .none
+    window.ignoresMouseEvents = false
+    let pointer = NSEvent.mouseLocation
+    let screen = NSScreen.screens.first { $0.frame.contains(pointer) } ?? NSScreen.main
+    let destination = screen.map { QuickEntryPresentation.frame(in: $0.visibleFrame, size: window.frame.size) } ?? window.frame
+    visit.window = window
+    if fromMenu {
+      visit.offset.width = max(-40, min(40, (pointer.x - destination.midX) * 0.1))
+    }
+    if !window.isVisible || window.screen != screen {
+      window.alphaValue = 0
+      window.setFrame(reduced ? destination : visit.raised(destination), display: false)
+    }
     window.makeKeyAndOrderFront(nil)
+    animate(visit, to: destination, visible: true)
+  }
+
+  private var reduced: Bool {
+    NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || UserDefaults.standard.bool(forKey: "appearance.reduceMotion")
   }
 
   func close() {
-    panel?.orderOut(nil)
+    guard let panel, let presentation, presentation.visible else { return }
+    panel.ignoresMouseEvents = true
+    animate(presentation, to: reduced ? panel.frame : presentation.raised(panel.frame), visible: false)
+  }
+
+  private func animate(_ visit: QuickEntryPresentation, to frame: NSRect, visible: Bool) {
+    guard let window = visit.window else { return }
+    visit.visible = visible
+    NSAnimationContext.runAnimationGroup { context in
+      context.duration = reduced ? 0.08 : visit.duration
+      context.timingFunction = CAMediaTimingFunction(name: visible ? .easeOut : .easeIn)
+      window.animator().alphaValue = visible ? 1 : 0
+      window.animator().setFrame(frame, display: true)
+    } completionHandler: { [weak self] in
+      guard !visible else { return }
+      Task { @MainActor in
+        guard let self, self.presentation === visit else { return }
+        visit.window?.orderOut(nil)
+        self.presentation = nil
+      }
+    }
   }
 
   private func sortedBots(in room: RoomStore) -> [RosterBot] {
@@ -136,14 +177,6 @@ final class QuickEntryController: NSObject, NSWindowDelegate {
       if aPin != bPin { return aPin }
       return a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
     }
-  }
-
-  private func positionPanel(_ window: NSPanel) {
-    let screen = NSScreen.main ?? NSScreen.screens.first
-    guard let frame = screen?.visibleFrame else { return }
-    let x = frame.midX - window.frame.width / 2
-    let y = frame.maxY - window.frame.height - 120
-    window.setFrameOrigin(NSPoint(x: x, y: y))
   }
 
   @objc func sendSelectionToBotroom(
@@ -167,32 +200,50 @@ private final class QuickEntryPanel: NSPanel {
   override var canBecomeMain: Bool { false }
 }
 
+@MainActor @Observable private final class QuickEntryPresentation {
+  weak var window: NSWindow?
+  var visible = false
+  var offset = CGSize(width: 0, height: 18)
+  var duration: TimeInterval { visible ? 0.14 : 0.16 }
+
+  static func frame(in screen: NSRect, size: NSSize) -> NSRect {
+    NSRect(x: screen.midX - size.width / 2, y: max(screen.minY, screen.maxY - screen.height / 4 - size.height),
+           width: size.width, height: size.height)
+  }
+
+  func raised(_ frame: NSRect) -> NSRect {
+    frame.offsetBy(dx: offset.width, dy: offset.height)
+  }
+}
+
 private struct QuickEntryView: View {
+  let presentation: QuickEntryPresentation
   let bots: [RosterBot]
-  let onSend: (String, String) async -> Bool
+  let onSend: (String, String, String) async -> Bool?
   let onOpenConversation: (String) -> Void
   let onClose: () -> Void
 
-  @State private var selectedBotId: String
-  @State private var text: String
-  @State private var sending = false
-  @State private var statusText: String?
+  @State private var draft: QuickMessageDraft
+  @Environment(\.accessibilityReduceMotion) private var systemReduced
+  @AppStorage("appearance.reduceMotion") private var appReduced = false
+  private var reduced: Bool { systemReduced || appReduced }
   @FocusState private var focused: Bool
 
   init(
+    presentation: QuickEntryPresentation,
     bots: [RosterBot],
     initialBotId: String,
     initialText: String,
-    onSend: @escaping (String, String) async -> Bool,
+    onSend: @escaping (String, String, String) async -> Bool?,
     onOpenConversation: @escaping (String) -> Void,
     onClose: @escaping () -> Void
   ) {
+    self.presentation = presentation
     self.bots = bots
     self.onSend = onSend
     self.onOpenConversation = onOpenConversation
     self.onClose = onClose
-    _selectedBotId = State(initialValue: initialBotId)
-    _text = State(initialValue: initialText)
+    _draft = State(initialValue: QuickMessageDraft(bot: initialBotId, text: initialText))
   }
 
   var body: some View {
@@ -202,19 +253,24 @@ private struct QuickEntryView: View {
           HStack(spacing: 6) {
             ForEach(bots) { bot in
               Button {
-                selectedBotId = bot.id
+                guard draft.bot != bot.id else { return }
+                Haptics.play(.selection)
+                draft.bot = bot.id
+                focused = true
               } label: {
                 Text(bot.name)
                   .font(Typography.caption)
                   .padding(.horizontal, 10)
                   .padding(.vertical, 5)
                   .background(
-                    selectedBotId == bot.id ? Palette.primary : Palette.accent,
+                    draft.bot == bot.id ? Palette.primary : Palette.accent,
                     in: Capsule()
                   )
-                  .foregroundStyle(selectedBotId == bot.id ? Palette.primaryForeground : Palette.foreground)
+                  .foregroundStyle(draft.bot == bot.id ? Palette.primaryForeground : Palette.foreground)
+                  .animation(TactileMotion.change(reduced: reduced), value: draft.bot == bot.id)
               }
-              .buttonStyle(.plain)
+              .buttonStyle(TactilePressStyle(scale: 0.98, hoverCornerRadius: 12))
+              .accessibilityAddTraits(draft.bot == bot.id ? .isSelected : [])
             }
           }
         }
@@ -223,88 +279,83 @@ private struct QuickEntryView: View {
             .font(Typography.caption)
             .foregroundStyle(Palette.muted)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TactilePressStyle(scale: 1, hoverCornerRadius: 6))
       }
 
-      TextField("Ask \(selectedBotName)…", text: $text, axis: .vertical)
+      TextField("Ask \(selectedBotName)…", text: $draft.text, axis: .vertical)
         .textFieldStyle(.plain)
         .font(Typography.body)
         .lineLimit(2...6)
         .focused($focused)
         .onSubmit {
-          if !sending { send() }
+          send()
         }
 
       HStack {
-        if let statusText {
-          Text(statusText)
-            .font(Typography.caption)
-            .foregroundStyle(Palette.muted)
-        } else {
-          Text("Return to send · Esc to close")
-            .font(Typography.caption)
-            .foregroundStyle(Palette.muted)
-        }
+        Text(draft.status ?? "Return to send · Esc to close")
+          .font(Typography.caption)
+          .foregroundStyle(Palette.muted)
+          .lineLimit(2)
+          .contentTransition(.opacity)
+          .animation(TactileMotion.change(reduced: reduced), value: draft.status)
         Spacer()
         Button("Open chat") {
-          onOpenConversation(selectedBotId)
+          onOpenConversation(draft.bot)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TactilePressStyle(scale: 1, hoverCornerRadius: 6))
         .font(Typography.caption)
         .foregroundStyle(Palette.muted)
 
         Button {
           send()
         } label: {
-          if sending {
-            ProgressView().controlSize(.small)
-          } else {
-            Label("Send", systemImage: "arrow.up.circle.fill")
-              .font(Typography.meta.weight(.semibold))
-          }
+          Label("Send", systemImage: "arrow.up.circle.fill")
+            .font(Typography.meta.weight(.semibold))
+            .opacity(draft.sending ? 0 : 1)
+            .overlay { if draft.sending { ProgressView().controlSize(.small) } }
+            .animation(TactileMotion.change(reduced: reduced), value: draft.sending)
         }
         .buttonStyle(.borderedProminent)
-        .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        .accessibilityLabel(draft.sending ? "Sending" : "Send")
+        .disabled(!draft.canSend)
       }
     }
     .padding(16)
     .frame(width: 520)
     .botroomGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: false)
+    .scaleEffect(presentation.visible || reduced ? 1 : 0.98, anchor: .top)
+    .animation(reduced ? nil : presentation.visible ? .easeOut(duration: presentation.duration) : .easeIn(duration: presentation.duration),
+               value: presentation.visible)
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Quick message to Botroom")
     .onAppear { focused = true }
     .onExitCommand { onClose() }
+    .task(id: draft.sent) {
+      guard let receipt = draft.sent else { return }
+      try? await Task.sleep(for: .milliseconds(350))
+      if !Task.isCancelled, draft.sent == receipt { onClose() }
+    }
   }
 
   private var selectedBotName: String {
-    bots.first(where: { $0.id == selectedBotId })?.name ?? "Botroom"
+    bots.first(where: { $0.id == draft.bot })?.name ?? "Botroom"
   }
 
   private func attachClipboard() {
     guard let clip = NSPasteboard.general.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines),
           !clip.isEmpty else { return }
-    if text.isEmpty {
-      text = clip
-    } else {
-      text += "\n\n\(clip)"
-    }
+    draft.text = draft.text.isEmpty ? clip : draft.text + "\n\n\(clip)"
+    focused = true
   }
 
   private func send() {
-    let payload = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !payload.isEmpty else { return }
-    sending = true
-    statusText = "Sending to \(selectedBotName)…"
-    let target = selectedBotId
+    let name = selectedBotName
+    guard presentation.visible, let request = draft.begin(name: name) else { return }
+    focused = true
     Task {
-      let ok = await onSend(target, payload)
-      sending = false
-      if ok {
-        statusText = "Sent to \(selectedBotName)"
-        try? await Task.sleep(for: .milliseconds(350))
-        onClose()
-      } else {
-        statusText = "Could not send. Try again."
+      let accepted = await onSend(request.bot, request.payload, request.id)
+      if let cue = draft.finish(request, accepted: accepted), presentation.visible, presentation.window?.isKeyWindow == true {
+        Haptics.play(cue)
       }
     }
   }

@@ -4,7 +4,7 @@ import type { WorkspaceValue } from '@/workspace-context';
 import type { Row } from '@/transcript';
 import type { TranscriptHandle } from './TranscriptList';
 import { sendingInto } from './send-feedback';
-import { useSettleTimers } from './use-settle-timers';
+import { scrollTranscript, useLatestScroll } from './use-latest-scroll';
 
 type Followed = {
   chat: string | undefined;
@@ -16,12 +16,7 @@ type Followed = {
 };
 
 const RAPID_FOLLOW_MS = 350;
-
-function scrollTranscript(element: HTMLElement, top: number, smooth = false) {
-  if (typeof element.scrollTo === 'function')
-    element.scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
-  else element.scrollTop = top;
-}
+const NEAR_BOTTOM = 120;
 
 const wasPrepended = (before: Followed, chatId: string, rows: Row[]) =>
   before.chat === chatId &&
@@ -57,42 +52,52 @@ export function useTranscriptScroll({
   card: string | undefined;
   at: string | undefined;
 }) {
-  const nearBottom = useRef(true);
   const landed = useRef<string | null>(null);
   const moved = useRef(false);
   const dividerWanted = useRef<string | null>(null);
   const [dividerJump, setDividerJump] = useState(0);
   const sentAt = useRef<number | null>(null);
   const intentAt = useRef(0);
-  const following = useRef(false);
   const followed = useRef<Followed>({
     chat: undefined,
     count: 0,
     streaming: false,
     at: 0,
   });
-  const settle = useSettleTimers(chatId);
+  const {
+    nearBottom,
+    following,
+    showLatest,
+    setShowLatest,
+    trackScroll,
+    restoreReadingLine,
+    finishScroll,
+    interrupt,
+    settle,
+    jumpToLatest: jump,
+  } = useLatestScroll(scroller, chatId, NEAR_BOTTOM);
+  const jumpToLatest = () => {
+    moved.current = true;
+    jump();
+  };
   const markIntent = () => {
     moved.current = true;
     intentAt.current = performance.now();
-    if (following.current) {
-      following.current = false;
-      const element = scroller.current;
-      if (element) scrollTranscript(element, element.scrollTop);
-    }
+    interrupt();
   };
   const followCard = useCallback(
     (since: number) => {
       const el = scroller.current;
       if (el && nearBottom.current && intentAt.current <= since) el.scrollTop = el.scrollHeight;
     },
-    [scroller],
+    [scroller, nearBottom],
   );
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el || loadingChat || !chatId || anchorPending) return;
     if (landed.current !== chatId) {
       landed.current = chatId;
+      setShowLatest(false);
       moved.current = false;
       following.current = false;
       settle.stop();
@@ -157,6 +162,9 @@ export function useTranscriptScroll({
     scroller,
     list,
     dividerJump,
+    following,
+    nearBottom,
+    setShowLatest,
   ]);
   const beginLanding = useCallback(() => {
     moved.current = true;
@@ -167,5 +175,16 @@ export function useTranscriptScroll({
     dividerWanted.current = chatId ?? null;
     setDividerJump((jump) => jump + 1);
   }, [chatId]);
-  return { nearBottom, following, moved, markIntent, followCard, beginLanding, landOnDivider };
+  return {
+    moved,
+    markIntent,
+    followCard,
+    beginLanding,
+    landOnDivider,
+    trackScroll,
+    restoreReadingLine,
+    finishScroll,
+    showLatest,
+    jumpToLatest,
+  };
 }

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { loadJournalEntry, type Row } from '@/transcript';
 import { useToast } from '@/components';
@@ -11,6 +11,7 @@ export const ENTRY_GONE = 'That entry is no longer in this conversation.';
 const LOOK_FRAMES = 150;
 
 export function useEntryLanding({
+  at,
   chatId,
   ready,
   rows,
@@ -18,6 +19,7 @@ export function useEntryLanding({
   scroller,
   begin,
 }: {
+  at: string | undefined;
   chatId: string | null;
   ready: boolean;
   rows: Row[];
@@ -25,7 +27,6 @@ export function useEntryLanding({
   scroller: RefObject<HTMLDivElement | null>;
   begin: () => void;
 }) {
-  const { at } = useSearch({ strict: false });
   const navigate = useNavigate();
   const client = useQueryClient();
   const toast = useToast();

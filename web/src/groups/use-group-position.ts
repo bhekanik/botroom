@@ -1,5 +1,5 @@
-import { pulseTarget } from '@/chat';
-import { useCallback, useLayoutEffect, useRef, type UIEvent } from 'react';
+import { pulseTarget, useLatestScroll } from '@/chat';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { errorMessage, loadGroupSource, type Transcript } from '@/data';
@@ -14,7 +14,16 @@ export function useGroupPosition(groupId: string, transcript: Transcript | undef
   const toast = useToast();
   const scroller = useRef<HTMLDivElement>(null);
   const sourceNodes = useRef(new Map<string, HTMLLIElement>());
-  const followingBottom = useRef(true);
+  const {
+    nearBottom: followingBottom,
+    following,
+    showLatest,
+    setShowLatest,
+    jumpToLatest,
+    trackScroll,
+    finishScroll,
+    interrupt,
+  } = useLatestScroll(scroller, groupId, 80);
   const reveal = useCallback(
     (target: MessageTarget) => {
       followingBottom.current = false;
@@ -33,7 +42,7 @@ export function useGroupPosition(groupId: string, transcript: Transcript | undef
         })
         .catch((error) => toast.show(errorMessage(error)));
     },
-    [client, groupId, toast],
+    [client, groupId, toast, followingBottom],
   );
   const landed = useRef<string | null>(null);
   useLayoutEffect(() => {
@@ -62,23 +71,39 @@ export function useGroupPosition(groupId: string, transcript: Transcript | undef
       void loadGroupSource(client, groupId, card)
         .catch(() => undefined)
         .then(() => requestAnimationFrame(land));
-  }, [card, transcript, groupId, client, navigate, toast]);
-  const onScroll = (event: UIEvent<HTMLDivElement>) => {
-    const node = event.currentTarget;
-    followingBottom.current = node.scrollHeight - node.clientHeight - node.scrollTop < 80;
-  };
+  }, [card, transcript, groupId, client, navigate, toast, followingBottom]);
   const follow = () => {
+    following.current = false;
     followingBottom.current = true;
+    setShowLatest(false);
   };
-  return { scroller, sourceNodes, followingBottom, reveal, onScroll, follow };
+  const scrollEvents = {
+    onScroll: trackScroll,
+    onScrollEnd: finishScroll,
+    onWheel: interrupt,
+    onTouchStart: interrupt,
+    onPointerDown: interrupt,
+    onKeyDown: interrupt,
+  };
+  return {
+    scroller,
+    sourceNodes,
+    followingBottom,
+    following,
+    reveal,
+    scrollEvents,
+    showLatest,
+    jumpToLatest,
+    follow,
+  };
 }
 
 export function useFollowNewest(
-  { scroller, followingBottom }: ReturnType<typeof useGroupPosition>,
+  { scroller, followingBottom, following }: ReturnType<typeof useGroupPosition>,
   count: number,
 ) {
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (el && followingBottom.current) el.scrollTop = el.scrollHeight;
-  }, [count, scroller, followingBottom]);
+    if (el && followingBottom.current && !following.current) el.scrollTop = el.scrollHeight;
+  }, [count, scroller, followingBottom, following]);
 }

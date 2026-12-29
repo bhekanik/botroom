@@ -35,21 +35,20 @@ export function useConversationNavigation({
   const client = useQueryClient();
   const toast = useToast();
   const { id, routeBot, routeChat, groupId } = route;
-  const panel = search.panel;
   const openChat = useCallback(
     (botId: string, chatId: string | null, card?: string) => {
-      const keep = !narrow && panel ? { panel } : {};
+      const keep = ({ panel }: WorkspaceSearch) => (!narrow && panel ? { panel } : {});
       void navigate(
         chatId
           ? {
               to: '/b/$botId/c/$chatId',
               params: { botId, chatId },
-              search: card ? { card, ...keep } : keep,
+              search: (prev) => (card ? { card, ...keep(prev) } : keep(prev)),
             }
           : { to: '/b/$botId', params: { botId }, search: keep },
       );
     },
-    [narrow, navigate, panel],
+    [narrow, navigate],
   );
   const openDesk = useCallback(
     async (botId: string, carry?: WorkspaceSearch) => {

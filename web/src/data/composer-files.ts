@@ -15,6 +15,7 @@ export type DraftFile = {
   truncated?: boolean;
   file?: Blob & { name?: string; type: string };
   controller?: AbortController;
+  removing?: boolean;
 };
 type Pending = {
   signature: string;
@@ -296,7 +297,12 @@ export class ComposerFiles {
   }
 
   async upload(scope: FileScope, item: DraftFile) {
-    if (scope.context !== this.context || !this.draft(scope.chatId).files.includes(item)) return;
+    if (
+      item.removing ||
+      scope.context !== this.context ||
+      !this.draft(scope.chatId).files.includes(item)
+    )
+      return;
     if (!item.file) {
       this.apply(item, { type: 'missingFile' });
       this.save();
@@ -308,6 +314,7 @@ export class ComposerFiles {
   }
 
   private async runUpload(scope: FileScope, item: DraftFile) {
+    if (item.removing || item.status !== 'uploading') return;
     if (scope.context !== this.context || !this.draft(scope.chatId).files.includes(item)) return;
     if (!item.file) {
       this.apply(item, { type: 'missingFile' });
@@ -349,12 +356,25 @@ export class ComposerFiles {
   }
 
   async remove(scope: FileScope, item: DraftFile) {
+    if (item.removing || scope.context !== this.context || !this.files(scope.chatId).includes(item))
+      return;
+    item.removing = true;
     item.controller?.abort();
-    const deleting = this.request(attachmentDeletePath(scope.chatId, item.id), {
-      method: 'POST',
-    });
-    if (item.status === 'error') void deleting.catch(() => {});
-    else await deleting;
+    this.changed();
+    try {
+      const deleting = this.request(attachmentDeletePath(scope.chatId, item.id), {
+        method: 'POST',
+      });
+      if (item.status === 'error') void deleting.catch(() => {});
+      else await deleting;
+    } catch (error) {
+      if (scope.context !== this.context || !this.files(scope.chatId).includes(item)) return;
+      item.removing = false;
+      if (item.status === 'uploading')
+        this.apply(item, { type: 'failed', aborted: true, message: '' });
+      this.save();
+      throw error;
+    }
     if (scope.context !== this.context) return;
     const draft = this.draft(scope.chatId);
     draft.files = draft.files.filter((file) => file !== item);
@@ -364,7 +384,7 @@ export class ComposerFiles {
   prepare(scope: FileScope, text: string): MessageInput {
     if (scope.context !== this.context) throw new Error('Account session changed.');
     const draft = this.draft(scope.chatId);
-    if (draft.files.some((file) => !SENDABLE_FILE_STATUSES.includes(file.status)))
+    if (draft.files.some((file) => file.removing || !SENDABLE_FILE_STATUSES.includes(file.status)))
       throw new Error('Wait for processing, retry or remove failed attachments.');
     const attachmentIds = draft.files.map((file) => file.id);
     const replyTo = draft.replyTo?.target;

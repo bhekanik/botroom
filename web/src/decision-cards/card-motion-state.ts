@@ -9,16 +9,11 @@ import {
   useRef,
   useState,
 } from 'react';
+import { prefersReducedMotion } from '@/lib';
 import type { Row, TranscriptSplit } from '@/transcript';
 
+export { prefersReducedMotion };
 export const SETTLE_MS = 240;
-
-export function prefersReducedMotion(): boolean {
-  return (
-    document.documentElement.classList.contains('reduce-motion') ||
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-  );
-}
 
 export type CardSpace = {
   settle: () => void;

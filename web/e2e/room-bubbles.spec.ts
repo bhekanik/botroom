@@ -43,8 +43,151 @@ test(
   },
 );
 
+test(
+  'Back returns to the lit room without loading the pictures again',
+  { tag: '@phone' },
+  async ({ page }, info) => {
+    await page.goto('/');
+    const room = page.locator('[data-world]');
+    const light = page.getByRole('button', { name: 'Toggle pendant light' });
+    await expect(light).toBeVisible();
+    const expected = (await room.getAttribute('data-lights')) === 'on' ? 'off' : 'on';
+    await light.click();
+    await expect(room).toHaveAttribute('data-lights', expected);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const plates = room.locator('.ws-plate');
+    const images = await plates.evaluateAll(async (elements) =>
+      Promise.all(
+        elements.map(async (element) => {
+          if (!(element instanceof HTMLImageElement)) throw new Error('Missing room picture');
+          await element.decode();
+          return element.src;
+        }),
+      ),
+    );
+    expect(images.length).toBeGreaterThan(0);
+    await page.locator('[data-bot-row]').filter({ hasText: 'InvestBot' }).first().click();
+    await expect(page.getByLabel('Message InvestBot', { exact: true })).toBeVisible();
+    await expect(light).toHaveCount(0);
+    await expect(page.getByRole('main')).toHaveCount(1);
+    await page.route(
+      (url) => images.includes(url.href),
+      (route) => route.abort(),
+    );
+    if (info.project.use.isMobile) await page.getByRole('link', { name: 'Back to bots' }).click();
+    else await page.getByRole('button', { name: 'Home', exact: true }).click();
+    await expect(light).toBeVisible();
+    await expect(room).toHaveAttribute('data-lights', expected);
+    await expect(page.getByRole('main')).toHaveCount(1);
+    await expect(plates).toHaveCount(images.length);
+    expect(
+      await plates.evaluateAll((elements) =>
+        elements.every(
+          (el) => el instanceof HTMLImageElement && el.complete && el.naturalWidth > 0,
+        ),
+      ),
+    ).toBe(true);
+  },
+);
+
+test('choosing another room keeps the current pictures until the last choice loads', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => sessionStorage.setItem('botroom.home.room', 'lounge'));
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/kitchen-(day|night).*webp/, async (route) => {
+    await pending;
+    await route.continue();
+  });
+  await page.route(/\/library-(day|night).*webp/, (route) => route.abort());
+  await page.goto('/');
+  const room = page.locator('[data-world]');
+  const pictures = room.locator('.ws-plates');
+  const choose = (name: string) =>
+    page.getByRole('group', { name: 'Room atmosphere' }).getByRole('button', { name, exact: true });
+  const visibleRoom = async (id: string) => {
+    await expect(room).toHaveAttribute('data-room', id);
+    await expect(pictures).toHaveCount(1);
+    await expect(pictures).toHaveCSS('opacity', '1');
+    await expect(pictures.locator('img').first()).toHaveAttribute(
+      'src',
+      new RegExp('/' + id + '-'),
+    );
+  };
+  await visibleRoom('lounge');
+  try {
+    await choose('Kitchen').click();
+    await expect(pictures).toHaveCount(2);
+    await expect(pictures.first()).toHaveCSS('opacity', '1');
+    await expect(pictures.last()).toHaveCSS('opacity', '0');
+    await expect(room).toHaveAttribute('data-room', 'lounge');
+    await choose('Studio').click();
+    await visibleRoom('studio');
+  } finally {
+    release();
+  }
+  await choose('Library').click();
+  await expect(
+    page
+      .getByRole('region', { name: 'Notifications' })
+      .getByText('Couldn’t load Library.', { exact: true }),
+  ).toBeVisible();
+  await expect(choose('Studio')).toHaveAttribute('aria-pressed', 'true');
+  await visibleRoom('studio');
+  expect(await page.evaluate(() => sessionStorage.getItem('botroom.home.room'))).toBe('studio');
+});
+
+test(
+  'Home can recover when both pictures fail and use the one that loads',
+  { tag: '@phone' },
+  async ({ page }, info) => {
+    await page.addInitScript(() => sessionStorage.setItem('botroom.home.room', 'lounge'));
+    await page.route(/\/lounge-night.*webp/, (route) => route.abort());
+    let available = false;
+    await page.route(/\/lounge-day.*webp/, (route) =>
+      available ? route.continue() : route.abort(),
+    );
+    await page.goto('/');
+    await expect(
+      page
+        .getByRole('region', { name: 'Notifications' })
+        .getByText('Couldn’t load Lounge.', { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Toggle floor lamp' })).toBeVisible();
+    const retry = page.getByRole('button', { name: 'Try again', exact: true });
+    if (info.project.use.isMobile)
+      expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    available = true;
+    await retry.click();
+    await expect(retry).toHaveCount(0);
+    const pictures = page.locator('[data-world] .ws-plates');
+    await expect(pictures).toHaveCSS('opacity', '1');
+    await expect(pictures.locator('.ws-plate--night')).toBeHidden();
+    await expect(pictures.locator('.ws-plate--day')).toHaveCSS('opacity', '1');
+    await expect(pictures.locator('.ws-plate--day')).toBeVisible();
+  },
+);
+
 test.describe('room touch controls', () => {
   test.use({ hasTouch: true });
+
+  test('a small tablet has room to tap each atmosphere control', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 920 });
+    await page.goto('/');
+    const picker = page.getByRole('group', { name: 'Room atmosphere' });
+    await expect(picker).toBeVisible();
+    for (const button of await picker.getByRole('button').all()) {
+      const bounds = await button.boundingBox();
+      expect(Math.min(bounds!.width, bounds!.height)).toBeGreaterThanOrEqual(44);
+      await expect(button).toBeInViewport({ ratio: 1 });
+    }
+    await picker.getByRole('button', { name: 'Library' }).tap();
+    await expect(page.locator('[data-world]')).toHaveAttribute('data-room', 'library');
+  });
 
   test(
     'both lamps toggle the room lights by touch and keyboard',

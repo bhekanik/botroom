@@ -349,7 +349,6 @@ struct ConversationView<Composer: View>: View {
           }
         }
         MessagePlaybackBar(player: player)
-        if let actions { MessageActionNoticeBar(context: actions) }
         if let computer = room.botComputers[bot.id], computer.isActive, !computerBarHidden {
           ConversationComputerBar(
             bot: headerBot,
@@ -441,6 +440,7 @@ struct TranscriptList: View {
   var receiptsAllowed = true
   var receiptVisibilityRevision = 0
   @State private var receiptViewport = ConversationReceiptViewport()
+  @State private var copies = MessageCopyFeedback()
   private struct EmojiTarget: Identifiable { let id: MessageReference }
   @State private var emojiTarget: EmojiTarget?
   @State private var unreadFailureHidden = false
@@ -503,6 +503,12 @@ struct TranscriptList: View {
     return id
   }
 
+  private var showingStatus: Bool {
+    if working || composer?.stopping == true || composer?.awaitingReply == true || liveAcknowledgement != nil { return true }
+    guard let activity = bot.activity, activity.state != "idle" else { return false }
+    return activity.chatId == nil || activity.chatId == conversation.chatId
+  }
+
   var body: some View {
     #if os(macOS)
     let shown = renderedWindow ?? conversation.window
@@ -514,7 +520,7 @@ struct TranscriptList: View {
     #if os(iOS)
     IOSConversationTranscript(conversation: conversation, bot: bot, live: live, composer: composer,
                               reply: composer == nil ? nil : { reply(to: $0, haptic: .detent) }, working: working, rows: rows, calendar: calendar,
-                              availability: actions?.availability, acknowledgement: liveAcknowledgement, rowContent: { AnyView(transcriptRow($0)) },
+                              actions: actions, showingStatus: showingStatus, acknowledgement: liveAcknowledgement, rowContent: { AnyView(transcriptRow($0)) },
                               visibilityChanged: { receiptViewport.schedule() },
                               scrollVisibility: { event in
                                 switch event {
@@ -555,8 +561,10 @@ struct TranscriptList: View {
         if let composer {
           ForEach(composer.outgoing) { message in
             outgoingRow(message)
-            .id(message.id)
+              .id(message.id)
+              .transition(reduceMotion ? .opacity : .offset(y: 8).combined(with: .opacity))
           }
+          .animation(TactileMotion.change(reduced: reduceMotion), value: composer.sendCount)
         }
         statusRow
         Color.clear.frame(height: 1).id("bottom")
@@ -671,17 +679,10 @@ struct TranscriptList: View {
     }
     .task(id: interactionReadKey) { await readInteractions() }
     .safeAreaInset(edge: .bottom, spacing: 0) { interactionNotice }
+    .accessibilityIdentifier("conversation.transcript")
     .overlay(alignment: .bottomTrailing) {
-      let showJump = farFromBottom || conversation.window?.hasLater == true
-      Group {
-        if showJump {
-          JumpToLatest(newBelow: newBelow, action: jumpToLatest)
-            .padding(.trailing, 16)
-            .padding(.bottom, 12)
-            .transition(reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
-        }
-      }
-      .animation(reduceMotion ? nil : TactileMotion.snappy, value: showJump)
+      TranscriptControls(actions: actions, showingStatus: showingStatus, showJump: farFromBottom || conversation.window?.hasLater == true,
+                         newBelow: newBelow, jump: jumpToLatest)
     }
     .overlay {
       switch conversation.phase {
@@ -746,7 +747,6 @@ struct TranscriptList: View {
       #endif
       conversation.leave(visit, readingAnchor: followingBottom ? nil : saved?.id, offset: followingBottom ? 0 : Double(saved?.offset ?? 0))
     }
-    .accessibilityIdentifier("conversation.transcript")
     .accessibilityRotor("Bot replies") {
       ForEach((renderedWindow?.messages ?? []).filter { $0.speaker == .bot }) { message in
         AccessibilityRotorEntry(String(message.text.prefix(60)), id: message.id)
@@ -891,7 +891,7 @@ struct TranscriptList: View {
         ReplacedCaption(message: message, replacement: replacement, reveal: reveal)
       } else if case .message(let message) = row, message.output == nil {
         if message.editOf != nil { EditedCaption() }
-        MessageQuickActions(message: message, store: interactions, reply: { reply(to: message) }, details: { showDetails(message) },
+        MessageQuickActions(message: message, store: interactions, copies: copies, reply: { reply(to: message) }, details: { showDetails(message) },
                             listen: message.speaker == .bot && message.failure == nil ? reader.map { reader in { reader.toggle(message) } } : nil,
                             isReading: { reader?.isReading(message) == true },
                             listenState: reader.map { reader in { reader.state(message) } },
@@ -916,10 +916,10 @@ struct TranscriptList: View {
         DoctorLineView(access: doctor)
       }
     }
-    .contextMenu {
+    .messageContextMenu {
       if case .message(let message) = row, message.output == nil, replacement(of: row) == nil {
         let items = actions?.items(for: message) ?? []
-        Button(Copy.copyMessage, systemImage: "doc.on.doc") { MessagePasteboard.copy(message.failure ?? message.text) }
+        Button(Copy.copyMessage, systemImage: "doc.on.doc") { copies.copy(message) }
         ShareLink(item: message.failure ?? message.text) {
           Label("Share", systemImage: "square.and.arrow.up")
         }
@@ -944,7 +944,7 @@ struct TranscriptList: View {
   #if os(macOS)
   private var messageMenu: MessageMenu? {
     guard let actions, let interactions, let reader else { return nil }
-    return MessageMenu(context: actions, interactions: interactions, reader: reader, reply: { reply(to: $0) }, details: showDetails,
+    return MessageMenu(context: actions, interactions: interactions, reader: reader, copies: copies, reply: { reply(to: $0) }, details: showDetails,
                        moreEmoji: { emojiTarget = EmojiTarget(id: $0) })
   }
   #endif
@@ -1042,15 +1042,13 @@ struct TranscriptList: View {
   }
 
   private func outgoingRow(_ message: OutgoingMessage) -> some View {
-    OutgoingRiseRow {
-      VStack(alignment: .trailing, spacing: 4) {
-        PersonBubble(text: message.text, bot: bot, quote: message.replyPreview, attachments: message.attachments.map(\.message))
-          .environment(\.messageAttachmentAccess, composer.map(MessageAttachmentAccess.init))
-          .opacity(message.state == .sending || message.state == .checking ? 0.86 : 1)
-        if message.slow { Text(Copy.sending).font(Typography.caption).foregroundStyle(Palette.muted) }
-        if message.state == .sent(steered: true) {
-          Text(Copy.steered).font(Typography.caption).foregroundStyle(Palette.muted)
-        }
+    VStack(alignment: .trailing, spacing: 4) {
+      PersonBubble(text: message.text, bot: bot, quote: message.replyPreview, attachments: message.attachments.map(\.message))
+        .environment(\.messageAttachmentAccess, composer.map(MessageAttachmentAccess.init))
+        .opacity(message.state == .sending || message.state == .checking ? 0.86 : 1)
+      if message.slow { Text(Copy.sending).font(Typography.caption).foregroundStyle(Palette.muted) }
+      if message.state == .sent(steered: true) {
+        Text(Copy.steered).font(Typography.caption).foregroundStyle(Palette.muted)
       }
     }
   }
@@ -1291,11 +1289,11 @@ struct EarlierUnreadPill: View {
         }
         .buttonStyle(TactilePressStyle(scale: 0.96, hoverCornerRadius: 20))
         .padding(.top, 6)
-        .transition(.asymmetric(insertion: .identity, removal: .opacity))
+        .transition(reduceMotion ? .opacity : .offset(y: -6).combined(with: .opacity))
         .accessibilityIdentifier("conversation.earlierUnread")
       }
     }
-    .animation(reduceMotion ? nil : TactileMotion.snappy, value: count > 0)
+    .animation(TactileMotion.change(reduced: reduceMotion), value: count > 0)
   }
 }
 
@@ -1344,26 +1342,6 @@ private struct JumpSurface: ViewModifier {
         .background(Palette.card, in: Circle())
         .overlay(Circle().strokeBorder(Palette.border, lineWidth: 1))
     }
-  }
-}
-
-private struct OutgoingRiseRow<Content: View>: View {
-  @ViewBuilder let content: () -> Content
-  @State private var settled = false
-  @ReducedMotion private var reduceMotion
-
-  var body: some View {
-    content()
-      .offset(y: settled || reduceMotion ? 0 : 8)
-      .opacity(settled || reduceMotion ? 1 : 0.01)
-      .onAppear {
-        guard !settled else { return }
-        if reduceMotion {
-          settled = true
-        } else {
-          withAnimation(TactileMotion.snappy) { settled = true }
-        }
-      }
   }
 }
 

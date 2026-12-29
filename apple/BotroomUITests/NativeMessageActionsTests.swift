@@ -21,6 +21,8 @@ final class NativeMessageActionsTests: XCTestCase {
       try await Self.reset(at: origin)
       let app = launch(theme)
       capture(app, "actions-row-\(theme)")
+      let regenerate = app.buttons["message.regenerate"].firstMatch
+      let original = regenerate.frame
 
       more(app)
       for label in ["How was this done?", "Save as memory", "Save to Library", "Copy link to message", "Regenerate with another model…"] {
@@ -34,7 +36,10 @@ final class NativeMessageActionsTests: XCTestCase {
       more(app)
       app.buttons["Save to Library"].tap()
       expect(app.staticTexts["message.notice"], "Saved Stay near the canal.md to the Library")
-      XCTAssertTrue(app.buttons["message.notice.action"].exists)
+      let openLibrary = app.buttons["message.notice.action"]
+      XCTAssertTrue(openLibrary.isHittable)
+      XCTAssertGreaterThanOrEqual(openLibrary.frame.minY, original.maxY)
+      XCTAssertEqual(regenerate.frame, original)
       capture(app, "actions-library-\(theme)")
 
       more(app)
@@ -94,6 +99,10 @@ final class NativeMessageActionsTests: XCTestCase {
     more(app)
     app.buttons["Copy link to message"].tap()
     expect(app.staticTexts["message.notice"], "Link copied")
+    let regenerate = app.buttons["message.regenerate"].firstMatch
+    let original = regenerate.frame
+    XCTAssertTrue(app.staticTexts["message.notice"].waitForNonExistence(timeout: 5))
+    XCTAssertEqual(regenerate.frame, original)
     let field = app.descendants(matching: .any)["composer.field"].firstMatch
     field.tap()
     field.press(forDuration: 1.2)
@@ -180,14 +189,31 @@ final class NativeMessageActionsTests: XCTestCase {
   }
 
   @MainActor func testLargestTextKeepsTheSheetsReachable() async throws {
-    try await Self.reset(at: origin)
+    try await Self.reset(at: origin, #"{"refuse":{"memory":"Invalid knowledge title.","library":"That is too large to save (256 KB at most)."}}"#)
     let app = launch("light", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
     capture(app, "actions-row-ax")
+    more(app)
+    app.buttons["Save to Library"].firstMatch.tap()
+    let notice = app.staticTexts["message.notice"]
+    expect(notice, "Couldn’t save to the Library. That is too large to save (256 KB at most).")
+    XCTAssertTrue(app.buttons["message.notice.action"].isHittable)
+    let dismiss = app.buttons["message.notice.dismiss"]
+    XCTAssertTrue(dismiss.isHittable)
+    capture(app, "actions-library-refused-ax")
+    dismiss.tap()
+    XCTAssertTrue(notice.waitForNonExistence(timeout: 5))
     more(app)
     app.buttons["Save as memory"].firstMatch.tap()
     XCTAssertTrue(app.buttons["message.memory.save"].waitForExistence(timeout: 5))
     capture(app, "actions-memory-ax")
-    XCTAssertTrue(app.buttons["message.memory.save"].isHittable)
+    let save = app.buttons["message.memory.save"]
+    XCTAssertTrue(save.isHittable)
+    save.tap()
+    let problem = app.staticTexts["message.memory.problem"]
+    expect(problem, "Invalid knowledge title.")
+    XCTAssertTrue(problem.wait(for: \.isHittable, toEqual: true, timeout: 5))
+    XCTAssertTrue(save.isHittable)
+    capture(app, "actions-memory-refused-ax")
   }
 
   @MainActor private func launch(_ theme: String, extra: [String] = []) -> XCUIApplication {

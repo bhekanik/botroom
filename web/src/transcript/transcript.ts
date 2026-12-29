@@ -406,7 +406,12 @@ export function buildTranscript(
           ? item.content
           : (item.content.find((part) => part.type === 'text' && typeof part.text === 'string')
               ?.text ?? '');
-      rows.push({ kind: 'queued-user', key: `queued-${chatId}-${item.id}`, text: queuedText });
+      rows.push({
+        kind: 'queued-user',
+        key: `queued-${chatId}-${item.id}`,
+        text: queuedText,
+        replyTo: item.entry.data.replyTo,
+      });
     }
   if (state.conversationGoals?.items.length)
     rows.push({ kind: 'goals', key: `goals-${chatId}`, goals: state.conversationGoals });

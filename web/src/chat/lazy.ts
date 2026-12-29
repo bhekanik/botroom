@@ -1,7 +1,7 @@
-import { lazy } from 'react';
+import { lazyView } from '@/lib';
 
-export const loadConversation = () =>
-  import('./Conversation').then((module) => ({ default: module.Conversation }));
-export const Conversation = lazy(loadConversation);
+export const { Component: Conversation, preload: loadConversation } = lazyView(() =>
+  import('./Conversation').then((module) => module.Conversation),
+);
 export const preloadChatParts = () =>
   import('./preload-parts').then((module) => module.preloadChatParts());

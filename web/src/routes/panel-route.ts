@@ -15,9 +15,9 @@ export const TAB_LABELS: Record<PanelTab, string> = {
 };
 
 export function usePanelRoute() {
-  const search = useSearch({ strict: false });
+  const panel = useSearch({ strict: false, select: (search) => search.panel });
   const navigate = useNavigate();
-  const tab = isPanelTab(search.panel) ? search.panel : undefined;
+  const tab = isPanelTab(panel) ? panel : undefined;
   const go = useCallback(
     (panel: PanelTab | undefined, replace = false) => {
       void navigate({
@@ -35,12 +35,13 @@ export function usePanelRoute() {
     [navigate],
   );
   const open = useCallback((next: PanelTab = 'details') => go(next, !!tab), [go, tab]);
+  const changeTab = useCallback((next: PanelTab) => go(next, true), [go]);
   const close = useCallback(() => go(undefined), [go]);
   const toggle = useCallback(
     (next: PanelTab = 'details') => (tab ? go(undefined) : go(next)),
     [go, tab],
   );
-  return { tab, note: search.note, open, openNote, close, toggle };
+  return { tab, open, changeTab, openNote, close, toggle };
 }
 
 export const PANEL_MIN = 320;

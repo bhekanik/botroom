@@ -23,7 +23,7 @@ export {
   type VoiceProvider,
   type VoiceSettings,
 } from './voice-data';
-export { VoiceModeBar, VoiceModeButton, VoiceModeDriver } from './VoiceModeUi';
+export { VoiceModeBar, VoiceModeDriver } from './VoiceModeUi';
 export { voiceMode } from './voice-mode-store';
 export {
   startLiveListen,

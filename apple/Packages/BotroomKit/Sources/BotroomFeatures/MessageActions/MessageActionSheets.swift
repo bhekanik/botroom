@@ -18,7 +18,7 @@ struct MessageActionSheets: ViewModifier {
         if let context { RegenerateModelSheet(message: message, context: context) }
       }
       .sheet(item: $desk.viewing) { selection in
-        CardSourceSheet(source: selection.source) { context?.copyHTML(selection.source.html) }
+        CardSourceSheet(source: selection.source)
       }
   }
 }

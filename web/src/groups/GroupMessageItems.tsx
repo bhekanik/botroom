@@ -1,31 +1,24 @@
-import { memo, useMemo, useState, type ReactNode } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { cn, useDismissed } from '@/lib';
+import { cn } from '@/lib';
 import {
   renderReply,
   useKatex,
   DaySeparator,
   MessageActions,
   MessageBody,
+  useMessageCopy,
   FailureActions,
   PastFailure,
   QuotedSource,
-  BandLight,
-  StopRunButton,
-  isStopRetryOpen,
   type MessageActionsApi,
 } from '@/chat';
-import { copyText } from '@/transcript';
 import { Face } from '@/workspace-context';
 import { dateInfo, groupKey, type Transcript, type TranscriptItem } from '@/data';
-import { useLive } from '@/live';
 import { useWorkspace } from '@/workspace-context';
-import { useToast } from '@/components';
 import { Initials } from '@/sharing';
 import { OwnGroupBubble } from './SentInGroup';
 import { WhatBotSawSheet } from './WhatBotSawSheet';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 
 export const Items = memo(function Items({
   transcript,
@@ -62,6 +55,7 @@ export const Items = memo(function Items({
           !!separator;
         return (
           <li
+            data-group-entry={item.id}
             key={item.id}
             tabIndex={-1}
             className="rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
@@ -116,19 +110,15 @@ function GroupMessageActions({
 }) {
   const [sheet, setSheet] = useState(false);
   const [saw, setSaw] = useState(false);
-  const toast = useToast();
+  const copy = useMessageCopy();
   const api = useMemo<MessageActionsApi>(
     () => ({
       canWrite: writable,
       inGroup: false,
       reply: onReply,
-      copy: async (text, done = 'Copied') => {
-        const ok = await copyText(text);
-        toast.show(ok ? done : 'Couldn’t copy. Select the text and copy it yourself.');
-        return ok;
-      },
+      copy,
     }),
-    [writable, onReply, toast],
+    [writable, onReply, copy],
   );
   const text = item.failed ?? item.body;
   const messageTarget = { entryId: item.id, messageIndex: 0 };
@@ -201,7 +191,7 @@ function Item({
     return <p className="pt-4 text-center text-xs text-muted-foreground">{item.body}</p>;
   if (item.kind === 'person' && item.you) {
     return (
-      <div className="flex flex-col items-end gap-1 pt-3" title={time}>
+      <div data-sent-message={item.id} className="flex flex-col items-end gap-1 pt-3" title={time}>
         <OwnGroupBubble
           text={item.body}
           singleBot={singleBot}
@@ -230,7 +220,10 @@ function Item({
               {item.authorName ?? 'Someone'}
             </span>
           )}
-          <div className="rounded-[18px] border border-border bg-card px-4 py-2.5 text-body text-foreground whitespace-pre-wrap break-words">
+          <div
+            data-message-body
+            className="rounded-[18px] border border-border bg-card px-4 py-2.5 text-body text-foreground whitespace-pre-wrap break-words"
+          >
             {item.replyTo && <QuotedSource quote={item.replyTo} botName={botName} />}
             {item.body}
           </div>
@@ -329,7 +322,7 @@ function BotItem({
             )}
           </>
         ) : (
-          <div className="prose-bot">
+          <div data-message-body className="prose-bot">
             <MessageBody html={reply.html} entryId={null} actions media={reply} />
           </div>
         )}
@@ -347,147 +340,5 @@ function BotItem({
         />
       </div>
     </article>
-  );
-}
-
-function WorkingStatus({
-  row,
-  name,
-  children,
-}: {
-  row: Transcript['status'][number];
-  name: string;
-  children: ReactNode;
-}) {
-  const { state } = useWorkspace();
-  const { status } = useLive();
-  const [arrival] = useState(() => crypto.randomUUID());
-  const seed = state.chats.find((chat) => chat.id === row.chatId)?.lastRunId ?? arrival;
-  const words = `${name} is ${row.state === 'working' ? 'working' : 'thinking'}${row.askerName ? ` · for ${row.askerName}` : ''}`;
-  return (
-    <div className="flex h-12 items-center gap-3 text-base font-medium text-muted-foreground">
-      <span className="animate-face-in inline-flex size-10 shrink-0 items-center justify-center">
-        <Face
-          botId={row.botId}
-          size={40}
-          state={row.state === 'working' ? 'working' : 'thinking'}
-          decorative
-          perform={{ seed, words }}
-        />
-      </span>
-      <span
-        role="status"
-        className="status-band"
-        data-band={status === 'down' ? 'paused' : 'running'}
-      >
-        {words}
-        <BandLight words={words} />
-      </span>
-      {children}
-    </div>
-  );
-}
-
-function keyedQueue(queued: Transcript['queued']) {
-  const seen = new Map<string, number>();
-  return queued.map((row) => {
-    const asked = JSON.stringify([row.botId, row.askerName]);
-    const earlier = seen.get(asked) ?? 0;
-    seen.set(asked, earlier + 1);
-    return { key: `${asked}:${earlier}`, row };
-  });
-}
-
-export function Status({ transcript }: { transcript: Transcript }) {
-  const { state, openChat, refresh } = useWorkspace();
-  const client = useQueryClient();
-  const name = (id: string) => state.bots.find((bot) => bot.id === id)?.name ?? 'A bot';
-  const refreshGroup = async () => {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: groupKey(transcript.group.id) }),
-      refresh(),
-    ]);
-  };
-  const dismissed = useDismissed();
-  const stopRetry = transcript.stopRetry.filter((retry) => isStopRetryOpen(retry, dismissed));
-  const retryOf = (chatId: string) => stopRetry.find((row) => row.chatId === chatId);
-  const stop = (row: Transcript['status'][number]) => {
-    const retry = retryOf(row.chatId);
-    const runId = row.forYou && row.stopRunId ? row.stopRunId : retry?.runId;
-    return runId ? (
-      <StopRunButton
-        key={runId}
-        runId={runId}
-        label={`Stop ${name(row.botId)}’s run`}
-        retry={retry?.runId === runId ? retry : null}
-        refresh={refreshGroup}
-      />
-    ) : null;
-  };
-  const unfinished = stopRetry.filter(
-    (retry) => !transcript.status.some((row) => row.chatId === retry.chatId),
-  );
-  if (!transcript.status.length && !transcript.queued.length && !unfinished.length) return null;
-  return (
-    <div className="mx-auto flex w-full max-w-[720px] flex-col gap-2 px-4 pb-2">
-      {transcript.status.map((row) =>
-        row.state === 'waiting' ? (
-          <Card size="none" key={row.chatId} className="flex-row items-center gap-3 px-4 py-3">
-            <Face
-              botId={row.botId}
-              size={20}
-              state="waiting"
-              decorative
-              perform={{ seed: row.chatId, words: 'Waiting', active: false }}
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-base font-medium text-foreground">
-                {row.forYou
-                  ? `${name(row.botId)} needs you`
-                  : `${name(row.botId)} is waiting for ${row.askerName ?? 'someone'}`}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {row.forYou
-                  ? 'Review it in its thread. Only you see the details.'
-                  : `Only ${row.askerName ?? 'they'} sees the details and decides.`}
-              </p>
-            </div>
-            {row.forYou && (
-              <Button onClick={() => openChat(row.botId, row.chatId, row.target ?? undefined)}>
-                Review
-              </Button>
-            )}
-            {stop(row)}
-          </Card>
-        ) : (
-          <WorkingStatus key={row.chatId} row={row} name={name(row.botId)}>
-            {stop(row)}
-          </WorkingStatus>
-        ),
-      )}
-      {unfinished.map((retry) => (
-        <Card
-          size="none"
-          key={retry.chatId}
-          className="flex-row flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3"
-        >
-          <p className="min-w-0 flex-1 text-sm text-muted-foreground">
-            {name(retry.botId)} stopped, but part of your Stop didn’t finish.
-          </p>
-          <StopRunButton
-            key={retry.runId}
-            runId={retry.runId}
-            label={`Stop ${name(retry.botId)}’s run`}
-            retry={retry}
-            refresh={refreshGroup}
-          />
-        </Card>
-      ))}
-      {keyedQueue(transcript.queued).map(({ key, row }) => (
-        <p key={key} className="pl-[30px] text-xs text-muted-foreground">
-          {name(row.botId)} answers {row.askerName ?? 'someone'} next
-        </p>
-      ))}
-    </div>
   );
 }

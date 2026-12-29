@@ -36,10 +36,7 @@ struct CardButton: View {
   }
 
   var body: some View {
-    Button {
-      Haptics.play(kind == .destructive ? .impact : .tap)
-      action()
-    } label: {
+    Button(action: action) {
       Text(label)
         .font(CardLayout.isPhone ? Typography.name : Typography.meta.weight(.medium))
         .foregroundStyle(ink)

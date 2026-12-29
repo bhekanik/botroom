@@ -16,7 +16,8 @@ struct IOSConversationTranscript: View {
   let working: Bool
   let rows: [TranscriptRow]
   var calendar: Calendar = .current
-  var availability: MessageActionAvailability? = nil
+  var actions: MessageActionContext? = nil
+  var showingStatus = false
   var acknowledgement: String? = nil
   let rowContent: (TranscriptRow) -> AnyView
   var visibilityChanged: () -> Void = {}
@@ -74,13 +75,13 @@ struct IOSConversationTranscript: View {
       hasComposer: composer != nil, stopping: composer?.stopping ?? false,
       awaitingReply: composer?.awaitingReply ?? false, hasDraft: composer?.trimmedIsEmpty == false,
       stopDisabled: stopDisabled,
-      retry: retry, availability: availability, doctor: doctor, acknowledgement: acknowledgement)
+      retry: retry, availability: actions?.availability, doctor: doctor, acknowledgement: acknowledgement)
   }
 
   var body: some View {
     TranscriptCollection(items: items, bot: bot, live: live, working: working, controls: controls,
                          scheme: scheme, accent: accent, typeSize: typeSize, calendar: calendar, reduced: reduceMotion, facesPaused: facesPaused,
-                         arrivalEpoch: arrivalEpoch, scenePhase: scenePhase, jumpRequest: jumpRequest,
+                         arrivalEpoch: arrivalEpoch, scenePhase: scenePhase, jumpRequest: jumpRequest, sendCount: composer?.sendCount ?? 0,
                          imageAccess: imageAccess, outputOpener: outputOpener, openURL: openURL,
                          replyAction: reply.map { reply in { item in
                            guard case .row(.message(let message)) = item else { return }
@@ -94,16 +95,10 @@ struct IOSConversationTranscript: View {
                            conversation.readingAnchor = id
                            conversation.readingAnchorOffset = offset
                          })
+      .accessibilityIdentifier("conversation.transcript")
       .overlay(alignment: .bottomTrailing) {
-        let showJump = place.farFromBottom || conversation.window?.hasLater == true
-        Group {
-          if showJump {
-            JumpToLatest(newBelow: newBelow, action: jump)
-              .padding(.trailing, 16).padding(.bottom, 12)
-              .transition(reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
-          }
-        }
-        .animation(reduceMotion ? nil : TactileMotion.snappy, value: showJump)
+        TranscriptControls(actions: actions, showingStatus: showingStatus, showJump: place.farFromBottom || conversation.window?.hasLater == true,
+                           newBelow: newBelow, jump: jump)
       }
       .overlay {
         switch conversation.phase {
@@ -114,7 +109,7 @@ struct IOSConversationTranscript: View {
               .buttonStyle(.plain).foregroundStyle(Palette.primary)
           }
         case .loading: TranscriptSkeleton()
-        case .loaded where conversation.window?.total == 0 && !rows.contains(where: { if case .card = $0 { true } else { false } }): EmptyConversation(bot: bot)
+        case .loaded where conversation.window?.total == 0 && composer?.outgoing.isEmpty != false && !rows.contains(where: { if case .card = $0 { true } else { false } }): EmptyConversation(bot: bot)
         case .idle, .loaded: EmptyView()
         }
       }
@@ -144,7 +139,6 @@ struct IOSConversationTranscript: View {
         #endif
         conversation.close()
       }
-      .accessibilityIdentifier("conversation.transcript")
   }
 
   private func jump() {
@@ -237,6 +231,7 @@ struct TranscriptCollection: UIViewRepresentable {
   let arrivalEpoch: Int
   let scenePhase: ScenePhase
   let jumpRequest: Int
+  var sendCount = 0
   var imageAccess: MessageImageAccess? = nil
   var outputOpener: OutputOpener? = nil
   var openURL: OpenURLAction? = nil
@@ -254,6 +249,32 @@ struct TranscriptCollection: UIViewRepresentable {
   let content: (TranscriptCollectionItem) -> AnyView
   let changed: (ScrollPlace) -> Void
   let anchorChanged: (String?, Double) -> Void
+
+  func arrivals(after old: TranscriptCollection?, existing: Set<String>) -> Set<String> {
+    guard let old, old.bot.id == bot.id, old.scenePhase == .active, scenePhase == .active,
+          !hasLater, !old.hasLater, conversationRevealRevision == old.conversationRevealRevision,
+          old.arrivalEpoch == arrivalEpoch else { return [] }
+    let sending = sendCount > old.sendCount
+    let newReply = live && old.live && !existing.contains("live")
+    guard let tail = old.items.last(where: { item in
+      switch item { case .row(.message), .group: true; default: false }
+    }), let start = items.lastIndex(where: { $0.id == tail.id }) else {
+      return sending ? Set(items.compactMap { item in
+        if case .outgoing = item, !existing.contains(item.id) { return item.id }
+        return nil
+      }) : []
+    }
+    return Set(items.dropFirst(start + 1).compactMap { item in
+      guard !existing.contains(item.id) else { return nil }
+      switch item {
+      case .outgoing: return sending ? item.id : nil
+      case .row(.message(let message)): return message.speaker == .bot && newReply ? item.id : nil
+      case .live: return newReply ? item.id : nil
+      case .group: return live && old.live ? item.id : nil
+      default: return nil
+      }
+    })
+  }
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -430,6 +451,9 @@ struct TranscriptCollection: UIViewRepresentable {
       let first = !initialized
       let oldIDs = Set(source.snapshot().itemIdentifiers)
       let toReconfigure = Self.changedItemIDs(from: applied, to: next, existing: oldIDs)
+      let arrivals = keepBottom && !scrollingProgrammatically && !collection.isTracking &&
+        !collection.isDragging && !collection.isDecelerating ? next.arrivals(after: applied, existing: oldIDs) : []
+      let previousOffset = collection.contentOffset.y
       let tailGrowthOnly =
         initialized && keepBottom && !first && applied != nil && Self.isTailOrLiveUpdate(from: applied!, to: next)
       for item in next.items { cells[item.id] = item }
@@ -459,6 +483,9 @@ struct TranscriptCollection: UIViewRepresentable {
           self.restoreAnchor(id: anchor.0, offset: anchor.1)
         }
         self.scrollingProgrammatically = false
+        if !arrivals.isEmpty, !collection.isTracking, !collection.isDragging, !collection.isDecelerating {
+          self.animateArrival(arrivals, from: previousOffset, in: collection)
+        }
         self.initialized = next.items.contains { $0 != .status }
         self.applying = false
         let held = Set(self.source.snapshot().itemIdentifiers)
@@ -563,6 +590,43 @@ struct TranscriptCollection: UIViewRepresentable {
       return changed
     }
 
+    private static let arrivalKey = "messageArrival"
+
+    private func animateArrival(_ arrivals: Set<String>, from previousOffset: CGFloat, in collection: UICollectionView) {
+      let shift = max(0, collection.contentOffset.y - previousOffset)
+      for path in collection.indexPathsForVisibleItems {
+        guard let id = source.itemIdentifier(for: path), id != "status", let cell = collection.cellForItem(at: path) else { continue }
+        let entering = arrivals.contains(id)
+        var effects: [CAAnimation] = []
+        let duration = owner.reduced ? 0.08 : 0.16
+        if !owner.reduced && (entering || shift > 0.5) {
+          let slide = CABasicAnimation(keyPath: "transform.translation.y")
+          slide.isAdditive = true
+          slide.fromValue = min(max(entering ? 8 : 0, shift), collection.bounds.height)
+          slide.toValue = 0
+          slide.duration = duration
+          effects.append(slide)
+        }
+        if entering {
+          let fade = CABasicAnimation(keyPath: "opacity")
+          fade.fromValue = 0
+          fade.toValue = 1
+          fade.duration = duration
+          effects.append(fade)
+        }
+        if effects.isEmpty { continue }
+        let group = CAAnimationGroup()
+        group.animations = effects
+        group.duration = duration
+        group.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        cell.layer.add(group, forKey: Self.arrivalKey)
+      }
+    }
+
+    func collectionView(_ collectionView: UICollectionView, didEndDisplaying cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+      cell.layer.removeAnimation(forKey: Self.arrivalKey)
+    }
+
     private func pinToBottomOffset(in collection: UICollectionView) {
       let bottom = max(
         -collection.adjustedContentInset.top,
@@ -622,7 +686,7 @@ struct TranscriptCollection: UIViewRepresentable {
         collection.setContentOffset(CGPoint(x: 0, y: bottom), animated: false)
       }
       if animated {
-        UIView.animate(withDuration: 0.24, delay: 0, options: [.curveEaseOut, .beginFromCurrentState], animations: move) { [weak self] _ in
+        UIView.animate(withDuration: 0.24, delay: 0, options: [.curveEaseOut, .beginFromCurrentState, .allowUserInteraction], animations: move) { [weak self] _ in
           guard let self, self.active else { return }
           if self.followingBottom { move() }
           self.scrollingProgrammatically = false

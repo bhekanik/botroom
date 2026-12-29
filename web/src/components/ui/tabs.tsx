@@ -70,4 +70,5 @@ function TabsContent({
   );
 }
 
+export { TabsIndicator } from '@ui-sdk/react/tabs';
 export { Tabs, TabsList, TabsTrigger, TabsContent };

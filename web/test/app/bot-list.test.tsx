@@ -329,15 +329,19 @@ test('the sidebar and its rail keep every list item in a list, and rail rows sti
   ).toBe(row(/^PA/).closest('li'));
   expect(row(/Weekend/).closest('ul[aria-label="Groups"]')).toBeTruthy();
 
-  act(() => setSidebarCollapsed(true));
-  expect(sidebar().dataset.rail).toBe('true');
+  const button = row(/^PA/);
+  await act(async () => button.focus());
+  await act(async () => setSidebarCollapsed(true));
+  await waitFor(() => expect(sidebar().dataset.rail).toBe('true'));
+  expect(row(/^PA/)).toBe(button);
+  expect(document.activeElement).toBe(button);
   expectValidLists();
   expect(row(/Weekend/).closest('ul[aria-label="Groups"]')).toBeTruthy();
   await act(async () => {
     fireEvent.click(row(/^PA/));
   });
   expect(went[0]).toBe('/b/pa/c/pa-desk?card=intent-old');
-  act(() => setSidebarCollapsed(false));
+  await act(async () => setSidebarCollapsed(false));
 });
 
 const unread = {

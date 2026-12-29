@@ -1,5 +1,6 @@
 import { BotRoster, GroupRoster } from '../schemas/bot-roster.ts';
 import { RunStop } from '../schemas/decisions.ts';
+import { MessageQuote } from '../schemas/message-target.ts';
 import type { SkillDraft } from '../generated/api-types.generated.ts';
 import { z } from '../schemas/schema.ts';
 import { AboutYouEntry as AboutYouEntrySchema } from '../schemas/about-you.ts';
@@ -322,7 +323,11 @@ export const SteeringInboxSchema = z.object({
       ]),
       entry: z.object({
         kind: z.literal('botroom.steer'),
-        data: z.object({ runId: z.string(), token: z.string() }),
+        data: z.object({
+          runId: z.string(),
+          token: z.string(),
+          replyTo: MessageQuote.optional().catch(undefined),
+        }),
       }),
     }),
   ),

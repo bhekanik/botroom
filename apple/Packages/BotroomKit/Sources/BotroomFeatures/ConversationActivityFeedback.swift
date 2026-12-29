@@ -21,9 +21,15 @@ struct ConversationActivityFeedback: ViewModifier {
         if let state = change.announceState {
           AccessibilityNotification.Announcement(Copy.activityAnnouncement(bot.name, Copy.activityState(state))).post()
         }
-        if change.decision { Haptics.play(.decisionArrived) }
-        if change.done { Haptics.play(.arrival) }
+        if let cue = change.cue { Haptics.play(cue) }
       }
   }
   private struct FeedbackKey: Equatable { let bot: RosterBot; let epoch: Int }
+}
+
+extension ConversationFeedback.Change {
+  var cue: Haptics.Kind? {
+    if decision { return .decisionArrived }
+    return done ? .arrival : nil
+  }
 }

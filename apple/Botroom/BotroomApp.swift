@@ -18,6 +18,8 @@ struct BotroomApp: App {
   @State private var settingsSelection = MacSettingsSelection()
   #endif
   #if os(iOS)
+  @AppStorage(HapticsPreference.storageKey) private var hapticsEnabled = true
+  @AppStorage("appearance.reduceMotion") private var reduceMotion = false
   @State private var recordings = WatchRecordingInbox()
   @State private var liveActivity = CallLiveActivityController()
   @State private var recordingActivity = RecordingLiveActivityController()
@@ -204,6 +206,14 @@ struct BotroomApp: App {
   @MainActor
   private func syncWatchContext(snapshot: BotroomSharedSnapshot? = nil) {
     #if os(iOS)
+    publishWatchContext(snapshot: snapshot)
+    Task { await WatchSessionBridge.shared.drainInbox() }
+    #endif
+  }
+
+  @MainActor
+  private func publishWatchContext(snapshot: BotroomSharedSnapshot? = nil) {
+    #if os(iOS)
     let current = snapshot ?? buildSharedSnapshot()
     let target = pickTargetBot()
     WatchSessionBridge.shared.publishContext(
@@ -211,11 +221,12 @@ struct BotroomApp: App {
       botId: target?.bot.id,
       botName: target?.bot.name,
       needsYouCount: current.attentionCount,
+      hapticsEnabled: hapticsEnabled,
+      reduceMotion: reduceMotion,
       activeCallBot: calls.activeBotName,
       bots: current.bots,
       waiting: current.waiting
     )
-    Task { await WatchSessionBridge.shared.drainInbox() }
     #endif
   }
 
@@ -582,7 +593,7 @@ struct BotroomApp: App {
 
     MenuBarExtra {
       MenuBarPanel(rooms: rooms, account: account) {
-        QuickEntryController.shared.open()
+        QuickEntryController.shared.open(fromMenu: true)
       }
         .environment(calls)
     } label: {
@@ -620,6 +631,9 @@ struct BotroomApp: App {
         .onOpenURL { handleDeepLink($0) }
         .onContinueUserActivity(CSSearchableItemActionType) { handleUserActivity($0) }
         .onContinueUserActivity("xyz.planetaryescape.Botroom.conversation") { handleUserActivity($0) }
+        .onChange(of: [hapticsEnabled, reduceMotion]) { _, _ in
+          publishWatchContext()
+        }
         .onChange(of: activeRoomActivityKey) { _, _ in
           syncWorkActivity()
           syncSharedIntegrations()

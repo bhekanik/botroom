@@ -66,7 +66,7 @@ def conversation():
         answered(43, 'rename-1', 'rename_self', '', base + 3 * MINUTE),
         said(44, f'Done. See [the first answer](http://127.0.0.1:{args.port}/b/planner/c/chat-planner?card=received-2) and [Chef](http://127.0.0.1:{args.port}/b/chef).', base + 4 * MINUTE),
         user(45, 'Draw the weekend.', base + 10 * MINUTE),
-        said(46, 'Here is the weekend.', base + 11 * MINUTE, [call('card-1', 'show_html', title='Weekend', html=CARD_HTML)]),
+        said(46, state['weekend'], base + 11 * MINUTE, [call('card-1', 'show_html', title='Weekend', html=CARD_HTML)]),
         answered(47, 'card-1', 'show_html', json.dumps({'shown': True, 'title': 'Weekend', 'bytes': len(CARD_HTML)}), base + 12 * MINUTE),
     ]
     for index, text in enumerate(state['sent']):
@@ -87,6 +87,7 @@ def fresh(options):
         'audit': [{'id': 8, 'setting': 'name:planner', 'actor': 'bot', 'created': NOW - 60 * MINUTE + 2 * MINUTE + 30_000,
                    'beforeValue': json.dumps({'name': 'Butler', 'aliases': []}), 'afterValue': json.dumps({'name': 'Planner', 'aliases': [{'name': 'Butler', 'since': NOW - 58 * MINUTE}]})},
                   {'id': 5, 'setting': 'timezone', 'actor': 'bot', 'created': NOW - 3 * 3600_000, 'beforeValue': '"Europe/London"', 'afterValue': '"Asia/Tokyo"'}],
+        'weekend': options.get('weekend', 'Here is the weekend.'),
         'lose': options.get('lose', 0), 'refuse': options.get('refuse'), 'unread': 2, 'waiting': bool(options.get('waiting')), 'card': bool(options.get('waiting')), 'autoRead': bool(options.get('autoRead')),
         'speed': 1, 'group': [{'id': 'm1', 'kind': 'person', 'at': NOW - 20 * MINUTE, 'body': 'Could we make lunch easy on Saturday?', 'authorName': 'Sam', 'author': 'sam', 'you': False, 'addressed': ['chef']},
                               {'id': 'b1', 'kind': 'bot', 'at': NOW - 19 * MINUTE, 'body': 'A tray of roast vegetables would work. Both can be prepared in the morning.', 'botId': 'chef', 'chatId': 'thread-chef', 'runId': 'run-g1', 'failed': None, 'failure': None}]})
@@ -208,10 +209,12 @@ def group_page(windowed):
 def voice():
     key = {'connected': True, 'readable': True, 'last4': '1234', 'householdCanUse': True}
     return {'storage': True, 'premiumAllowed': True, 'ttsEngine': 'browser', 'ttsFallback': None, 'voice': 'aura-2-thalia-en', 'speed': state['speed'], 'autoRead': state['autoRead'], 'sttProvider': 'groq', 'sttFallback': None, 'language': 'auto',
+            'callEngine': 'call-auto', 'callFallback': None,
             'voices': [{'id': 'aura-2-thalia-en', 'label': 'Thalia'}], 'languages': [{'value': 'auto', 'label': 'Detect automatically'}], 'keys': {'groq': key},
             'providers': [voice_provider('browser', 'tts', 'Browser voice', 'Free, runs on this device.', 'no-processor', None, None),
                           voice_provider('groq', 'stt', 'Groq Whisper', '$0.04 per hour of audio, at least 10 s per request.', 'dpa', 'groq', 'Groq API key')],
-            'ready': {'stt': {'provider': 'groq', 'ok': True, 'state': 'ready', 'reason': None}, 'tts': {'provider': 'browser', 'ok': True, 'state': 'ready', 'reason': None}},
+            'ready': {'call': {'provider': 'call-auto', 'ok': True, 'state': 'ready', 'reason': None},
+                      'stt': {'provider': 'groq', 'ok': True, 'state': 'ready', 'reason': None}, 'tts': {'provider': 'browser', 'ok': True, 'state': 'ready', 'reason': None}},
             'limits': {'minAudioBytes': 1200, 'maxAudioBytes': 25_000_000, 'maxRecordingSeconds': 120, 'maxSpeakBytes': 8000, 'maxSpeakChars': 1800, 'maxTranscriptChars': 20000, 'maxProviderJsonBytes': 1_000_000},
             'cap': {'capMicros': None, 'spentMicros': 0, 'state': 'ok'}, 'unknownHolds': []}
 

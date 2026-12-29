@@ -457,7 +457,11 @@ test('an unfinished Stop can be dismissed and stays away when the conversation i
     }),
   );
   const view = await renderInRouter(<Composer />, value);
-  fireEvent.click(screen.getByRole('button', { name: 'Dismiss Stop problem' }));
+  const dismiss = screen.getByRole('button', { name: 'Dismiss Stop problem' });
+  dismiss.focus();
+  fireEvent.click(dismiss);
+  expect(document.activeElement).toBe(field());
+  expect(dismiss.closest('[inert]')).toBeTruthy();
   expect(screen.queryByRole('button', { name: /Stop/ })).toBeNull();
   view.unmount();
   await renderInRouter(<Composer />, value);

@@ -6,6 +6,7 @@
 @import '@fontsource-variable/geist-mono';
 @import './destructive.css';
 @import './short-phone.css';
+@import './interactions.css';
 
 @custom-variant dark (&:is(.dark *));
 @custom-variant data-selected (&:where([data-selected]:not([data-selected='false'])));
@@ -606,20 +607,6 @@
   animation: caret-blink 1s steps(1) infinite;
 }
 
-/* Bot panel (03 "Motion"): the panel slides 12 px and fades; tab content cross-fades. */
-@keyframes panel-in {
-  from {
-    opacity: 0;
-    transform: translateX(12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.animate-panel-in {
-  animation: panel-in 180ms var(--ease-quiet) both;
-}
 .animate-fade-in {
   animation: fade-only 180ms var(--ease-quiet) both;
 }
@@ -647,7 +634,6 @@
 .reduce-motion .live-caret {
   animation: none;
 }
-.reduce-motion .animate-panel-in,
 .reduce-motion .animate-fade-in {
   animation: fade-only 80ms linear both;
 }
@@ -657,6 +643,7 @@
 .reduce-motion *,
 .reduce-motion *::before,
 .reduce-motion *::after {
+  transition-property: opacity !important;
   transition-duration: 80ms !important;
   --tw-animation-duration: 80ms;
   --tw-enter-scale: 1;
@@ -678,7 +665,7 @@
   opacity: 0.8;
 }
 .reduce-motion [data-slot='switch-thumb'] {
-  transition-property: none;
+  transition-property: none !important;
 }
 .reduce-motion [data-slot='dialog-content'][data-side] {
   translate: none;
@@ -691,7 +678,6 @@
   .threshold-line::before {
     animation: fade-only 80ms linear reverse both;
   }
-  .animate-panel-in,
   .animate-fade-in {
     animation: fade-only 80ms linear both;
   }
@@ -704,6 +690,7 @@
   *,
   *::before,
   *::after {
+    transition-property: opacity !important;
     transition-duration: 80ms !important;
     --tw-animation-duration: 80ms;
     --tw-enter-scale: 1;
@@ -723,7 +710,7 @@
     translate: none;
   }
   [data-slot='switch-thumb'] {
-    transition-property: none;
+    transition-property: none !important;
   }
 }
 @keyframes fade-only {

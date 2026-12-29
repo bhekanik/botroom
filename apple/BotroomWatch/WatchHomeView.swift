@@ -1,65 +1,55 @@
 import AVFAudio
 import SwiftUI
 
+private struct WatchFeedback: Equatable {
+  let enabled: Bool
+  let recording: Bool
+  let input: String?
+  let dismissal: String?
+  let reply: String?
+  let error: String?
+
+  func cue(after previous: Self) -> SensoryFeedback? {
+    guard enabled && previous.enabled else { return nil }
+    if error != nil && previous.error != error { return .error }
+    if recording != previous.recording { return recording ? .start : .stop }
+    if input != nil && previous.input != input { return .selection }
+    if dismissal != nil && previous.dismissal != dismissal { return .selection }
+    if reply != nil && previous.reply != reply { return .success }
+    return nil
+  }
+}
+
 struct WatchHomeView: View {
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.accessibilityReduceMotion) private var systemReduced
+  @State private var dismissed: String?
+  @State private var replySource: WatchWaitingItem?
+  @State private var position = ScrollPosition()
   let recorder: WatchRecorder
   let speaker: WatchSpeaker
   @Binding var quickLaunchBanner: String?
   @State private var confirmsDiscard = false
 
   private var session: WatchSessionManager { recorder.session }
-  private var isRecording: Bool { recorder.startedAt != nil }
+
+  private var motion: WatchMotion { WatchMotion(reduced: systemReduced || session.reduceMotion) }
+  private var feedback: WatchFeedback {
+    WatchFeedback(enabled: session.hapticsEnabled && scenePhase == .active, recording: recorder.startedAt != nil,
+                  input: session.lastInputId, dismissal: dismissed, reply: session.replyFeedbackId,
+                  error: recorder.errorMessage)
+  }
 
   var body: some View {
     NavigationStack {
-      ScrollView {
-        VStack(spacing: 10) {
-          if let activeCall = session.activeCallBot {
-            Label("On call: \(activeCall)", systemImage: "phone.fill")
-              .font(.caption2.weight(.semibold))
-              .foregroundStyle(.green)
-              .padding(.horizontal, 10)
-              .padding(.vertical, 5)
-              .background(.green.opacity(0.18), in: Capsule())
-              .accessibilityLabel("On a call with \(activeCall)")
-          } else if session.needsYouCount > 0 {
-            Label("\(session.needsYouCount) waiting", systemImage: "hand.raised.fill")
-              .font(.caption2.weight(.semibold))
-              .foregroundStyle(.orange)
-              .padding(.horizontal, 10)
-              .padding(.vertical, 5)
-              .background(.orange.opacity(0.18), in: Capsule())
-              .accessibilityLabel("\(session.needsYouCount) bots waiting for you")
-          }
-
-          if let quickLaunchBanner {
-            Text(quickLaunchBanner)
-              .font(.caption2)
-              .foregroundStyle(.orange)
-              .multilineTextAlignment(.center)
-          }
-
-          if let startedAt = recorder.startedAt {
-            WatchRecordingCard(recorder: recorder, startedAt: startedAt)
-          } else {
-            mainHome
-          }
-
-          if let error = recorder.errorMessage ?? session.transferError {
-            WatchErrorButton(message: error) { recorder.dismissError() }
-          }
-        }
-        .padding(.horizontal, 6)
-      }
-      .navigationTitle("Botroom")
+      home
+        .modifier(RecordingOverlay(recorder: recorder, motion: motion, replySource: replySource?.id, send: finishRecording))
+        .navigationTitle("Botroom")
     }
-    .sensoryFeedback(.start, trigger: isRecording) { !$0 && $1 }
-    .sensoryFeedback(.stop, trigger: isRecording) { $0 && !$1 }
-    .sensoryFeedback(.success, trigger: session.lastSentAt)
-    .sensoryFeedback(.impact(weight: .medium), trigger: session.lastReplyAt)
-    .sensoryFeedback(.selection, trigger: session.selectedBotId)
-    .sensoryFeedback(.error, trigger: recorder.errorMessage ?? session.transferError) { _, new in new != nil }
+    .onChange(of: recorder.startedAt) { _, date in
+      if date == nil { replySource = nil }
+    }
+    .sensoryFeedback(trigger: feedback) { before, after in after.cue(after: before) }
     .onChange(of: scenePhase, initial: true) { _, phase in
       if phase == .active { session.queuePending() }
     }
@@ -72,27 +62,93 @@ struct WatchHomeView: View {
     }
   }
 
+  private func start(_ mode: WatchRecordingKind, reply: WatchWaitingItem? = nil) {
+    let botId = reply?.botId ?? session.activeBotId
+    Task {
+      guard !recorder.busy else { return }
+      quickLaunchBanner = nil
+      speaker.stop()
+      replySource = reply
+      await recorder.start(mode: mode, botId: botId)
+      if recorder.startedAt == nil { replySource = nil }
+    }
+  }
+
+  private func finishRecording() {
+    let note = recorder.activeMode == .voiceNote
+    recorder.stop()
+    guard recorder.errorMessage == nil else { return }
+    if let replySource { session.selectBot(id: replySource.botId) }
+    if note || replySource != nil { revealStatus() }
+  }
+
+  private func revealStatus() {
+    withAnimation(motion.reduced ? nil : motion.response) {
+      position.scrollTo(id: "delivery", anchor: .center)
+    }
+  }
+
+  private var home: some View {
+    ScrollView {
+      VStack(spacing: 10) {
+        if let activeCall = session.activeCallBot {
+          Label("On call: \(activeCall)", systemImage: "phone.fill")
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.green)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(.green.opacity(0.18), in: Capsule())
+            .accessibilityLabel("On a call with \(activeCall)")
+        } else if session.needsYouCount > 0 {
+          Label("\(session.needsYouCount) waiting", systemImage: "hand.raised.fill")
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.orange)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(.orange.opacity(0.18), in: Capsule())
+            .accessibilityLabel("\(session.needsYouCount) bots waiting for you")
+        }
+
+        if let quickLaunchBanner {
+          Text(quickLaunchBanner)
+            .font(.caption2)
+            .foregroundStyle(.orange)
+            .multilineTextAlignment(.center)
+        }
+
+        mainHome
+      }
+      .padding(.horizontal, 6)
+    }
+    .scrollPosition($position)
+  }
+
+  private var activeReplyStatus: String? {
+    guard let id = session.activeBotId, session.awaitingReplyBotId == id else { return nil }
+    return session.delivery(to: id)?.rawValue
+  }
+
   private func talkLabel(title: String, prompt: String) -> some View {
     VStack(alignment: .leading, spacing: 1) {
       Text(title).font(.headline).lineLimit(2)
-      Text(speaker.isSpeaking ? "Speaking" : session.awaitingReplyBotId != nil ? "Thinking" : prompt)
+      Text(speaker.isSpeaking ? "Speaking" : activeReplyStatus ?? prompt)
         .font(.caption2)
+        .contentTransition(.opacity)
         .foregroundStyle(.black.opacity(0.8))
     }
   }
 
   private var mainHome: some View {
-    VStack(spacing: 8) {
+    let starting = recorder.activeMode == .voiceTurn && replySource == nil
+    return VStack(spacing: 8) {
       Button {
-        quickLaunchBanner = nil
-        speaker.stop()
-        Task { await recorder.start(mode: .voiceTurn, botId: session.activeBotId) }
+        start(.voiceTurn)
       } label: {
         HStack(spacing: 8) {
           WatchBotFaceBadge(
             name: session.selectedBotName,
             needsYou: session.selectedBot.map { session.showsNeed(for: $0) } ?? false,
-            active: session.awaitingReplyBotId != nil || speaker.isSpeaking,
+            active: activeReplyStatus != nil || speaker.isSpeaking,
             size: 30
           )
           ViewThatFits(in: .horizontal) {
@@ -103,8 +159,10 @@ struct WatchHomeView: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .multilineTextAlignment(.leading)
           .fixedSize(horizontal: false, vertical: true)
-          Image(systemName: "mic.fill")
+          Image(systemName: starting ? "ellipsis" : "mic.fill")
+            .contentTransition(.opacity)
             .font(.subheadline.weight(.bold))
+            .frame(width: 20)
             .accessibilityHidden(true)
         }
         .foregroundStyle(.black)
@@ -114,8 +172,12 @@ struct WatchHomeView: View {
       }
       .buttonStyle(.borderedProminent)
       .tint(.orange)
-      .disabled(recorder.isStarting)
+      .disabled(recorder.busy)
+      .animation(motion.response, value: activeReplyStatus)
+      .animation(motion.response, value: recorder.busy)
+      .anchorPreference(key: WatchRecordingSource.self, value: .bounds) { ["talk": $0] }
       .accessibilityLabel("Talk to \(session.selectedBotName)")
+      .accessibilityValue(starting ? "Starting…" : "")
 
       if speaker.isSpeaking {
         Button {
@@ -127,12 +189,13 @@ struct WatchHomeView: View {
         }
         .buttonStyle(.bordered)
         .tint(.orange)
+        .transition(motion.fromControl)
       }
 
       if let activeBot = session.selectedBot,
          let latestReply = session.turns(for: activeBot.id).last(where: { !$0.isUser }) {
         NavigationLink {
-          WatchBotTalkView(bot: activeBot, recorder: recorder, speaker: speaker)
+          WatchBotTalkView(bot: activeBot, recorder: recorder, speaker: speaker, initialTurn: latestReply.id)
         } label: {
           VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
@@ -215,34 +278,39 @@ struct WatchHomeView: View {
           quickLaunchBanner = nil
           speaker.stop()
           session.sendDictatedMessage(text)
+          if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { revealStatus() }
         }
         .buttonStyle(.bordered)
         .accessibilityLabel("Type a message to \(session.selectedBotName)")
 
         Button {
-          quickLaunchBanner = nil
-          speaker.stop()
-          Task { await recorder.start(mode: .voiceNote, botId: session.activeBotId) }
+          start(.voiceNote)
         } label: {
-          Label("Note", systemImage: "waveform")
+          Label("Note", systemImage: recorder.activeMode == .voiceNote ? "ellipsis" : "waveform")
+            .contentTransition(.opacity)
             .font(.caption2.weight(.medium))
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)
-        .disabled(recorder.isStarting)
+        .disabled(recorder.busy)
+        .animation(motion.response, value: recorder.busy)
+        .anchorPreference(key: WatchRecordingSource.self, value: .bounds) { ["note": $0] }
         .accessibilityLabel("Record voice note for \(session.selectedBotName)")
       }
 
-      statusFooter
+      VStack(spacing: 8) { statusFooter }
+        .id("delivery")
 
       if !session.waitingItems.isEmpty {
-        waitingSection
+        waitingSection.transition(motion.fromControl)
       }
     }
+    .animation(motion.response, value: speaker.isSpeaking)
+    .animation(motion.response, value: session.pendingMessages.count + session.pendingCount)
   }
 
   private func botRowSubtitle(_ bot: WatchBot) -> String? {
-    if session.awaitingReplyBotId == bot.id { return "Thinking…" }
+    if let delivery = session.delivery(to: bot.id), delivery != .received { return delivery.rawValue }
     if let last = session.turns(for: bot.id).last?.text, !last.isEmpty { return last }
     if let preview = bot.preview, !preview.isEmpty { return preview }
     if let status = bot.statusLabel, !status.isEmpty { return status }
@@ -252,16 +320,16 @@ struct WatchHomeView: View {
   @ViewBuilder private var statusFooter: some View {
     if !session.pendingMessages.isEmpty || session.pendingCount > 0 {
       let total = session.pendingMessages.count + session.pendingCount
-      if session.isPhoneReachable {
+      if session.transferring {
         HStack(spacing: 6) {
-          ProgressView()
+          if !motion.reduced { ProgressView() }
           Text(total == 1 ? "Sending 1 item…" : "Sending \(total) items…")
             .font(.caption2)
             .foregroundStyle(.secondary)
         }
       } else {
         Label(
-          total == 1 ? "Queued · iPhone offline" : "\(total) queued · iPhone offline",
+          total == 1 ? "Queued on Watch" : "\(total) queued on Watch",
           systemImage: "iphone.slash"
         )
         .font(.caption2)
@@ -272,6 +340,7 @@ struct WatchHomeView: View {
         .font(.caption2)
         .buttonStyle(.bordered)
         .controlSize(.mini)
+        .disabled(session.awaitingAcknowledgement)
         .confirmationDialog(total == 1 ? "Delete this item?" : "Delete \(total) items?", isPresented: $confirmsDiscard, titleVisibility: .visible) {
           Button("Delete", role: .destructive) { session.discardQueued() }
           Button("Keep", role: .cancel) {}
@@ -279,7 +348,7 @@ struct WatchHomeView: View {
           Text("Messages and recordings that are still on this Watch are deleted and not sent.")
         }
     } else if let sent = session.lastSentAt {
-      Text("Sent to \(session.lastSentBotName ?? session.selectedBotName) \(sent, style: .relative) ago")
+      Text("Received on iPhone \(sent, style: .relative) ago")
         .font(.caption2)
         .foregroundStyle(.secondary)
         .multilineTextAlignment(.center)
@@ -301,10 +370,7 @@ struct WatchHomeView: View {
       ForEach(session.waitingItems.prefix(3)) { item in
         VStack(alignment: .leading, spacing: 6) {
           Button {
-            quickLaunchBanner = nil
-            speaker.stop()
-            session.selectBot(id: item.botId)
-            Task { await recorder.start(mode: .voiceTurn, botId: item.botId) }
+            start(.voiceTurn, reply: item)
           } label: {
             VStack(alignment: .leading, spacing: 2) {
               HStack(spacing: 4) {
@@ -316,7 +382,8 @@ struct WatchHomeView: View {
                   .font(.caption2.weight(.semibold))
                   .lineLimit(1)
                 Spacer()
-                Image(systemName: "mic.fill")
+                Image(systemName: recorder.busy && replySource?.id == item.id ? "ellipsis" : "mic.fill")
+                  .contentTransition(.opacity)
                   .font(.caption2)
                   .foregroundStyle(.orange)
                   .accessibilityHidden(true)
@@ -330,27 +397,34 @@ struct WatchHomeView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
           }
           .buttonStyle(.plain)
-          .disabled(recorder.isStarting)
+          .disabled(recorder.busy)
+          .animation(motion.response, value: recorder.busy)
+          .anchorPreference(key: WatchRecordingSource.self, value: .bounds) { [item.id: $0] }
           .accessibilityLabel("Speak a reply to \(item.botName): \(item.body)")
 
-          Button("Dismiss on Watch") { session.dismiss(item) }
-            .font(.caption2)
-            .controlSize(.mini)
-          HStack(spacing: 6) {
+          Button("Dismiss on Watch") {
+            dismissed = item.id
+            withAnimation(motion.response) { session.dismiss(item) }
+          }
+          .font(.caption2)
+          .controlSize(.small)
+          VStack(spacing: 5) {
             ForEach(["Yes", "Approved", "Later"], id: \.self) { reply in
               Button(reply) {
                 session.selectBot(id: item.botId)
                 session.sendDictatedMessage(reply, toBotId: item.botId)
+                revealStatus()
               }
               .font(.caption2.weight(.medium))
               .buttonStyle(.bordered)
-              .controlSize(.mini)
+              .controlSize(.small)
               .accessibilityLabel("Send \(reply) to \(item.botName)")
             }
           }
         }
         .padding(8)
         .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .transition(motion.fromControl)
       }
     }
   }

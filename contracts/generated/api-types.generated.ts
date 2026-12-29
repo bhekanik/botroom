@@ -7378,6 +7378,14 @@ export interface WorkspaceClientSteeringInbox {
       data: {
         runId: string;
         token: string;
+        replyTo?: {
+          target: {
+            entryId: string;
+            messageIndex: number;
+          };
+          role: "user" | "assistant";
+          text: string;
+        };
       };
     };
   }[];

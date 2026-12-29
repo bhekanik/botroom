@@ -5,6 +5,11 @@ import type { Plugin } from 'vite';
 
 const require = createRequire(import.meta.url);
 
+export const vadRuntime = join(
+  dirname(require.resolve('onnxruntime-web/wasm')),
+  'ort.wasm.min.mjs',
+);
+
 const PACKAGES: Readonly<Record<string, string>> = {
   'vad.worklet.bundle.min.js': '@ricky0123/vad-web',
   'silero_vad_v5.onnx': '@ricky0123/vad-web',

@@ -39,17 +39,6 @@ export function RoomStage({
     <>
       <div
         aria-hidden="true"
-        className="ws ws-stage-backdrop"
-        style={{ left: 0, top: 0, width: w, height: h, zIndex: 0 }}
-      >
-        <img src={plate.night} alt="" draggable={false} className="ws-plate ws-plate--night" />
-        <img src={plate.day} alt="" draggable={false} className="ws-plate ws-plate--day" />
-        <div className="ws-stage-dimmer" />
-        <div className="ws-stage-phase-tint" />
-      </div>
-
-      <div
-        aria-hidden="true"
         className="ws ws-ambient-layer"
         style={{ left: 0, top: 0, width: w, height: h, zIndex: 2 }}
       >

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Pause, Play, RotateCcw, Square, Volume2, X } from 'lucide-react';
 import { cn } from '@/lib';
-import { IconTip } from '@/components';
+import { ComposerExpansion, IconTip } from '@/components';
 import { player } from './player';
 import { formatClock } from './player-timeline';
 import { usePlayerState, useReadAloud } from './use-read-aloud';
@@ -235,13 +235,16 @@ function PlayerControls({
   const canSeek = !now.preparing && now.duration > 0;
   return (
     <>
-      <div className="flex items-center gap-0.5 justify-self-start sm:order-4">
+      <div className="flex items-center gap-0.5 justify-self-start max-[360px]:gap-0 sm:order-4">
         <SpeedPicker rate={now.rate} onSelect={onSpeed} />
-        {hasScript && (
-          <ScriptToggleButton open={scriptOpen} adapted={now.adapted} onToggle={onToggleScript} />
-        )}
+        <ScriptToggleButton
+          open={scriptOpen}
+          disabled={!hasScript}
+          adapted={now.adapted}
+          onToggle={onToggleScript}
+        />
       </div>
-      <div className="flex items-center justify-self-center gap-1 sm:order-1">
+      <div className="flex items-center justify-self-center gap-1 max-[360px]:gap-0 sm:order-1">
         <IconTip label="Rewind 30 seconds · J">
           <Button
             variant="ghost"
@@ -353,7 +356,7 @@ function PlayerActiveBody({
   onJumpBy: (delta: number) => void;
   onToggleScript: () => void;
 }) {
-  const sections = now.preparing ? [] : player.sections();
+  const sections = useMemo(() => (now.preparing ? [] : player.sections()), [now]);
   const marks = sectionMarkRatios(sections, now.duration);
   const commit = (target: number) => {
     undo.remember(now.position, target);
@@ -361,15 +364,17 @@ function PlayerActiveBody({
   };
   return (
     <>
-      {scriptOpen && (
-        <SpokenScriptDrawer
-          sections={sections}
-          activeChunk={now.chunk}
-          adapted={now.adapted}
-          onJumpTo={commit}
-        />
-      )}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-2 gap-y-0.5 sm:flex sm:items-center sm:gap-2">
+      <ComposerExpansion>
+        {scriptOpen && (
+          <SpokenScriptDrawer
+            sections={sections}
+            activeChunk={now.chunk}
+            adapted={now.adapted}
+            onJumpTo={commit}
+          />
+        )}
+      </ComposerExpansion>
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-2 gap-y-0.5 max-[360px]:gap-x-0 sm:flex sm:items-center sm:gap-2">
         <PlayerContextStrip
           otherTitle={otherTitle}
           adapted={now.adapted}
@@ -414,8 +419,13 @@ function PlayerActiveBody({
   );
 }
 
-export function PlayerBar({ docked = 'above-composer' }: { docked?: 'above-composer' | 'bottom' }) {
-  const now = usePlayerState();
+export function PlayerBar({
+  now,
+  docked,
+}: {
+  now: ReturnType<typeof usePlayerState>;
+  docked: 'above-composer' | 'bottom';
+}) {
   const { bot } = useWorkspace();
   const { setSpeed } = useReadAloud();
   const [scriptOpenFor, setScriptOpenFor] = useState<string | null>(null);
@@ -444,8 +454,6 @@ export function PlayerBar({ docked = 'above-composer' }: { docked?: 'above-compo
     onToggleScript: toggleScript,
   });
 
-  if (now.chrome === 'none' || (!active && !now.error)) return null;
-
   const sameBot = Boolean(bot && now.botId && bot.id === now.botId);
   const otherTitle = !sameBot && now.title ? now.title : null;
 
@@ -459,11 +467,14 @@ export function PlayerBar({ docked = 'above-composer' }: { docked?: 'above-compo
       <div
         role="region"
         aria-label="Read aloud"
-        className={cn(
-          'mx-auto w-full max-w-[728px] border border-border/80 bg-card/95 px-2.5 py-1.5 shadow-float backdrop-blur-md transition-[border-radius] duration-[160ms] animate-rise',
-          scriptOpen ? 'rounded-[18px]' : 'rounded-[18px] sm:rounded-full sm:px-2',
-        )}
+        data-player
+        className="relative isolate mx-auto w-full max-w-[728px] rounded-[18px] border border-transparent px-2.5 py-1.5 transition-[border-radius] duration-[160ms] max-[360px]:px-1.5 sm:rounded-full sm:px-2 sm:has-[[data-composer-expansion]]:rounded-[18px]"
       >
+        <div
+          aria-hidden
+          data-composer-surface
+          className="pointer-events-none absolute inset-0 -z-10 origin-bottom rounded-[inherit] border border-border/80 bg-card/95 shadow-float backdrop-blur-md"
+        />
         {!active && now.error ? (
           <PlayerErrorRow error={now.error} onStop={() => player.stop()} />
         ) : (

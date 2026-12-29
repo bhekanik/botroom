@@ -1,5 +1,5 @@
 import type { WorkspaceValue } from '@/workspace-context';
-import type { useSentText } from './use-sent-text';
+import type { SentText } from './use-sent-text';
 
 export const sendingInto = (
   sending: WorkspaceValue['sending'],
@@ -16,7 +16,7 @@ export function sendFeedback({
   ws: WorkspaceValue;
   botId: string;
   hasConversation: boolean;
-  sentText: ReturnType<typeof useSentText>;
+  sentText: readonly SentText[];
 }) {
   const own = sending && sending.botId === botId ? sending : null;
   const sendingHere =

@@ -197,7 +197,10 @@ final class NativeProvidersTests: XCTestCase {
       button("settings.voice.provider.kokoro", in: app).tap()
       scroll(to: app.textFields["settings.service.baseUrl"], in: app)
       type("https://speech.example.com", into: "settings.service.baseUrl", in: app)
-      button("settings.voice.saveFields", in: app).tap()
+      app.textFields["settings.service.baseUrl"].typeText("\n")
+      let save = button("settings.voice.saveFields", in: app)
+      scroll(to: save, in: app)
+      save.tap()
       scroll(to: button("settings.voice.forget", in: app, hit: false), in: app)
       capture(app, "voice-server-\(theme)")
       let sent = try await Self.posts(origin).compactMap { $0["path"] as? String }

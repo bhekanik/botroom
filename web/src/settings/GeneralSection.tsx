@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { setTimezone, undoPreference, shortTime } from '@/data';
 import { actorWords, isSuperseded, lastWorkspaceChange, readable } from '@/transcript';
 import { useWorkspace } from '@/workspace-context';
-import { useTheme, type ThemeChoice } from '@/lib';
+import { useHaptics, useTheme, type ThemeChoice } from '@/lib';
 import { Switch } from '@/components/ui/switch';
 import { useAccent, useMotion, type AccentChoice, type MotionChoice } from './appearance';
 import { notifications, useNotifications } from '@/notifications';
@@ -77,6 +77,7 @@ function Appearance() {
   const { theme, setTheme } = useTheme();
   const [accent, setAccent] = useAccent();
   const [motion, setMotion] = useMotion();
+  const haptics = useHaptics();
   return (
     <Group title="Appearance">
       <Row label="Theme">
@@ -88,6 +89,23 @@ function Appearance() {
       <Row label="Reduce motion">
         <QuietSelect label="Reduce motion" value={motion} options={MOTIONS} onChange={setMotion} />
       </Row>
+      {haptics.available && (
+        <Row
+          label="Haptics"
+          labelFor="haptics"
+          help="A short vibration on this device when you send, react or copy."
+          below={
+            haptics.blocked && <InlineError message="This browser couldn’t start the vibration." />
+          }
+        >
+          <Switch
+            id="haptics"
+            className="after:-inset-y-3.5"
+            checked={haptics.on}
+            onCheckedChange={haptics.set}
+          />
+        </Row>
+      )}
     </Group>
   );
 }

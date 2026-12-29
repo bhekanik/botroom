@@ -175,16 +175,20 @@ test('pasting and queueing a photo while a bot is working uploads without stoppi
   expect(uploads[0]!.status).toBe(201);
   await expect(stopButton).toBeVisible();
 
+  await page
+    .getByRole('article', { name: 'Your message', exact: true })
+    .getByRole('button', { name: 'Reply', exact: true })
+    .click();
   await field.fill('Also inspect this screenshot');
   await page.getByRole('button', { name: 'Send' }).click();
   await expect(field).toHaveValue('');
   await expect(preview).toHaveCount(0);
-  await expect(page.getByLabel('Your queued message')).toBeVisible();
-  await expect(page.getByLabel('Your queued message')).toContainText(
-    'Also inspect this screenshot',
-  );
-  await expect(page.getByLabel('Your queued message')).not.toContainText(
-    'Attached private sources',
+  const queued = page.getByLabel('Your queued message');
+  await expect(queued).toBeVisible();
+  await expect(queued).toContainText('Also inspect this screenshot');
+  await expect(queued).not.toContainText('Attached private sources');
+  await expect(queued.getByRole('button', { name: /Go to the message/ })).toContainText(
+    'Please write the release notes file for 1.4',
   );
   expect(queuedPayload).not.toBeNull();
   expect(queuedPayload!.attachmentIds).toHaveLength(1);

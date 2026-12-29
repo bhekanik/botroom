@@ -1,6 +1,6 @@
 import { type CapabilityOfferView } from '@/trust';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useWorkspace } from '@/workspace-context';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { GrantVisitContext, useWorkspace } from '@/workspace-context';
 import type { PolicyCard } from '@/data';
 
 export type GrantBinding = { visit: string; fingerprint: string };
@@ -57,7 +57,8 @@ export function useCardGrant(
   pending: boolean,
 ) {
   const ws = useWorkspace();
-  const visit = JSON.stringify([ws.grantVisit, ws.botId, ws.chatId, ws.card, ws.grant]);
+  const { grantVisit, claimGrant, dismissGrant } = useContext(GrantVisitContext);
+  const visit = JSON.stringify([grantVisit, ws.botId, ws.chatId, ws.card, ws.grant]);
   const fingerprint = JSON.stringify([card.id, card.fingerprint, card.revision, offer]);
   const binding: GrantBinding = { visit, fingerprint };
   const current = useRef(binding);
@@ -87,7 +88,7 @@ export function useCardGrant(
 
   useEffect(() => {
     if (!linked || ws.loadingChat || ws.error || card.chatId !== ws.chatId) return;
-    if (ws.claimGrant?.(visit) && valid) setOpened({ visit, fingerprint });
+    if (claimGrant?.(visit) && valid) setOpened({ visit, fingerprint });
   }, [
     linked,
     valid,
@@ -97,7 +98,7 @@ export function useCardGrant(
     ws.error,
     ws.chatId,
     card.chatId,
-    ws.claimGrant,
+    claimGrant,
   ]);
 
   const open = grantSheetOpen(opened, binding, valid);
@@ -112,7 +113,7 @@ export function useCardGrant(
     });
     if (toggled.disposition === 'ignored') return;
     setOpened(toggled.opened);
-    if (!next && linked) ws.dismissGrant?.();
+    if (!next && linked) dismissGrant?.();
   };
   return { open, onOpenChange };
 }

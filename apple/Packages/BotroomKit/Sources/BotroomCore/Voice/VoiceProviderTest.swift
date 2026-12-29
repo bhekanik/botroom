@@ -3,8 +3,8 @@ import Observation
 
 @MainActor
 public protocol VoiceSampling: AnyObject {
-  func speak(_ words: String, rate: Double)
-  func play(_ audio: Data, rate: Double) -> Bool
+  func speak(_ words: String, rate: Double) async -> Bool
+  func play(_ audio: Data, rate: Double) async -> Bool
   func stop()
 }
 
@@ -55,8 +55,7 @@ public final class VoiceProviderTest {
   public func speak(_ provider: VoiceProvider) {
     guard free() else { return }
     if provider.builtIn {
-      sample.speak(Self.phrase, rate: 1)
-      result = Result(ok: true, message: "Playing with the voice on this device.")
+      device(rate: 1, played: "Playing with the voice on this device.")
       return
     }
     listen(provider: provider.id, rate: 1, played: "\(provider.label) answered. Playing it now.")
@@ -65,8 +64,7 @@ public final class VoiceProviderTest {
   public func preview(engine: String, rate: Double) {
     guard free() else { return }
     if engine == "browser" {
-      result = nil
-      sample.speak(Self.phrase, rate: rate)
+      device(rate: rate, played: nil)
     } else { listen(provider: nil, rate: rate, played: nil) }
   }
 
@@ -129,6 +127,21 @@ public final class VoiceProviderTest {
 
   private static let notReady = "Not ready yet. Try again in a moment."
 
+  private func device(rate: Double, played: String?) {
+    let mine = begin()
+    work = Task { [weak self] in
+      guard let self, mine == self.run, self.account.isCurrent() else { return }
+      let ok = await self.sample.speak(Self.phrase, rate: rate)
+      self.finishPlayback(mine, ok, played)
+    }
+  }
+
+  private func finishPlayback(_ mine: Int, _ ok: Bool, _ message: String?) {
+    guard mine == run else { return }
+    guard account.isCurrent() else { return cancel() }
+    finish(mine, ok, ok ? message : "Could not play this audio. Try again.")
+  }
+
   private func listen(provider: String?, rate: Double, played: String?) {
     let mine = begin()
     guard let context = context() else { return finish(mine, false, Self.notReady) }
@@ -139,7 +152,8 @@ public final class VoiceProviderTest {
         switch audio {
         case .device(let reason): self.finish(mine, false, reason ?? "Botroom did not return audio. Try again.")
         case .audio(let data):
-          if self.sample.play(data, rate: rate) { self.finish(mine, true, played) } else { self.finish(mine, false, "Could not play this audio. Try again.") }
+          let ok = await self.sample.play(data, rate: rate)
+          self.finishPlayback(mine, ok, played)
         }
       } catch {
         guard let self, mine == self.run, account.isCurrent() else { return }

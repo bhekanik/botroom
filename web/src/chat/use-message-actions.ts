@@ -1,8 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { retainLibrarySave, saveLibrary, fallbackState, sendRetry, type RetryModel } from '@/data';
-import { copyText, messageLink, type EntryId } from '@/transcript';
+import { messageLink, type EntryId } from '@/transcript';
 import { useWorkspace } from '@/workspace-context';
+import { useMessageCopy } from './use-copy-feedback';
 import { useComposerFiles } from './use-composer-files';
 import type { MessageTarget } from '../../../contracts/generated/api-types.generated.ts';
 import { useToast } from '@/components';
@@ -33,14 +34,7 @@ export function useMessageActions() {
     [toast],
   );
 
-  const copy = useCallback(
-    async (text: string, done = 'Copied') => {
-      const ok = await copyText(text);
-      toast.show(ok ? done : 'Couldn’t copy. Select the text and copy it yourself.');
-      return ok;
-    },
-    [toast],
-  );
+  const copy = useMessageCopy();
 
   const copyLink = useCallback(
     async (receivedId: number | null) => {

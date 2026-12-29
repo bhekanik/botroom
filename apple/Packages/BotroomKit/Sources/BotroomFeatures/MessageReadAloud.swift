@@ -92,7 +92,6 @@ final class MessageReadAloud {
   private var repeats = false
   private weak var room: RoomStore?
   private var route: (any ReadAloudRoute)?
-  private var ownsSession = false
   private var idle: (owner: ObjectIdentifier, action: () -> Void)?
   private var chunkAudio: [Int: Data] = [:]
   private var chunkDurations: [Double] = []
@@ -105,6 +104,8 @@ final class MessageReadAloud {
   private var preserveBookmark = true
   private var pausedByInterruption = false
   #if os(iOS)
+  private let session = PlaybackSession(.listen)
+  private var resumeTask: Task<Void, Never>?
   private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
   #endif
 
@@ -182,24 +183,26 @@ final class MessageReadAloud {
   }
 
   private func read(id: String, markdown: String, fallbackText: String, room: RoomStore, chatId: String?, started: Int) async throws {
+    guard started == generation, !Task.isCancelled else { return }
     #if os(iOS)
     if route == nil {
-      ownsSession = true
-      try activatePlaybackSession()
-      observeInterruptions()
       beginBackgroundTransition()
+      try await session.activate()
+      guard started == generation, !Task.isCancelled else { return }
+      speech.usesApplicationAudioSession = true
+      observeInterruptions()
     }
     #endif
     if route == nil { bindRemoteCommands() }
     var spokenText = fallbackText
     if route == nil && SpeechText.needsServerPreparation(markdown) {
       state.apply(.preparing(true))
-      if let prepared = try? await room.prepareReadAloud(markdown, chatId: chatId, mode: "full"),
-         !prepared.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      let prepared = try? await room.prepareReadAloud(markdown, chatId: chatId, mode: "full")
+      guard started == generation, !Task.isCancelled else { return }
+      if let prepared, !prepared.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
         spokenText = prepared.text
         state.apply(.adapted(prepared.specialBlocks > 0))
       }
-      guard started == generation, !Task.isCancelled else { return }
       state.apply(.preparing(false))
     }
     let settings = try await room.readAloudSettings()
@@ -362,10 +365,13 @@ final class MessageReadAloud {
       try await route.play(data, rate: state.rate)
       return .finished
     }
-    let player = try AVAudioPlayer(data: data)
+    #if os(iOS)
+    try await session.activate()
+    #endif
+    let player = try await PlaybackSession.prepare(data, rate: state.rate)
+    if pendingJump != nil { return .jumped }
     audio = player
     if player.duration > 0 { chunkDurations[index] = player.duration }
-    player.enableRate = true
     player.rate = Float(min(2, max(0.5, state.rate)))
     let clampedOffset = player.duration > 0 ? min(max(0, player.duration - 0.05), max(0, startOffset)) : 0
     player.currentTime = clampedOffset
@@ -374,11 +380,7 @@ final class MessageReadAloud {
     let delegate = AudioPlayerFinishDelegate()
     audioDelegate = delegate
     player.delegate = delegate
-    player.prepareToPlay()
     if !state.paused {
-      #if os(iOS)
-      try? activatePlaybackSession()
-      #endif
       state.apply(.playing(chunk: index))
       guard player.play() else { throw ReadAloudFailure.failed("That audio couldn’t be played.") }
       #if os(iOS)
@@ -465,6 +467,12 @@ final class MessageReadAloud {
         guard !Task.isCancelled else { return }
       }
       utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, max(AVSpeechUtteranceMinimumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * Float(state.rate)))
+      #if os(iOS)
+      try await session.activate()
+      #endif
+      try await waitWhilePaused()
+      try Task.checkCancellation()
+      if pendingJump != nil { return }
       speech.speak(utterance)
       try await Task.sleep(for: .milliseconds(100))
       while (speech.isSpeaking || state.paused) && pendingJump == nil { try await Task.sleep(for: .milliseconds(100)) }
@@ -473,6 +481,10 @@ final class MessageReadAloud {
 
   func pauseForInterruption() {
     guard state.isActive, !state.paused else { return }
+    #if os(iOS)
+    resumeTask?.cancel()
+    resumeTask = nil
+    #endif
     if let player = audio {
       currentLocalTime = player.currentTime
       player.pause()
@@ -486,23 +498,38 @@ final class MessageReadAloud {
   func togglePause() {
     guard state.isActive else { return }
     pausedByInterruption = false
+    guard state.paused else { return pauseForInterruption() }
     state.apply(.pauseToggled)
-    if state.paused {
-      if let player = audio {
-        currentLocalTime = player.currentTime
-        player.pause()
-      }
-      route?.pausePlayback()
-      speech.pauseSpeaking(at: .immediate)
-    } else {
-      #if os(iOS)
-      if route == nil { try? activatePlaybackSession() }
-      #endif
-      route?.resumePlayback()
-      audio?.play()
-      speech.continueSpeaking()
-    }
     updateTimeline()
+    if let route { return route.resumePlayback() }
+    #if os(iOS)
+    guard audio != nil || speech.isPaused else { return }
+    let started = generation
+    resumeTask = Task { [weak self] in
+      guard let self, started == self.generation, !Task.isCancelled else { return }
+      do {
+        try await self.session.activate()
+        guard started == self.generation, !self.state.paused, !Task.isCancelled else { return }
+        self.resumePlayback()
+      } catch {
+        guard started == self.generation, !Task.isCancelled else { return }
+        self.playbackFailed()
+      }
+    }
+    #else
+    resumePlayback()
+    #endif
+  }
+
+  private func resumePlayback() {
+    if let audio, !audio.play() { return playbackFailed() }
+    if speech.isPaused { speech.continueSpeaking() }
+  }
+
+  private func playbackFailed() {
+    stop(notify: false)
+    state.apply(.notice("That audio couldn’t be played."))
+    idle?.action()
   }
 
   func seek(by deltaSeconds: Double) {
@@ -562,13 +589,6 @@ final class MessageReadAloud {
   }
 
   #if os(iOS)
-  private func activatePlaybackSession() throws {
-    let session = AVAudioSession.sharedInstance()
-    try session.setCategory(.playback, mode: .spokenAudio, policy: .longFormAudio, options: [])
-    try session.setActive(true)
-    speech.usesApplicationAudioSession = true
-  }
-
   private func beginBackgroundTransition() {
     guard backgroundTask == .invalid else { return }
     backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Botroom read aloud") { [weak self] in
@@ -592,6 +612,7 @@ final class MessageReadAloud {
       Task { @MainActor [weak self] in
         guard let self else { return }
         if rawType == AVAudioSession.InterruptionType.began.rawValue {
+          self.session.interrupted()
           if self.state.isActive && !self.state.paused {
             self.pausedByInterruption = true
             self.pauseForInterruption()
@@ -753,9 +774,10 @@ final class MessageReadAloud {
     #if os(iOS)
     unobserveInterruptions()
     endBackgroundTransition()
-    if ownsSession { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+    resumeTask?.cancel()
+    resumeTask = nil
+    session.deactivate()
     #endif
-    ownsSession = false
     if notify { idle?.action() }
   }
 }
@@ -764,7 +786,7 @@ struct MessagePlaybackBar: View {
   let player: MessageReadAloud
   @Environment(SettingsRoute.self) private var settingsRoute: SettingsRoute?
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @ReducedMotion private var reduceMotion
   @State private var scrubbing = false
   @State private var scrubDraft = 0.0
   @State private var undoFrom: Double?
@@ -784,58 +806,68 @@ struct MessagePlaybackBar: View {
   }
 
   var body: some View {
-    if player.isShown {
-      Group {
-        if !player.state.isActive, player.state.error != nil {
-          errorRow
-        } else {
-          #if os(macOS)
-          VStack(spacing: 4) {
-            if scriptOpen { scriptDrawer }
-            if showsContextStrip { contextRow }
-            HStack(spacing: 8) {
-              playPauseButton(diameter: 30)
-              icon("Rewind 30 seconds", "gobackward.30", "playback.rewind", disabled: player.state.preparing || player.state.duration <= 0) {
-                let target = max(0, player.state.position - 30)
-                rememberJump(from: player.state.position, to: target)
-                player.seek(by: -30)
-              }
-              icon("Forward 15 seconds", "goforward.15", "playback.forward", disabled: player.state.preparing || player.state.duration <= 0) {
-                let target = min(player.state.duration, player.state.position + 15)
-                rememberJump(from: player.state.position, to: target)
-                player.seek(by: 15)
-              }
-              scrubberRow
-              rateButton
-              if !player.spokenChunks.isEmpty { scriptButton }
-              stopButton
+    VStack(spacing: 0) {
+      if player.isShown {
+        controls.transition(reduceMotion ? .opacity : .offset(y: 6).combined(with: .opacity))
+      }
+    }
+    .frame(maxWidth: .infinity)
+    .allowsHitTesting(player.isShown)
+    .accessibilityHidden(!player.isShown)
+    .animation(TactileMotion.change(reduced: reduceMotion), value: player.isShown)
+  }
+
+  private var controls: some View {
+    Group {
+      if !player.state.isActive, player.state.error != nil {
+        errorRow
+      } else {
+        #if os(macOS)
+        VStack(spacing: 4) {
+          if scriptOpen { scriptDrawer }
+          if showsContextStrip { contextRow }
+          HStack(spacing: 8) {
+            playPauseButton(diameter: 30)
+            icon("Rewind 30 seconds", "gobackward.30", "playback.rewind", disabled: player.state.preparing || player.state.duration <= 0) {
+              let target = max(0, player.state.position - 30)
+              rememberJump(from: player.state.position, to: target)
+              player.seek(by: -30)
             }
-          }
-          #else
-          VStack(spacing: 2) {
-            if scriptOpen { scriptDrawer }
-            if showsContextStrip { contextRow }
+            icon("Forward 15 seconds", "goforward.15", "playback.forward", disabled: player.state.preparing || player.state.duration <= 0) {
+              let target = min(player.state.duration, player.state.position + 15)
+              rememberJump(from: player.state.position, to: target)
+              player.seek(by: 15)
+            }
             scrubberRow
-            transportRow
+            rateButton
+            scriptButton
+            stopButton
           }
-          #endif
         }
+        #else
+        VStack(spacing: 2) {
+          if scriptOpen { scriptDrawer }
+          if showsContextStrip { contextRow }
+          scrubberRow.frame(minHeight: 32)
+          transportRow
+        }
+        #endif
       }
-      .padding(.horizontal, 12)
-      .padding(.vertical, 6)
-      .modifier(PlaybackBarSurface(reduceTransparency: reduceTransparency, expanded: scriptOpen))
-      .padding(.horizontal, 16)
-      .padding(.bottom, 6)
-      .frame(maxWidth: ConversationAppearance.width)
-      .frame(maxWidth: .infinity)
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel("Read aloud")
-      .accessibilityIdentifier("conversation.playback")
-      .onChange(of: player.state.messageId) {
-        scrubbing = false
-        scriptOpen = false
-        clearUndo()
-      }
+    }
+    .padding(.horizontal, 12)
+    .padding(.vertical, 6)
+    .modifier(PlaybackBarSurface(reduceTransparency: reduceTransparency, expanded: scriptOpen))
+    .padding(.horizontal, 16)
+    .padding(.bottom, 6)
+    .frame(maxWidth: ConversationAppearance.width)
+    .frame(maxWidth: .infinity)
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("Read aloud")
+    .accessibilityIdentifier("conversation.playback")
+    .onChange(of: player.state.messageId) {
+      scrubbing = false
+      scriptOpen = false
+      clearUndo()
     }
   }
 
@@ -956,6 +988,7 @@ struct MessagePlaybackBar: View {
           .tint(Palette.foreground)
       }
     }
+    .animation(TactileMotion.change(reduced: reduceMotion), value: !player.state.preparing && player.state.duration > 0)
   }
 
   private var rateButton: some View {
@@ -973,15 +1006,21 @@ struct MessagePlaybackBar: View {
         }
       }
     } label: {
-      Text(Self.rate(player.state.rate))
-        .font(Typography.caption.weight(.semibold))
-        .monospacedDigit()
-        .foregroundStyle(Palette.foreground)
-        .padding(.horizontal, 9)
-        .frame(minWidth: 44, minHeight: 28)
-        .background(Palette.accent, in: Capsule())
-        .frame(minHeight: controlTarget)
-        .contentShape(Rectangle())
+      ZStack {
+        Text(Self.rate(0.75)).hidden()
+        Text(Self.rate(player.state.rate))
+          .contentTransition(reduceMotion ? .opacity : .numericText(value: player.state.rate))
+          .animation(TactileMotion.change(reduced: reduceMotion), value: player.state.rate)
+      }
+      .font(Typography.caption.weight(.semibold))
+      .monospacedDigit()
+      .lineLimit(1)
+      .foregroundStyle(Palette.foreground)
+      .padding(.horizontal, 9)
+      .frame(minWidth: 44, minHeight: 28)
+      .background(Palette.accent, in: Capsule())
+      .frame(minHeight: controlTarget)
+      .contentShape(Rectangle())
     }
     .menuStyle(.borderlessButton)
     .accessibilityLabel("Playback speed \(Self.rate(player.state.rate))")
@@ -991,7 +1030,7 @@ struct MessagePlaybackBar: View {
   private var scriptButton: some View {
     Button {
       Haptics.play(.tap)
-      withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) { scriptOpen.toggle() }
+      withAnimation(TactileMotion.change(reduced: reduceMotion)) { scriptOpen.toggle() }
     } label: {
       Image(systemName: scriptOpen ? "captions.bubble.fill" : "captions.bubble")
         .font(.system(size: controlTarget > 36 ? 15 : 13, weight: .medium))
@@ -1003,6 +1042,9 @@ struct MessagePlaybackBar: View {
     .help(scriptOpen ? "Hide spoken script" : "Show spoken script")
     .accessibilityLabel(scriptOpen ? "Hide spoken script" : "Show spoken script")
     .accessibilityIdentifier("playback.script")
+    .disabled(player.spokenChunks.isEmpty)
+    .opacity(player.spokenChunks.isEmpty ? 0.4 : 1)
+    .animation(TactileMotion.change(reduced: reduceMotion), value: player.spokenChunks.isEmpty)
   }
 
   private var scriptDrawer: some View {
@@ -1099,27 +1141,42 @@ struct MessagePlaybackBar: View {
   }
 
   private var transportRow: some View {
-    HStack {
-      HStack(spacing: 2) {
-        rateButton
-        if !player.spokenChunks.isEmpty { scriptButton }
-      }
-      Spacer()
-      HStack(spacing: 4) {
-        icon("Rewind 30 seconds", "gobackward.30", "playback.rewind", disabled: player.state.preparing || player.state.duration <= 0) {
-          let target = max(0, player.state.position - 30)
-          rememberJump(from: player.state.position, to: target)
-          player.seek(by: -30)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 0) {
+        HStack(spacing: 2) {
+          rateButton
+          scriptButton
         }
-        playPauseButton(diameter: 36)
-        icon("Forward 15 seconds", "goforward.15", "playback.forward", disabled: player.state.preparing || player.state.duration <= 0) {
-          let target = min(player.state.duration, player.state.position + 15)
-          rememberJump(from: player.state.position, to: target)
-          player.seek(by: 15)
-        }
+        Spacer(minLength: 0)
+        playbackControls
+        Spacer(minLength: 0)
+        stopButton
       }
-      Spacer()
-      stopButton
+      VStack(spacing: 2) {
+        HStack(spacing: 8) {
+          rateButton
+          scriptButton
+          Spacer(minLength: 0)
+          stopButton
+        }
+        playbackControls
+      }
+    }
+  }
+
+  private var playbackControls: some View {
+    HStack(spacing: 4) {
+      icon("Rewind 30 seconds", "gobackward.30", "playback.rewind", disabled: player.state.preparing || player.state.duration <= 0) {
+        let target = max(0, player.state.position - 30)
+        rememberJump(from: player.state.position, to: target)
+        player.seek(by: -30)
+      }
+      playPauseButton(diameter: 36)
+      icon("Forward 15 seconds", "goforward.15", "playback.forward", disabled: player.state.preparing || player.state.duration <= 0) {
+        let target = min(player.state.duration, player.state.position + 15)
+        rememberJump(from: player.state.position, to: target)
+        player.seek(by: 15)
+      }
     }
   }
 
@@ -1173,7 +1230,13 @@ private struct PlaybackBarSurface: ViewModifier {
     #endif
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
     if !reduceTransparency {
+      #if os(iOS)
+      GlassEffectContainer {
+        content.glassEffect(.regular.interactive(), in: shape)
+      }
+      #else
       content.glassEffect(.regular.interactive(), in: shape)
+      #endif
     } else {
       content
         .background(Palette.card, in: shape)

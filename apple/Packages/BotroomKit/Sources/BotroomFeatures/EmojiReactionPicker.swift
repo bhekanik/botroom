@@ -72,7 +72,7 @@ struct EmojiReactionPicker: View {
     .onChange(of: choice) { _, emoji in
       guard enabled, ReactionEmojiInput.isSingleEmoji(emoji) else { return }
       let mine = store.messages[target]?.reactions.first(where: \.mine)?.emoji
-      Task { await store.choose(mine == emoji ? nil : emoji, for: target); finishIfConfirmed() }
+      Task { await store.react(mine == emoji ? nil : emoji, to: target, onApplied: close) }
     }
   }
 

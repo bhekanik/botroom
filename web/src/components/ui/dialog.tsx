@@ -24,7 +24,7 @@ function DialogOverlay({
   return (
     <DialogPrimitive.DialogBackdrop
       className={cn(
-        'fixed inset-0 bg-[var(--scrim)] duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards',
+        'fixed inset-0 bg-[var(--scrim)] transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0',
         className,
       )}
       {...props}
@@ -36,17 +36,21 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  slideFrom,
   ...props
 }: Omit<React.ComponentProps<typeof DialogPrimitive.DialogContent>, 'children'> & {
   children?: React.ReactNode;
   showCloseButton?: boolean;
+  slideFrom?: 'bottom';
 }) {
   return (
     <>
       <DialogOverlay />
       <DialogPrimitive.DialogContent
+        data-side={slideFrom}
         className={cn(
-          'fixed top-1/2 left-1/2 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-[14px] bg-popover p-5 text-sm text-popover-foreground shadow-float ring-1 ring-foreground/8 duration-200 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95',
+          'fixed top-1/2 left-1/2 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-[14px] bg-popover p-5 text-sm text-popover-foreground shadow-float ring-1 ring-foreground/8 outline-none sm:max-w-sm',
+          slideFrom ? 'sheet-motion' : 'dialog-motion',
           className,
         )}
         {...props}
@@ -54,7 +58,13 @@ function DialogContent({
         {children}
         {showCloseButton && (
           <DialogPrimitive.DialogClose
-            render={<Button variant="ghost" className="absolute top-2 right-2" size="icon-sm" />}
+            render={
+              <Button
+                variant="ghost"
+                className="absolute top-2 right-2 max-md:-m-2 max-md:size-11 pointer-coarse:-m-2 pointer-coarse:size-11"
+                size="icon-sm"
+              />
+            }
           >
             <XIcon />
             <span className="sr-only">Close</span>

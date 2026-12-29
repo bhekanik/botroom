@@ -47,7 +47,7 @@ import Testing
         let files = try #require(room.conversationFiles(forBot: "planner"))
         try await write("files", width: 520, height: 480, scheme: scheme, to: output) { FilesSheet(store: files, deleted: { _ in }, add: {}) }
         try await write("source", width: 760, height: 500, scheme: scheme, to: output) {
-          CardSourceSheet(source: CardSource(title: "Weekend", html: "<!doctype html>\n<h1>Weekend</h1>\n<p>Saturday: the train at 08:14.</p>", scripts: true)) {}
+          CardSourceSheet(source: CardSource(title: "Weekend", html: "<!doctype html>\n<h1>Weekend</h1>\n<p>Saturday: the train at 08:14.</p>", scripts: true))
         }
         let chef = try #require(room.bots.first { $0.id == "chef" })
         try await write("review", width: 600, height: 560, scheme: scheme, to: output) { WaitingThreadSheet(thread: WaitingThread(botId: "chef", chatId: "thread-chef"), bot: chef, room: room, title: "Chef in Weekend") }

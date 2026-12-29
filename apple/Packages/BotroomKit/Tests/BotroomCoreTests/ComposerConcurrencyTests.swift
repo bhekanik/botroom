@@ -48,6 +48,7 @@ private final class ComposerLifetime { var current = true; var ended = false }
     await http.waitForRequest()
     composer.draft = "second"
     await composer.send(working: true)
+    #expect(composer.composerSendCount == 1 && composer.sendCount == 1)
     #expect(await http.requests.count == 1)
     let id = ComposerFixture.operationId(in: await http.body())
     await http.release(ScriptedCommands.receipt(id))

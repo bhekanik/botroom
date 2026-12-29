@@ -24,7 +24,7 @@ function Toast({ className, ...props }: React.ComponentProps<typeof ToastPrimiti
   return (
     <ToastPrimitive.Toast
       className={cn(
-        'animate-rise pointer-events-auto flex min-h-10 max-w-full items-center gap-3 rounded-[20px] bg-foreground py-1.5 pr-1.5 pl-4 text-sm text-background shadow-float outline-none [translate:var(--toast-swipe-x,0px)_var(--toast-swipe-y,0px)] focus-visible:ring-3 focus-visible:ring-ring/60 data-ending-style:opacity-0 motion-safe:transition-opacity motion-safe:duration-[120ms]',
+        'toast-motion pointer-events-auto flex min-h-10 max-w-full items-center gap-3 rounded-[20px] bg-foreground py-1.5 pr-1.5 pl-4 text-sm text-background shadow-float outline-none [translate:var(--toast-swipe-x,0px)_var(--toast-swipe-y,0px)] focus-visible:ring-3 focus-visible:ring-ring/60',
         className,
       )}
       {...props}
@@ -46,7 +46,7 @@ function ToastAction({
   return (
     <ToastPrimitive.ToastAction
       className={cn(
-        'h-7 shrink-0 rounded-full px-3 font-medium text-background/90 transition-colors duration-[120ms] hover:bg-background/15 focus-visible:outline-2',
+        'min-h-7 min-w-11 pointer-coarse:min-h-11 max-md:min-h-11 shrink-0 rounded-full px-3 font-medium text-background/90 transition-colors duration-[120ms] hover:bg-background/15 focus-visible:outline-2',
         className,
       )}
       {...props}

@@ -231,6 +231,7 @@ function renderWorldFrame(
 }
 
 export function World({
+  backdrop,
   bots: given,
   scene,
   onOpen,
@@ -415,6 +416,7 @@ export function World({
       data-sky={sky?.phase}
       style={sky ? ({ '--w-sun': String(sky.light) } as CSSProperties) : undefined}
     >
+      {backdrop}
       {size && arrangement && (
         <scene.Set
           w={size.w}

@@ -5,9 +5,24 @@ import SwiftUI
 
 let messageReactionChoices = [("👍", "Thumbs up"), ("❤️", "Heart"), ("😂", "Laugh"), ("😮", "Surprise"), ("😢", "Sad"), ("🙏", "Thanks")]
 
+extension View {
+  func messageContextMenu<Items: View>(@ViewBuilder _ items: () -> Items) -> some View {
+    #if os(iOS)
+    padding(.horizontal, 10)
+      .background(Palette.background)
+      .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 12))
+      .contextMenu(menuItems: items)
+      .padding(.horizontal, -10)
+    #else
+    contextMenu(menuItems: items)
+    #endif
+  }
+}
+
 struct MessageQuickActions: View {
   let message: TranscriptMessage
   let store: MessageInteractionStore?
+  let copies: MessageCopyFeedback
   let reply: () -> Void
   let details: () -> Void
   var listen: (() -> Void)? = nil
@@ -28,8 +43,6 @@ struct MessageQuickActions: View {
   static func allowsReaction(for speaker: TranscriptMessage.Speaker, override: Bool? = nil) -> Bool {
     override ?? (speaker == .bot)
   }
-  @State private var copied = false
-  @State private var copyPulse = 0
   @State private var choosing = false
   @State private var fullEmoji = false
   @State private var expandEmoji = false
@@ -38,9 +51,11 @@ struct MessageQuickActions: View {
   var body: some View {
     ScrollView(.horizontal) {
     HStack(spacing: 2) {
-      action(copied ? "Copied" : "Copy", copied ? "checkmark" : "doc.on.doc", highlighted: copied, run: copy)
-        .impactPop(trigger: copyPulse, scale: 1.18, hitstopMs: 40)
-        .impactRing(trigger: copyPulse, color: Palette.foreground, cornerRadius: 18, hitstopMs: 40)
+      let receipt = copies.receipt.flatMap { $0.id == message.id ? $0 : nil }
+      action(receipt.map { $0.copied ? "Copied" : "Couldn’t copy" } ?? "Copy",
+             receipt.map { $0.copied ? "checkmark" : "exclamationmark.circle" } ?? "doc.on.doc",
+             highlighted: receipt != nil) { copies.copy(message) }
+        .animation(TactileMotion.change(reduced: reduceMotion), value: receipt)
       if let listen {
         let state = listenState?() ?? (isReading() ? .playing : .idle)
         if case .resume(let seconds) = state {
@@ -94,8 +109,7 @@ struct MessageQuickActions: View {
             }
           ForEach(store.messages[target]?.reactions ?? [], id: \.emoji) { reaction in
             Button {
-              Haptics.play(.reaction)
-              Task { await store.choose(reaction.mine ? nil : reaction.emoji, for: target) }
+              Task { await store.react(reaction.mine ? nil : reaction.emoji, to: target) }
             } label: {
               HStack(spacing: 3) {
                 Text(reaction.emoji).font(.footnote)
@@ -103,14 +117,12 @@ struct MessageQuickActions: View {
                   Text(String(reaction.count))
                     .font(Typography.caption)
                     .foregroundStyle(Palette.muted)
-                    .contentTransition(.numericText())
+                    .contentTransition(reduceMotion ? .opacity : .numericText())
                 }
               }
               .padding(.horizontal, 8).frame(minWidth: reactionPillMinWidth, minHeight: 28)
               .background(reaction.mine ? Palette.accent : Palette.card, in: Capsule())
               .overlay(Capsule().strokeBorder(reaction.mine ? Palette.muted.opacity(0.45) : Palette.border, lineWidth: 1))
-              .impactPop(trigger: reaction.mine, scale: 1.22, hitstopMs: 45)
-              .impactRing(trigger: reaction.mine, color: Palette.info, cornerRadius: 14, hitstopMs: 45)
               .frame(minHeight: actionHeight).contentShape(Rectangle())
             }
             .buttonStyle(TactilePressStyle(scale: 0.94, pressedOpacity: 0.85))
@@ -118,7 +130,9 @@ struct MessageQuickActions: View {
             .accessibilityLabel("\(reaction.emoji), \(reaction.count) \(reaction.count == 1 ? "reaction" : "reactions")")
             .accessibilityAddTraits(reaction.mine ? [.isSelected] : [])
             .accessibilityHint(reaction.mine ? "Remove your reaction" : "Add this reaction")
+            .transition(reduceMotion ? .opacity : .offset(x: -6).combined(with: .opacity))
           }
+          .animation(TactileMotion.change(reduced: reduceMotion), value: store.messages[target]?.reactions)
         }
       }
       ForEach(extra.filter(\.inRow)) { item in
@@ -171,13 +185,6 @@ struct MessageQuickActions: View {
     }
     .onChange(of: fullEmoji) { _, shown in presentationChanged(shown) }
     .onDisappear { presentationChanged(false) }
-    .task(id: copied) {
-      guard copied else { return }
-      try? await Task.sleep(for: .milliseconds(1500))
-      if !Task.isCancelled {
-        withAnimation(reduceMotion ? nil : TactileMotion.snappy) { copied = false }
-      }
-    }
   }
 
   private var actionWidth: CGFloat { 32 }
@@ -213,20 +220,21 @@ struct MessageQuickActions: View {
       Image(systemName: symbol)
         .font(.system(size: 14, weight: highlighted ? .semibold : .regular))
         .foregroundStyle(highlighted ? Palette.foreground : Palette.muted.opacity(0.76))
-        .contentTransition(.symbolEffect(.replace))
+        .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
         .frame(width: actionWidth, height: actionHeight)
         .contentShape(Rectangle().inset(by: -hitSlop))
     }
     .buttonStyle(TactileIconStyle(scale: 0.88, hoverSize: hoverPlateSize, hoverOpacity: 0.85))
     .help(label).accessibilityLabel(label)
   }
+}
 
-  private func copy() {
-    Haptics.play(.copy)
-    copyPulse &+= 1
-    MessagePasteboard.copy(message.failure ?? message.text)
-    withAnimation(reduceMotion ? nil : TactileMotion.snappy) { copied = true }
-    AccessibilityNotification.Announcement("Message copied").post()
+extension MessageInteractionStore {
+  func react(_ emoji: String?, to target: MessageReference, onApplied: () -> Void = {}) async {
+    await choose(emoji, for: target) {
+      Haptics.play(.reaction)
+      onApplied()
+    }
   }
 }
 
@@ -265,8 +273,7 @@ private struct ReactionPicker: View {
             let mine = message.reference.flatMap { store.messages[$0]?.reactions.first(where: \.mine)?.emoji }
             Button {
               guard let target = message.reference else { return }
-              Haptics.play(.reaction)
-              Task { await store.choose(mine == emoji ? nil : emoji, for: target); if store.error == nil { close() } }
+              Task { await store.react(mine == emoji ? nil : emoji, to: target, onApplied: close) }
             } label: {
               Text(emoji).font(.system(size: 26)).frame(width: 44, height: 44)
                 .background(mine == emoji ? Palette.accent : .clear, in: Circle())
@@ -308,7 +315,7 @@ struct MessageReactionMenu: View {
         ForEach(messageReactionChoices, id: \.0) { emoji, label in
           let mine = store.messages[target]?.reactions.first(where: \.mine)?.emoji
           Button("\(emoji) \(label)", systemImage: mine == emoji ? "checkmark" : "") {
-            Task { await store.choose(mine == emoji ? nil : emoji, for: target) }
+            Task { await store.react(mine == emoji ? nil : emoji, to: target) }
           }
         }
         Button("More emoji…", systemImage: "plus", action: more)

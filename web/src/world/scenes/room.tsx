@@ -155,10 +155,3 @@ export function roomSceneFor(look: RoomLook): Scene {
     Set: roomSet(look),
   };
 }
-
-export const LOUNGE_LOOK: RoomLook = {
-  id: 'lounge',
-  name: 'Lounge',
-  window: 'arch',
-  counter: 'kettle',
-};

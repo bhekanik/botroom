@@ -33,6 +33,9 @@ final class BotVoicePreviewer: NSObject {
   private let synth = AVSpeechSynthesizer()
   private var player: AVAudioPlayer?
   private var task: Task<Void, Never>?
+  #if os(iOS)
+  private let session = PlaybackSession(.preview)
+  #endif
 
   func preview(option: BotVoiceCatalog.Option, botId: String, botName: String, room: RoomStore) {
     if playingId == option.id {
@@ -46,10 +49,32 @@ final class BotVoicePreviewer: NSObject {
       guard let self else { return }
       let audio = await room.previewBotVoice(option.value, sample: sample, botId: botId)
       guard !Task.isCancelled, self.playingId == option.id else { return }
-      self.configurePreviewAudio()
-      if case .audio(let data)? = audio, let avPlayer = try? AVAudioPlayer(data: data) {
+      #if os(iOS)
+      do {
+        try await self.session.activate()
+      } catch {
+        if !Task.isCancelled, self.playingId == option.id { self.stop() }
+        return
+      }
+      guard !Task.isCancelled, self.playingId == option.id else { return }
+      #endif
+      let preview: AVAudioPlayer?
+      if case .audio(let data)? = audio {
+        do {
+          preview = try await PlaybackSession.prepare(data)
+        } catch is CancellationError {
+          if !Task.isCancelled, self.playingId == option.id { self.stop() }
+          return
+        } catch {
+          preview = nil
+        }
+      } else {
+        preview = nil
+      }
+      guard !Task.isCancelled, self.playingId == option.id else { return }
+      if let avPlayer = preview {
         self.player = avPlayer
-        avPlayer.play()
+        guard avPlayer.play() else { return self.stop() }
         let duration = max(0.8, avPlayer.duration)
         try? await Task.sleep(for: .seconds(duration + 0.15))
         if !Task.isCancelled, self.playingId == option.id { self.stop() }
@@ -68,22 +93,12 @@ final class BotVoicePreviewer: NSObject {
   func stop() {
     task?.cancel()
     task = nil
-    let active = player != nil || synth.isSpeaking
     player?.stop()
     player = nil
     synth.stopSpeaking(at: .immediate)
     playingId = nil
     #if os(iOS)
-    if active {
-      try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-    }
-    #endif
-  }
-
-  private func configurePreviewAudio() {
-    #if os(iOS)
-    try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
-    try? AVAudioSession.sharedInstance().setActive(true)
+    session.deactivate()
     #endif
   }
 }

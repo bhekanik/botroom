@@ -59,6 +59,27 @@ test('cancel-before-upload response cannot resurrect a removed file; late succes
   expect(f.calls[1]!.path).toMatch(/\/chats\/chat-a\/attachments\/id-1\/delete$/);
 });
 
+test('removing a file prevents duplicate requests and sends until the result is known', async () => {
+  const f = setup();
+  const upload = f.manager.add(a, [file('notes.txt', 'text/plain')]);
+  f.resolve({ status: 'ready' });
+  await upload;
+  const item = f.manager.files(a.chatId)[0]!;
+  const remove = vi.spyOn(f.manager, 'request').mockRejectedValueOnce(new Error('Try again'));
+  const failed = f.manager.remove(a, item);
+  expect(item.removing).toBe(true);
+  expect(() => f.manager.prepare(a, 'Send this')).toThrow(/Wait for processing/);
+  const duplicate = f.manager.remove(a, item);
+  await expect(failed).rejects.toThrow('Try again');
+  await duplicate;
+  expect(remove).toHaveBeenCalledTimes(1);
+  expect(item.removing).toBe(false);
+  expect(f.manager.files(a.chatId)).toEqual([item]);
+  await f.manager.remove(a, item);
+  expect(remove).toHaveBeenCalledTimes(2);
+  expect(f.manager.prepare(a, 'Send this').attachmentIds).toEqual([]);
+});
+
 test('send retry preserves request ID and exact files through reload; text/set changes get a new request', async () => {
   const f = setup();
   const pending = f.manager.add(a, [file('n.txt', 'text/plain')]);

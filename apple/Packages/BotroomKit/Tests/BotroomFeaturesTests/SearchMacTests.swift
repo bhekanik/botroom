@@ -81,6 +81,27 @@ import UniformTypeIdentifiers
     #expect((fixture.conversation.window?.messages.first?.entryId).flatMap(Int.init) ?? 999 <= 150)
   }
 
+  @Test func dismissingSearchRestoresTheInsertionPointInAMultilineDraft() throws {
+    let window = OffscreenWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 400),
+                                 styleMask: [.titled], backing: .buffered, defer: false)
+    let draft = NSTextView(frame: NSRect(x: 0, y: 0, width: 400, height: 100))
+    let search = NSTextField(frame: NSRect(x: 0, y: 150, width: 300, height: 44))
+    window.contentView?.addSubview(draft)
+    window.contentView?.addSubview(search)
+    window.orderFront(nil)
+    defer { window.orderOut(nil) }
+    draft.string = "First line\nReview this"
+    let selection = NSRange(location: 11, length: 6)
+    try #require(window.makeFirstResponder(draft))
+    draft.setSelectedRange(selection)
+    let destination = SearchReturnFocus(responder: window.firstResponder)
+    try #require(window.makeFirstResponder(search))
+    draft.setSelectedRange(.init(location: 0, length: 0))
+    destination.restore()
+    #expect(window.firstResponder === draft)
+    #expect(draft.selectedRange() == selection)
+  }
+
   @Test func escapeClosesThePaletteAndLeavesTheConversationOpen() async throws {
     setenv("BOTROOM_FIXTURE_OPEN", "bot:pa", 1)
     setenv("BOTROOM_FIXTURE_SEARCH", "reply", 1)

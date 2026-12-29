@@ -7,11 +7,14 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
 import { defaultRangeExtractor, useVirtualizer, type Range } from '@tanstack/react-virtual';
+import { prefersReducedMotion } from '@/decision-cards';
+import { LAYER_SELECTOR } from '@/shortcuts';
 import type { Row } from '@/transcript';
 import { keepPlace } from './keep-place';
 import { messageIntent, moveTo } from './message-nav';
@@ -81,17 +84,60 @@ const focusVisible = (node: HTMLElement) => {
 const CONTROLS = 'button, a[href]';
 const isMessageRow = (row: Row | undefined) => row?.kind === 'user' || row?.kind === 'bot';
 
+function revealActivity(
+  before: Row[],
+  rows: Row[],
+  list: HTMLElement | null,
+  view: HTMLElement | null,
+) {
+  if (!list || !view || !before.length || rows.length !== before.length + 1) return;
+  const index = rows.findIndex((row, i) => row.key !== before[i]?.key);
+  const added = rows[index];
+  if (index < 1 || (added?.kind !== 'bot-talk' && added?.kind !== 'helper-asked')) return;
+  const item = list.querySelector<HTMLElement>(`[data-index="${index}"]`);
+  if (!item?.animate) return;
+  if (prefersReducedMotion()) {
+    item.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 80 });
+    return;
+  }
+  const timing = { duration: 160, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
+  item.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], timing);
+  if (!item.nextElementSibling || before.at(-1)?.key !== rows.at(-1)?.key) return;
+  const gap = Math.max(0, view.scrollHeight - view.clientHeight - view.scrollTop);
+  const height = item.offsetHeight;
+  if (gap > height + 1) return;
+  let shift = gap;
+  for (const sibling of list.children) {
+    if (sibling === item) shift -= height;
+    else if (Math.abs(shift) >= 1)
+      sibling.animate([{ translate: '0 ' + shift + 'px' }, { translate: '0 0' }], timing);
+  }
+}
+
+function TranscriptEntry({
+  initialArrival,
+  ...props
+}: ComponentProps<'div'> & { initialArrival: boolean }) {
+  const [history] = useState(() => !initialArrival);
+  return <div data-history={history || undefined} {...props} />;
+}
+
 type Props = {
   rows: Row[];
+  sentHeights?: ReadonlyMap<string, number>;
+  streaming?: boolean;
+  restoreReadingLine?: () => void;
   scroller: RefObject<HTMLDivElement | null>;
   render: (row: Row) => ReactNode;
 };
 
 export const TranscriptList = memo(
-  forwardRef<TranscriptHandle, Props>(function TranscriptList({ rows, scroller, render }, handle) {
+  forwardRef<TranscriptHandle, Props>(function TranscriptList(
+    { rows, scroller, render, sentHeights, streaming = false, restoreReadingLine },
+    handle,
+  ) {
     const list = useRef<HTMLDivElement>(null);
     const [margin, setMargin] = useState(0);
-    const entrance = useRef(new Map<string, boolean>());
     const mounted = useRef(false);
     const placed = useRef<{ key: string; index: number; offset: number; screenTop: number } | null>(
       null,
@@ -100,8 +146,9 @@ export const TranscriptList = memo(
     const focused = useRef<string | null>(null);
     const rowsRef = useRef(rows);
     useLayoutEffect(() => {
+      revealActivity(rowsRef.current, rows, list.current, scroller.current);
       rowsRef.current = rows;
-    }, [rows]);
+    }, [rows, scroller]);
     const rangeExtractor = useCallback(
       (range: Range) => {
         const indexes = defaultRangeExtractor(range);
@@ -150,7 +197,9 @@ export const TranscriptList = memo(
       rangeExtractor,
       count: rows.length,
       getScrollElement: () => scroller.current,
-      estimateSize: (index) => estimate(rows[index]!),
+      initialOffset: (instance) => instance.getTotalSize(),
+      useAnimationFrameWithResizeObserver: true,
+      estimateSize: (index) => sentHeights?.get(rows[index]!.key) ?? estimate(rows[index]!),
       getItemKey: (index) => rows[index]?.key ?? index,
       overscan: OVERSCAN,
       scrollMargin: margin,
@@ -166,7 +215,7 @@ export const TranscriptList = memo(
         prevShape.current.firstKey === firstKey &&
         !pending.current;
       prevShape.current = { count: rows.length, firstKey };
-      hadLive.current = lastKind === 'live';
+      hadLive.current = streaming || lastKind === 'live';
       if (tailLiveOnly) return;
       const top = list.current?.offsetTop ?? 0;
       if (top !== margin) setMargin(top);
@@ -195,6 +244,7 @@ export const TranscriptList = memo(
           },
         });
       }
+      restoreReadingLine?.();
       const top0 = element.scrollTop;
       const visible = virtual
         .getVirtualItems()
@@ -255,7 +305,7 @@ export const TranscriptList = memo(
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
       const target = event.target as HTMLElement;
       const message = target.closest<HTMLElement>('[data-message]');
-      if (!message) return;
+      if (!message || target.closest(LAYER_SELECTOR + ', [role="listbox"]')) return;
       const onMessage = target === message;
       if (onMessage && !focusVisible(message)) return;
       const intent = messageIntent(event.nativeEvent, onMessage);
@@ -313,10 +363,21 @@ export const TranscriptList = memo(
       [rows, virtual, scroller],
     );
 
+    const previous = rowsRef.current.at(-1)?.key;
+    const after =
+      previous && previous !== rows.at(-1)?.key
+        ? rows.findLastIndex((row) => row.key === previous)
+        : -1;
+    const items = virtual.getVirtualItems();
+    const atEnd = items.at(-1)?.index === rows.length - 1;
     return (
       <div
         ref={list}
-        style={{ height: virtual.getTotalSize(), position: 'relative' }}
+        style={{
+          height: atEnd ? undefined : virtual.getTotalSize(),
+          position: 'relative',
+          display: 'flow-root',
+        }}
         aria-live="off"
         onKeyDownCapture={onKeyDown}
         onFocus={(event) => {
@@ -330,34 +391,31 @@ export const TranscriptList = memo(
           if (!event.currentTarget.contains(event.relatedTarget)) focused.current = null;
         }}
       >
-        {virtual.getVirtualItems().map((item) => {
+        {items.map((item, index) => {
           const row = rows[item.index];
           if (!row) return null;
-          let arrived = entrance.current.get(row.key);
-          if (arrived === undefined) {
-            const committedFromLive =
-              hadLive.current && row.kind === 'bot' && item.index === rows.length - 1;
-            arrived =
-              !committedFromLive && mounted.current && item.index >= rows.length - FRESH_ROWS;
-            entrance.current.set(row.key, arrived);
-          }
+          const arriving =
+            after >= 0 &&
+            item.index > after &&
+            item.index >= rows.length - FRESH_ROWS &&
+            row.kind !== 'user' &&
+            row.kind !== 'queued-user' &&
+            !(hadLive.current && row.kind === 'bot');
           return (
-            <div
+            <TranscriptEntry
+              initialArrival={arriving}
               key={item.key}
               data-index={item.index}
               data-row-key={row.key}
               ref={virtual.measureElement}
-              className={arrived ? undefined : '[&_.animate-rise]:animate-none'}
               style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                width: '100%',
-                transform: `translateY(${item.start - margin}px)`,
+                position: 'relative',
+                display: 'flow-root',
+                marginTop: item.start - (items[index - 1]?.end ?? margin),
               }}
             >
               {render(row)}
-            </div>
+            </TranscriptEntry>
           );
         })}
       </div>

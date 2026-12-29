@@ -1,23 +1,34 @@
-import { useCallback, useEffect, useState, type ComponentProps } from 'react';
-import { QuotedSource } from '@/chat';
+import { useCallback, useEffect, useState, type ComponentProps, type RefObject } from 'react';
+import { QuotedSource, returnSend, useSendMotion } from '@/chat';
 import { cn } from '@/lib';
 
+type GroupPost = {
+  operationId: string;
+  addressed: readonly string[];
+  text: string;
+  replyTo?: ComponentProps<typeof QuotedSource>['quote'] | null;
+};
+
 export type GroupSendEvent =
-  | { type: 'sending'; operationId: string; text: string }
+  | ({ type: 'sending' } & GroupPost)
   | { type: 'accepted'; operationId: string; itemId: string }
   | { type: 'failed'; operationId: string };
-type GroupSend = { groupId: string; operationId: string; text: string; itemId: string | null };
+type GroupSend = GroupPost & { groupId: string; itemId: string | null };
 
-export function useGroupSends(groupId: string, items: readonly { id: string }[]) {
+export function useGroupSends(
+  groupId: string,
+  items: readonly { id: string }[],
+  scroller: RefObject<HTMLElement | null>,
+) {
   const [sends, setSends] = useState<readonly GroupSend[]>([]);
   const onSend = useCallback(
     (event: GroupSendEvent) => {
       const { operationId } = event;
+      if (event.type === 'failed') returnSend(operationId);
       setSends((before) => {
         const others = before.filter((send) => send.operationId !== operationId);
         if (event.type === 'failed') return others;
-        if (event.type === 'sending')
-          return [...others, { groupId, operationId, text: event.text, itemId: null }];
+        if (event.type === 'sending') return [...others, { ...event, groupId, itemId: null }];
         return before.map((send) =>
           send.operationId === operationId ? { ...send, itemId: event.itemId } : send,
         );
@@ -25,13 +36,23 @@ export function useGroupSends(groupId: string, items: readonly { id: string }[])
     },
     [groupId],
   );
-  const done = sends.some(arrivedIn(items));
+  const local = sends.filter((send) => send.groupId === groupId);
+  const arrived = arrivedIn(items);
+  useSendMotion(
+    scroller,
+    local.map((send) => ({
+      id: send.operationId,
+      accepted: !!send.itemId,
+      saved: arrived(send) ? (send.itemId ?? undefined) : undefined,
+    })),
+  );
+  const done = sends.some(arrived);
   useEffect(() => {
     if (done) setSends((before) => before.filter((send) => !arrivedIn(items)(send)));
   }, [done, items]);
   return {
     onSend,
-    sends: sends.filter((send) => send.groupId === groupId && !arrivedIn(items)(send)),
+    sends: local.filter((send) => !arrived(send)),
   };
 }
 
@@ -52,6 +73,7 @@ export function OwnGroupBubble({
   return (
     <div
       data-accent={singleBot ? 'bubble' : undefined}
+      data-message-body
       className={cn(
         'max-w-[80%] rounded-[18px] px-4 py-2.5 text-body whitespace-pre-wrap break-words',
         singleBot ? 'bg-bot-bubble text-bot-bubble-foreground' : 'bg-accent text-foreground',
@@ -70,11 +92,18 @@ export function SentInGroup({ send, singleBot = false }: { send: GroupSend; sing
   return (
     <article
       aria-label={accepted ? 'Your message' : 'Your message, sending'}
-      data-pending-message
-      className="flex animate-rise flex-col items-end gap-1 pt-3"
+      data-pending-message={send.operationId}
+      className="flex flex-col items-end gap-1 pt-3"
     >
-      <OwnGroupBubble text={send.text} singleBot={singleBot} />
-      <p className="pr-1 text-xs text-muted-foreground">{accepted ? 'Sent' : 'Sending…'}</p>
+      <OwnGroupBubble
+        text={send.text}
+        singleBot={singleBot}
+        replyTo={send.replyTo}
+        botName={send.replyTo?.authorName ?? 'A bot'}
+      />
+      <p className="min-h-8 pr-1 text-xs text-muted-foreground pointer-coarse:min-h-12">
+        {accepted ? 'Sent' : 'Sending…'}
+      </p>
     </article>
   );
 }

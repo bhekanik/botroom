@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { withAccount } from '@/live/chat-scope';
 import { fetchState } from '@/live/state';
 import { stateKey } from '@/data';
 import { BOT, snapshot } from '../workspace/harness';
@@ -16,6 +17,19 @@ const chatPart = (context: string) => ({
 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+test('warming another chat keeps the current snapshot until the account changes', () => {
+  const chat = snapshot();
+  const warmed = snapshot(chatPart('session-a'));
+  expect(withAccount(chat, warmed)).toBe(chat);
+
+  const renamed = snapshot({ bots: [{ ...BOT, name: 'Renamed' }] });
+  const updated = withAccount(chat, renamed);
+  expect(updated?.bots[0]?.name).toBe('Renamed');
+  expect(updated?.view).toBe(chat.view);
+  expect(updated?.attention).toBe(chat.attention);
+  expect(withAccount(chat, snapshot(chatPart('session-b')))).toBeNull();
+});
 
 test('a warm read fetches only the chat scope and lays it over the cached account; another session reads it whole', async () => {
   const client = new QueryClient();

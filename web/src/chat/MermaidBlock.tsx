@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Check, Code2, Copy, Download, Eye, Maximize2 } from 'lucide-react';
 import { type EntryId } from '@/transcript';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useMessageActions } from './use-message-actions';
 import { sanitizeMermaidSvg } from './mermaid-svg';
+import { useCopyFeedback } from './use-copy-feedback';
 import { CopySourceButton } from './CopySourceButton';
 import { SaveCodeButton } from './SaveCodeButton';
 import { Button } from '@/components/ui/button';
@@ -101,24 +102,7 @@ export function MermaidBlock({
   const { svg, modalSvg } = useMermaidPreview(code, idPrefix, modalPrefix, live);
   const [showSource, setShowSource] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const copyTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  useEffect(
-    () => () => {
-      clearTimeout(copyTimer.current);
-    },
-    [],
-  );
-
-  const copy = () => {
-    void api.copy(code, 'Diagram source copied').then((ok) => {
-      if (!ok) return;
-      setCopied(true);
-      clearTimeout(copyTimer.current);
-      copyTimer.current = setTimeout(() => setCopied(false), 1500);
-    });
-  };
+  const { copied, onCopy: copy } = useCopyFeedback(code, api.copy, 'Diagram source copied');
 
   const downloadSvg = () => {
     void loadMermaid().then((mod) => {

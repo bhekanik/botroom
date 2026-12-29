@@ -57,6 +57,7 @@ for (const name of ['InvestBot', 'Household Calendar and School Reminders']) {
       await page.route('**/api/v1/workspace*', async (route) => {
         if (route.request().method() !== 'GET') return route.continue();
         const response = await route.fetch();
+        if (response.status() === 204) return route.fulfill({ response });
         const body = await response.json();
         const target = body.data?.bots?.find((item: { id: string }) => item.id === bot.id);
         if (target) target.name = name;
@@ -92,6 +93,18 @@ for (const name of ['InvestBot', 'Household Calendar and School Reminders']) {
           name !== bot.name,
         );
         expect((await bounds(field)).height).toBe(52);
+        const voice = page.getByRole('button', { name: 'Start voice mode' });
+        const send = page.getByRole('button', { name: 'Send', exact: true });
+        const position = await voice.boundingBox();
+        const empty = await field.boundingBox();
+        await field.fill('Yes');
+        await expect(send).toBeEnabled();
+        expect(await send.boundingBox()).toEqual(position);
+        expect(await field.boundingBox()).toEqual(empty);
+        await field.fill('What is happening this weekend? Please include the times.');
+        expect(await send.boundingBox()).toEqual(position);
+        await field.clear();
+        expect(await voice.boundingBox()).toEqual(position);
       }
       await field.fill(
         'What is the plan for this weekend? Please include both Saturday and Sunday.',

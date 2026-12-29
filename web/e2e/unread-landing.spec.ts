@@ -34,9 +34,23 @@ test('a conversation with unread replies opens at the latest one and offers the 
     await expect.poll(() => unreadOf(page, chatId), { timeout: 12_000 }).toBe(turn);
   }
 
+  const landing = await page.evaluateHandle(() => {
+    const first = { gap: -1 };
+    const sample = () => {
+      const list = document.getElementById('transcript');
+      if (!list?.querySelector('[data-row-key] [data-message]')) {
+        requestAnimationFrame(sample);
+        return;
+      }
+      first.gap = Math.round(list.scrollHeight - list.clientHeight - list.scrollTop);
+    };
+    requestAnimationFrame(sample);
+    return first;
+  });
   await page.locator('[data-bot-row]').filter({ hasText: name }).click();
   const latest = page.getByRole('article', { name: `${name} said` }).last();
   await expect(latest).toBeInViewport();
+  await expect.poll(() => landing.jsonValue()).toEqual({ gap: 0 });
   const pill = page.locator('[data-earlier-unread]');
   await expect(pill).toHaveText(`${REPLIES - 1} earlier unread messages`);
   await expect(page.getByText('New messages', { exact: true })).not.toBeInViewport();

@@ -23,7 +23,14 @@ import Testing
     let first = store(fixture)
     await first.read([target])
     #expect(first.messages[target]?.revision == 4)
-    await first.choose(nil, for: target)
+    var cues = 0
+    await first.choose(nil, for: target) {
+      #expect(first.messages[target]?.reactions == [])
+      #expect(first.pending != nil)
+      #expect(fixture.http.count(set) == 0)
+      cues += 1
+    }
+    #expect(cues == 1)
     let original = try #require(fixture.http.bodies(set).first)
     let body = try #require(JSONSerialization.jsonObject(with: original) as? [String: Any])
     #expect(body["emoji"] is NSNull)
@@ -35,7 +42,8 @@ import Testing
     fixture.http.replies[read] = [ScriptedCommands.ok(200, readBody)]
     await restored.read([target])
     #expect(fixture.http.count(set) == 1)
-    await restored.choose("👍", for: target)
+    await restored.choose("👍", for: target) { cues += 1 }
+    #expect(cues == 1)
     #expect(fixture.http.count(set) == 1)
     fixture.http.replies[set] = [ScriptedCommands.ok(200, #"{"data":{"operationId":"\#(id)","acceptedRevision":5,"message":{"target":{"entryId":"source","messageIndex":2},"revision":5,"reactions":[]}},\#(ScriptedCommands.meta)}"#)]
     await restored.retry()

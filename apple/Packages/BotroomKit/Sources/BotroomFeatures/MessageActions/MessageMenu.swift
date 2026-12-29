@@ -7,6 +7,7 @@ struct MessageMenu {
   let context: MessageActionContext
   let interactions: MessageInteractionStore
   let reader: ReplyReader
+  let copies: MessageCopyFeedback
   let reply: (TranscriptMessage) -> Void
   let details: (TranscriptMessage) -> Void
   let moreEmoji: (MessageReference) -> Void
@@ -25,7 +26,7 @@ struct MessageMenuCommands: Commands {
       let reply = menu?.message(availability?.latestReply)
       let own = menu?.message(availability?.latestOwn)
       Section("Latest reply") {
-        button(Copy.copyMessage, "doc.on.doc", reply) { _, message in MessagePasteboard.copy(message.text) }
+        button(Copy.copyMessage, "doc.on.doc", reply) { menu, message in menu.copies.copy(message) }
         let readState = reply.flatMap { menu?.reader.state($0) } ?? .idle
         button(ReplyReader.label(readState), ReplyReader.symbol(readState), reply) { $0.reader.toggle($1) }
           .disabled(menu?.reader.blocked() == true)
