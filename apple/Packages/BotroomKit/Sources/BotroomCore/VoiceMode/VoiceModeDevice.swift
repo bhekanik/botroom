@@ -4,6 +4,10 @@ import Foundation
 final class VoiceModeDevice: VoiceModeAudio, @unchecked Sendable {
   static let shared = DispatchQueue(label: "botroom.voice.device")
   static let sliceSeconds = 0.5
+  static let streamPreRollSeconds = 0.12
+  static let streamChunkSeconds = 0.04
+  static let streamFadeSeconds = 0.003
+  static let streamFlushDelay = DispatchTimeInterval.milliseconds(100)
 
   private let queue: DispatchQueue
   private let engine: any VoiceModeEngine
@@ -23,8 +27,13 @@ final class VoiceModeDevice: VoiceModeAudio, @unchecked Sendable {
   private var ended: (@Sendable (VoiceAudioEnd) -> Void)?
   private var waiting: [Int: CheckedContinuation<Bool, Never>] = [:]
   private var scheduled: [Scheduled] = []
-  private var streamConverter: AVAudioConverter?
+  private var streamResampler: PCMStreamResampler?
   private var streamSourceRate: Double = 0
+  private var streamTargetRate: Double = 0
+  private var streamPending: [Float] = []
+  private var streamScheduled = 0
+  private var streamPrimed = false
+  private var streamFlushWork: DispatchWorkItem?
   private var streamEpoch = 0
 
   var supportsRealtimeStreaming: Bool { true }
@@ -95,40 +104,149 @@ final class VoiceModeDevice: VoiceModeAudio, @unchecked Sendable {
   }
 
   func enqueuePCM16(_ data: Data, sampleRate: Double) {
-    guard data.count >= 2 else { return }
+    guard !data.isEmpty else { return }
     queue.async {
       guard self.opened, self.connected, let outputFormat = self.format else { return }
-      let frameCount = AVAudioFrameCount(data.count / 2)
-      guard frameCount > 0,
-            let sourceFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: sampleRate, channels: 1, interleaved: true),
-            let sourceBuffer = AVAudioPCMBuffer(pcmFormat: sourceFormat, frameCapacity: frameCount) else { return }
-      sourceBuffer.frameLength = frameCount
-      if let dst = sourceBuffer.int16ChannelData?[0] {
-        data.withUnsafeBytes { raw in
-          guard let base = raw.baseAddress else { return }
-          UnsafeMutableRawPointer(dst).copyMemory(from: base, byteCount: Int(frameCount) * 2)
-        }
-      }
-      if self.streamConverter == nil || self.streamSourceRate != sampleRate {
-        self.streamConverter = AVAudioConverter(from: sourceFormat, to: outputFormat)
+      if self.streamResampler == nil ||
+        abs(self.streamSourceRate - sampleRate) >= 0.5 ||
+        abs(self.streamTargetRate - outputFormat.sampleRate) >= 0.5 {
+        self.streamResampler = PCMStreamResampler(inputRate: sampleRate, outputRate: outputFormat.sampleRate)
         self.streamSourceRate = sampleRate
+        self.streamTargetRate = outputFormat.sampleRate
       }
-      guard let converter = self.streamConverter,
-            let converted = VoiceModeDevice.convert(sourceBuffer, with: converter, to: outputFormat) else { return }
-      if !self.engine.isRunning {
-        do { try self.engine.start(); self.ran = true } catch { return }
+      guard let resampler = self.streamResampler else { return }
+      let samples = resampler.appendPCM16(data)
+      guard !samples.isEmpty else { return }
+      self.streamPending.append(contentsOf: samples)
+
+      let preRollFrames = max(256, Int(outputFormat.sampleRate * Self.streamPreRollSeconds))
+      let chunkFrames = max(256, Int(outputFormat.sampleRate * Self.streamChunkSeconds))
+      if !self.streamPrimed {
+        if self.streamPending.count >= preRollFrames {
+          self.streamFlushWork?.cancel()
+          self.streamFlushWork = nil
+          self.streamPrimed = true
+          Self.applyFadeIn(&self.streamPending, sampleRate: outputFormat.sampleRate)
+          self.drainStreamPending(outputFormat, chunkFrames: chunkFrames, flushRemainder: false)
+        } else {
+          self.scheduleStreamFlush(outputFormat, chunkFrames: chunkFrames)
+        }
+      } else {
+        self.streamFlushWork?.cancel()
+        self.streamFlushWork = nil
+        self.drainStreamPending(outputFormat, chunkFrames: chunkFrames, flushRemainder: self.streamScheduled < 2)
       }
-      self.engine.schedule(converted) {}
-      if self.engine.isRunning, !self.paused, !self.engine.playerPlaying {
-        self.engine.play()
+    }
+  }
+
+  func finishStreamPlayback() {
+    queue.async {
+      guard self.opened, self.connected, let outputFormat = self.format else { return }
+      self.streamFlushWork?.cancel()
+      self.streamFlushWork = nil
+      guard !self.streamPending.isEmpty else { return }
+      if !self.streamPrimed {
+        self.streamPrimed = true
+        Self.applyFadeIn(&self.streamPending, sampleRate: outputFormat.sampleRate)
       }
+      Self.applyFadeOut(&self.streamPending, sampleRate: outputFormat.sampleRate)
+      let chunkFrames = max(256, Int(outputFormat.sampleRate * Self.streamChunkSeconds))
+      self.drainStreamPending(outputFormat, chunkFrames: chunkFrames, flushRemainder: true)
     }
   }
 
   func clearStreamPlayback() {
     queue.async {
-      self.streamEpoch += 1
+      self.resetStreamPlayback()
       if self.connected { self.engine.stopPlayer() }
+    }
+  }
+
+  private func scheduleStreamFlush(_ outputFormat: AVAudioFormat, chunkFrames: Int) {
+    streamFlushWork?.cancel()
+    let expectedEpoch = streamEpoch
+    let work = DispatchWorkItem { [weak self] in
+      guard let self, self.streamEpoch == expectedEpoch, self.opened, self.connected else { return }
+      self.streamFlushWork = nil
+      guard !self.streamPending.isEmpty else { return }
+      if !self.streamPrimed {
+        self.streamPrimed = true
+        Self.applyFadeIn(&self.streamPending, sampleRate: outputFormat.sampleRate)
+      }
+      self.drainStreamPending(outputFormat, chunkFrames: chunkFrames, flushRemainder: true)
+    }
+    streamFlushWork = work
+    queue.asyncAfter(deadline: .now() + Self.streamFlushDelay, execute: work)
+  }
+
+  private func drainStreamPending(_ outputFormat: AVAudioFormat, chunkFrames: Int, flushRemainder: Bool) {
+    while streamPending.count >= chunkFrames || (flushRemainder && !streamPending.isEmpty) {
+      let takeCount: Int
+      if streamPending.count >= chunkFrames {
+        takeCount = chunkFrames
+      } else {
+        takeCount = streamPending.count
+      }
+      guard takeCount > 0,
+            let buffer = AVAudioPCMBuffer(pcmFormat: outputFormat, frameCapacity: AVAudioFrameCount(takeCount)),
+            let dst = buffer.floatChannelData?[0] else { break }
+      buffer.frameLength = AVAudioFrameCount(takeCount)
+      for i in 0..<takeCount {
+        dst[i] = streamPending[i]
+      }
+      streamPending.removeFirst(takeCount)
+      if !engine.isRunning {
+        do { try engine.start(); ran = true } catch { return }
+      }
+      let expectedEpoch = streamEpoch
+      streamScheduled += 1
+      engine.schedule(buffer) { [weak self] in
+        guard let self else { return }
+        self.queue.async { self.streamBufferPlayed(expectedEpoch) }
+      }
+      if engine.isRunning, !paused, !engine.playerPlaying {
+        engine.play()
+      }
+    }
+  }
+
+  private func streamBufferPlayed(_ expectedEpoch: Int) {
+    guard expectedEpoch == streamEpoch else { return }
+    streamScheduled = max(0, streamScheduled - 1)
+    if streamScheduled == 0 && streamPending.isEmpty {
+      streamPrimed = false
+      return
+    }
+    if streamScheduled < 2, !streamPending.isEmpty, opened, connected, let outputFormat = format {
+      let chunkFrames = max(256, Int(outputFormat.sampleRate * Self.streamChunkSeconds))
+      drainStreamPending(outputFormat, chunkFrames: chunkFrames, flushRemainder: true)
+    }
+  }
+
+  private func resetStreamPlayback() {
+    streamEpoch += 1
+    streamFlushWork?.cancel()
+    streamFlushWork = nil
+    streamPending.removeAll(keepingCapacity: true)
+    streamResampler?.reset()
+    streamScheduled = 0
+    streamPrimed = false
+  }
+
+  private static func applyFadeIn(_ samples: inout [Float], sampleRate: Double) {
+    let ramp = min(samples.count, max(16, Int(sampleRate * streamFadeSeconds)))
+    guard ramp > 1 else { return }
+    for i in 0..<ramp {
+      samples[i] *= Float(i) / Float(ramp)
+    }
+  }
+
+  private static func applyFadeOut(_ samples: inout [Float], sampleRate: Double) {
+    let ramp = min(samples.count, max(16, Int(sampleRate * streamFadeSeconds)))
+    guard ramp > 1 else { return }
+    let start = samples.count - ramp
+    for i in 0..<ramp {
+      samples[start + i] *= Float(ramp - 1 - i) / Float(ramp)
     }
   }
 
@@ -234,6 +352,7 @@ final class VoiceModeDevice: VoiceModeAudio, @unchecked Sendable {
       let rate = engine.outputRate
       guard let format = AVAudioFormat(standardFormatWithSampleRate: rate > 0 ? rate : 48_000, channels: 1) else { throw .failed }
       engine.connect(format)
+      engine.setRate(1.0)
       connected = true
       tap.open(capture)
       install(input)
@@ -273,8 +392,10 @@ final class VoiceModeDevice: VoiceModeAudio, @unchecked Sendable {
     ran = false
     tapFormat = nil
     format = nil
-    streamConverter = nil
+    resetStreamPlayback()
+    streamResampler = nil
     streamSourceRate = 0
+    streamTargetRate = 0
     ended = nil
     for continuation in pending { continuation.resume(returning: true) }
   }
@@ -322,9 +443,23 @@ final class VoiceModeDevice: VoiceModeAudio, @unchecked Sendable {
   private func rebuild() {
     guard opened else { return }
     let input = engine.inputFormat
-    if engine.isRunning, let tapFormat, tapFormat == input { return }
+    let currentOutputRate = engine.outputRate > 0 ? engine.outputRate : (format?.sampleRate ?? 48_000)
+    let outputChanged = format.map { abs($0.sampleRate - currentOutputRate) >= 1 } ?? true
+    if engine.isRunning, let tapFormat, tapFormat == input, !outputChanged { return }
     epoch += 1
     engine.stopPlayer()
+    if outputChanged {
+      resetStreamPlayback()
+      streamResampler = nil
+      streamSourceRate = 0
+      streamTargetRate = 0
+      if connected { engine.disconnect() }
+      if let nextFormat = AVAudioFormat(standardFormatWithSampleRate: currentOutputRate, channels: 1) {
+        engine.connect(nextFormat)
+        format = nextFormat
+        connected = true
+      }
+    }
     if tapFormat != nil { engine.removeTap() }
     tapFormat = nil
     guard input.sampleRate > 0, input.channelCount > 0 else { return report(.noMicrophone) }

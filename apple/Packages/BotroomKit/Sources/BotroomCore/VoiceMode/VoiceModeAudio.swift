@@ -19,6 +19,7 @@ public protocol VoiceModeAudio: ReadAloudRoute {
   func open(capture: @escaping @Sendable (AVAudioPCMBuffer) -> Void, ended: @escaping @Sendable (VoiceAudioEnd) -> Void) async throws(DictationRecorderFailure)
   func listen(_ on: Bool)
   func enqueuePCM16(_ data: Data, sampleRate: Double)
+  func finishStreamPlayback()
   func clearStreamPlayback()
   func close()
 }
@@ -26,6 +27,7 @@ public protocol VoiceModeAudio: ReadAloudRoute {
 public extension VoiceModeAudio {
   var supportsRealtimeStreaming: Bool { false }
   func enqueuePCM16(_ data: Data, sampleRate: Double) {}
+  func finishStreamPlayback() {}
   func clearStreamPlayback() { stopPlayback() }
 }
 

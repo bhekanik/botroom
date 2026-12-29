@@ -76,6 +76,7 @@ final class VoiceModeHardware: VoiceModeEngine {
     if !attached {
       engine.attach(player)
       engine.attach(pitch)
+      pitch.bypass = abs(pitch.rate - 1.0) < 0.001
       attached = true
     }
     engine.connect(player, to: pitch, format: format)
@@ -110,7 +111,10 @@ final class VoiceModeHardware: VoiceModeEngine {
   func play() { player.play() }
   func pausePlayer() { player.pause() }
   func stopPlayer() { player.stop() }
-  func setRate(_ rate: Float) { pitch.rate = rate }
+  func setRate(_ rate: Float) {
+    pitch.rate = rate
+    pitch.bypass = abs(rate - 1.0) < 0.001
+  }
 
   func observe(_ handler: @escaping @Sendable (VoiceEngineEvent) -> Void) {
     unobserve()

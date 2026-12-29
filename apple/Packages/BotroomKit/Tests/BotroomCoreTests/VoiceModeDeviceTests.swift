@@ -11,7 +11,10 @@ private final class FakeEngine: VoiceModeEngine, @unchecked Sendable {
   private var running = false
   private var playing = false
   private var input = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
+  private var outRate: Double = 48_000
   private var tapped: AVAudioFormat?
+  private var connectedRate: Double?
+  private var lastRate: Float = 1.0
   private var badPlay = false
   private var pending: [@Sendable () -> Void] = []
   private var handler: (@Sendable (VoiceEngineEvent) -> Void)?
@@ -21,10 +24,12 @@ private final class FakeEngine: VoiceModeEngine, @unchecked Sendable {
   var calls: [String] { lock.withLock { log } }
   var overlapped: Bool { lock.withLock { overlap } }
   var tapRate: Double? { lock.withLock { tapped?.sampleRate } }
+  var currentConnectedRate: Double? { lock.withLock { connectedRate } }
+  var currentRate: Float { lock.withLock { lastRate } }
   var playedWhileStopped: Bool { lock.withLock { badPlay } }
   var isRunning: Bool { lock.withLock { running } }
   var inputFormat: AVAudioFormat { lock.withLock { input } }
-  var outputRate: Double { 48_000 }
+  var outputRate: Double { lock.withLock { outRate } }
   var playerPlaying: Bool { lock.withLock { playing } }
 
   private func enter(_ name: String, _ change: () -> Void = {}) {
@@ -48,7 +53,7 @@ private final class FakeEngine: VoiceModeEngine, @unchecked Sendable {
     if failVoiceProcessing { throw .failed }
   }
 
-  func connect(_ format: AVAudioFormat) { enter("connect") }
+  func connect(_ format: AVAudioFormat) { enter("connect") { connectedRate = format.sampleRate } }
   func disconnect() { enter("disconnect") }
   func installTap(_ format: AVAudioFormat, _ receive: @escaping @Sendable (AVAudioPCMBuffer) -> Void) { enter("tap \(Int(format.sampleRate))") { tapped = format } }
   func removeTap() { enter("untap") { tapped = nil } }
@@ -71,7 +76,7 @@ private final class FakeEngine: VoiceModeEngine, @unchecked Sendable {
     done.forEach { $0() }
   }
 
-  func setRate(_ rate: Float) {}
+  func setRate(_ rate: Float) { lock.withLock { lastRate = rate } }
   func observe(_ handler: @escaping @Sendable (VoiceEngineEvent) -> Void) { lock.withLock { self.handler = handler } }
   func unobserve() { lock.withLock { handler = nil } }
 
@@ -92,10 +97,11 @@ private final class FakeEngine: VoiceModeEngine, @unchecked Sendable {
 
   func fire(_ event: VoiceEngineEvent) { lock.withLock { handler }?(event) }
 
-  func routeMoves(to rate: Double?) {
+  func routeMoves(to rate: Double?, output: Double? = nil) {
     lock.withLock {
       running = false
       playing = false
+      if let output { outRate = output }
       input = rate.flatMap { AVAudioFormat(standardFormatWithSampleRate: $0, channels: 1) } ?? AVAudioFormat()
     }
     fire(.configurationChanged)
@@ -372,6 +378,88 @@ private final class Box<Value>: @unchecked Sendable {
     await device.settled()
     #expect(ends.value == [.failed])
     #expect(!engine.playedWhileStopped)
+    device.close()
+  }
+
+  @Test func streamResamplerPreservesWaveformContinuityAcrossSmallAndOddChunks() throws {
+    let sourceSamples = (0..<2_400).map { i in
+      Float(sin(Double(i) * 2.0 * .pi * 440.0 / 24_000.0) * 0.6)
+    }
+    let pcm = PCMStreamResampler.encodePCM16(sourceSamples)
+
+    let upsampler = PCMStreamResampler(inputRate: 24_000, outputRate: 48_000)
+    var out48: [Float] = []
+    var offset = 0
+    var toggle = false
+    while offset < pcm.count {
+      let step = toggle ? 97 : 195
+      toggle.toggle()
+      let end = min(pcm.count, offset + step)
+      out48.append(contentsOf: upsampler.appendPCM16(pcm.subdata(in: offset..<end)))
+      offset = end
+    }
+    #expect(out48.count >= 4_750 && out48.count <= 4_820)
+    var maxStep48: Float = 0
+    for i in 1..<out48.count {
+      maxStep48 = max(maxStep48, abs(out48[i] - out48[i - 1]))
+    }
+    #expect(maxStep48 < 0.08, "upsampled 440 Hz sine wave stays continuous across odd byte chunk boundaries")
+
+    let downsampler = PCMStreamResampler(inputRate: 48_000, outputRate: 16_000)
+    var out16: [Float] = []
+    var pos = 0
+    while pos < out48.count {
+      let end = min(out48.count, pos + 512)
+      out16.append(contentsOf: downsampler.process(Array(out48[pos..<end])))
+      pos = end
+    }
+    #expect(out16.count >= 1_550 && out16.count <= 1_620)
+    var maxStep16: Float = 0
+    for i in 1..<out16.count {
+      maxStep16 = max(maxStep16, abs(out16[i] - out16[i - 1]))
+    }
+    #expect(maxStep16 < 0.2, "downsampled 440 Hz sine wave stays continuous across chunk boundaries")
+  }
+
+  @Test func livePCMPlaybackPreRollsBeforePlayingAndFlushesOnFinish() async throws {
+    let engine = FakeEngine()
+    let device = device(engine)
+    try await open(device)
+    #expect(engine.currentRate == 1.0)
+
+    let twentyMs = PCMStreamResampler.encodePCM16([Float](repeating: 0.25, count: 480))
+    device.enqueuePCM16(twentyMs, sampleRate: 24_000)
+    await device.settled()
+    #expect(!engine.playerPlaying && engine.scheduledCount == 0, "first 20 ms chunk waits in the jitter buffer")
+
+    device.finishStreamPlayback()
+    await device.settled()
+    #expect(engine.playerPlaying && engine.scheduledCount >= 1, "audio.done flushes short replies immediately")
+
+    device.clearStreamPlayback()
+    await device.settled()
+    #expect(!engine.playerPlaying && engine.scheduledCount == 0)
+
+    for _ in 0..<7 {
+      device.enqueuePCM16(twentyMs, sampleRate: 24_000)
+    }
+    await device.settled()
+    #expect(engine.playerPlaying && engine.scheduledCount >= 3, "140 ms burst crosses pre-roll threshold and schedules coalesced chunks")
+    device.close()
+  }
+
+  @Test func routeChangeWithNewOutputRateReconnectsPlayerFormat() async throws {
+    let engine = FakeEngine()
+    let device = device(engine)
+    try await open(device)
+    device.listen(true)
+    await device.settled()
+    #expect(engine.currentConnectedRate == 48_000)
+
+    engine.routeMoves(to: 16_000, output: 16_000)
+    await device.settled()
+    #expect(engine.currentConnectedRate == 16_000)
+    #expect(engine.tapRate == 16_000)
     device.close()
   }
 }
