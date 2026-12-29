@@ -2,8 +2,21 @@ import { createContext, useContext } from 'react';
 import type { ApiError, Bot, Chat, WorkspaceState } from '@/data';
 import type { Activity, FaceSpec } from '@/faces';
 import type { WorkspaceSearch } from '@/routes';
+import type { MessageQuote } from '../../../contracts/generated/api-types.generated.ts';
 
-export type Sending = { chatId: string | null; botId: string; started: number; text?: string };
+export type Sending = {
+  chatId: string | null;
+  botId: string;
+  started: number;
+  text?: string;
+  replyTo?: MessageQuote;
+};
+
+export const GrantVisitContext = createContext<{
+  grantVisit?: string;
+  claimGrant?: (visit: string) => boolean;
+  dismissGrant?: () => void;
+}>({});
 
 export type WorkspaceValue = {
   state: WorkspaceState;
@@ -24,9 +37,6 @@ export type WorkspaceValue = {
   setSending: (value: Sending | null) => void;
   card: string | undefined;
   grant?: 'open';
-  grantVisit?: string;
-  claimGrant?: (visit: string) => boolean;
-  dismissGrant?: () => void;
   narrow: boolean;
   openNewBot: (name?: string) => void;
   groupId: string | null;

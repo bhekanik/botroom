@@ -28,7 +28,7 @@ public final class VoiceModeFixtureAudio: VoiceModeAudio, @unchecked Sendable {
   static func requested(_ arguments: [String] = ProcessInfo.processInfo.arguments) -> VoiceModeFixtureAudio? {
     guard let index = arguments.firstIndex(of: "--native-home-fixture-voice"), arguments.indices.contains(index + 1) else { return nil }
     let microphone = arguments.firstIndex(of: "--native-home-fixture-microphone").flatMap { arguments.indices.contains($0 + 1) ? arguments[$0 + 1] : nil }
-    return VoiceModeFixtureAudio([.silence(0.4), .file(URL(filePath: arguments[index + 1]))],
+    return VoiceModeFixtureAudio([.silence(3), .file(URL(filePath: arguments[index + 1]))],
                                  permission: microphone == "denied" ? .denied : microphone == "ask" || microphone == "refuse" ? .undetermined : .granted,
                                  allows: microphone != "refuse")
   }

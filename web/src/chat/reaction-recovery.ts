@@ -1,4 +1,7 @@
-import type { ReactionSet } from '../../../contracts/generated/api-types.generated.ts';
+import type {
+  MessageInteractionsView,
+  ReactionSet,
+} from '../../../contracts/generated/api-types.generated.ts';
 import { ReactionSetSchema } from '../../../contracts/generated/client.generated.mjs';
 import { z } from '@/lib/zod-config';
 import { ApiError } from '@/data';
@@ -61,4 +64,22 @@ export function chooseReaction(
   if (messageTargetKey(saved.target) !== messageTargetKey(target) || saved.emoji !== emoji)
     return { disposition: 'refused', reason: 'other_reaction_unconfirmed' };
   return { disposition: 'replayed', input: saved };
+}
+
+type MessageState = MessageInteractionsView['messages'][number];
+
+export function pendingReaction(message: MessageState, input: ReactionSet): MessageState {
+  if (
+    input.expectedRevision !== message.revision ||
+    messageTargetKey(message.target) !== messageTargetKey(input.target)
+  )
+    return message;
+  const reactions = message.reactions.flatMap((reaction) => {
+    const mine = reaction.emoji === input.emoji;
+    const count = reaction.count + Number(mine) - Number(reaction.mine);
+    return count > 0 ? [{ ...reaction, count, mine }] : [];
+  });
+  if (input.emoji && !reactions.some((reaction) => reaction.mine))
+    reactions.push({ emoji: input.emoji, count: 1, mine: true });
+  return { ...message, reactions };
 }

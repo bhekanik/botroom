@@ -1,6 +1,6 @@
 import { Search } from 'lucide-react';
 import { cn } from '@/lib';
-import { openPalette } from '@/palette';
+import { openPalette, preloadPalette } from '@/palette';
 import { SHORTCUTS, ariaKeys, keyText } from '@/shortcuts';
 import { RailTip } from '@/components';
 import { useWorkspace } from '@/workspace-context';
@@ -12,13 +12,21 @@ import './home-menus.css';
 import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 
+const warmSearch = () => void preloadPalette().catch(() => {});
+const searchAction = {
+  onClick: openPalette,
+  onFocus: warmSearch,
+  onPointerEnter: warmSearch,
+  onPointerDown: warmSearch,
+};
+
 export function RailHeader({ railHeld }: { railHeld: boolean }) {
   return (
     <div className="home-toolbar flex shrink-0 flex-col items-center gap-1 pt-2.5 pb-1">
       {!railHeld && <SidebarToggle rail />}
       <RailTip label="Search" keys={keyText(SHORTCUTS.search.keys[0])}>
         <Button
-          onClick={openPalette}
+          {...searchAction}
           aria-label="Search bots and actions"
           aria-keyshortcuts={ariaKeys(SHORTCUTS.search.keys[0])}
           variant="sidebar"
@@ -53,7 +61,7 @@ export function WideHeader({ railHeld, bottom = false }: { railHeld: boolean; bo
       {bottom && <AccountMenu bottom />}
       {bottom && menus}
       <Button
-        onClick={openPalette}
+        {...searchAction}
         aria-keyshortcuts={ariaKeys(SHORTCUTS.search.keys[0])}
         variant="quiet"
         className={cn(

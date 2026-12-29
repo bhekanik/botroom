@@ -138,6 +138,18 @@ export const SERVICES: readonly OutsideService[] = Object.freeze([
   },
   ...VOICE_OUTSIDE_SERVICES,
   {
+    id: 'treg',
+    group: 'search',
+    name: 'Treg',
+    state: 'treg',
+    accounts: 'everyone',
+    purpose: 'Finds public posts and product reviews.',
+    receives: 'Treg and its providers receive search terms or a product identifier.',
+    hosts: ['treg.to'],
+    dpa: noLink('Ask Treg about data processing.', 'https://treg.to/privacy'),
+    privacy: link('https://treg.to/privacy'),
+  },
+  {
     id: 'tavily',
     group: 'search',
     name: 'Tavily',

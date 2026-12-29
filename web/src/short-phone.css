@@ -16,19 +16,28 @@
     height: 44px;
   }
 
-  [data-compact-composer='true']:has(> textarea + [data-composer-actions]) {
-    display: flex;
+  form[data-compact-composer] > [data-composer-actions] {
+    height: 52px;
+    padding: 0 4px;
+    gap: 2px;
+  }
+
+  [data-compact-composer='true']:has(> textarea:not([data-wraps]) + [data-composer-actions]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
+
+    > [data-composer-expansion] {
+      grid-column: 1 / -1;
+    }
 
     > textarea {
       min-width: 0;
       padding-inline: 10px 0;
     }
 
-    > [data-composer-actions] {
-      flex: none;
-      padding: 0 4px;
-      gap: 2px;
+    [data-composer-controls] {
+      order: -1;
     }
 
     [data-composer-tools] {

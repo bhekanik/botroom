@@ -123,12 +123,14 @@
       "sourceFiles": [
         "server/tools/web-search.ts",
         "server/tools/exa-search.ts",
+        "server/tools/treg.ts",
+        "server/tools/web-search-settings.ts",
         "server/spend/personal-spend-holds.ts"
       ],
-      "operations": "Tavily /usage key check; POST /search; optional Exa POST /search",
-      "credentialSource": "account encrypted Tavily key",
+      "operations": "Tavily /usage key check; POST /search; optional Exa POST /search, Treg GET /auth/me and POST /call/{endpoint}:free",
+      "credentialSource": "encrypted Tavily and Treg keys per account, server Exa key",
       "policyOwner": "search-registry.ts; web-search.ts policy; server account scope",
-      "usageOwner": "web-search.ts caps/reservation/cache/cost record",
+      "usageOwner": "web-search.ts caps/reservation/cache/cost record for Tavily, free endpoints only for Treg",
       "migrationOwner": "legacy (not migrated)",
       "releaseSlice": "11",
       "status": "inventory; not migrated"
@@ -726,25 +728,31 @@
     {
       "family": "search",
       "source": "server/tools/web-search.ts",
-      "line": 111,
+      "line": 101,
       "call": "fetch: fetchImpl = (...args) => globalThis.fetch(...args),"
     },
     {
       "family": "search",
-      "source": "server/tools/web-search.ts",
-      "line": 187,
-      "call": "response = await this.fetchImpl(`${this.base(spec)}/usage`, {"
+      "source": "server/tools/web-search-settings.ts",
+      "line": 73,
+      "call": "response = await search.fetchImpl("
+    },
+    {
+      "family": "search",
+      "source": "server/tools/treg.ts",
+      "line": 114,
+      "call": "const response = await fetchImpl(`${TREG.base}/call/${req.endpoint}:free`, {"
     },
     {
       "family": "search",
       "source": "server/tools/web-search.ts",
-      "line": 328,
+      "line": 324,
       "call": "const outcome = await this.call(spec, key, checked, hold, signal);"
     },
     {
       "family": "search",
       "source": "server/tools/web-search.ts",
-      "line": 390,
+      "line": 386,
       "call": "response = await hold.fetch(this.fetchImpl)(`${this.base(spec)}/search`, {"
     },
     {

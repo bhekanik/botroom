@@ -19,7 +19,7 @@ export function SearchHeader() {
           aria-label="All bots"
           className={cn(
             buttonVariants({ variant: 'ghost', size: 'icon-lg' }),
-            'absolute left-2 rounded-full',
+            'absolute left-2 size-11 rounded-full',
           )}
         >
           <ChevronLeft className="size-5" strokeWidth={1.75} />

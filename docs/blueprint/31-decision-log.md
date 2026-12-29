@@ -9254,11 +9254,49 @@ A separate home on a full-access computer hid installed tools' sign-ins without 
 
 Auto-review checks the underlying command for a single literal Python version or doctor check with optional JSON output filtering. Dynamic subprocesses and other risky code still need review.
 
-### D-1289. Apple live calls buffer and continuously resample streaming PCM, and Gemini Live grounds tool calls with the caller's transcript (BK, 2026-12-29)
+### D-1289. Back reverses the trip and returns focus to the control that opened it (2026-12-28)
+
+This amends D-087. On phones, Back returns to the same bot or group at the same place in the list. On desktop, details slide in beside one live conversation. A snapshot of the whole page can show the same message twice as the conversation changes width. Keep the header controls beside the panel until it reaches the edge. Switching tabs replaces the current history entry, so [Back closes the panel and Forward restores the last tab](../../web/e2e/panel-motion.spec.ts). Keep that tab mounted while the panel closes. Rebuilding the controls during the slide could delay the first frame. Typing into search stays within the same page. On phones without typed view transitions, use a shorter slide on the changing view. Reduce Motion removes the travel.
+
+Keep the Close button and tabs available while a page loads. If the person closes the panel during the download, leave it closed and return focus to the button they used. Escape closes the panel even if the pointer rests on a tooltip. If a menu is open inside the panel, the first Escape closes the menu and the second closes the panel.
+
+Start loading Details once the conversation is ready. [Load other features](../../web/test/app/warm-chunks.test.ts) one per frame and pause those requests while the panel moves. Requesting them all at once could stall the first frame. When the sidebar narrows, keep each bot’s button and face in place so a focused row keeps focus.
+
+A background read used to redraw the conversation even when the account data hadn’t changed. Reuse the current snapshot when the merged fields match. Keep the [chat’s own read state](../../web/test/live/chat-scope.test.ts) when account details change.
+
+Hide tooltips during the slide. Wait for the pointer to move before showing another hover hint. Otherwise a button that slides under a still pointer can show a hint after the panel stops.
+
+When switching conversations on desktop, let the old text recede towards the sidebar before the new text arrives. Fading both at once makes the two messages hard to read. Keep the selection mark visible throughout. Move Details with its conversation. Otherwise the new bot’s details can appear beside the previous bot’s messages.
+
+Once someone has visited Home, keep the room and its pictures while a chat is open. Pause the simulation while the room is hidden. Rebuilding the room on Back resets the lamps and can leave a blank space while the pictures load.
+
+On the first visit, load the day and night pictures alongside the room controls. Show the light and floor while they load. When switching rooms, wait for both pictures to finish loading or fail before replacing the current room. One picture is enough. If both fail, keep the room the person can see and offer **Try again**. Save the choice only after the new room is visible.
+
+When the panel leaves room for icons alone, move the list with its toolbar. Switching the toolbar first can hide the top two bots. When a conversation opens at the latest reply, measure the last rows first. Starting at the oldest row and scrolling down can show several earlier messages before the reader sees the one they opened.
+
+Let neighbouring messages wrap together when the panel changes the width. At the end of a conversation, check the last line again on the next frame. A delayed scroll event can leave the newest message below the fold. Stop following as soon as the reader scrolls back. When reading earlier messages, keep the first visible message in place. If one message fills the screen, follow the line below the header. A wheel gesture can end without a scroll-end event, so also save the position when scrolling stops.
+
+Opening a chat can interrupt a refresh of the unread count. While both views await fresh data, use the newer count and reply links already visible on Home for the same session. Keep the chat's own read receipts.
+
+A message can move from the local queue into the transcript while the same conversation is open. Show its entrance once. Carry the quote, the measured height and any unfinished animation into the saved row. A failed send returns towards the field. Keep any newer draft. Reading older messages or reopening the same chat must not replay the entrance. If the reader has scrolled up, preserve the visible row until they choose to jump to the latest message.
+
+When Listen or dictation opens, the composer and the conversation share one animation clock. A change of direction reverses both. Reserve the space inside the scrolling area. On a short phone, moving the whole message layer can leave a blank frame in WebKit even when the browser reports that the last line is visible.
+
+Browser vibration is optional. Keep it off until the person tries the switch. If the browser refuses the sample, explain why the switch stayed off. A tap on Send confirms that the composer accepted the action. Use the message state to show whether delivery succeeded.
+
+See [Motion](03-design-concept.md#motion) and the browser checks in `web/e2e/interaction-feedback.spec.ts`.
+
+### D-1290. Speech detection runs off the main thread while voice mode opens (2026-12-28, amends D-926)
+
+Starting the speech detector on the main thread held up the voice controls for most of their 160 ms entrance. Use the WebAssembly runtime’s worker on browsers that support it. Serve the worker, runtime and model from the same origin. Keep loading them on the first voice request.
+
+The worker takes ownership of each input buffer. Silero reuses its sample rate and can still need its state when the next frame arrives. Give the worker copies of those two tensors and transfer the new audio frame directly. Without the copies, a browser can announce that the microphone is ready and fail on the next frame. The [voice tests](../../web/e2e/voice.spec.ts) check the worker, a full spoken turn, interruption and microphone release.
+### D-1291. Apple live calls buffer and continuously resample streaming PCM, and Gemini Live grounds tool calls with the caller's transcript (BK, 2026-12-29)
 
 - **Why:** A live iPhone call crackled because `VoiceModeDevice.enqueuePCM16` played every WebSocket audio delta immediately with no jitter buffer, resampled small chunks one at a time via `AVAudioConverter` `.noDataNow` on both playback and microphone capture, dropped odd trailing PCM16 bytes, kept `AVAudioUnitTimePitch` active without resetting live-call playback rate to `1.0`, and did not reconnect the player format when a route change altered `outputRate`. Separately, when a speech-to-speech bridge misheard the caller and the caller challenged the wrong answer, the voice prompt had no recovery instruction, and `gemini-live.ts` did not yet attach the caller's verbatim transcript to `botroom_act` calls.
 - **Rule:**
   1. `PCMStreamResampler` (`apple/Packages/BotroomKit/Sources/BotroomCore/VoiceMode/PCMStreamResampler.swift`) carries odd PCM16 bytes and continuous resampling state across arbitrary chunk boundaries for both outbound playback (`VoiceModeDevice.swift`) and 16 kHz microphone capture (`RealtimeCallClient.swift`).
   2. `VoiceModeDevice` pre-rolls 120 ms before starting a live playback burst, schedules 40 ms coalesced buffers with short fade-in/fade-out edges, flushes short utterances immediately on `audio.done` (`finishStreamPlayback`), resets cleanly on `clearStreamPlayback`, resets rate to `1.0` (bypassing `AVAudioUnitTimePitch` in `VoiceModeEngine.swift`), and reconnects the player format when a route change alters the output sample rate.
   3. `gemini-live.ts` tracks caller transcription via `createCallerTranscriptTracker` and passes `callerTranscript` on `botroom_act` tool calls alongside `openai-realtime.ts` and `relay.ts`, and `call-context.ts` instructs live voice models never to repeat a wrong answer when the caller says they misunderstood.
-- **See:** `apple/Packages/BotroomKit/Sources/BotroomCore/VoiceMode/PCMStreamResampler.swift`, `VoiceModeDevice.swift`, `VoiceModeEngine.swift`, `VoiceModeStore.swift`, `RealtimeCallClient.swift`, `server/voice/realtime/gemini-live.ts`, `server/voice/realtime/call-context.ts`, `apple/Packages/BotroomKit/Tests/BotroomCoreTests/VoiceModeDeviceTests.swift`, `test/voice/realtime-voice.test.ts`, [22](22-voice.md).
+  4. `openai-live` (`server/voice/realtime/openai-session.ts`, `resolve-engine.ts`, `speech-fields.ts`, `call-engines-registry.ts`) defaults to `gpt-realtime-2.1` on `/v1/realtime` (with `gpt-realtime-2.1-mini` and `gpt-realtime-1.5` fallbacks, skipping unsupported `gpt-live-*` IDs) and sends OpenAI Realtime GA's nested `audio.input` / `audio.output` and `output_modalities` `session.update` schema instead of deprecated Beta flat fields.
+- **See:** `apple/Packages/BotroomKit/Sources/BotroomCore/VoiceMode/PCMStreamResampler.swift`, `VoiceModeDevice.swift`, `VoiceModeEngine.swift`, `VoiceModeStore.swift`, `RealtimeCallClient.swift`, `server/voice/realtime/gemini-live.ts`, `server/voice/realtime/call-context.ts`, `server/voice/realtime/openai-session.ts`, `server/voice/realtime/resolve-engine.ts`, `server/voice/call-engines-registry.ts`, `apple/Packages/BotroomKit/Tests/BotroomCoreTests/VoiceModeDeviceTests.swift`, `test/voice/realtime-voice.test.ts`, [22](22-voice.md).

@@ -68,6 +68,7 @@ public final class ComposerStore {
   public private(set) var stopping = false
   public private(set) var stopPressed = false
   public private(set) var sendCount = 0
+  public private(set) var composerSendCount = 0
   public private(set) var acceptedSendCount = 0
 
   private let address: BotroomAddress
@@ -254,12 +255,12 @@ public final class ComposerStore {
     retryId = nil
     notice = nil
     return Task {
-      await post(entry, working: working)
+      await post(entry, working: working, fromComposer: false)
       busy = false
     }
   }
 
-  private func post(_ recorded: PendingOperation, working: Bool) async {
+  private func post(_ recorded: PendingOperation, working: Bool, fromComposer: Bool = true) async {
     var entry = recorded
     guard usable, let text = entry.text else { return }
     let held = Set((window()?.messages ?? []).filter { $0.speaker == .person && $0.text == text }.map(\.id))
@@ -268,6 +269,7 @@ public final class ComposerStore {
     lastMessageAtSend = window()?.messages.last(where: { $0.output == nil })?.id
     awaitingReply = true
     sendCount += 1
+    if fromComposer { composerSendCount += 1 }
     let slowTimer = Task { [weak self, slowAfter, id = entry.id] in
       try? await Task.sleep(for: slowAfter)
       guard !Task.isCancelled, let self, self.usable, let index = self.outgoing.firstIndex(where: { $0.id == id }),

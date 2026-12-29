@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import {
-  createRootRoute,
+  createRootRouteWithContext,
   createRoute,
   createRouter,
   Outlet,
@@ -11,6 +11,11 @@ import {
 } from '@tanstack/react-router';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Workspace } from './Workspace';
+import {
+  fallbackMotion,
+  supportsWorkspaceTransitions,
+  workspaceTransition,
+} from './workspace-transition';
 import { useTheme } from '@/lib';
 import { CrashPage } from './CrashPage';
 import { NotFoundPage } from './NotFoundPage';
@@ -61,7 +66,14 @@ function Root() {
   );
 }
 
-const rootRoute = createRootRoute({ component: Root, errorComponent: CrashPage });
+const rootRoute = createRootRouteWithContext<{
+  motion: ReturnType<typeof fallbackMotion> | null;
+}>()({
+  component: Root,
+  errorComponent: CrashPage,
+  beforeLoad: ({ context, location, preload }) =>
+    preload ? undefined : context.motion?.leave(location),
+});
 
 const signIn = createRoute({
   getParentRoute: () => rootRoute,
@@ -164,13 +176,20 @@ const routeTree = rootRoute.addChildren([
 
 export function createAppRouter(queryClient: QueryClient) {
   void queryClient;
-  return createRouter({
+  const motion = supportsWorkspaceTransitions() ? null : fallbackMotion();
+  const router = createRouter({
     routeTree,
+    context: { motion },
     defaultPreload: false,
+    defaultViewTransition: !motion
+      ? { types: ({ fromLocation, toLocation }) => workspaceTransition(fromLocation, toLocation) }
+      : false,
     scrollRestoration: false,
     defaultErrorComponent: CrashPage,
     defaultNotFoundComponent: NotFoundPage,
   });
+  if (motion) router.subscribe('onResolved', motion.enter);
+  return router;
 }
 
 declare module '@tanstack/react-router' {

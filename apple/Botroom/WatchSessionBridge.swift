@@ -126,6 +126,8 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
     botId: String?,
     botName: String?,
     needsYouCount: Int,
+    hapticsEnabled: Bool,
+    reduceMotion: Bool,
     activeCallBot: String?,
     bots: [SharedBotSummary] = [],
     waiting: [SharedWaitingItem] = []
@@ -162,11 +164,13 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
     }
     let botsDigest = sortedBots.prefix(20).map { "\($0.id):\($0.name):\($0.pinned):\($0.needsYou):\($0.unreadCount):\($0.state):\($0.statusLabel ?? ""):\($0.preview ?? "")" }.joined(separator: ",")
     let waitingDigest = waiting.prefix(6).map { "\($0.id):\($0.botName):\($0.body)" }.joined(separator: ",")
-    let digest = "\(signedIn)|\(botId ?? "")|\(botName ?? "")|\(needsYouCount)|\(activeCallBot ?? "")|\(botsDigest)|\(waitingDigest)"
+    let digest = "\(signedIn)|\(botId ?? "")|\(botName ?? "")|\(needsYouCount)|\(activeCallBot ?? "")|\(botsDigest)|\(waitingDigest)|\(hapticsEnabled)|\(reduceMotion)"
     guard digest != lastContextDigest else { return }
     var context: [String: Any] = [
       "signedIn": signedIn,
       "needsYouCount": needsYouCount,
+      "hapticsEnabled": hapticsEnabled,
+      "reduceMotion": reduceMotion,
       "bots": botPayload,
       "waiting": waitingPayload,
     ]
@@ -356,7 +360,12 @@ final class WatchSessionBridge: NSObject, WCSessionDelegate {
     }
     let botId = message["botId"] as? String
     let item = MessageInboxItem(id: id, botId: botId, text: text, createdAt: Date())
-    try? MessageInboxItem.save(item)
+    do {
+      try MessageInboxItem.save(item)
+    } catch {
+      replyHandler(["ok": false])
+      return
+    }
     nonisolated(unsafe) let reply = replyHandler
     Task { @MainActor in
       let delivered = await self.drainMessages()

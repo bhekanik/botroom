@@ -33,8 +33,10 @@ private actor MicrophoneDevice {
     guard AVCaptureDevice.default(for: .audio) != nil else { throw .noMicrophone }
     #else
     do {
-      try AVAudioSession.sharedInstance().setCategory(.record, mode: .default, options: [.allowBluetoothHFP])
-      try AVAudioSession.sharedInstance().setActive(true)
+      try VoiceAudioOwnership.sessionQueue.sync {
+        try AVAudioSession.sharedInstance().setCategory(.record, mode: .default, options: [.allowBluetoothHFP])
+        try AVAudioSession.sharedInstance().setActive(true)
+      }
     } catch { throw .failed }
     #endif
     let engine = AVAudioEngine()
@@ -58,7 +60,11 @@ private actor MicrophoneDevice {
     encoder = nil
     onEnd = nil
     #if os(iOS)
-    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    VoiceAudioOwnership.sessionQueue.sync {
+      let session = AVAudioSession.sharedInstance()
+      guard session.category == .record else { return }
+      try? session.setActive(false, options: .notifyOthersOnDeactivation)
+    }
     #endif
   }
 

@@ -1,15 +1,27 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
 import type { Row } from '@/transcript';
+import { useSendMotion } from './use-send-motion';
 import type { Sending } from '@/workspace-context';
-import { acceptedSends, dropAccepted, subscribeAccepted } from './composer-send-state';
+import {
+  acceptedSends,
+  dropAccepted,
+  subscribeAccepted,
+  type AcceptedSend,
+} from './composer-send-state';
 
-export type SentText = { started: number; text: string; accepted: boolean };
+export type SentText = AcceptedSend & { accepted: boolean };
 
-export const arrivedSince = (rows: readonly Row[], before: ReadonlySet<string>, text: string) =>
-  rows.some(
+const arrivedSince = (
+  rows: readonly Row[],
+  before: ReadonlySet<string>,
+  claimed: ReadonlyMap<string, number>,
+  text: string,
+) =>
+  rows.find(
     (row) =>
       (row.kind === 'user' || row.kind === 'queued-user') &&
       !before.has(row.key) &&
+      !claimed.has(row.key) &&
       row.text.trim() === text.trim(),
   );
 
@@ -17,25 +29,41 @@ export function useSentText(
   chatId: string | null,
   sending: Sending | null,
   rows: readonly Row[],
-): readonly SentText[] {
+  scroller: RefObject<HTMLElement | null>,
+) {
   const accepted = useSyncExternalStore(subscribeAccepted, () => acceptedSends(chatId));
-  const seen = useRef(new Map<number, ReadonlySet<string>>());
+  const seen = useRef(new Map<number, Set<string>>());
   const all: SentText[] = accepted.map((send) => ({ ...send, accepted: true }));
   if (sending?.text && !all.some((send) => send.started === sending.started))
-    all.push({ started: sending.started, text: sending.text, accepted: false });
+    all.push({
+      started: sending.started,
+      text: sending.text,
+      replyTo: sending.replyTo,
+      accepted: false,
+    });
   for (const send of all)
     if (!seen.current.has(send.started))
       seen.current.set(send.started, new Set(rows.map((row) => row.key)));
-  const waiting = all.filter(
-    (send) => !arrivedSince(rows, seen.current.get(send.started)!, send.text),
-  );
+  const waiting: SentText[] = [];
+  const claimed = new Map<string, number>();
+  const messages = all.map((send) => {
+    const saved = arrivedSince(rows, seen.current.get(send.started)!, claimed, send.text);
+    if (saved) claimed.set(saved.key, send.started);
+    else waiting.push(send);
+    return { id: send.started, accepted: send.accepted, saved: saved?.key };
+  });
+  const sentHeights = useSendMotion(scroller, messages);
   useEffect(() => {
-    if (!chatId || waiting.length === all.length) return;
-    const open = new Set(waiting.map((send) => send.started));
-    dropAccepted(
-      chatId,
-      new Set(all.flatMap((send) => (open.has(send.started) ? [] : [send.started]))),
-    );
+    const active = new Set(all.map((send) => send.started));
+    for (const started of seen.current.keys()) {
+      if (!active.has(started)) seen.current.delete(started);
+    }
+    if (!chatId || !claimed.size) return;
+    for (const send of waiting) {
+      const before = seen.current.get(send.started);
+      for (const key of claimed.keys()) before?.add(key);
+    }
+    dropAccepted(chatId, new Set(claimed.values()));
   });
   useEffect(() => {
     const times = seen.current;
@@ -44,5 +72,5 @@ export function useSentText(
       if (chatId) dropAccepted(chatId);
     };
   }, [chatId]);
-  return waiting;
+  return { sentText: waiting, sentHeights };
 }

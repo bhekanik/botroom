@@ -181,6 +181,7 @@ struct GroupMessageRow: View {
   let directory: GroupRoomStore
   let store: GroupConversationStore
   let interactions: MessageInteractionStore?
+  @State private var copies = MessageCopyFeedback()
   let room: RoomStore
   let retry: GroupConversation.Retry?
   let live: Bool
@@ -262,7 +263,7 @@ struct GroupMessageRow: View {
           if let waiting = item.waitingOn, !waiting.isEmpty {
             Text("Waiting on \(waiting.joined(separator: " and ")).").font(Typography.caption).foregroundStyle(Palette.muted)
           }
-          MessageQuickActions(message: message, store: interactions, reply: {
+          MessageQuickActions(message: message, store: interactions, copies: copies, reply: {
             Haptics.play(.tap)
             store.reply(to: item, authorName: bot?.name)
           }, details: { if let id = item.runId { showDetails(id) } },
@@ -281,15 +282,17 @@ struct GroupMessageRow: View {
       }
     }
     .accessibilityIdentifier("group.message.\(item.id)")
-    .contextMenu {
+    .messageContextMenu {
       if item.kind != .system {
-        Button(Copy.copyMessage, systemImage: "doc.on.doc") { MessagePasteboard.copy(item.failure?.text ?? item.failed ?? item.body) }
+        Button(Copy.copyMessage, systemImage: "doc.on.doc") { copies.copy(message) }
         ShareLink(item: item.failure?.text ?? item.failed ?? item.body) {
           Label("Share", systemImage: "square.and.arrow.up")
         }
         Button("Reply", systemImage: "arrowshape.turn.up.left") {
+          Haptics.play(.tap)
           store.reply(to: item, authorName: bot?.name)
         }
+        .disabled(store.pending != nil || store.isSending || directory.summaries.first(where: { $0.id == store.groupId })?.archived == true)
         if item.kind == .bot, item.failed == nil, item.chatId != nil {
           Button(isReading(item) ? "Stop reading" : "Read aloud", systemImage: isReading(item) ? "stop.fill" : "speaker.wave.2") {
             listen(item, message)

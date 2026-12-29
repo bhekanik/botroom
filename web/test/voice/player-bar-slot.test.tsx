@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PlayerBarSlot } from '@/voice/PlayerBarSlot';
 import { player } from '@/voice/player';
@@ -21,18 +21,18 @@ describe('the player bar slot', () => {
     expect(view.container.innerHTML).toBe('');
     expect(loaded).not.toHaveBeenCalled();
 
-    act(() => playerActivity.set(true));
+    act(() => playerActivity.set({ ...player.snapshot(), status: 'playing' }));
     expect((await view.findByRole('status')).textContent).toBe('bar');
     expect(loaded).toHaveBeenCalledTimes(1);
 
-    act(() => playerActivity.set(false));
-    expect(view.container.innerHTML).toBe('');
+    act(() => playerActivity.set(null));
+    await waitFor(() => expect(view.container.innerHTML).toBe(''));
   });
 
   it('turns on when the shared player starts and off when it stops', () => {
     player.play({ id: 'm', title: 't', text: 'hello', engine: 'browser', rate: 1 });
-    expect(playerActivity.snapshot()).toBe(true);
+    expect(playerActivity.snapshot()).toBe(player.snapshot());
     player.stop();
-    expect(playerActivity.snapshot()).toBe(false);
+    expect(playerActivity.snapshot()).toBeNull();
   });
 });

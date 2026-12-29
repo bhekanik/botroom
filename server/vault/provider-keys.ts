@@ -109,9 +109,11 @@ export class ProviderKeys {
           ? 'Your saved OpenRouter key can’t be read. Remove it and add it again in Settings → Models.'
           : provider.startsWith('custom-')
             ? 'The saved key for one of your OpenAI-compatible providers can’t be read. Remove the provider and add it again in Settings → Models.'
-            : provider === 'tavily'
-              ? 'Your saved Tavily key can’t be read. Remove it and add it again in Settings → Tools → Web search.'
-              : `Your saved ${provider} key can’t be read. Remove it and add it again in Settings → Tools → Voice.`,
+            : provider === 'treg'
+              ? 'Your saved Treg key can’t be read. Replace it in Settings → Tools → Web search.'
+              : provider === 'tavily'
+                ? 'Your saved Tavily key can’t be read. Remove it and add it again in Settings → Tools → Web search.'
+                : `Your saved ${provider} key can’t be read. Remove it and add it again in Settings → Tools → Voice.`,
       );
     if (!this.dataKey || row.version !== VERSION) throw unreadable();
     try {

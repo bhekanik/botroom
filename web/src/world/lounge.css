@@ -63,9 +63,9 @@
   pointer-events: none;
 }
 
-.ws-stage-backdrop {
-  overflow: hidden;
-  background: #14110f;
+.ws-plates {
+  position: absolute;
+  inset: 0;
 }
 
 .ws-plate {
@@ -77,6 +77,10 @@
   display: block;
   user-select: none;
   -webkit-user-drag: none;
+}
+
+.ws-plate[hidden] {
+  display: none;
 }
 
 .ws-plate--day {

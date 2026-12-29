@@ -8,6 +8,7 @@ import {
   type Group,
 } from '@/data';
 import { composerBridge } from '@/voice';
+import { haptic } from '@/lib';
 import { boxText, reduceGroupDraft, type SavedGroupDraft } from './group-draft-recovery';
 import type { GroupSendEvent } from './SentInGroup';
 import type { GroupDraftState } from './use-group-draft';
@@ -58,8 +59,15 @@ export function useGroupSend({
 
   const deliver = async ({ draft: begun, post }: Begun, spoken: boolean) => {
     const { operationId } = post;
-    onSend?.({ type: 'sending', operationId, text: post.content });
+    onSend?.({
+      type: 'sending',
+      operationId,
+      text: post.content,
+      addressed: post.addressed ?? [],
+      replyTo: begun.quote,
+    });
     if (!spoken) {
+      haptic('send');
       draft.setInFlight(true);
       show(draft.typedNext.current);
     }

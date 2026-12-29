@@ -16,13 +16,11 @@ struct GroupComposer: View {
   @State private var selection: TextSelection?
   @State private var activeMention = 0
   @State private var dismissedMention: String?
-  @State private var sendPulse = 0
   @FocusState private var focused: Bool
   @Environment(\.conversationFont) private var conversationFont
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.accessibilityReduceTransparency) private var systemReduceTransparency
   @AppStorage(AccentPreference.storageKey) private var accent = AccentPreference.bot
-  @ReducedMotion private var reduceMotion
   private var reduceTransparency: Bool {
     #if DEBUG
     systemReduceTransparency || ProcessInfo.processInfo.arguments.contains("--group-reduce-transparency")
@@ -92,38 +90,40 @@ struct GroupComposer: View {
         Text(GroupWords.tidied).font(Typography.caption).foregroundStyle(Palette.muted)
       } else {
         VStack(alignment: .leading, spacing: 4) {
-          if let quote = store.replyTo {
-            MessageQuotePreview(quote: quote, botName: "A bot", draft: true) {
-              Haptics.play(.soft)
-              store.cancelReply()
+          VStack(alignment: .leading, spacing: 0) {
+            ComposerExpansion(store.replyTo) { quote in
+              MessageQuotePreview(quote: quote, botName: "A bot", draft: true) {
+                Haptics.play(.soft)
+                store.cancelReply()
+                focused = true
+              }
+                .padding(.horizontal, 8).padding(.bottom, 4).disabled(!editable)
+                .accessibilityIdentifier("group.composer.reply")
             }
-              .padding(.horizontal, 8).disabled(!editable)
-              .accessibilityIdentifier("group.composer.reply")
-              .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-          }
-          Button {
-            Haptics.play(.tap)
-            choosing = true
-          } label: {
-            HStack(spacing: 7) {
-              Text("To").foregroundStyle(Palette.muted)
-              Text(recipients).foregroundStyle(Palette.foreground).lineLimit(1)
-              Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.muted)
+            Button {
+              Haptics.play(.tap)
+              choosing = true
+            } label: {
+              HStack(spacing: 7) {
+                Text("To").foregroundStyle(Palette.muted)
+                Text(recipients).foregroundStyle(Palette.foreground).lineLimit(1)
+                Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.muted)
+              }
+              .font(Typography.caption).padding(.horizontal, 10).frame(minHeight: 36)
+              .tactileHover(in: Capsule(), opacity: 0.72)
+              .frame(minHeight: 44)
+              .contentShape(Rectangle())
             }
-            .font(Typography.caption).padding(.horizontal, 10).frame(minHeight: 36)
-            .tactileHover(in: Capsule(), opacity: 0.72)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            .buttonStyle(TactilePressStyle(scale: 0.97, pressedOpacity: 0.88))
+            .disabled(!editable)
+            .accessibilityLabel("To: \(recipients)").accessibilityHint("Choose which bots to ask. Everyone in the group sees the message.")
+            .accessibilityIdentifier("group.recipients")
+            #if os(iOS)
+            .sheet(isPresented: $choosing) { chooser.presentationDetents([.medium, .large]).presentationDragIndicator(.visible) }
+            #else
+            .popover(isPresented: $choosing, arrowEdge: .top) { chooser.frame(width: 320, height: 360) }
+            #endif
           }
-          .buttonStyle(TactilePressStyle(scale: 0.97, pressedOpacity: 0.88))
-          .disabled(!editable)
-          .accessibilityLabel("To: \(recipients)").accessibilityHint("Choose which bots to ask. Everyone in the group sees the message.")
-          .accessibilityIdentifier("group.recipients")
-          #if os(iOS)
-          .sheet(isPresented: $choosing) { chooser.presentationDetents([.medium, .large]).presentationDragIndicator(.visible) }
-          #else
-          .popover(isPresented: $choosing, arrowEdge: .top) { chooser.frame(width: 320, height: 360) }
-          #endif
           if let dictation, let room {
             VoiceModeBar(store: room.voicePreferences.voiceMode, key: voiceKey, title: group.name.isEmpty ? "the group" : group.name, address: room.profile.address)
             DictationBar(store: dictation.store, draft: dictation.draft, address: room.profile.address)
@@ -157,40 +157,20 @@ struct GroupComposer: View {
               .onChange(of: mention?.query) { activeMention = 0; if mention?.query != dismissedMention { dismissedMention = nil } }
             if let dictation, let room {
               DictationButton(store: dictation.store, draft: dictation.draft).disabled(!editable || room.voicePreferences.voiceMode.active)
-              if voiceSlot {
-                VoiceModeButton(store: room.voicePreferences.voiceMode, key: voiceKey, blocked: dictation.store.active)
-                  .transition(reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
-              }
             }
-            if !voiceSlot || room == nil {
             let singleBot = group.bots.count == 1 ? bots.first { $0.id == group.bots.first } : nil
-            let sendStyle = PersonBubbleStyle.resolve(bot: singleBot, accent: accent, scheme: colorScheme)
-            let activeFill = sendStyle.tinted ? sendStyle.background : Palette.foreground
-            let activeForeground = sendStyle.tinted ? sendStyle.foreground : Palette.background
-            Button(action: send) {
-              Image(systemName: "arrow.up").font(.system(size: 17, weight: .semibold)).frame(width: 44, height: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(TactileIconStyle(scale: 0.9, hoverSize: 36, hoverOpacity: 0))
-            .foregroundStyle(sendable ? activeForeground : Palette.muted.opacity(0.45))
-            .background {
-              Circle().fill(sendable ? activeFill : Palette.accent).padding(4)
-                .overlay {
-                  if sendable, let edge = sendStyle.edge {
-                    Circle().strokeBorder(edge, lineWidth: 1).padding(4)
-                  }
-                }
-            }
-            .impactPop(trigger: sendPulse, scale: 1.14, hitstopMs: TactileMetrics.hitstopSendMs)
-            .impactRing(trigger: sendPulse, color: activeFill, cornerRadius: 22, hitstopMs: TactileMetrics.hitstopSendMs)
-            .disabled(!sendable)
-            .accessibilityLabel(Copy.send).accessibilityIdentifier("group.composer.send")
-            .transition(reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
+            let style = PersonBubbleStyle.resolve(bot: singleBot, accent: accent, scheme: colorScheme)
+            ComposerActionSlot(control: voiceSlot && room != nil ? .voice : .send, style: style, feedback: feedback) {
+              if voiceSlot, let room {
+                VoiceModeButton(store: room.voicePreferences.voiceMode, key: voiceKey, blocked: room.voicePreferences.dictation.active)
+              } else {
+                ComposerSendButton(enabled: sendable, style: style, send: send)
+                  .accessibilityIdentifier("group.composer.send")
+              }
             }
           }
           .padding(.horizontal, 6).padding(.bottom, 4)
         }
-        .animation(reduceMotion ? nil : TactileMotion.snappy, value: store.replyTo?.target)
-        .animation(reduceMotion ? nil : TactileMotion.snappy, value: voiceSlot)
         .modifier(ComposerMaterial(reduceTransparency: reduceTransparency))
         #if os(macOS)
         .background {
@@ -282,10 +262,17 @@ struct GroupComposer: View {
     }
   }
 
+  private var feedback: ComposerFeedback {
+    let notice: ComposerNotice? = switch store.pending?.state {
+    case .refused: .refused(store.problem ?? "")
+    case .unknown: .mayHaveGone
+    default: store.storageFailed ? .couldntSend : nil
+    }
+    return ComposerFeedback(owner: ObjectIdentifier(store), sends: store.composerSendCount, notice: notice, retry: nil)
+  }
+
   private func send() {
     guard sendable else { return }
-    Haptics.play(.send)
-    sendPulse &+= 1
     Task { await store.send() }
   }
 }

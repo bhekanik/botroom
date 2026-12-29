@@ -20,6 +20,8 @@ struct DecisionCardRow: View {
   let id: String
   @State private var arriving = false
   @State private var confirmingSync = false
+  @State private var receipt = 0
+  @Environment(\.scenePhase) private var scenePhase
   @ReducedMotion private var reduceMotion
 
   var body: some View {
@@ -29,10 +31,17 @@ struct DecisionCardRow: View {
         guard let card = store.card(id), case .settingChange(let ask) = card.content, ask.isAppleHealthEnable else { return }
         applyChange(card)
       }
-      .impactRing(trigger: store.settledHere[id], color: Palette.info, cornerRadius: 18, hitstopMs: TactileMetrics.hitstopApproveMs)
-      .onChange(of: store.settledHere[id]) { _, settled in
-        if settled != nil { Haptics.play(.approve) }
+      .impactRing(trigger: receipt, color: Palette.info, cornerRadius: 18, hitstopMs: TactileMetrics.hitstopApproveMs)
+      .onChange(of: store.settledHere[id]) { previous, settled in
+        guard let cue = Self.feedback(previous: previous, settled: settled, active: scenePhase == .active) else { return }
+        receipt &+= 1
+        Haptics.play(cue)
       }
+  }
+
+  static func feedback(previous: ApprovalAnswer?, settled: ApprovalAnswer?, active: Bool) -> Haptics.Kind? {
+    guard active, previous == nil, let settled else { return nil }
+    return settled == .allow ? .approve : .stop
   }
 
   private func applyChange(_ card: DecisionCard) {

@@ -24,7 +24,7 @@ export type ServicesRuntime = {
       credential: string | undefined,
     ): Connected & { usingHouseholdKey?: boolean };
   };
-  webSearch: { hasKey(account: string): boolean };
+  webSearch: { hasKey(account: string): boolean; tregEnabled?(account: string): boolean };
   credentials: { shared(name: string): boolean; owner: string };
   vault?: SecretRows | null;
   appConnections: { view(account: string): { apps: { connections: unknown[] }[] } };
@@ -75,6 +75,8 @@ function isOn(runtime: ServicesRuntime, account: string, service: OutsideService
       const key = runtime.voice.keyStatus(account, service.credential);
       return key.connected || !!key.usingHouseholdKey;
     }
+    case 'treg':
+      return runtime.webSearch.tregEnabled?.(account) ?? false;
     case 'tavily':
       return runtime.webSearch.hasKey(account);
     case 'firecrawl': {

@@ -103,7 +103,7 @@ struct LibraryTab: View {
                    open: page.status == .live && page.url != nil ? { desk.opened = .page(id: page.id, title: page.title) } : nil,
                    showsMenu: page.status == .live) {
           if page.url != nil { Button("Open") { desk.opened = .page(id: page.id, title: page.title) } }
-          Button("Copy link") { MessagePasteboard.copy(page.link); store.say("Link copied") }
+          Button("Copy link") { store.say(MessagePasteboard.copy(page.link, as: .link).notice) }
           Menu {
             ForEach(PageVisibility.allCases, id: \.self) { who in
               let off = who == .network && store.pages?.networkAllowed == false

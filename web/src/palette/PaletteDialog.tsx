@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useKeyboardViewport } from '@/lib';
 import { Command, CommandInput } from '@/components/ui/command';
@@ -7,7 +7,7 @@ import type { Bot } from '@/data';
 import { requestSearchFocus, useOpenResult } from '@/search';
 import { useWorkspace } from '@/workspace-context';
 import { askBot } from './ask';
-import { setPaletteOpen, usePaletteOpen } from './open';
+import { paletteOrigin, setPaletteOpen } from './open';
 import { PaletteList } from './PaletteList';
 import { terms } from './search';
 import { usePaletteActions } from './use-palette-actions';
@@ -17,21 +17,21 @@ import { FieldError } from '@/components/ui/field';
 
 const close = () => setPaletteOpen(false);
 
-export function PaletteDialog() {
+export function PaletteDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (next: boolean) => void;
+}) {
   const { state, openChat, refresh, narrow } = useWorkspace();
   const navigate = useNavigate();
-  const open = usePaletteOpen();
   const field = useRef<HTMLInputElement>(null);
-  const viewport = useKeyboardViewport(open && narrow);
+  const viewport = useKeyboardViewport(narrow, !open);
   const [query, setQuery] = useState('');
   const { busy, problem, setProblem, runAsync } = usePaletteRun(close);
   const [leaving, setLeaving] = useState(false);
-  useEffect(() => {
-    if (!open) {
-      setQuery('');
-      setProblem('');
-    } else setLeaving(false);
-  }, [open, setProblem]);
+  const top = viewport ? `calc(${viewport.top}px + max(8px, env(safe-area-inset-top)))` : '18dvh';
 
   const results = usePaletteResults(query, open);
   const actions = usePaletteActions(terms(query), runAsync);
@@ -49,20 +49,29 @@ export function PaletteDialog() {
   };
 
   return (
-    <Dialog open={open} onOpenChange={setPaletteOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => onOpenChange(next)}
+      onOpenChangeComplete={(visible) => {
+        if (visible) return;
+        setQuery('');
+        setProblem('');
+        setLeaving(false);
+      }}
+    >
       <DialogContent
         showCloseButton={false}
         initialFocus={() => field.current}
-        style={
-          viewport
-            ? {
-                top: `calc(${viewport.top}px + max(8px, env(safe-area-inset-top)))`,
-                maxHeight: `calc(${viewport.height}px - max(8px, env(safe-area-inset-top)) - 8px)`,
-              }
-            : undefined
-        }
+        data-palette
+        style={{
+          top,
+          transformOrigin: paletteOrigin(top),
+          maxHeight: viewport
+            ? `calc(${viewport.height}px - max(8px, env(safe-area-inset-top)) - 8px)`
+            : undefined,
+        }}
         finalFocus={leaving ? 'none' : 'trigger'}
-        className="top-[18dvh] translate-y-0 gap-0 overflow-hidden p-0 max-md:flex max-md:max-h-[80dvh] max-md:flex-col sm:max-w-[560px]"
+        className="translate-y-0 gap-0 overflow-hidden p-0 max-md:flex max-md:max-h-[80dvh] max-md:flex-col sm:max-w-[560px]"
       >
         <DialogTitle className="sr-only">Search Botroom</DialogTitle>
         <DialogDescription className="sr-only">

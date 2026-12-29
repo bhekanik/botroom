@@ -1,4 +1,5 @@
 import { composerKey, drafts } from '@/data';
+import type { Sending } from '@/workspace-context';
 import {
   draftWhileSending,
   idleSend,
@@ -49,7 +50,7 @@ export const subscribeCarried = (listener: () => void) => {
   };
 };
 
-export type AcceptedSend = { started: number; text: string };
+export type AcceptedSend = Pick<Sending, 'started' | 'replyTo'> & { text: string };
 const accepted = new Map<string, readonly AcceptedSend[]>();
 const acceptedListeners = new Set<() => void>();
 const NONE: readonly AcceptedSend[] = [];
@@ -67,11 +68,9 @@ export const acceptSend = (chatId: string, send: AcceptedSend) =>
   setAccepted(chatId, [...acceptedSends(chatId), send]);
 
 export const dropAccepted = (chatId: string, started?: ReadonlySet<number>) => {
-  if (acceptedSends(chatId).length)
-    setAccepted(
-      chatId,
-      started ? acceptedSends(chatId).filter((send) => !started.has(send.started)) : NONE,
-    );
+  const current = acceptedSends(chatId);
+  const remaining = started ? current.filter((send) => !started.has(send.started)) : NONE;
+  if (remaining.length !== current.length) setAccepted(chatId, remaining);
 };
 
 export const subscribeAccepted = (listener: () => void) => {

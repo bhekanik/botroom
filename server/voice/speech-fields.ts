@@ -108,9 +108,9 @@ export const GEMINI_LIVE_MODELS: FieldOption[] = [
   { value: 'gemini-2.5-flash-native-audio-preview', label: 'Gemini 2.5 Flash Native Audio' },
 ];
 export const OPENAI_LIVE_MODELS: FieldOption[] = [
-  { value: 'gpt-live-1.1', label: 'GPT-Live 1.1 ($0.05/min, built for agent tools)' },
-  { value: 'gpt-realtime-2.1-mini', label: 'GPT Realtime 2.1 Mini (~$0.03/min, fast)' },
   { value: 'gpt-realtime-2.1', label: 'GPT Realtime 2.1 (~$0.08/min, highest quality)' },
+  { value: 'gpt-realtime-2.1-mini', label: 'GPT Realtime 2.1 Mini (~$0.03/min, fast)' },
+  { value: 'gpt-realtime-1.5', label: 'GPT Realtime 1.5 (previous generation)' },
 ];
 export const GROK_VOICE_MODELS: FieldOption[] = [
   { value: 'grok-voice-latest', label: 'Grok Voice Latest ($0.08/min)' },

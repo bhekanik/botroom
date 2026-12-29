@@ -33,7 +33,7 @@ final class NativeVoiceModeTests: XCTestCase {
       XCTAssertTrue(status(app, "Listening").waitForExistence(timeout: 15), app.debugDescription)
       capture(app, "listening-\(name)")
       XCTAssertEqual(try audit().recordings.count, 0, "Nothing leaves the device before the turn ends.")
-      XCTAssertTrue(status(app, "ButlerBot is working").waitForExistence(timeout: 30), app.debugDescription)
+      XCTAssertTrue(status(app, "ButlerBot is thinking · listening").waitForExistence(timeout: 30), app.debugDescription)
       capture(app, "working-\(name)")
       let audit = try audit()
       XCTAssertEqual(audit.texts, ["Book the dentist for Tuesday."])

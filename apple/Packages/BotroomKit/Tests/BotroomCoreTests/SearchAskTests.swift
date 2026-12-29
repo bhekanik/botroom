@@ -32,6 +32,7 @@ import Testing
     let task = try #require(composer.ask("  Book the table ", working: false))
     #expect(composer.ask("Book the table", working: false) == nil)
     await task.value
+    #expect(composer.composerSendCount == 0 && composer.sendCount == 1)
     #expect(http.count("POST messages") == 1 && http.count("GET operation") == 1)
     let data = try #require(http.bodies("POST messages").first)
     let sent = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])

@@ -51,13 +51,13 @@ function LogsHeader({ activeBot, narrow }: { activeBot: Bot | null; narrow: bool
             aria-label={activeBot ? `Back to ${activeBot.name}` : 'All bots'}
             className={cn(
               buttonVariants({ variant: 'ghost', size: 'icon-lg' }),
-              'absolute left-0 rounded-full',
+              'absolute left-0 size-11 rounded-full',
             )}
           >
             <ChevronLeft className="size-5" strokeWidth={1.75} />
           </Link>
         )}
-        <div className={cn('flex min-w-0 flex-1 items-center gap-2.5', narrow && 'pl-10')}>
+        <div className={cn('flex min-w-0 flex-1 items-center gap-2.5', narrow && 'pl-12')}>
           <ScrollText
             aria-hidden
             className="size-5 shrink-0 text-muted-foreground"

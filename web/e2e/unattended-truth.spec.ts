@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 import { UNATTENDED_PORT } from '../playwright.config';
+import { expectTabHighlight } from './tab-highlight';
 import { workspace } from './workspace';
 
 const BASE = `http://127.0.0.1:${UNATTENDED_PORT}`;
@@ -44,7 +45,7 @@ for (const { size, scheme } of LOOKS) {
 
     await page.getByRole('tab', { name: 'Work' }).click();
     const clear = 'rgba(0, 0, 0, 0)';
-    await expect(page.getByRole('tab', { name: 'Work' })).not.toHaveCSS('background-color', clear);
+    await expectTabHighlight(page.getByRole('tablist', { name: 'Bot panel' }), 'Work');
     await expect(page.getByRole('tab', { name: 'Trust' })).toHaveCSS('background-color', clear);
     const work = page.getByRole('tabpanel', { name: 'Work' });
     const council = work

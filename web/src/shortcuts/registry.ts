@@ -40,7 +40,7 @@ export function createHandler() {
 }
 
 let lastInput: 'keyboard' | 'pointer' | null = null;
-export const lastInputWasKeyboard = () => lastInput === 'keyboard';
+export const lastInputMethod = () => lastInput;
 
 export function useKeyboardHost() {
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   BotFace,
   COLOR_HEX,
@@ -26,6 +26,7 @@ export type WorldBot = {
 };
 
 export type WorldProps = {
+  backdrop?: ReactNode;
   bots: readonly WorldBot[];
   scene: Scene;
   onOpen: (bot: WorldBot) => void;

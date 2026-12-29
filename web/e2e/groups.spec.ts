@@ -1,6 +1,10 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { z } from '../../contracts/schemas/schema';
+import { expectLineHeld, tallMessage } from './reading-position';
+import { checkRefusedMessage } from './refused-message';
+import { workspace } from './workspace';
 import { HOUSEHOLD_PORT } from '../playwright.config';
 import type {
   GroupTranscriptClient,
@@ -70,9 +74,24 @@ test('the owner starts a group from +; the bot names Naledi; her row of the grou
       'Whoever asks a bot pays for that run, and any work runs on their own computers.',
     ),
   ).toBeVisible();
+  const details = page.getByRole('link', { name: 'Group panel', exact: true });
+  await panel.getByRole('button', { name: 'Close group panel' }).press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(
+    page.getByRole('link', { name: `${name}: people, bots and settings` }),
+  ).toBeFocused();
+  await details.press('Enter');
+  await expect(panel.getByRole('button', { name: 'Close group panel' })).toBeFocused();
+  const add = panel.getByRole('button', { name: 'Add a bot' });
+  await add.click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(add).toBeFocused();
   await panel.getByRole('switch', { name: 'Keep this group' }).click();
   await expect(page.getByText('This group is kept')).toBeVisible();
   await panel.getByRole('button', { name: 'Close group panel' }).click();
+  await expect(details).toBeFocused();
 
   await page.getByLabel(`Message ${name}`).fill('which boiler quote should we take?');
   await page.getByLabel(`Message ${name}`).press('Enter');
@@ -132,6 +151,101 @@ const LOOKS = [
   { size: { width: 1440, height: 900 }, scheme: 'dark' },
   { size: { width: 390, height: 844 }, scheme: 'dark' },
 ] as const;
+
+async function createGroup(page: Page, name: string, botCount = 1) {
+  const { bots, people } = await workspace<{ bots: { id: string }[]; people: { key: string }[] }>(
+    page,
+    '',
+    BASE,
+  );
+  expect(bots.length).toBeGreaterThanOrEqual(botCount);
+  const made = await page.request.post(BASE + '/api/v1/groups', {
+    headers: { origin: BASE },
+    data: {
+      name,
+      people: people.map(({ key }) => key),
+      botIds: bots.slice(0, botCount).map(({ id }) => id),
+      persistent: false,
+      operationId: crypto.randomUUID(),
+    },
+  });
+  expect(made.ok(), await made.text()).toBe(true);
+  return z
+    .string()
+    .min(1)
+    .parse((await made.json()).data.id);
+}
+
+async function addNote(page: Page, id: string, content: string) {
+  const sent = await page.request.post(BASE + '/api/v1/groups/' + id + '/messages', {
+    headers: { origin: BASE },
+    data: { content, addressed: [], operationId: crypto.randomUUID() },
+  });
+  expect(sent.ok(), await sent.text()).toBe(true);
+}
+
+test('Details holds the same line in a long message in a group with two bots', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 835 });
+  const id = await createGroup(page, 'Walking routes', 2);
+  await addNote(page, id, tallMessage);
+  await addNote(page, id, 'Take the early train?');
+  await page.goto(BASE + '/g/' + id);
+  const list = page.locator('#group-transcript');
+  await expect(list.getByText('Take the early train?')).toBeInViewport();
+  await expectLineHeld(
+    page,
+    list,
+    page.getByRole('link', { name: /people, bots and settings/ }),
+    page.getByRole('button', { name: 'Close group panel' }).first(),
+  );
+});
+
+test('opening and closing Details keeps the latest message or the line being read in place', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 720 });
+  const id = await createGroup(page, 'Train times');
+  for (let i = 1; i <= 12; i++) {
+    await addNote(
+      page,
+      id,
+      `Train ${i} leaves at noon. Can I bring a bicycle with me? I have two panniers and a day bag. Please check the rules for that route.`,
+    );
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(BASE + '/g/' + id);
+  const history = page.locator('#group-transcript');
+  const open = page.getByRole('link', { name: /people, bots and settings/ });
+  const close = page.getByRole('button', { name: 'Close group panel' }).first();
+  await expect(history.getByText('Train 12 leaves')).toBeInViewport();
+  await open.click();
+  await expect(close).toBeVisible();
+  await expect(page.locator('[data-panel-moving]')).toHaveCount(0);
+  const gap = () => history.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight);
+  expect(await gap()).toBeLessThanOrEqual(1);
+  await close.click();
+  await expect(close).toHaveCount(0);
+  expect(await gap()).toBeLessThanOrEqual(1);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await history.evaluate((el) => (el.scrollTop = el.scrollHeight / 3));
+  await expect(page.getByRole('button', { name: 'Jump to latest' })).toBeVisible();
+  const row = await history.evaluateHandle((el) =>
+    [...el.querySelectorAll('[data-group-entry]')].find(
+      (item) =>
+        item.getBoundingClientRect().top >=
+        document.querySelector('main header')!.getBoundingClientRect().bottom,
+    )!,
+  );
+  const position = () => row.evaluate((item) => item.getBoundingClientRect().top);
+  const before = await position();
+  await open.click();
+  await expect(close).toBeVisible();
+  await expect(page.locator('[data-panel-moving]')).toHaveCount(0);
+  expect(await position()).toBeCloseTo(before, 0);
+  await close.click();
+  await expect(close).toHaveCount(0);
+  expect(await position()).toBeCloseTo(before, 0);
+});
 
 test('a member opens What this bot saw on a bot reply and sees the window it was given, what was cut and what memory it could use', async ({
   page,
@@ -226,6 +340,11 @@ test('a member opens What this bot saw on a bot reply and sees the window it was
   expect(olderWindow.shown.map((message) => message.text)).toEqual(shown);
   expect(olderWindow.leftOut.map((message) => message.text)).toEqual(leftOut);
   expect(olderWindow.memory.allowed.map((entry) => entry.title)).toEqual(['Household rota']);
+  const history = page.locator('#group-transcript');
+  const jump = page.getByRole('button', { name: 'Jump to latest' });
+  await history.evaluate((element) => (element.scrollTop = 240));
+  await expect(jump).toBeVisible();
+  const reading = await history.evaluate((element) => element.scrollTop);
   const laterTraffic = 'Later traffic: the spare room is ready';
   const laterAsk = '@InvestBot which boiler quote should we take?';
   for (const [content, addressed] of [
@@ -240,6 +359,25 @@ test('a member opens What this bot saw on a bot reply and sees the window it was
   await expect(
     page.getByText('the two quotes disagree on the flue', { exact: false }),
   ).toBeVisible();
+  expect(await history.evaluate((element) => element.scrollTop)).toBe(reading);
+  await jump.click();
+  await expect(history).toBeFocused();
+  await expect
+    .poll(() =>
+      history.evaluate(
+        (element) => element.scrollHeight - element.scrollTop - element.clientHeight,
+      ),
+    )
+    .toBeLessThanOrEqual(1);
+  await expect(jump).toHaveCount(0);
+  const field = page.locator('#group-composer');
+  await field.fill('Keep writing');
+  await history.getByRole('button', { name: 'Reply', exact: true }).last().click();
+  await expect(field).toBeFocused();
+  await page.getByRole('button', { name: 'Cancel reply' }).click();
+  await expect(field).toBeFocused();
+  await expect(field).toHaveValue('Keep writing');
+  await field.clear();
   const later = (await transcript()).items.find(
     (item) => item.kind === 'bot' && item.body.includes('the two quotes disagree on the flue'),
   )!;
@@ -339,3 +477,89 @@ test('a member opens What this bot saw on a bot reply and sees the window it was
   ).toHaveText(shown);
   expect(problems).toEqual([]);
 });
+
+for (const reduced of [false, true]) {
+  test(
+    `a group quote and its unfinished entrance survive the receipt with ${reduced ? 'reduced' : 'standard'} motion`,
+    { tag: '@phone' },
+    async ({ page }, info) => {
+      await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+      const id = await createGroup(page, `Delivery ${info.project.name} ${reduced}`);
+      const path = `/api/v1/groups/${id}/messages`;
+      const original = 'Take the early train?';
+      const answer = 'Yes, the first one.';
+      if (reduced) await addNote(page, id, 'An earlier departure.\n'.repeat(40));
+      await addNote(page, id, original);
+      await page.goto(`${BASE}/g/${id}`);
+      const transcript = page.locator('#group-transcript');
+      const own = transcript.locator('[data-sent-message]');
+      await own
+        .filter({ hasText: original })
+        .getByRole('button', { name: 'Reply', exact: true })
+        .click();
+      const field = page.locator('#group-composer');
+      await field.fill(answer);
+      await transcript.evaluate((list) => {
+        const observer = new MutationObserver(() => {
+          const animation = list
+            .querySelector('[data-pending-message]')
+            ?.getAnimations()
+            .find((item) => item.id === 'rise-in');
+          if (!animation) return;
+          animation.pause();
+          animation.currentTime = 40;
+          list.dataset.start = String(
+            list.querySelector('[data-pending-message]')!.getBoundingClientRect().top,
+          );
+          observer.disconnect();
+        });
+        observer.observe(list, { childList: true, subtree: true });
+      });
+      let release!: () => void;
+      const receipt = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(
+        '**' + path,
+        async (route) => {
+          await receipt;
+          await route.continue();
+        },
+        { times: 1 },
+      );
+      const pending = transcript.locator('[data-pending-message]');
+      const quoted = (message: Locator) =>
+        message.getByRole('button', { name: /Go to the message/ });
+      let before;
+      try {
+        await field.press('Enter');
+        await expect(pending).toContainText(answer);
+        await expect(quoted(pending)).toContainText(original);
+        await expect(page.locator('[data-expansion][inert]')).toHaveCount(0);
+        if (reduced)
+          expect((await pending.boundingBox())?.y).toBeCloseTo(
+            Number(await transcript.getAttribute('data-start')),
+          );
+        before = await quoted(pending).boundingBox();
+      } finally {
+        release();
+      }
+      await expect(pending).toHaveCount(0);
+      const saved = own.filter({ hasText: answer });
+      await expect(saved).toHaveCount(1);
+      const after = await quoted(saved).boundingBox();
+      expect(after?.height).toEqual(before?.height);
+      expect(after?.width).toEqual(before?.width);
+      expect(after?.x).toBeCloseTo(before!.x);
+      expect(after?.y).toBeCloseTo(before!.y);
+      expect(
+        await saved.evaluate((row) => {
+          const motion = row.getAnimations().find((item) => item.id === 'rise-in');
+          motion?.play();
+          return motion?.currentTime;
+        }),
+      ).toBe(40);
+      await checkRefusedMessage(transcript, field, '**' + path);
+    },
+  );
+}

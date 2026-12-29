@@ -106,8 +106,9 @@ export type PromptInputDeps = {
   };
   publicResearch: {
     get(chatId: string): unknown;
-    assertCurrent(chatId: string): { brief: string };
+    assertCurrent(chatId: string): { brief: string; account?: string };
   };
+  tregEnabled?: (account: string) => boolean;
   publicToolDefinitions: () => Array<{ name: unknown; description: unknown; parameters: unknown }>;
   hiddenTools?: (account: string | null) => readonly string[];
   starlingAvailable?: (account: string, botId: string) => boolean;

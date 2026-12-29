@@ -14,7 +14,7 @@ import { useAction } from '@/forms';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
+import { HiddenFileInput } from '@/components/ui/input';
 
 type Skipped = { path: string; reason: string }[];
 
@@ -78,30 +78,21 @@ export function ImportStep({
         they need them; scripts are stored and never run.
       </Help>
       <div className="flex flex-wrap gap-2">
-        <Input
+        <HiddenFileInput
           ref={zip}
-          type="file"
           accept=".zip,application/zip"
-          className="sr-only"
-          tabIndex={-1}
           aria-label="Choose a skill zip"
           onChange={(e) => takeZip(e.target.files)}
         />
-        <Input
+        <HiddenFileInput
           ref={folder}
-          type="file"
-          className="sr-only"
-          tabIndex={-1}
           aria-label="Choose a skill folder"
           onChange={(e) => takeFolder(e.target.files)}
           {...{ webkitdirectory: '' }}
         />
-        <Input
+        <HiddenFileInput
           ref={pick}
-          type="file"
           multiple
-          className="sr-only"
-          tabIndex={-1}
           aria-label="Choose skill files"
           onChange={(e) => void take(e.target.files)}
         />

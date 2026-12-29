@@ -46,7 +46,7 @@ export function SearchKeyForm({
   onDone,
   onCancel,
 }: {
-  settings: WebSearchSettings;
+  settings: Pick<WebSearchSettings, 'provider' | 'label'>;
   replacing?: boolean;
   onDone: () => void;
   onCancel?: () => void;
@@ -79,8 +79,8 @@ export function SearchKeyForm({
           type="password"
           autoComplete="off"
           spellCheck={false}
-          maxLength={220}
-          placeholder="tvly-…"
+          maxLength={settings.provider === 'treg' ? 2000 : 220}
+          placeholder={settings.provider === 'treg' ? 'treg_…' : 'tvly-…'}
           value={value}
           onChange={(event) => setValue(event.target.value)}
           ref={focusOnMount}

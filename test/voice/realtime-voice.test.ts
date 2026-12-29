@@ -3010,4 +3010,42 @@ test('Gemini Live passes caller transcript to botroom_act and voice prompt cover
   );
   assert.match(prompt, /what are you talking about\?/i);
   assert.match(prompt, /never repeat the wrong answer/i);
+
+  const openaiUpdate = buildOpenAiCompatibleSessionUpdate(
+    'openai-live',
+    {
+      engine: 'openai-live',
+      model: 'gpt-realtime-2.1',
+      voice: 'marin',
+      botName: 'PA',
+      personName: 'Alex',
+      systemPrompt: 'Base.',
+      language: 'auto',
+      apiKey: 'k',
+      providerConfig: {},
+    },
+    'gpt-realtime-2.1',
+  ) as {
+    session: {
+      type: string;
+      model: string;
+      output_modalities: string[];
+      voice?: string;
+      audio: {
+        input: {
+          format: { type: string; rate: number };
+          transcription: { model: string; language: string };
+          turn_detection: { type: string };
+        };
+        output: { format: { type: string; rate: number }; voice: string };
+      };
+    };
+  };
+  assert.equal(openaiUpdate.session.type, 'realtime');
+  assert.equal(openaiUpdate.session.model, 'gpt-realtime-2.1');
+  assert.deepEqual(openaiUpdate.session.output_modalities, ['audio']);
+  assert.equal(openaiUpdate.session.voice, undefined);
+  assert.equal(openaiUpdate.session.audio.input.format.rate, 24_000);
+  assert.equal(openaiUpdate.session.audio.input.transcription.language, 'en');
+  assert.equal(openaiUpdate.session.audio.output.voice, 'marin');
 });

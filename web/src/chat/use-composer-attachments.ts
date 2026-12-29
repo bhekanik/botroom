@@ -47,11 +47,12 @@ export function useComposerAttachments({
 
   const attached = files.files(chatId);
   const uploading =
-    (preparingByKey[targetKey] ?? 0) > 0 || attached.some((file) => file.status === 'uploading');
+    (preparingByKey[targetKey] ?? 0) > 0 ||
+    attached.some((file) => file.removing || file.status === 'uploading');
 
   const isBusy = () =>
     (preparingByKeyRef.current[targetKey] ?? 0) > 0 ||
-    files.files(chatId).some((file) => file.status === 'uploading');
+    files.files(chatId).some((file) => file.removing || file.status === 'uploading');
 
   async function addFiles(list: File[]) {
     if (!list.length) return;

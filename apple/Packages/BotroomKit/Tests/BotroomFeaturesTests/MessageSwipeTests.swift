@@ -47,6 +47,21 @@ struct MessageSwipeTests {
     #expect(message.canReply)
   }
 
+  @Test func onlyNewRepliesAtTheEndEnterTheTranscript() {
+    let first = message("first")
+    let reply = message("reply")
+    func arrivals(_ before: [TranscriptCollectionItem], _ after: [TranscriptCollectionItem]) -> Set<String> {
+      transcript(after, reply: nil).arrivals(after: transcript(before, reply: nil), existing: Set(before.map(\.id)))
+    }
+    #expect(arrivals([.status], [first, reply, .status]).isEmpty)
+    #expect(arrivals([first], [first, reply]) == [reply.id])
+    #expect(arrivals([first, reply], [message("earlier"), first, reply]).isEmpty)
+    #expect(arrivals([first], [first, .live("One")]) == ["live"])
+    #expect(arrivals([first, .live("One")], [first, .live("One more")]).isEmpty)
+    #expect(arrivals([first, .live("One more")], [first, reply]).isEmpty)
+    #expect(arrivals([first], [first, .row(.message(.init(id: "sent", entryId: "sent", speaker: .person, text: "Saved")))]).isEmpty)
+  }
+
   private func message(_ id: String) -> TranscriptCollectionItem {
     .row(.message(TranscriptMessage(id: id, entryId: id, speaker: .bot, text: "A complete answer.", reference: .init(entryId: id, messageIndex: 0))))
   }

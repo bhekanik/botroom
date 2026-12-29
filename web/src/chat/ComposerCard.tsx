@@ -1,4 +1,5 @@
 import {
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   type ClipboardEvent,
@@ -7,11 +8,10 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { ArrowUp } from 'lucide-react';
+import { ComposerControls } from '@/components';
+import { ComposerAction, type SendState } from './ComposerAction';
 import { cn, useMediaQuery } from '@/lib';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { DictationBar, MicButton, VoiceModeBar, VoiceModeButton, type Dictation } from '@/voice';
-import { Button } from '@/components/ui/button';
+import { DictationBar, MicButton, VoiceModeBar, type Dictation } from '@/voice';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { TriggerMenuInput } from '@/components/ui/trigger-menu';
@@ -48,12 +48,31 @@ function ComposerField({
   const shortPhone = useMediaQuery('(320px <= width < 640px) and (height < 768px)');
   const mentioning = useRef(false);
   const hint = compact && shortPhone ? 'Message' : placeholder;
-  useLayoutEffect(() => {
+  const measure = useEffectEvent(() => {
     const el = field.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.min(el.scrollHeight, Math.round(window.innerHeight * 0.4))}px`;
-  }, [field, text, hint]);
+    if (shortPhone && compact) {
+      el.removeAttribute('data-wraps');
+      if (el.scrollHeight > el.clientHeight) el.setAttribute('data-wraps', '');
+    }
+    el.style.height = Math.min(el.scrollHeight, Math.round(window.innerHeight * 0.4)) + 'px';
+  });
+  useLayoutEffect(() => {
+    measure();
+  }, [text, hint, shortPhone, compact]);
+  useLayoutEffect(() => {
+    const form = field.current?.form;
+    if (!form || !globalThis.ResizeObserver) return;
+    let width = form.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (form.offsetWidth === width) return;
+      width = form.offsetWidth;
+      measure();
+    });
+    observer.observe(form);
+    return () => observer.disconnect();
+  }, [field]);
   return (
     <MentionMenu
       bots={disabled || readOnly ? [] : mentions.bots}
@@ -118,13 +137,7 @@ export function ComposerCard({
   tools?: ReactNode;
   stop?: ReactNode;
   after?: ReactNode;
-  send: {
-    label: string;
-    disabled: boolean;
-    busy: boolean;
-    ready: boolean;
-    tone?: 'bot' | 'primary';
-  };
+  send: SendState;
   dragging?: boolean;
   onDragOver?: (event: DragEvent) => void;
   onDragLeave?: () => void;
@@ -132,7 +145,6 @@ export function ComposerCard({
   onSubmit: () => void;
   style?: { paddingBottom: number };
 }) {
-  const active = send.ready && !dictation.active;
   const voiceSlot = !text.trim() && !send.busy && !disabled && !readOnly;
   return (
     <div
@@ -150,11 +162,18 @@ export function ComposerCard({
         onDragLeave={onDragLeave}
         onDrop={onDrop}
         className={cn(
-          'rounded-[20px] border border-input bg-card shadow-card transition-[border-color,box-shadow] duration-[120ms] focus-within:border-ring/60',
+          'group/composer relative isolate rounded-[20px] border border-transparent',
           dragging && 'border-bot-bubble ring-2 ring-ring/60',
         )}
       >
+        <div
+          data-composer-surface
+          aria-hidden
+          className="pointer-events-none absolute -inset-px -z-10 origin-bottom rounded-[20px] border border-input bg-card shadow-card transition-[border-color,box-shadow] duration-[120ms] group-focus-within/composer:border-ring/60"
+        />
         {above}
+        <VoiceModeBar botName={voiceName} />
+        <DictationBar dictation={dictation} />
         <Label htmlFor={id} className="sr-only">
           {label}
         </Label>
@@ -171,44 +190,14 @@ export function ComposerCard({
           readOnly={readOnly}
           mentions={mentions}
         />
-        <VoiceModeBar botName={voiceName} />
-        <DictationBar dictation={dictation} />
         <div data-composer-actions className="flex h-12 items-center gap-1 px-2 pb-1">
           <div data-composer-tools className="flex min-w-0 flex-1 items-center gap-0.5 sm:gap-1">
             {tools}
-            {stop}
+            <ComposerControls>{stop}</ComposerControls>
           </div>
           <div data-composer-send className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             <MicButton dictation={dictation} />
-            {voiceSlot ? (
-              <VoiceModeButton blocked={dictation.active} />
-            ) : (
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      type="submit"
-                      disabled={send.disabled || dictation.active}
-                      aria-label={send.label}
-                      data-accent="send"
-                      variant={active ? 'default' : 'secondary'}
-                      size="icon-lg"
-                      className={cn(
-                        'rounded-full pointer-coarse:size-11',
-                        active
-                          ? send.tone !== 'primary' &&
-                              'bg-bot-bubble text-bot-bubble-foreground hover:bg-bot-bubble hover:opacity-90'
-                          : 'text-muted-foreground disabled:opacity-100',
-                        send.busy && 'opacity-60 disabled:opacity-60',
-                      )}
-                    >
-                      <ArrowUp className="size-[18px]" strokeWidth={2} />
-                    </Button>
-                  }
-                />
-                <TooltipContent>Enter to send · Shift+Enter for a new line</TooltipContent>
-              </Tooltip>
-            )}
+            <ComposerAction voice={voiceSlot} dictating={dictation.active} send={send} />
           </div>
         </div>
       </form>

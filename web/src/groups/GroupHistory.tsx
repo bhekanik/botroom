@@ -1,4 +1,5 @@
-import { useState, type RefObject, type UIEvent } from 'react';
+import { useState } from 'react';
+import type { useGroupPosition } from './use-group-position';
 import { useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib';
 import {
@@ -58,9 +59,7 @@ export function GroupHistory({
   groupId,
   singleBot,
   query,
-  scroller,
-  sourceNodes,
-  onScroll,
+  position: { scroller, sourceNodes, scrollEvents },
   onReply,
   writable,
   sends,
@@ -68,9 +67,7 @@ export function GroupHistory({
   groupId: string;
   singleBot: boolean;
   query: ReturnType<typeof useGroupTranscript>;
-  scroller: RefObject<HTMLDivElement | null>;
-  sourceNodes: RefObject<Map<string, HTMLLIElement>>;
-  onScroll: (event: UIEvent<HTMLDivElement>) => void;
+  position: ReturnType<typeof useGroupPosition>;
   onReply: (item: TranscriptItem, name: string) => void;
   writable: boolean;
   sends: ReturnType<typeof useGroupSends>['sends'];
@@ -82,11 +79,12 @@ export function GroupHistory({
       ref={scroller}
       className="scroll-quiet min-h-0 flex-1 overflow-y-auto"
       tabIndex={-1}
-      onScroll={onScroll}
+      id="group-transcript"
+      {...scrollEvents}
     >
       <div
         className={cn(
-          'mx-auto flex min-h-full w-full max-w-[720px] flex-col justify-end px-4 pb-4 sm:px-6',
+          'mx-auto flex min-h-full w-full max-w-[720px] flex-col overflow-clip px-4 pb-4 sm:px-6',
           narrow ? 'pt-4' : 'pt-16',
         )}
       >

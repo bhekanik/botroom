@@ -9,7 +9,7 @@ final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
   private(set) var startedAt: Date?
   private(set) var activeMode: WatchRecordingKind?
   private(set) var errorMessage: String?
-  private(set) var isStarting = false
+  var busy: Bool { activeMode != nil }
   private var recorder: AVAudioRecorder?
   private var activeRecording: (id: UUID, startedAt: Date, botId: String?, kind: WatchRecordingKind)?
 
@@ -19,9 +19,11 @@ final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
   }
 
   func start(mode: WatchRecordingKind = .voiceNote, botId explicitBotId: String? = nil) async {
-    guard recorder == nil, !isStarting else { return }
-    isStarting = true
-    defer { isStarting = false }
+    guard !busy else { return }
+    let targetBotId = explicitBotId ?? session.activeBotId
+    activeMode = mode
+    errorMessage = nil
+    defer { if startedAt == nil { activeMode = nil } }
     guard await AVAudioApplication.requestRecordPermission() else {
       errorMessage = "Allow microphone access in Watch Settings to talk or record."
       return
@@ -44,7 +46,6 @@ final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
       recorder.delegate = self
       recorder.isMeteringEnabled = true
       let now = Date()
-      let targetBotId = explicitBotId ?? session.activeBotId
       let item = WatchRecording(id: id, startedAt: now, duration: 0, botId: targetBotId, kind: mode)
       pending = item
       let maxDuration: TimeInterval = mode == .voiceTurn ? 120 : 4 * 3600
@@ -54,21 +55,18 @@ final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
       try item.save()
       self.recorder = recorder
       activeRecording = (id, now, targetBotId, mode)
-      activeMode = mode
       startedAt = now
-      errorMessage = nil
     } catch {
       pending?.remove()
       session.activeRecordingId = nil
-      activeMode = nil
       errorMessage = "Couldn't start recording: \(error.localizedDescription)"
       try? AVAudioSession.sharedInstance().setActive(false)
     }
   }
 
   func dismissError() {
-    errorMessage = nil
-    session.dismissTransferError()
+    if errorMessage != nil { errorMessage = nil }
+    else { session.dismissTransferError() }
   }
 
   func currentLevel() -> Float {
@@ -150,8 +148,9 @@ final class WatchRecorder: NSObject, AVAudioRecorderDelegate {
   }
 
   nonisolated func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
+    let finished = ObjectIdentifier(recorder)
     Task { @MainActor in
-      guard self.recorder != nil else { return }
+      guard self.recorder.map(ObjectIdentifier.init) == finished else { return }
       self.stop()
       if !flag {
         self.errorMessage = "Recording ended unexpectedly. Captured audio was saved."

@@ -29,7 +29,7 @@ const AUTO_ORDER: readonly ConcreteCallEngine[] = [
 ];
 
 const DEFAULTS: Record<ConcreteCallEngine, { model: string; voice: string }> = {
-  'openai-live': { model: 'gpt-live-1.1', voice: 'marin' },
+  'openai-live': { model: 'gpt-realtime-2.1', voice: 'marin' },
   'gemini-live': { model: 'gemini-3.8-live', voice: 'Puck' },
   'grok-voice': { model: 'grok-voice-latest', voice: 'eve' },
   'fish-realtime': { model: 'realtime-1-mini', voice: FISH_REALTIME_VOICE_DEFAULT },

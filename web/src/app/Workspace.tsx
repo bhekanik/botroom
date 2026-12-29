@@ -17,7 +17,7 @@ import { SettingsHost } from '@/settings';
 import { DreamAllSummary } from '@/dream';
 import { CommandPalette } from '@/palette';
 import { KeyboardLayer } from '@/shortcuts';
-import { WorkspaceContext, type Sending } from '@/workspace-context';
+import { GrantVisitContext, WorkspaceContext, type Sending } from '@/workspace-context';
 import { newBotDialog, useNewBot } from './use-new-bot';
 import { useConversationNavigation } from './use-conversation-navigation';
 import { useGrantVisit } from './use-grant-visit';
@@ -85,7 +85,6 @@ export function Workspace() {
   const error = query.error instanceof ApiError ? query.error : null;
   const value = useWorkspaceValue({
     ...navigation,
-    ...grant,
     state,
     routeId: route.id,
     routeBot: route.routeBot,
@@ -116,12 +115,14 @@ export function Workspace() {
 
   return (
     <WorkspaceContext.Provider value={value}>
-      <WorkspaceFrame routeId={route.id} layout={layout} />
-      <SettingsHost />
-      <DreamAllSummary />
-      <KeyboardLayer />
-      <CommandPalette />
-      <NewBotDialog {...newBot.dialog} />
+      <GrantVisitContext.Provider value={grant}>
+        <WorkspaceFrame routeId={route.id} layout={layout} />
+        <SettingsHost />
+        <DreamAllSummary />
+        <KeyboardLayer />
+        <CommandPalette />
+        <NewBotDialog {...newBot.dialog} />
+      </GrantVisitContext.Provider>
     </WorkspaceContext.Provider>
   );
 }

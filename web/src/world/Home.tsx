@@ -8,11 +8,15 @@ import { useLive, useWarmConversation } from '@/live';
 import { rosterBots } from '@/sharing';
 import { FaceSchema, seededFace } from '@/faces';
 import { cn } from '@/lib';
+import { useToast } from '@/components';
+import type { Scene } from './scene';
+import { RoomBackdrop } from './scenes/RoomBackdrop';
 
 import type { SkyPhase } from './daylight';
 import { PHONE_WORLD_MAX, visibleBots } from './home-bots';
 import { ROOM_SCENES, roomById, roomForDay } from './scenes/rooms';
-import { useDaylight } from './use-daylight';
+import { writeStoredRoom } from './room-choice';
+import type { Daylight } from './use-daylight';
 import { World, type WorldBot } from './World';
 import { Button } from '@/components/ui/button';
 
@@ -62,22 +66,6 @@ const ROOM_ICONS: Record<string, typeof Armchair> = {
   studio: Compass,
 };
 
-const ROOM_STORAGE_KEY = 'botroom.home.room';
-
-function readStoredRoom(): string | null {
-  try {
-    return window.sessionStorage.getItem(ROOM_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function writeStoredRoom(id: string) {
-  try {
-    window.sessionStorage.setItem(ROOM_STORAGE_KEY, id);
-  } catch {}
-}
-
 function summary(bots: readonly WorldBot[], needs: number): string {
   const needing = Math.max(needs, bots.filter((bot) => bot.activity.state === 'needs-you').length);
   const busy = bots.filter((bot) => BUSY_STATES.has(bot.activity.state)).length;
@@ -89,22 +77,50 @@ function summary(bots: readonly WorldBot[], needs: number): string {
   return parts.join(' · ') || 'Everyone is free';
 }
 
-export function Home({ compact = false, className }: { compact?: boolean; className?: string }) {
+export function Home({
+  compact,
+  daylight,
+  initialRoom,
+}: {
+  compact: boolean;
+  daylight: Daylight;
+  initialRoom: string | null;
+}) {
   const { state, openBot } = useWorkspace();
   const { status, offline } = useLive();
   const warmConversation = useWarmConversation();
   const bots = useWorldBots();
-  const { sky, day, clock } = useDaylight();
-  const [selectedRoom, setSelectedRoom] = useState<string | null>(() => readStoredRoom());
+  const { sky, day, clock } = daylight;
+  const toast = useToast();
+  const [displayedRoom, setDisplayedRoom] = useState<Scene>();
+  const [failedRoom, setFailedRoom] = useState<Scene>();
+  const [selectedRoom, setSelectedRoom] = useState(initialRoom);
   const [lightsOverride, setLightsOverride] = useState<boolean | null>(null);
 
-  const scene = useMemo(() => roomById(selectedRoom) ?? roomForDay(day), [selectedRoom, day]);
+  const requested = roomById(selectedRoom) ?? roomForDay(day);
+  const scene = displayedRoom ?? requested;
   const lampsOn = lightsOverride ?? sky.lamps;
 
-  const chooseRoom = useCallback((id: string) => {
+  function chooseRoom(id: string) {
+    setFailedRoom(undefined);
     setSelectedRoom(id);
-    writeStoredRoom(id);
-  }, []);
+    if (id === displayedRoom?.variant) writeStoredRoom(id);
+  }
+
+  function showRoom(next: Scene) {
+    setDisplayedRoom(next);
+    if (selectedRoom && next.variant === selectedRoom) writeStoredRoom(selectedRoom);
+  }
+
+  function roomFailed() {
+    const message = 'Couldn’t load ' + requested.name + '.';
+    if (displayedRoom) setSelectedRoom(displayedRoom.variant ?? null);
+    else setFailedRoom(requested);
+    toast.show(message, {
+      label: 'Try again',
+      run: () => chooseRoom(requested.variant ?? 'lounge'),
+    });
+  }
 
   const toggleLights = useCallback(() => {
     setLightsOverride((current) => !(current ?? sky.lamps));
@@ -124,13 +140,13 @@ export function Home({ compact = false, className }: { compact?: boolean; classN
   );
 
   return (
-    <section aria-label="Home: your bots" className={cn('relative min-h-0', className)} data-home>
+    <section aria-label="Home: your bots" className="relative h-full" data-home>
       {!compact && (
         <HomeHeader
           bots={bots}
           roomDark={scene.variant === 'studio' || sky.light < 0.45}
           roomName={scene.name}
-          roomId={scene.variant ?? 'lounge'}
+          roomId={requested.variant ?? 'lounge'}
           phase={sky.phase}
           lampsOn={lampsOn}
           onChooseRoom={chooseRoom}
@@ -138,6 +154,14 @@ export function Home({ compact = false, className }: { compact?: boolean; classN
         />
       )}
       <World
+        backdrop={
+          <RoomBackdrop
+            current={displayedRoom}
+            next={failedRoom === requested ? undefined : requested}
+            onReady={showRoom}
+            onFailure={roomFailed}
+          />
+        }
         bots={shown}
         scene={scene}
         sky={sky}

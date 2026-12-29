@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 export function keyboardInset(win: {
   innerHeight: number;
@@ -13,13 +13,14 @@ export function useKeyboardInset(enabled: boolean): number {
   return useKeyboardViewport(enabled)?.inset ?? 0;
 }
 
-export function useKeyboardViewport(enabled: boolean) {
+export function useKeyboardViewport(enabled: boolean, paused = false) {
   const [bounds, setBounds] = useState<{
     inset: number;
     top: number;
     height: number;
   } | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (paused) return;
     const viewport = window.visualViewport;
     if (!enabled || !viewport) {
       setBounds(null);
@@ -37,6 +38,6 @@ export function useKeyboardViewport(enabled: boolean) {
       viewport.removeEventListener('resize', update);
       viewport.removeEventListener('scroll', update);
     };
-  }, [enabled]);
+  }, [enabled, paused]);
   return enabled ? bounds : null;
 }

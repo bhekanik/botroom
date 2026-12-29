@@ -5,11 +5,18 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { pwa } from './pwa/vite-plugin.ts';
 import { compression } from './compression/vite-plugin.ts';
-import { vadAssets } from './vad/vite-plugin.ts';
+import { vadAssets, vadRuntime } from './vad/vite-plugin.ts';
 import { contractVersion } from './state-cache/vite-plugin.ts';
 
 const plugins = [react(), tailwindcss(), contractVersion(), vadAssets(), pwa(), compression()];
-const resolve = { alias: { '@': path.resolve(import.meta.dirname, 'src') }, dedupe: ['zod'] };
+const resolve = {
+  alias: {
+    '@': path.resolve(import.meta.dirname, 'src'),
+    'onnxruntime-web/wasm': path.resolve(import.meta.dirname, 'src/voice/vad-runtime.ts'),
+    'onnxruntime-web': vadRuntime,
+  },
+  dedupe: ['zod'],
+};
 const cpuCount = availableParallelism();
 const lowCpuHost = cpuCount <= 2;
 const maxWorkers = lowCpuHost ? 1 : Math.min(5, cpuCount);

@@ -5,8 +5,9 @@ import Observation
 @MainActor
 @Observable
 final class WatchSpeaker: NSObject, AVSpeechSynthesizerDelegate {
-  private(set) var isSpeaking = false
-  private(set) var speakingTurnId: String?
+  private var playback: (turnId: String, utterance: AVSpeechUtterance)?
+  var isSpeaking: Bool { playback != nil }
+  var speakingTurnId: String? { playback?.turnId }
   var autoSpeak: Bool {
     didSet {
       UserDefaults.standard.set(autoSpeak, forKey: "watch.autoSpeak")
@@ -23,45 +24,40 @@ final class WatchSpeaker: NSObject, AVSpeechSynthesizerDelegate {
       self.autoSpeak = UserDefaults.standard.bool(forKey: "watch.autoSpeak")
     }
     super.init()
+    synthesizer.usesApplicationAudioSession = false
     synthesizer.delegate = self
   }
 
-  func speak(_ rawText: String, turnId: String? = nil) {
+  func speak(_ rawText: String, turnId: String) {
     let cleaned = Self.cleanForSpeech(rawText)
     guard !cleaned.isEmpty else { return }
-    if synthesizer.isSpeaking {
-      synthesizer.stopSpeaking(at: .immediate)
-    }
-    let session = AVAudioSession.sharedInstance()
-    try? session.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
-    try? session.setActive(true)
     let utterance = AVSpeechUtterance(string: cleaned)
     utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 1.04
     utterance.prefersAssistiveTechnologySettings = false
-    speakingTurnId = turnId
-    isSpeaking = true
+    if isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
+    playback = (turnId, utterance)
     synthesizer.speak(utterance)
   }
 
   func stop() {
-    if synthesizer.isSpeaking || synthesizer.isPaused {
-      synthesizer.stopSpeaking(at: .immediate)
-    }
-    isSpeaking = false
-    speakingTurnId = nil
+    guard isSpeaking else { return }
+    playback = nil
+    synthesizer.stopSpeaking(at: .immediate)
   }
 
   nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-    Task { @MainActor in
-      self.isSpeaking = false
-      self.speakingTurnId = nil
-    }
+    ended(utterance)
   }
 
   nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-    Task { @MainActor in
-      self.isSpeaking = false
-      self.speakingTurnId = nil
+    ended(utterance)
+  }
+
+  private nonisolated func ended(_ utterance: AVSpeechUtterance) {
+    let id = ObjectIdentifier(utterance)
+    Task { @MainActor [weak self] in
+      guard let self, let playback, ObjectIdentifier(playback.utterance) == id else { return }
+      self.playback = nil
     }
   }
 

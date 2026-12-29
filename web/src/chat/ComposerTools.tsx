@@ -37,7 +37,7 @@ import { IconTip, useToast } from '@/components';
 import { useSettingsNavigation } from '@/routes';
 import { useWorkspace } from '@/workspace-context';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { HiddenFileInput } from '@/components/ui/input';
 
 export const LIMITS =
   'Four files max. PNG/JPEG: 4 MiB, 16 MP. UTF-8 text: 256 KiB, first 16k characters. Other files: 25 MiB, opened on the bot’s computer.';
@@ -179,8 +179,8 @@ function ModelChoice({
       }
       triggerClassName={
         override
-          ? 'max-w-48 shrink rounded-full bg-accent px-3 text-foreground sm:px-3'
-          : 'size-0 min-w-0 overflow-hidden p-0'
+          ? 'max-w-48 shrink rounded-full max-md:min-h-11 pointer-coarse:min-h-11 bg-accent px-3 text-foreground sm:px-3'
+          : 'pointer-events-none size-0 min-w-0 overflow-hidden border-0 p-0'
       }
       triggerContent={
         override ? (
@@ -229,13 +229,10 @@ export function composerTools({
 }: ComposerToolsProps) {
   return (
     <>
-      <Input
+      <HiddenFileInput
         ref={picker}
-        type="file"
         accept={ACCEPT}
         multiple
-        tabIndex={-1}
-        className="sr-only"
         aria-label="Choose files"
         onChange={(e) => {
           const list = Array.from(e.target.files ?? []);
@@ -252,7 +249,7 @@ export function composerTools({
                 data-composer-add
                 variant="ghost"
                 size="icon-lg"
-                className="rounded-full"
+                className="rounded-full pointer-coarse:size-11"
               >
                 <Plus className="size-[18px]" strokeWidth={1.75} />
               </Button>

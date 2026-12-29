@@ -1,4 +1,5 @@
 import BotroomCore
+import BotroomDesign
 import SwiftUI
 #if os(macOS)
 import AppKit
@@ -159,7 +160,7 @@ struct MessageActionContext {
   }
 
   func copyHTML(_ html: String) {
-    if MessagePasteboard.copy(html) { show(MessageActionNotice(text: "HTML copied")) }
+    show(MessageActionNotice(text: MessagePasteboard.copy(html, as: .html).notice))
   }
 
   func makePage(_ output: TranscriptOutput) {
@@ -172,10 +173,9 @@ struct MessageActionContext {
 
   func copyLink(_ message: TranscriptMessage) {
     let receipts = conversation.receipts + (conversation.attention?.received ?? [])
-    if MessagePasteboard.copy(MessageLink.url(room.profile.address, botId: bot.id, chatId: chatId,
-                                              receivedId: MessageLink.receivedId(of: message, in: receipts))) {
-      show(MessageActionNotice(text: "Link copied"))
-    }
+    let link = MessageLink.url(room.profile.address, botId: bot.id, chatId: chatId,
+                               receivedId: MessageLink.receivedId(of: message, in: receipts))
+    show(MessageActionNotice(text: MessagePasteboard.copy(link, as: .link).notice))
   }
 
   private func show(_ notice: MessageActionNotice) {
@@ -184,7 +184,58 @@ struct MessageActionContext {
   }
 }
 
+@MainActor @Observable
+final class MessageCopyFeedback {
+  struct Receipt: Equatable {
+    let id: String
+    let outcome: MessagePasteboard.Outcome
+    let revision: Int
+    var copied: Bool { outcome.copied }
+  }
+
+  private(set) var receipt: Receipt?
+  @ObservationIgnored private var reset: Task<Void, Never>?
+
+  func copy(_ message: TranscriptMessage, write: @MainActor (String) -> Bool = MessagePasteboard.copy,
+            feedback: @MainActor (Haptics.Kind) -> Void = Haptics.play) {
+    confirm(MessagePasteboard.copy(message.failure ?? message.text, as: .message, write: write, feedback: feedback), id: message.id)
+  }
+
+  func copyHTML(_ html: String) {
+    confirm(MessagePasteboard.copy(html, as: .html), id: "source")
+  }
+
+  private func confirm(_ outcome: MessagePasteboard.Outcome, id: String) {
+    reset?.cancel()
+    receipt = Receipt(id: id, outcome: outcome, revision: (receipt?.revision ?? 0) &+ 1)
+    AccessibilityNotification.Announcement(outcome.notice).post()
+    reset = Task { [weak self] in
+      try? await Task.sleep(for: .milliseconds(1500))
+      if !Task.isCancelled { self?.receipt = nil }
+    }
+  }
+}
+
 enum MessagePasteboard {
+  enum Content { case message, link, html }
+
+  struct Outcome: Equatable {
+    let copied: Bool
+    let notice: String
+  }
+
+  static func copy(_ text: String, as content: Content, write: @MainActor (String) -> Bool = copy,
+                   feedback: @MainActor (Haptics.Kind) -> Void = Haptics.play) -> Outcome {
+    let copied = write(text)
+    feedback(copied ? .copy : .error)
+    let notice = switch content {
+    case .message: copied ? "Message copied" : "Couldn’t copy message"
+    case .link: copied ? "Link copied" : "Couldn’t copy link"
+    case .html: copied ? "HTML copied" : "Couldn’t copy HTML"
+    }
+    return Outcome(copied: copied, notice: notice)
+  }
+
   @discardableResult static func copy(_ text: String) -> Bool {
     #if os(macOS)
     NSPasteboard.general.clearContents()

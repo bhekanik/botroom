@@ -33,7 +33,7 @@ export function GroupsSection({ rail = false }: { rail?: boolean }) {
                   {selected && (
                     <span
                       aria-hidden
-                      className="absolute top-[10px] -left-2.5 h-[28px] w-[3px] rounded-r-full bg-foreground/70"
+                      className="selection-bar absolute top-[10px] -left-2.5 h-[28px] w-[3px] rounded-r-full bg-foreground/70"
                     />
                   )}
                   <RailTip label={words ? `${title} · ${words}` : title}>
@@ -89,11 +89,11 @@ export function GroupsSection({ rail = false }: { rail?: boolean }) {
               {selected && (
                 <span
                   aria-hidden
-                  className="absolute top-3 -left-3 h-[28px] w-[3px] rounded-r-full bg-foreground/70"
+                  className="selection-bar absolute top-3 -left-3 h-[28px] w-[3px] rounded-r-full bg-foreground/70"
                 />
               )}
               <Button
-                data-chat-row
+                data-chat-row={group.id}
                 onClick={() => openGroup(group.id)}
                 aria-current={selected ? 'page' : undefined}
                 variant="bare"

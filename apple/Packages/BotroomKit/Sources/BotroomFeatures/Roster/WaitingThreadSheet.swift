@@ -155,7 +155,6 @@ struct WaitingThreadSheet: View {
         } else if let composer {
           VStack(spacing: 0) {
             MessagePlaybackBar(player: player)
-            if let actions { MessageActionNoticeBar(context: actions) }
             ComposerView(composer: composer, bot: liveBot, connected: room.connection == .live && room.hasFreshSnapshot, working: working,
                          modelOverride: context?.modelOverride, modelExplanationPresented: $modelPresented, room: room)
           }

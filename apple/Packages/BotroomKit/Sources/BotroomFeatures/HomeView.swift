@@ -41,7 +41,7 @@ struct HomeView: View {
   @AppStorage(BotPanel.openKey) private var panelOpen = false
   @State private var profileRoute = ProfileRoute()
   @State private var groupPanelOpen = false
-  @State private var returnFocus: NSView?
+  @State private var returnFocus: SearchReturnFocus?
   @State private var showShortcuts = false
   #endif
   @Environment(\.openURL) private var openURL
@@ -166,7 +166,7 @@ struct HomeView: View {
               path = [target]
             })
           }
-          MessagePlaybackBar(player: player)
+          if path.isEmpty { MessagePlaybackBar(player: player) }
         }
       }
       .navigationTitle("Botroom")
@@ -309,7 +309,6 @@ struct HomeView: View {
     .accessibilityHidden(searching)
     .environment(\.conversationCovered, searching)
     .overlay { searchPalette(room) }
-    .animation(reduceMotion ? nil : .easeOut(duration: 0.14), value: searching)
     .sheet(isPresented: $showShortcuts) { KeyboardShortcutsSheet() }
     .focusedSceneValue(\.shortcutsCommand, ShortcutsCommand { showShortcuts = true })
     .focusedSceneValue(\.searchCommands, SearchCommands(botName: openBot(room)?.name, find: { openSearch(room, bot: openBot(room)?.id) },
@@ -425,13 +424,15 @@ struct HomeView: View {
     #if os(macOS)
     guard NSApp.mainWindow?.attachedSheet == nil else { return }
     if !searching {
-      let held = NSApp.mainWindow?.firstResponder
-      let editor = held as? NSTextView
-      returnFocus = editor?.isFieldEditor == true ? editor?.delegate as? NSView : held as? NSView
+      returnFocus = SearchReturnFocus(responder: NSApp.mainWindow?.firstResponder)
     }
     #endif
     room.search.open(bot: bot)
+    #if os(macOS)
+    withAnimation(TactileMotion.change(reduced: reduceMotion)) { searching = true }
+    #else
     searching = true
+    #endif
   }
 
   private func paletteActions(_ room: RoomStore) -> [PaletteAction] {
@@ -518,27 +519,21 @@ struct HomeView: View {
   }
 
   private func closeSearch(_ room: RoomStore, restoringFocus: Bool = true) {
-    searching = false
-    room.search.close()
-    if restoringFocus, let returnFocus, let window = returnFocus.window { window.makeFirstResponder(returnFocus) }
-    returnFocus = nil
+    guard searching else { return }
+    let focus = returnFocus
+    withAnimation(TactileMotion.change(reduced: reduceMotion), completionCriteria: .removed) {
+      searching = false
+    } completion: {
+      guard !searching, returnFocus === focus else { return }
+      room.search.close()
+      returnFocus = nil
+    }
+    if restoringFocus { focus?.restore() }
   }
 
-  @ViewBuilder private func searchPalette(_ room: RoomStore) -> some View {
-    if searching {
-      ZStack(alignment: .top) {
-        Palette.background.opacity(0.55).ignoresSafeArea()
-          .contentShape(Rectangle())
-          .onTapGesture { closeSearch(room) }
-          .accessibilityHidden(true)
-        GeometryReader { space in
-          SearchPalette(room: room, opener: opener(room), actions: paletteActions(room)) { closeSearch(room, restoringFocus: $0 == .cancelled) }
-            .frame(maxWidth: .infinity)
-            .padding(.top, max(24, space.size.height * 0.14))
-            .transition(reduceMotion ? .opacity : .scale(scale: 0.98).combined(with: .opacity))
-        }
-      }
-      .transition(.opacity)
+  private func searchPalette(_ room: RoomStore) -> some View {
+    SearchOverlay(presented: searching, dismiss: { closeSearch(room) }) {
+      SearchPalette(room: room, opener: opener(room), actions: paletteActions(room)) { closeSearch(room, restoringFocus: $0 == .cancelled) }
     }
   }
 

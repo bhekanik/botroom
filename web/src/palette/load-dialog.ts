@@ -1,4 +1,6 @@
-export const loadDialog = () =>
-  import('./PaletteDialog').then((module) => ({ default: module.PaletteDialog }));
+import { lazyDialog } from '@/lib';
 
-export const preloadPalette = () => loadDialog();
+const palette = lazyDialog(() => import('./PaletteDialog').then((module) => module.PaletteDialog));
+
+export const PaletteDialog = palette.Component;
+export const preloadPalette = palette.preload;

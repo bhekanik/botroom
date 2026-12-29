@@ -5,7 +5,7 @@ import Testing
 @MainActor @Suite(.serialized) struct VoiceSettingsTestInVoiceModeTests {
   private final class Sample: VoiceSampling {
     var calls: [String] = []
-    func speak(_ words: String, rate: Double) { calls.append("speak") }
+    func speak(_ words: String, rate: Double) -> Bool { calls.append("speak"); return true }
     func play(_ audio: Data, rate: Double) -> Bool { calls.append("play"); return true }
     func stop() { calls.append("stop") }
   }
@@ -47,11 +47,12 @@ import Testing
     #expect(!test.blocked)
   }
 
-  @Test func startingVoiceModeStopsAVoiceTestThatPlays() throws {
+  @Test func startingVoiceModeStopsAVoiceTestThatPlays() async throws {
     let preferences = try preferences()
     let sample = Sample()
     let test = preferences.makeTest(sample: sample)
     test.preview(engine: "browser", rate: 1)
+    for _ in 0..<200 where test.phase == .working { await Task.yield() }
     #expect(sample.calls == ["speak"])
     preferences.voiceMode.toggle("bot:pa")
     #expect(sample.calls == ["speak", "stop"])

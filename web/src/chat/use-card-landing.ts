@@ -1,7 +1,7 @@
 import { useDismissed } from '@/lib';
 import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { askQueue, ledgerRequests, loadAround, type Row } from '@/transcript';
 import { useToast } from '@/components';
 import type { WorkspaceValue } from '@/workspace-context';
@@ -98,7 +98,7 @@ function lookForCard(search: Search, onDone: Finish): () => void {
 }
 
 export function useCardLanding({
-  ws: { state, bot, chat, chatId, loadingChat, settled, card, grantVisit },
+  ws: { state, bot, chat, chatId, loadingChat, settled, card },
   grantTarget,
   anchorPending,
   rows,
@@ -116,6 +116,9 @@ export function useCardLanding({
 }) {
   const client = useQueryClient();
   const navigate = useNavigate();
+  const grantVisit = useRouterState({
+    select: (s) => (grantTarget ? s.location.state.__TSR_key : undefined),
+  });
   const toast = useToast();
   const latest = useRef<Snapshot>({
     rows,

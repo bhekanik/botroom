@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { DismissReminder } from '@/decision-cards';
-import { MessageInteractionScope, ReactionRecoveryNotice } from '@/chat';
+import { JumpToLatest, MessageInteractionScope, ReactionRecoveryNotice } from '@/chat';
 import { PlayerBarSlot, VoiceModeDriver } from '@/voice';
 import { composerKey, groupKey, useGroupTranscript, type TranscriptItem } from '@/data';
 import { useWorkspace } from '@/workspace-context';
@@ -11,11 +11,13 @@ import { GroupComposer, type GroupComposerHandle } from './GroupComposer';
 import { useGroupAccent, useGroupTitle } from './GroupFaces';
 import { GroupHeader } from './GroupHeader';
 import { GroupHistory } from './GroupHistory';
-import { Status } from './GroupMessageItems';
+import { Status } from './GroupStatus';
 import { GroupUnavailable } from './GroupUnavailable';
 import { useGroupSends } from './SentInGroup';
 import { useFollowNewest, useGroupPosition } from './use-group-position';
 import { useGroupReadReceipt } from './use-group-read-receipt';
+
+export { GroupPanelSlot } from './GroupPanel';
 
 const noItems: TranscriptItem[] = [];
 
@@ -48,7 +50,7 @@ export function GroupView({ groupId }: { groupId: string }) {
   );
   const spoken = useMemo(() => spokenRows(items), [items]);
   useGroupReadReceipt(group, transcript);
-  const { sends, onSend } = useGroupSends(groupId, items);
+  const { sends, onSend } = useGroupSends(groupId, items, position.scroller);
   useFollowNewest(position, items.length + sends.length);
 
   if (!group) return <GroupUnavailable />;
@@ -72,14 +74,19 @@ export function GroupView({ groupId }: { groupId: string }) {
           groupId={groupId}
           singleBot={group.bots.length === 1}
           query={query}
-          scroller={position.scroller}
-          sourceNodes={position.sourceNodes}
-          onScroll={position.onScroll}
+          position={position}
           onReply={reply}
           writable={!group.archived && !!context}
           sends={sends}
         />
-        {transcript && <Status transcript={transcript} />}
+        <JumpToLatest
+          controls="group-transcript"
+          visible={position.showLatest}
+          onJump={position.jumpToLatest}
+        />
+        {transcript && (
+          <Status transcript={transcript} addressed={sends.flatMap((send) => send.addressed)} />
+        )}
         <VoiceModeDriver
           key={groupId}
           rows={spoken}

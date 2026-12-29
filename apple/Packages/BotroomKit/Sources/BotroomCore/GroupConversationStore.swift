@@ -10,6 +10,7 @@ public final class GroupConversationStore {
   public private(set) var phase: Phase = .idle
   public private(set) var problem: String?
   public private(set) var isSending = false
+  public private(set) var composerSendCount = 0
   public private(set) var loadingEarlier = false
   public var readingAnchor: String?
   @ObservationIgnored private var visit: UUID?
@@ -329,6 +330,7 @@ public final class GroupConversationStore {
     pending = operation
     guard save() else { pending?.advance(.unconfirmed); return false }
     isSending = true
+    if operation.spoken == nil { composerSendCount += 1 }
     problem = nil
     let result = await client.post(address, cookie: cookie, groupId: groupId, body: operation.body)
     isSending = false

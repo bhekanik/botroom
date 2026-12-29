@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type MouseEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, Info, Phone } from 'lucide-react';
@@ -10,7 +10,7 @@ import { voiceMode } from '@/voice';
 import { Face, useWorkspace } from '@/workspace-context';
 import { usePanelRoute } from '@/routes';
 import { chatGroup } from '@/sharing';
-import { prefetchPanel } from '@/panel';
+import { prefetchPanel, preloadPanel } from '@/panel';
 import { Button } from '@/components/ui/button';
 
 function HeaderCallButton({ bot, chatId }: { bot: Bot; chatId: string | null }) {
@@ -136,8 +136,19 @@ export function ChatHeader() {
   const panel = usePanelRoute();
   const client = useQueryClient();
   if (!bot) return null;
-  const intent = () => void prefetchPanel(client, bot.id, chatId);
-  const toggleIntent = { onPointerEnter: intent, onFocus: intent, onPointerDown: intent };
+  const intent = () => {
+    void preloadPanel();
+    void prefetchPanel(client, bot.id, chatId);
+  };
+  const toggleIntent = {
+    onPointerEnter: intent,
+    onFocus: intent,
+    onPointerDown: intent,
+    onClick(event: MouseEvent<HTMLElement>) {
+      event.currentTarget.focus({ preventScroll: true });
+      panel.toggle('details');
+    },
+  };
   const group = chatGroup(state, chat);
   return (
     <header
@@ -157,7 +168,6 @@ export function ChatHeader() {
       >
         <Button
           {...toggleIntent}
-          onClick={() => panel.toggle('details')}
           aria-expanded={!!panel.tab}
           aria-label={`${bot.name} details`}
           variant="bare"
@@ -177,7 +187,6 @@ export function ChatHeader() {
         <IconTip label="Bot panel" keys={keyText(SHORTCUTS.panel.keys[0])} side="bottom">
           <Button
             {...toggleIntent}
-            onClick={() => panel.toggle('details')}
             aria-label={panel.tab ? 'Hide bot panel' : 'Show bot panel'}
             aria-pressed={!!panel.tab}
             aria-keyshortcuts={ariaKeys(SHORTCUTS.panel.keys[0])}

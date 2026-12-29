@@ -1,9 +1,11 @@
 export { bubbleColors, textOn } from './contrast';
 export { keyed } from './keyed';
+export { haptic, useHaptics } from './haptics';
 export { lazyDialog } from './lazy-dialog';
+export { lazyView } from './lazy-view';
 export { mulberry32 } from './mulberry32';
 export { runInOrder } from './run-in-order';
-export { useTheme, type ThemeChoice } from './theme';
+export { prefersReducedMotion, useTheme, type ThemeChoice } from './theme';
 export { useKeyboardInset, useKeyboardViewport } from './use-keyboard-inset';
 export { BELOW_SM_QUERY, PHONE_QUERY, useMediaQuery } from './use-media-query';
 export { cn } from './utils';

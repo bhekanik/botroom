@@ -61,10 +61,10 @@ struct GroupTranscriptList: View {
           if place.farFromBottom {
             JumpToLatest(newBelow: newBelow, action: jump)
               .padding(.trailing, 16).padding(.bottom, 12)
-              .transition(reduced ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
+              .transition(reduced ? .opacity : .offset(y: 8).combined(with: .opacity))
           }
         }
-        .animation(reduced ? nil : TactileMotion.snappy, value: place.farFromBottom)
+        .animation(TactileMotion.change(reduced: reduced), value: place.farFromBottom)
       }
       .overlay {
         if store.conversation == nil {

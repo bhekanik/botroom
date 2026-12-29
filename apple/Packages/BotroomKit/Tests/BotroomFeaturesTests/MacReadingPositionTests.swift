@@ -37,6 +37,29 @@ struct MacReadingPositionTests {
     #expect(fixture.probe.jumpVisible?() == true)
   }
 
+  @Test func openingDetailsAndWritingSeveralLinesKeepTheSameReadingPosition() async throws {
+    let fixture = try await Fixture()
+    defer { fixture.close() }
+    try await fixture.settle()
+    let saved = try await fixture.read(at: 137)
+    let initial = try #require(fixture.probe.viewportFrame)
+    let composer = fixture.room.composer(forBot: fixture.bot.id)
+    composer.draft = "First line\nSecond line\nThird line"
+    try await fixture.settle()
+    #expect(abs(try fixture.offset(of: saved.id) - saved.offset) < 1)
+    let typing = try #require(fixture.probe.viewportFrame)
+    #expect(typing.height < initial.height)
+    fixture.preferences.store.set(true, forKey: BotPanel.openKey)
+    try await fixture.settle()
+    #expect(abs(try fixture.offset(of: saved.id) - saved.offset) < 1)
+    let panel = try #require(fixture.probe.viewportFrame)
+    #expect(panel.width < typing.width)
+    fixture.preferences.store.set(false, forKey: BotPanel.openKey)
+    try await fixture.settle()
+    #expect(abs(try fixture.offset(of: saved.id) - saved.offset) < 1)
+    #expect(composer.draft == "First line\nSecond line\nThird line")
+  }
+
   @Test func switchingBotsKeepsTheirReadingPointsSeparate() async throws {
     let fixture = try await Fixture()
     defer { fixture.close() }
@@ -55,6 +78,7 @@ struct MacReadingPositionTests {
   }
 
   @MainActor private final class Fixture {
+    let preferences = TestPreferences()
     let store: ConversationStore
     let room: RoomStore
     let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
@@ -83,6 +107,7 @@ struct MacReadingPositionTests {
     func mount(bot selected: RosterBot? = nil) {
       probe = TranscriptScrollProbe()
       host.rootView = AnyView(ConversationView(bot: selected ?? bot, room: room)
+        .defaultAppStorage(preferences.store)
         .environment(\.appReduceMotion, true)
         .environment(\.transcriptScrollProbe, probe))
     }
@@ -129,6 +154,7 @@ struct MacReadingPositionTests {
       host.rootView = AnyView(EmptyView())
       window.orderOut(nil)
       window.contentView = nil
+      preferences.remove()
       store.close()
       room.endSession()
       try? FileManager.default.removeItem(at: directory)

@@ -71,8 +71,9 @@ final class NativeConversationTests: XCTestCase {
       let app = launch(theme)
       open("Planner", in: app)
       menu(app.buttons["composer.attach"], "Files & retention…", in: app)
-      XCTAssertTrue(app.staticTexts["lease.txt"].waitForExistence(timeout: 10), app.debugDescription)
-      XCTAssertTrue(app.staticTexts["deleted"].exists && app.staticTexts["linked"].exists)
+      XCTAssertTrue(file("lease.txt", in: app).waitForExistence(timeout: 10), app.debugDescription)
+      XCTAssertTrue(file("old-notes.txt", in: app).label.contains("deleted"))
+      XCTAssertTrue(file("lease.txt", in: app).label.contains("linked"))
       XCTAssertFalse(app.buttons["Delete old-notes.txt"].exists, "A file that is gone has no actions.")
       capture(app, "files-\(theme)")
       app.buttons["Delete lease.txt"].tap()
@@ -84,7 +85,10 @@ final class NativeConversationTests: XCTestCase {
       XCTAssertTrue(confirm.waitForNonExistence(timeout: 10))
       XCTAssertTrue(app.buttons["Delete lease.txt"].waitForNonExistence(timeout: 10))
       app.buttons["files.close"].tap()
-      XCTAssertTrue(app.staticTexts["No longer available"].waitForExistence(timeout: 10) || element("conversation.attachment", in: app).label.contains("No longer available"), app.debugDescription)
+      let attachment = app.descendants(matching: .any)
+        .matching(NSPredicate(format: "identifier == 'conversation.attachment' AND label CONTAINS 'lease.txt'")).firstMatch
+      scroll(to: attachment, in: app)
+      wait(attachment, "label CONTAINS 'No longer available'")
       let sent = try await posts().filter { ($0["path"] as? String)?.hasSuffix("/delete") == true }
       XCTAssertEqual(sent.count, 1)
       app.terminate()
@@ -104,10 +108,19 @@ final class NativeConversationTests: XCTestCase {
       app.buttons["View source"].tap()
       XCTAssertTrue(app.staticTexts["<h1>Weekend</h1>"].waitForExistence(timeout: 10), app.debugDescription)
       capture(app, "card-source-\(theme)")
-      app.buttons["card.source.copy"].tap()
-      wait(app.buttons["card.source.copy"], "label == 'HTML copied'")
+      let copy = app.buttons["card.source.copy"]
+      let original = copy.frame
+      copy.tap()
+      XCTAssertEqual(copy.label, "HTML copied")
+      XCTAssertEqual(copy.frame, original)
+      capture(app, "card-source-copied-\(theme)")
+      XCTAssertTrue(copy.wait(for: \.label, toEqual: "Copy HTML", timeout: 5))
+      XCTAssertEqual(copy.frame, original)
       app.buttons["card.source.close"].tap()
       XCTAssertTrue(app.buttons["card.source.close"].waitForNonExistence(timeout: 5))
+      XCTAssertFalse(app.staticTexts["message.notice"].exists)
+      menu(actions, "Copy HTML", in: app)
+      XCTAssertTrue(app.staticTexts["message.notice"].wait(for: \.label, toEqual: "HTML copied", timeout: 5))
       menu(actions, "Save to Library", in: app)
       wait(app.staticTexts["message.notice"], "label == 'Saved Weekend.html to the Library'")
       if theme == "dark" { try await reset(["lose": 1]) }
@@ -188,7 +201,7 @@ final class NativeConversationTests: XCTestCase {
     let reply = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Here is the weekend.'")).firstMatch
     XCTAssertTrue(reply.waitForExistence(timeout: 15), app.debugDescription)
     reply.press(forDuration: 1.2)
-    let find = app.buttons["Find in Planner…"]
+    let find = app.buttons["message.find"]
     XCTAssertTrue(find.waitForExistence(timeout: 5), app.debugDescription)
     capture(app, "find-menu")
     find.tap()
@@ -216,22 +229,62 @@ final class NativeConversationTests: XCTestCase {
     }
   }
 
+  private let listenText = "Here is the weekend. The early train leaves after eight. Take the path along the river to the bridge, then follow the signs for the garden. The gate closes at six."
+
+  @MainActor private func tapListen(in app: XCUIApplication) {
+    let controls = app.buttons.matching(NSPredicate(format: "label == 'Listen'"))
+    XCTAssertTrue(controls.firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+    for _ in 0..<4 where !controls.firstMatch.isHittable { app.swipeDown(velocity: .slow) }
+    guard let listen = controls.allElementsBoundByIndex.last(where: { $0.isHittable }) else {
+      return XCTFail("Listen is out of reach.")
+    }
+    listen.tap()
+  }
+
+  @MainActor func testListenAtLargestText() async throws {
+    try await reset(["weekend": listenText])
+    let app = launch("light", extra: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL", "-appearance.reduceMotion", "YES"])
+    open("Planner", in: app)
+    tapListen(in: app)
+    let pause = app.buttons["playback.pause"]
+    XCTAssertTrue(pause.waitForExistence(timeout: 10), app.debugDescription)
+    pause.tap()
+    wait(pause, "label == 'Resume reading'")
+    let rate = app.buttons["playback.rate"]
+    menu(rate, "1.25×", in: app)
+    wait(rate, "label == 'Playback speed 1.25×'")
+    capture(app, "listen-ax")
+    var targets = [CGRect]()
+    for name in ["rate", "script", "rewind", "pause", "forward", "stop"] {
+      let button = app.buttons["playback.\(name)"]
+      XCTAssertTrue(button.isHittable, name)
+      let frame = button.frame
+      XCTAssertTrue(app.frame.contains(frame), name)
+      XCTAssertGreaterThanOrEqual(frame.width.rounded(), 44, name)
+      XCTAssertGreaterThanOrEqual(frame.height.rounded(), 44, name)
+      XCTAssertFalse(targets.contains { $0.intersects(frame) }, name)
+      targets.append(frame)
+    }
+    app.buttons["playback.stop"].tap()
+    XCTAssertTrue(pause.waitForNonExistence(timeout: 5))
+  }
+
   @MainActor func testListenAndAutomaticReading() async throws {
-    try await reset()
+    try await reset(["weekend": listenText])
     let app = launch("light")
     open("Planner", in: app)
-    let listen = app.buttons.matching(NSPredicate(format: "label == 'Listen'")).firstMatch
-    XCTAssertTrue(listen.waitForExistence(timeout: 15), app.debugDescription)
-    for _ in 0..<4 where !listen.isHittable { app.swipeDown(velocity: .slow) }
-    app.buttons.matching(NSPredicate(format: "label == 'Listen'")).allElementsBoundByIndex.last { $0.isHittable }?.tap()
+    tapListen(in: app)
     let rate = app.buttons["playback.rate"]
     XCTAssertTrue(rate.waitForExistence(timeout: 10), app.debugDescription)
     XCTAssertTrue(app.buttons["Stop reading"].firstMatch.exists)
     capture(app, "listen-light")
-    app.buttons["playback.pause"].tap()
-    wait(app.buttons["playback.pause"], "label == 'Resume reading'")
-    rate.tap()
-    wait(rate, "label BEGINSWITH 'Speed 1.25×'")
+    let pause = app.buttons["playback.pause"]
+    pause.tap()
+    wait(pause, "label == 'Resume reading'")
+    let pausedFrame = pause.frame
+    menu(rate, "1.25×", in: app)
+    wait(rate, "label == 'Playback speed 1.25×'")
+    XCTAssertEqual(pause.frame, pausedFrame)
     back(app)
     XCTAssertTrue(app.buttons["playback.stop"].waitForExistence(timeout: 5), "Reading continues away from the conversation.")
     capture(app, "listen-home")
@@ -321,7 +374,7 @@ final class NativeConversationTests: XCTestCase {
     let files = launch("light", extra: large)
     open("Planner", in: files)
     menu(files.buttons["composer.attach"], "Files & retention…", in: files)
-    XCTAssertTrue(files.staticTexts["lease.txt"].waitForExistence(timeout: 10))
+    XCTAssertTrue(file("lease.txt", in: files).waitForExistence(timeout: 10), files.debugDescription)
     capture(files, "files-ax")
     files.terminate()
     let group = launch("light", extra: large)
@@ -372,7 +425,15 @@ final class NativeConversationTests: XCTestCase {
     button.tap()
     let item = app.buttons[label]
     XCTAssertTrue(item.waitForExistence(timeout: 5), app.debugDescription)
+    if item.frame.maxY > app.frame.maxY {
+      let start = item.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+      start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -item.frame.height)))
+    }
     item.tap()
+  }
+
+  @MainActor private func file(_ name: String, in app: XCUIApplication) -> XCUIElement {
+    app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'files.item.' AND label CONTAINS %@", name)).firstMatch
   }
 
   @MainActor private func element(_ id: String, in app: XCUIApplication) -> XCUIElement {

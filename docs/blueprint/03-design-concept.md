@@ -258,21 +258,36 @@ Your bubble and Send take the selected bot's colour, or `--card` and `--primary`
 
 ## Motion
 
-A fixed short vocabulary. Motion explains a change; it never decorates. Easing is `--ease-quiet: cubic-bezier(.2,.8,.2,1)` unless stated.
+Open a conversation on a phone, type a draft, choose **Reply** and then **Cancel reply**. The quote expands above the text and closes back into the same edge. The field stays focused. Go back to the bot list. The same row returns to its place and takes focus (D-1289).
+
+The default easing is `--ease-quiet: cubic-bezier(.2,.8,.2,1)`.
 
 | What | Duration | Note |
 |---|---|---|
-| Hover, press | 120 ms | Background tone only |
-| Panel open/close, tab change | 180 ms | Slides 12 px and fades; tab content cross-fades |
-| Dialog, palette | 200 ms in, 140 ms out | Scale .98 → 1 plus fade |
-| Message arrival | 160 ms | Rise 8 px plus fade, once per message |
+| Button press and release | 70 ms down, 120 ms up | Change opacity without moving the hit area |
+| Phone navigation | 220 ms in, 200 ms out | The new page comes from the right. Back uncovers the previous page. |
+| Desktop navigation | 180 ms in, 150 ms out | The desk opens beside the sidebar. Home reveals the same room with the lights as you left them. |
+| Changing rooms | 180 ms | Keep the current room visible until the next picture fades in. If another choice interrupts the fade, reverse it in 140 ms. |
+| Notification | 160 ms in, 140 ms out | Enter from the top and leave through the same edge. Leave room to tap Try again. |
+| Switch conversations on desktop | 64 ms out, 96 ms in | The conversation and its open Details panel move 6 px towards the sidebar. The new one comes from that same point. The selection mark moves between rows in 160 ms. |
+| Sheets, including grants and “How was this done?” | 220 ms in, 180 ms out | Open from the bottom on phones or the side on desktop. Return through the same edge with the contents still visible. |
+| Desktop panel | 180 ms in, 150 ms out | Slide in from the right. The conversation and its controls follow the panel edge. Escape reverses the slide. |
+| Panel tabs | 160 ms | Show Close immediately. Bring the tabs in with the panel. When opening from the keyboard, focus the selected tab straight away. One highlight follows the selection. Each touch target is at least 44 × 44 px. |
+| Compact sidebar | 180 ms to narrow, 150 ms to expand | The names fade as the sidebar narrows. Each visible face moves into its place in the icon column. |
+| Composer action | 160 ms | Voice and Send share a position. Typing more text leaves Send still. |
+| Quote, attachments, dictation and voice mode | 160 ms in, 140 ms out | Open above the draft and close towards it. Keep the field and the action row still. |
+| Listen and spoken script | 160 ms in, 140 ms out | Listen opens above the field. The script opens from the player. Closing either one follows the same path back. Keep Pause still when changing speed. |
+| Dialog | 200 ms in, 140 ms out | Scale from 98% to full size and fade in. On phones, Settings uses the bottom sheet transition. |
+| Search | 200 ms in, 140 ms out | Expand from 94% at the Search button or from the top for a keyboard shortcut. Keep the results and keyboard position until the dialog closes. |
+| Send | 160–280 ms | When space is free, the bubble travels up from the composer. In a full conversation it rises 8 px. The saved message keeps its position and finishes the same motion. |
+| Refused send | 160 ms | Return the bubble towards the composer. Keep the draft and show the error there. |
+| Message arrival | 160 ms | Rise 8 px and fade once. Skip history, reopened chats and delivery confirmations. |
+| Teammate activity | 160 ms | Make room above a queued reply as the activity appears. Keep the reply in view. |
 | Card arriving in an open conversation | 160 ms | The row takes its full space at once. The card is revealed and rows below move into place (D-1181) |
 | Threshold line | 240 ms in, 160 ms out | One 2 px `--primary` line at the card's top edge, fading at the ends |
 | Card settling | 240 ms | The row takes its final height at once. A shorter receipt fades in place while rows below move into place ([19](19-approvals.md), D-1181) |
 | "This changed" wash | 600 ms | The bot's colour at 12%, once |
 | Outside-content mark | 160 ms fade, 4 px rise | Once per reply, never on re-render |
-| "How was this done?" sheet | 200 ms in, 140 ms out | Scale .98 → 1 plus fade, as the grant sheet |
-| Grant sheet | 200 ms in, 140 ms out | Scale .98 → 1 plus fade |
 | Revoke | 160 ms row fade | The audit row appears without motion |
 | Sidebar bot expanding | 180 ms height | Instant with reduced motion |
 | Badge counting up | 200 ms spring | A decision arriving |
@@ -280,7 +295,9 @@ A fixed short vocabulary. Motion explains a change; it never decorates. Easing i
 | Faces breathing | 4–6 s while dormant, 5 s dreaming | Research rule |
 | A bot strolling in the room | 40% slower than v1 | Pauses before setting off, eases in and out, never teleports |
 
-Under `prefers-reduced-motion: reduce`, or the Settings switch: nothing translates, rotates or scales; a card's row changes height at once; every fade drops to 80 ms (`.reduce-motion` forces `transition-duration: 80ms`); faces keep their per-state eye shapes but lose body motion, sway and effects; every bot rests in the room and nothing wanders; the threshold line appears without drawing; the caret stops blinking (D-087).
+Turn on **Reduce Motion** in Settings or the operating system. Controls change in place. Page changes skip the slide. When Details opens or closes, the panel fades in place. If the sidebar changes width, its toolbar also fades. The conversation changes width once. Short fades take 80 ms. A card takes its new height at once. Faces keep their expressions, but the bots stay still. The threshold line appears without drawing and the caret stops blinking (D-087).
+
+On touchscreens where the browser offers vibration, turn on **Settings → General → Haptics** to try a short tap. The switch starts off and applies to this browser. Feel for one tap when the composer accepts a send, when you choose a reaction or when copying succeeds. Delivery, reconnecting and background updates stay quiet. **Reduce Motion** and **Haptics** work independently.
 
 ## Hierarchy and restraint
 

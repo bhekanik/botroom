@@ -26,26 +26,6 @@ import { StopRunButton } from './StopRunButton';
 import { isStopRetryOpen } from './stop-retry';
 import { useComposerAttachments } from './use-composer-attachments';
 
-function compactComposer(options: {
-  chat: Chat | null;
-  text: string;
-  attachments: number;
-  replying: boolean;
-  sending: boolean;
-  canStop: boolean;
-  retryingStop: boolean;
-}) {
-  return (
-    !options.text &&
-    !options.attachments &&
-    !options.replying &&
-    !options.sending &&
-    !options.canStop &&
-    !options.retryingStop &&
-    !options.chat?.conversationModel?.override
-  );
-}
-
 function sendButtonState(hasText: boolean, isSending: boolean, uploadingAttachments: boolean) {
   return {
     label: 'Send',
@@ -185,15 +165,7 @@ export function Composer({ history = [] }: { history?: readonly string[] }) {
       style={keyboard ? { paddingBottom: keyboard } : undefined}
       field={field}
       id="composer-message"
-      compact={compactComposer({
-        chat,
-        text,
-        attachments: attached.length,
-        replying: !!replyTo,
-        sending: isSending,
-        canStop,
-        retryingStop: !!stopRetry,
-      })}
+      compact={!stopRetry && !chat?.conversationModel?.override}
       label={`Message ${bot!.name}`}
       text={text}
       onText={(value) => {
@@ -229,8 +201,7 @@ export function Composer({ history = [] }: { history?: readonly string[] }) {
       })}
       above={
         <>
-          <ComposerAttachmentList files={files} setProblem={setProblem} />
-          {replyTo && chatId && (
+          {chatId && (
             <ComposerQuote
               replyTo={replyTo}
               botName={bot!.name}
@@ -240,6 +211,11 @@ export function Composer({ history = [] }: { history?: readonly string[] }) {
               }}
             />
           )}
+          <ComposerAttachmentList
+            files={files}
+            setProblem={setProblem}
+            focusField={() => field.current?.focus({ preventScroll: true })}
+          />
         </>
       }
       tools={composerTools({

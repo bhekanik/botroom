@@ -1,10 +1,12 @@
 import { useRef } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WorkspaceState } from '@/data';
+import { stateKey, type WorkspaceState } from '@/data';
 import { buildTranscript, unreadEventsForChat, unreadLanding, type Row } from '@/transcript';
 import type { TranscriptHandle } from '@/chat/TranscriptList';
 import { useEarlierUnread } from '@/chat/use-earlier-unread';
+import { useUnreadVisit } from '@/chat/use-unread-visit';
 import { useTranscriptScroll } from '@/chat/use-transcript-scroll';
 import { BOT, CHAT, snapshot } from '../workspace/harness';
 
@@ -120,6 +122,53 @@ const five = [divider, reply(1), reply(2), reply(3), reply(4), reply(5)];
 describe('opening a conversation with unread replies', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ['session', 3, '1'],
+    ['another session', 3, null],
+    ['session', 1, null],
+  ] as const)(
+    'a pending chat uses only newer unread items from the same session (%s, %i)',
+    async (context, updatedAt, expected) => {
+      const client = new QueryClient();
+      const chat = snapshot({
+        attention: attention([]),
+        view: { entries: [{ id: '1', type: 'message' }], docs: {} },
+      });
+      const home = snapshot({
+        attention: {
+          ...attention([], 1),
+          context,
+          items: [
+            {
+              chatId: 'c1',
+              kind: 'result',
+              target: 'received-1',
+              eventId: 1,
+              messageKey: '["1",0]',
+              at: 1000,
+            },
+          ],
+        },
+      });
+      client.setQueryData(stateKey('c1'), chat, { updatedAt: 2 });
+      client.setQueryData(stateKey(null), home, { updatedAt });
+      await client.invalidateQueries({ queryKey: ['state'], refetchType: 'none' });
+      const visit = renderHook(
+        () => useUnreadVisit({ state: chat, chatId: 'c1', loadingChat: false, context: 'session' }),
+        {
+          wrapper: ({ children }) => (
+            <QueryClientProvider client={client}>{children}</QueryClientProvider>
+          ),
+        },
+      );
+      expect(visit.result.current.boundary).toBe(expected);
+      expect(visit.result.current.attention?.unread).toEqual([]);
+      expect(chat.attention?.items).toEqual([]);
+      visit.unmount();
+      client.clear();
+    },
+  );
 
   it('lands on the latest message and counts the unread replies above the view', () => {
     const { el, view } = open({ rows: five, unread: [1, 2, 3, 4, 5] });

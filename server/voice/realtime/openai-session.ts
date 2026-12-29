@@ -30,11 +30,13 @@ export function resolveOpenAiCompatibleProvider(
 ) {
   const isGrok = variant === 'grok-voice';
   const isFish = variant === 'fish-realtime';
+  const openaiConfigured =
+    !isFish && !isGrok && configuredModel.startsWith('gpt-live-') ? '' : configuredModel;
   const modelFallbacks = isFish
     ? [configuredModel, 'realtime-1-mini']
     : isGrok
       ? [configuredModel, 'grok-voice-latest', 'grok-voice-3.0']
-      : [configuredModel, 'gpt-live-1.1', 'gpt-realtime-2.1-mini', 'gpt-realtime-2.1'];
+      : [openaiConfigured, 'gpt-realtime-2.1', 'gpt-realtime-2.1-mini', 'gpt-realtime-1.5'];
   return {
     isGrok,
     isFish,
@@ -138,24 +140,33 @@ export function buildOpenAiCompatibleSessionUpdate(
     };
   }
 
+  const rawLang = (config.language || '').trim();
+  const isAuto = !rawLang || rawLang.toLowerCase() === 'auto';
+  const baseLang = (isAuto ? 'en' : rawLang).toLowerCase().split('-')[0] || 'en';
   return {
     type: 'session.update',
     session: {
       type: 'realtime',
       model,
       instructions: config.systemPrompt,
-      voice: config.voice || 'marin',
-      modalities: ['text', 'audio'],
-      input_audio_format: 'pcm16',
-      output_audio_format: 'pcm16',
-      input_audio_transcription: { model: 'gpt-4o-mini-transcribe' },
-      turn_detection: {
-        type: 'server_vad',
-        threshold: 0.5,
-        prefix_padding_ms: 300,
-        silence_duration_ms: 400,
-        create_response: true,
-        interrupt_response: true,
+      output_modalities: ['audio'],
+      audio: {
+        input: {
+          format: { type: 'audio/pcm', rate: CLIENT_OUTPUT_RATE },
+          transcription: { model: 'gpt-4o-mini-transcribe', language: baseLang },
+          turn_detection: {
+            type: 'server_vad',
+            threshold: 0.5,
+            prefix_padding_ms: 300,
+            silence_duration_ms: 400,
+            create_response: true,
+            interrupt_response: true,
+          },
+        },
+        output: {
+          format: { type: 'audio/pcm', rate: CLIENT_OUTPUT_RATE },
+          voice: config.voice || 'marin',
+        },
       },
       tools,
       tool_choice: 'auto',

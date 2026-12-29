@@ -1,4 +1,4 @@
-import type { QueryClient } from '@tanstack/react-query';
+import { replaceEqualDeep, type QueryClient } from '@tanstack/react-query';
 import type { WorkspaceState } from '@/data';
 import {
   WORKSPACE_ACCOUNT_FIELDS,
@@ -28,14 +28,12 @@ export function accountBase(client: QueryClient): WorkspaceState | undefined {
 
 export function withAccount(chat: WorkspaceState, base: WorkspaceState): WorkspaceState | null {
   if (!chat.attention || chat.attention.context !== base.attention?.context) return null;
-  const merged: Record<string, unknown> = { ...chat };
-  const account = base as Record<string, unknown>;
+  const merged: WorkspaceState = { ...chat };
   for (const field of WORKSPACE_ACCOUNT_FIELDS)
-    if (field in account) merged[field] = account[field];
+    if (field in base) merged[field] = base[field];
     else delete merged[field];
-  const attention: Record<string, unknown> = { ...base.attention };
+  merged.attention = { ...base.attention };
   for (const field of WORKSPACE_CHAT_ATTENTION_FIELDS)
-    attention[field] = (chat.attention as Record<string, unknown>)[field];
-  merged.attention = attention;
-  return merged as WorkspaceState;
+    merged.attention[field] = chat.attention[field];
+  return replaceEqualDeep(chat, merged);
 }
