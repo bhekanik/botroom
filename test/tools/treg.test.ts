@@ -1,3 +1,4 @@
+import { searchToolForAccount } from '../../server/conversation/prompt/prompt-tool-filter.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -96,4 +97,14 @@ test('Treg routes only explicit searches to free endpoints and keeps the key pri
   assert.equal(search.removeKey('a', 'treg').treg.enabled, false);
   assert.equal(keys.get('a', 'treg'), null);
   db.close();
+});
+
+test('only accounts with Treg enabled see the source parameter on shared search tools', () => {
+  const tool = { name: 'web_search', parameters: { properties: { query: {}, source: {} } } };
+  assert.deepEqual(searchToolForAccount(tool, false), {
+    name: 'web_search',
+    parameters: { properties: { query: {} } },
+  });
+  assert.equal(searchToolForAccount(tool, true), tool);
+  assert.ok(tool.parameters.properties.source);
 });

@@ -2,12 +2,21 @@ import type { RequestMessage } from './request-message.ts';
 
 type AddedTool = {
   name?: unknown;
-  parameters?: { properties?: { setting?: { anyOf?: { const?: unknown }[] } } };
+  parameters?: { properties?: { source?: unknown; setting?: { anyOf?: { const?: unknown }[] } } };
 };
+
+export function searchToolForAccount(entry: unknown, enabled: boolean) {
+  const tool = entry as AddedTool | null;
+  if (enabled || tool?.name !== 'web_search' || !tool.parameters?.properties?.source) return entry;
+  const properties = { ...tool.parameters.properties };
+  delete properties.source;
+  return { ...tool, parameters: { ...tool.parameters, properties } };
+}
 
 export function filterSystemTools(
   handoff: RequestMessage[],
   options: {
+    tregEnabled: boolean;
     hidden: ReadonlySet<string>;
     allowHeartbeats: boolean;
     allowBotHeartbeat: boolean;
@@ -26,6 +35,7 @@ export function filterSystemTools(
         return true;
       })
       .map((entry) => {
+        if (entry?.name === 'web_search') return searchToolForAccount(entry, options.tregEnabled);
         if (options.allowHeartbeats) return entry;
         const tool = entry as AddedTool | null;
         const setting = tool?.parameters?.properties?.setting;
