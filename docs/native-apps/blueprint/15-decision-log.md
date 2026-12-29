@@ -430,6 +430,8 @@ Grok Bot shipped 61 desktop entries and 23 iPhone versions in three months, and 
 - **Matches:** main D-730: a line says what the person can now do, and a fix names the old behaviour.
 - **Why:** Grok Bot's Mac shipped about one build a day, with bursts of patch builds after big releases, and its iPhone notes decayed to "Bug fixes and improvements" from 1.18.0. Users asked for a changelog in week three. A fix must not wait for a rung (memory `release-often`), and every release gets a plain-language changelog (memory `ship-changelog`).
 
+As of 2026-12-29, [the release command](../../../apple/README.md#archive-and-upload) takes the dated entry as an argument. When Apple closes a version to new builds, increase the patch version before uploading. The [release notes](../../../apple/release-notes/1.0.md) stay together for the whole 1.0 series.
+
 ## Decisions on calls and direct share
 
 On 2026-11-13 BK asked for two more things: "we can learn from the companion app about how to call the user so that grokbot can call the user or send notifications to the user" and "user should be able to share in ios directly to a specific bot". The research proposed P1 to P18. They are accepted here in the same order, as D-NAT-091 to D-NAT-108.

@@ -566,6 +566,8 @@ If App Groups shows zero assignments, choose **Configure**, select the group, ch
 
 ### Archive and upload
 
+Add a dated entry at the top of the [release notes](release-notes/1.0.md). Pass the text of that entry to the release command. The same text appears in TestFlight and in Settings under About → What’s new in this build.
+
 Run the command from the repo root on a signing Mac. It uploads two builds. The iOS archive contains the Watch app and its complications. The macOS archive has its own build record.
 
 ```sh
