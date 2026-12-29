@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectTabHighlight } from './tab-highlight';
 import { openConversation } from './open-conversation';
 
@@ -36,6 +36,26 @@ test(
       await expectTabHighlight(tabs, name);
       await expect(mark).toHaveAttribute('data-trips', '1');
     }
+  },
+);
+
+test(
+  'Back closes the panel in one step and Forward returns to the last tab',
+  { tag: '@phone' },
+  async ({ page }) => {
+    const { field } = await openConversation(page);
+    await field.fill('Keep this draft');
+    const info = page.getByRole('button', { name: 'Show bot panel', exact: true });
+    await info.click();
+    const tabs = page.getByRole('tablist', { name: 'Bot panel' });
+    const memory = tabs.getByRole('tab', { name: 'Memory' });
+    await memory.click();
+    await expect(memory).toHaveAttribute('aria-selected', 'true');
+    await page.goBack();
+    await expect(tabs).toHaveCount(0);
+    await expect(field).toHaveValue('Keep this draft');
+    await page.goForward();
+    await expect(memory).toHaveAttribute('aria-selected', 'true');
   },
 );
 
@@ -82,6 +102,9 @@ test(
     await expect(info).toBeFocused();
     await title.press('Enter');
     await expect(close).toBeVisible();
+    if (page.viewportSize()!.width >= 768) {
+      await expect(page.getByRole('tab', { name: 'Details', exact: true })).toBeFocused();
+    }
     await page.keyboard.press('Escape');
     await expect(close).toHaveCount(0);
     await expect(title).toBeFocused();
@@ -89,24 +112,31 @@ test(
   },
 );
 
-test('Escape closes Details with a hint over the Close button', async ({ page }) => {
+test('the Close hint waits for pointer movement and lets Escape close Details', async ({
+  page,
+}) => {
+  await page.clock.install();
   await openConversation(page);
   const info = page.getByRole('button', { name: 'Show bot panel', exact: true });
   await info.click();
   const close = page.getByRole('button', { name: 'Close panel', exact: true });
   await expect(close).toBeVisible();
   await expect(page.locator('[data-panel-moving]')).toHaveCount(0);
+  const hint = page.getByRole('tooltip', { name: /^Close panel/ });
+  await close.dispatchEvent('pointerenter', { pointerType: 'mouse' });
+  await page.clock.fastForward(500);
+  await expect(hint).not.toBeVisible();
   await page.mouse.move(460, 520);
   await close.hover();
-  await expect(page.getByRole('tooltip', { name: /^Close panel/ })).toBeVisible();
+  await expect(hint).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(close).toHaveCount(0);
   await expect(info).toBeFocused();
 });
 
-test('Escape halfway through opening Details keeps controls beside it', async ({ page }) => {
-  await page.setViewportSize({ width: 920, height: 780 });
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
+async function interruptOpening(page: Page, reducedMotion: 'no-preference' | 'reduce') {
+  await page.setViewportSize({ width: 800, height: 780 });
+  await page.emulateMedia({ reducedMotion });
   const { field } = await openConversation(page);
   await field.fill('Keep this draft');
   const info = page.getByRole('button', { name: 'Show bot panel', exact: true });
@@ -114,19 +144,22 @@ test('Escape halfway through opening Details keeps controls beside it', async ({
   await expect(page.getByRole('tooltip')).toBeVisible();
   const start = await info.evaluate((button) => {
     const observer = new MutationObserver(() => {
-      const dock = document.querySelector('[data-panel-moving]');
+      const dock = document.querySelector('[data-panel-moving] [data-bot-panel]')?.parentElement;
       const slide = dock?.getAnimations()[0];
       if (!slide) return;
       observer.disconnect();
       slide.pause();
       slide.currentTime = Number(slide.effect!.getTiming().duration) / 2;
     });
-    observer.observe(document.body, { subtree: true, attributeFilter: ['data-panel-moving'] });
+    observer.observe(document.body, { attributeFilter: ['data-panel-moving'] });
     return window.innerWidth - button.getBoundingClientRect().right;
   });
   await info.click();
   const details = page.locator('[data-bot-panel]');
   await expect(details).toBeVisible();
+  await expect(details.getByRole('button', { name: 'Close panel' })).toBeVisible();
+  await expect(details.getByRole('button', { name: 'Activity & logs' })).toBeVisible();
+  await expect(page.locator('[data-rail]')).toBeVisible();
   const hide = page.getByRole('button', { name: 'Hide bot panel', exact: true });
   const current = await hide.evaluate((button) => {
     const panel = document.querySelector('[data-bot-panel]')!.getBoundingClientRect();
@@ -137,7 +170,8 @@ test('Escape halfway through opening Details keeps controls beside it', async ({
     };
   });
   expect(current.inset).toBeGreaterThan(0);
-  expect(current.inset).toBeLessThan(current.width);
+  if (reducedMotion === 'reduce') expect(current.inset).toBeCloseTo(current.width, 0);
+  else expect(current.inset).toBeLessThan(current.width);
   expect(current.gap).toBeCloseTo(start, 0);
   await expect(page.getByRole('tooltip')).not.toBeVisible();
   await page.keyboard.press('Escape');
@@ -145,4 +179,13 @@ test('Escape halfway through opening Details keeps controls beside it', async ({
   await expect(info).toBeFocused();
   await expect(field).toHaveValue('Keep this draft');
   await expect(page.locator('[data-panel-moving]')).toHaveCount(0);
+  await expect(page.locator('[data-rail]')).toHaveCount(0);
+}
+
+test('Escape halfway through opening Details keeps controls beside it', async ({ page }) => {
+  await interruptOpening(page, 'no-preference');
+});
+
+test('Reduce Motion keeps Details still and Escape restores the sidebar', async ({ page }) => {
+  await interruptOpening(page, 'reduce');
 });

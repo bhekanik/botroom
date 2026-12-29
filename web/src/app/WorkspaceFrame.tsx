@@ -1,4 +1,4 @@
-import { memo, Suspense, useEffect } from 'react';
+import { memo, Suspense, useEffect, useMemo } from 'react';
 import { ChatHeader, Conversation, TranscriptSkeleton } from '@/chat';
 import { DoctorPage } from '@/doctor';
 import { botAccentVars } from '@/faces';
@@ -74,13 +74,8 @@ function WorkspaceSidebar({ home, layout }: { home: boolean; layout: WorkspaceLa
   const { narrow } = useWorkspace();
   const { sidebar, rail, held } = useSidebarMotion(layout, narrow);
   const width = layout.rail ? RAIL_WIDTH : SIDEBAR_WIDTH;
-  return (
-    <div
-      ref={sidebar}
-      data-collapsed={(layout.rail && !narrow) || undefined}
-      className={narrow ? 'contents' : 'workspace-sidebar h-full shrink-0'}
-      style={narrow ? undefined : { width }}
-    >
+  const roster = useMemo(
+    () => (
       <Sidebar
         main={home}
         rail={!narrow && rail}
@@ -89,6 +84,17 @@ function WorkspaceSidebar({ home, layout }: { home: boolean; layout: WorkspaceLa
         style={narrow ? undefined : { width: rail ? RAIL_WIDTH : SIDEBAR_WIDTH }}
         top={narrow && <Room visible={home} compact />}
       />
+    ),
+    [home, narrow, rail, held],
+  );
+  return (
+    <div
+      ref={sidebar}
+      data-collapsed={(layout.rail && !narrow) || undefined}
+      className={narrow ? 'contents' : 'workspace-sidebar h-full shrink-0'}
+      style={narrow ? undefined : { width }}
+    >
+      {roster}
     </div>
   );
 }

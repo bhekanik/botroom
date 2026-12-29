@@ -1,8 +1,11 @@
 import {
   Suspense,
+  memo,
   useCallback,
+  useDeferredValue,
   useRef,
   useState,
+  type ComponentProps,
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
@@ -13,7 +16,7 @@ import { panelSnapshot, type Bot } from '@/data';
 import { computerActive } from './computer/computer-active';
 import { KeepPdfLayout } from '@/components';
 import { useWorkspace, useWorkspaceLayout } from '@/workspace-context';
-import { usePanelFocus } from '@/shortcuts';
+import { lastInputMethod, usePanelFocus } from '@/shortcuts';
 import {
   isPanelTab,
   PANEL_MAX,
@@ -73,7 +76,7 @@ function PanelLayout({ narrow, closing }: { narrow: boolean; closing: boolean })
               key={bot.id}
               bot={bot}
               tab={lastTab}
-              onTab={route.open}
+              onTab={route.changeTab}
               onClose={route.close}
               sheet
             />
@@ -83,7 +86,7 @@ function PanelLayout({ narrow, closing }: { narrow: boolean; closing: boolean })
     );
   }
   if (!tab) return null;
-  return <DesktopPanel bot={bot} tab={tab} onTab={route.open} onClose={route.close} />;
+  return <DesktopPanel bot={bot} tab={tab} onTab={route.changeTab} onClose={route.close} />;
 }
 
 function DesktopPanel({
@@ -183,7 +186,12 @@ function PanelTabBadge({
   return null;
 }
 
-function PanelBody({
+function PanelTabs({ sheet, ...props }: ComponentProps<typeof Tabs> & { sheet: boolean }) {
+  const ready = useDeferredValue(true, sheet || lastInputMethod() !== 'pointer');
+  return ready ? <Tabs {...props} /> : null;
+}
+
+const PanelBody = memo(function PanelBody({
   bot,
   tab,
   onTab,
@@ -217,7 +225,8 @@ function PanelBody({
         waitingCount={waitingCount}
         onClose={onClose}
       />
-      <Tabs
+      <PanelTabs
+        sheet={!!sheet}
         value={tab}
         onValueChange={(value) => {
           if (isPanelTab(value)) onTab(value);
@@ -226,7 +235,7 @@ function PanelBody({
       >
         <TabsList
           aria-label="Bot panel"
-          className="scroll-quiet relative isolate w-full !h-auto flex-nowrap justify-between gap-0 overflow-x-auto rounded-none border-b border-border/60 bg-transparent px-2.5 pt-0 pb-2 max-md:-mt-2 max-md:pb-0 pointer-coarse:-mt-2 pointer-coarse:pb-0"
+          className="animate-fade-in scroll-quiet relative isolate w-full !h-auto flex-nowrap justify-between gap-0 overflow-x-auto rounded-none border-b border-border/60 bg-transparent px-2.5 pt-0 pb-2 max-md:-mt-2 max-md:pb-0 pointer-coarse:-mt-2 pointer-coarse:pb-0"
         >
           <TabsIndicator className="pointer-events-none absolute top-[calc(var(--active-tab-top)+var(--active-tab-height)/2-14px)] left-0 -z-10 h-7 w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] rounded-full bg-accent transition-[translate,width] duration-[160ms] ease-[var(--ease-quiet)] not-data-visible:invisible data-[activation-direction=none]:transition-none motion-reduce:transition-none" />
           {PANEL_TABS.map((value) => (
@@ -261,7 +270,7 @@ function PanelBody({
         >
           <PanelPages bot={bot} onTab={onTab} />
         </Suspense>
-      </Tabs>
+      </PanelTabs>
     </div>
   );
-}
+});

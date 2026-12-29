@@ -318,7 +318,7 @@
   mix-blend-mode: normal;
 }
 
-body:has([data-panel-moving]) :is([role='tooltip'], [data-slot='tooltip-content']) {
+body[data-panel-moving] .workspace-tooltip {
   visibility: hidden;
 }
 

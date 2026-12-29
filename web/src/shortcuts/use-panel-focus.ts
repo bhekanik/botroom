@@ -1,14 +1,14 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { tooltipEscapes } from '@/components';
 import { contextOf, isComposing } from './policy';
-import { lastInputWasKeyboard } from './registry';
+import { lastInputMethod } from './registry';
 
 export function usePanelFocus(onClose: () => void, initial: string) {
   const panel = useRef<HTMLElement>(null);
   const close = useEffectEvent(onClose);
   useEffect(() => {
     const from = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (lastInputWasKeyboard())
+    if (lastInputMethod() === 'keyboard')
       panel.current?.querySelector<HTMLElement>(initial)?.focus({ preventScroll: true });
     let dismiss: KeyboardEvent | null = null;
     function check(event: KeyboardEvent) {

@@ -272,7 +272,7 @@ The default easing is `--ease-quiet: cubic-bezier(.2,.8,.2,1)`.
 | Switch conversations on desktop | 64 ms out, 96 ms in | The conversation and its open Details panel move 6 px towards the sidebar. The new one comes from that same point. The selection mark moves between rows in 160 ms. |
 | Sheets, including grants and “How was this done?” | 220 ms in, 180 ms out | Open from the bottom on phones or the side on desktop. Return through the same edge with the contents still visible. |
 | Desktop panel | 180 ms in, 150 ms out | Slide in from the right. The conversation and its controls follow the panel edge. Escape reverses the slide. |
-| Panel tabs | 160 ms | Show Close and the tabs as soon as the panel opens. One highlight follows the selected tab. On touchscreens each tab has at least 44 × 44 px of space to tap. |
+| Panel tabs | 160 ms | Show Close immediately. Bring the tabs in with the panel. When opening from the keyboard, focus the selected tab straight away. One highlight follows the selection. Each touch target is at least 44 × 44 px. |
 | Compact sidebar | 180 ms to narrow, 150 ms to expand | The names fade as the sidebar narrows. Each visible face moves into its place in the icon column. |
 | Composer action | 160 ms | Voice and Send share a position. Typing more text leaves Send still. |
 | Quote, attachments, dictation and voice mode | 160 ms in, 140 ms out | Open above the draft and close towards it. Keep the field and the action row still. |
@@ -295,7 +295,7 @@ The default easing is `--ease-quiet: cubic-bezier(.2,.8,.2,1)`.
 | Faces breathing | 4–6 s while dormant, 5 s dreaming | Research rule |
 | A bot strolling in the room | 40% slower than v1 | Pauses before setting off, eases in and out, never teleports |
 
-Turn on **Reduce Motion** in Settings or the operating system. Controls change in place. Page changes skip the slide. When Details opens or closes, only the panel fades. The conversation changes width once. Short fades take 80 ms. A card takes its new height at once. Faces keep their expressions, but the bots stay still. The threshold line appears without drawing and the caret stops blinking (D-087).
+Turn on **Reduce Motion** in Settings or the operating system. Controls change in place. Page changes skip the slide. When Details opens or closes, the panel fades in place. If the sidebar changes width, its toolbar also fades. The conversation changes width once. Short fades take 80 ms. A card takes its new height at once. Faces keep their expressions, but the bots stay still. The threshold line appears without drawing and the caret stops blinking (D-087).
 
 On touchscreens where the browser offers vibration, turn on **Settings → General → Haptics** to try a short tap. The switch starts off and applies to this browser. Feel for one tap when the composer accepts a send, when you choose a reaction or when copying succeeds. Delivery, reconnecting and background updates stay quiet. **Reduce Motion** and **Haptics** work independently.
 

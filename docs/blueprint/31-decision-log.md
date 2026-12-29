@@ -9256,9 +9256,15 @@ Auto-review checks the underlying command for a single literal Python version or
 
 ### D-1289. Back reverses the trip and returns focus to the control that opened it (2026-12-28)
 
-This amends D-087. On phones, Back returns to the same bot or group at the same place in the list. On desktop, details slide in beside one live conversation. A snapshot of the whole page can show the same message twice as the conversation changes width. Keep the header controls beside the panel until it reaches the edge. Choosing another tab or typing into search stays within the same page. On phones without typed view transitions, use a shorter slide on the changing view. Reduce Motion removes the travel.
+This amends D-087. On phones, Back returns to the same bot or group at the same place in the list. On desktop, details slide in beside one live conversation. A snapshot of the whole page can show the same message twice as the conversation changes width. Keep the header controls beside the panel until it reaches the edge. Switching tabs replaces the current history entry, so [Back closes the panel and Forward restores the last tab](../../web/e2e/panel-motion.spec.ts). Keep that tab mounted while the panel closes. Rebuilding the controls during the slide could delay the first frame. Typing into search stays within the same page. On phones without typed view transitions, use a shorter slide on the changing view. Reduce Motion removes the travel.
 
-Load the Details controls with the conversation. Keep the Close button and tabs available while a page loads. If the person closes the panel during the download, leave it closed and return focus to the button they used. Escape closes the panel even if the pointer rests on a tooltip. If a menu is open inside the panel, the first Escape closes the menu and the second closes the panel.
+Keep the Close button and tabs available while a page loads. If the person closes the panel during the download, leave it closed and return focus to the button they used. Escape closes the panel even if the pointer rests on a tooltip. If a menu is open inside the panel, the first Escape closes the menu and the second closes the panel.
+
+Start loading Details once the conversation is ready. [Load other features](../../web/test/app/warm-chunks.test.ts) one per frame and pause those requests while the panel moves. Requesting them all at once could stall the first frame. When the sidebar narrows, keep each bot’s button and face in place so a focused row keeps focus.
+
+A background read used to redraw the conversation even when the account data hadn’t changed. Reuse the current snapshot when the merged fields match. Keep the [chat’s own read state](../../web/test/live/chat-scope.test.ts) when account details change.
+
+Hide tooltips during the slide. Wait for the pointer to move before showing another hover hint. Otherwise a button that slides under a still pointer can show a hint after the panel stops.
 
 When switching conversations on desktop, let the old text recede towards the sidebar before the new text arrives. Fading both at once makes the two messages hard to read. Keep the selection mark visible throughout. Move Details with its conversation. Otherwise the new bot’s details can appear beside the previous bot’s messages.
 

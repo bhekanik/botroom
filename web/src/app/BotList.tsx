@@ -4,7 +4,6 @@ import { rosterBots } from '@/sharing';
 import { useWorkspace } from '@/workspace-context';
 import { usePinnedRoster } from './bot-pins';
 import { BotRow } from './BotRow';
-import { RailBotRow } from './SidebarRail';
 import { useRosterHold } from './use-roster-hold';
 import './pinned-bots.css';
 import { Separator } from '@/components/ui/separator';
@@ -33,36 +32,27 @@ export function BotList({ rail }: { rail: boolean }) {
       <ul role="list">
         {bots.map((bot, index) => {
           const recent = count > 0 && index === count;
-          const row = {
-            bot,
-            pinned: pinned.has(bot.id),
-            selected: !narrow && bot.id === botId,
-            onOpen: () => openBot(bot.id),
-          };
-          return rail ? (
-            <RailBotRow
+          return (
+            <BotRow
               key={bot.id}
-              {...row}
+              bot={bot}
+              pinned={pinned.has(bot.id)}
+              selected={!narrow && bot.id === botId}
+              onOpen={() => openBot(bot.id)}
+              rail={rail}
+              pair={index < paired}
               lead={
-                recent && (
+                recent &&
+                (rail ? (
                   <Separator
                     aria-hidden
                     className="mx-auto my-1.5 data-horizontal:w-6 bg-sidebar-border"
                   />
-                )
-              }
-            />
-          ) : (
-            <BotRow
-              key={bot.id}
-              {...row}
-              pair={index < paired}
-              lead={
-                recent && (
+                ) : (
                   <h2 className="mt-2.5 border-t border-sidebar-border px-2.5 pt-3 pb-1 text-sm font-medium">
                     Recent
                   </h2>
-                )
+                ))
               }
               onMenuChange={menuChange}
             />

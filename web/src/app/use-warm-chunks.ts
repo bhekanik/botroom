@@ -25,9 +25,19 @@ const LOADS = [
 export function useWarmChunks(ready: boolean) {
   useEffect(() => {
     if (!ready) return;
-    const timer = setTimeout(() => {
-      for (const load of LOADS) void load().catch(() => {});
-    }, AFTER_MS);
-    return () => clearTimeout(timer);
+    const remaining = [...LOADS];
+    let frame = 0;
+    function warm() {
+      if (!document.body.hasAttribute('data-panel-moving')) {
+        const load = remaining.shift();
+        if (load) void load().catch(() => {});
+      }
+      if (remaining.length) frame = requestAnimationFrame(warm);
+    }
+    const timer = setTimeout(warm, AFTER_MS);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
   }, [ready]);
 }

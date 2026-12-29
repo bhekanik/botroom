@@ -1,6 +1,7 @@
+import { useSearch } from '@tanstack/react-router';
 import { TabsContent } from '@/components/ui/tabs';
 import type { Bot } from '@/data';
-import { PANEL_TABS, usePanelRoute, type PanelTab } from '@/routes';
+import { PANEL_TABS, type PanelTab } from '@/routes';
 import { DetailsTab } from './details/DetailsTab';
 import { MemoryTab } from './memory/MemoryTab';
 import { WorkTab } from './work/WorkTab';
@@ -9,7 +10,7 @@ import { ComputerTab } from './computer/ComputerTab';
 import { TrustTab } from './trust/TrustTab';
 
 export function PanelPages({ bot, onTab }: { bot: Bot; onTab: (tab: PanelTab) => void }) {
-  const { note: linkedNote } = usePanelRoute();
+  const linkedNote = useSearch({ strict: false, select: (search) => search.note });
   return (
     <>
       {PANEL_TABS.map((value) => (

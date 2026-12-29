@@ -329,8 +329,12 @@ test('the sidebar and its rail keep every list item in a list, and rail rows sti
   ).toBe(row(/^PA/).closest('li'));
   expect(row(/Weekend/).closest('ul[aria-label="Groups"]')).toBeTruthy();
 
+  const button = row(/^PA/);
+  await act(async () => button.focus());
   await act(async () => setSidebarCollapsed(true));
   await waitFor(() => expect(sidebar().dataset.rail).toBe('true'));
+  expect(row(/^PA/)).toBe(button);
+  expect(document.activeElement).toBe(button);
   expectValidLists();
   expect(row(/Weekend/).closest('ul[aria-label="Groups"]')).toBeTruthy();
   await act(async () => {

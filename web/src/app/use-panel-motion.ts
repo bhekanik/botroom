@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { pauseHoverTipsUntilMove } from '@/components';
 import { prefersReducedMotion } from '@/decision-cards';
 
 export function usePanelMotion(open: boolean, scope: string | null) {
@@ -14,7 +15,7 @@ export function usePanelMotion(open: boolean, scope: string | null) {
     return () => {
       active.current?.cancel();
       active.current = null;
-      if (panel) delete panel.dataset.panelMoving;
+      if (panel) delete panel.ownerDocument.body.dataset.panelMoving;
     };
   }, [owner]);
 
@@ -23,11 +24,12 @@ export function usePanelMotion(open: boolean, scope: string | null) {
     if (!panel || target.current === open) return;
     target.current = open;
     if (!owner) return;
+    pauseHoverTipsUntilMove();
     if (active.current) {
       active.current.reverse();
       return;
     }
-    panel.dataset.panelMoving = '';
+    panel.ownerDocument.body.dataset.panelMoving = '';
     const reduced = prefersReducedMotion();
     const content = panel.firstElementChild;
     const width = content instanceof HTMLElement && content.style.width;
@@ -43,7 +45,7 @@ export function usePanelMotion(open: boolean, scope: string | null) {
     active.current = animation;
     const finish = () => {
       if (active.current !== animation) return;
-      delete panel.dataset.panelMoving;
+      delete panel.ownerDocument.body.dataset.panelMoving;
       if (!target.current) {
         setOwner(null);
       } else {

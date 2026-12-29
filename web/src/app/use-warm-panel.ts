@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { WorkspaceState } from '@/data';
 import { useLive } from '@/live';
-import { panelSkillsQuery, prefetchPanel } from '@/panel';
+import { panelSkillsQuery, prefetchPanel, preloadPanel } from '@/panel';
 import { warmTargets } from './use-warm-desks';
 
 const AFTER_MS = 300;
@@ -26,6 +26,7 @@ export function useWarmPanel(
   const botId = botOf(state, current);
   useEffect(() => {
     if (!settled || !live || !botId || !current) return;
+    void preloadPanel();
     const timer = setTimeout(
       () => void prefetchPanel(client, botId, current).catch(() => {}),
       AFTER_MS,

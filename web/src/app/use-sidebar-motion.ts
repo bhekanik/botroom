@@ -21,6 +21,7 @@ function positions(sidebar: HTMLElement) {
 type SidebarChange = Pick<WorkspaceLayout, 'rail' | 'held'> & {
   origin?: ReturnType<typeof positions> | undefined;
   focus?: string | undefined;
+  fadeIn?: number;
 };
 
 export function useSidebarMotion({ rail: collapsed, held }: WorkspaceLayout, narrow: boolean) {
@@ -31,27 +32,28 @@ export function useSidebarMotion({ rail: collapsed, held }: WorkspaceLayout, nar
     const root = sidebar.current;
     if (!root || (collapsed === change.rail && held === change.held)) return;
     const reduced = narrow || prefersReducedMotion();
-    const swap = () => {
+    const swap = (fadeIn = 0) => {
       const active = document.activeElement;
       const focused =
         active instanceof HTMLElement && root.contains(active) ? active.dataset : null;
       setChange({
         rail: collapsed,
         held,
+        fadeIn,
         focus: focused?.botRow ?? focused?.sidebarToggle,
         origin: reduced ? undefined : positions(root),
       });
     };
     const header = root.querySelector('.home-toolbar');
-    if (!collapsed || change.rail || reduced || !header?.animate) {
+    if (collapsed === change.rail || narrow || !header?.animate) {
       swap();
       return;
     }
     const fade = header.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 65,
+      duration: reduced ? 40 : collapsed ? 65 : 50,
       fill: 'both',
     });
-    fade.onfinish = swap;
+    fade.onfinish = () => swap(reduced ? 40 : 100);
     return () => {
       fade.onfinish = null;
       fade.cancel();
@@ -66,10 +68,14 @@ export function useSidebarMotion({ rail: collapsed, held }: WorkspaceLayout, nar
       const target = focus ? '[data-bot-row="' + CSS.escape(focus) + '"]' : '[data-sidebar-toggle]';
       root.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
     }
-    if (!origin) return;
+    const fade = change.fadeIn
+      ? root.querySelector('.home-toolbar')?.animate?.([{ opacity: 0 }, { opacity: 1 }], {
+          duration: change.fadeIn,
+        })
+      : undefined;
     const list = root.querySelector('[data-sidebar-list]');
-    if (!list) return;
-    const timing = { duration: change.rail ? 115 : 150, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
+    if (!origin || !list) return () => fade?.cancel();
+    const timing = { duration: change.rail ? 115 : 100, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
     const shift = origin.top - list.getBoundingClientRect().top;
     const moving = [];
     for (const row of root.querySelectorAll<HTMLElement>('[data-bot-row]')) {
@@ -82,9 +88,6 @@ export function useSidebarMotion({ rail: collapsed, held }: WorkspaceLayout, nar
     const movements = [{ element: list, x: 0, y: shift }, ...moving].map(({ element, x, y }) =>
       element.animate?.([{ translate: x + 'px ' + y + 'px' }, { translate: '0 0' }], timing),
     );
-    const fade = root.querySelector('.home-toolbar')?.animate?.([{ opacity: 0 }, { opacity: 1 }], {
-      duration: 100,
-    });
     return () => {
       for (const motion of movements) motion?.cancel();
       fade?.cancel();

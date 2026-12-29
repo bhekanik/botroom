@@ -1,20 +1,60 @@
-import { useState, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { Users } from 'lucide-react';
 import { conversationPreview, rosterMessageTime, type Bot } from '@/data';
 import { sharingLine } from '@/sharing';
 import { cn, unbrokenCount } from '@/lib';
-import { BotAttentionDot } from '@/components';
+import { BOT_ATTENTION_LABELS, BotAttentionDot, RailTip } from '@/components';
 import { Face } from '@/workspace-context';
 import { BotPinMenu } from './BotPinMenu';
 import { useBotRowSignals } from './use-bot-row-signals';
 import { useWarmRow } from './use-warm-row';
 import { Button } from '@/components/ui/button';
 
+const RosterFace = memo(Face);
+
+function rowLayout(rail: boolean, selected: boolean) {
+  const background = selected ? 'bg-sidebar-accent' : 'hover:bg-sidebar-accent/60';
+  if (rail) {
+    return {
+      frame: 'relative flex justify-center py-0.5',
+      marker: '-left-2.5 top-[10px]',
+      button: cn('relative size-11', background),
+      variant: 'sidebar',
+      size: 'icon-xl',
+      pinnedSize: 38,
+    } as const;
+  }
+  return {
+    frame: cn(
+      'group relative flex flex-wrap items-center rounded-[10px] transition-colors duration-[120ms] ease-[var(--ease-quiet)]',
+      background,
+    ),
+    marker: '-left-3 top-3',
+    button:
+      'flex min-h-[52px] min-w-0 flex-1 items-center gap-3 rounded-[10px] py-1 pl-5 pr-2.5 text-left [@media(hover:none)]:pr-1 transition-colors duration-[120ms] ease-[var(--ease-quiet)]',
+    variant: 'bare',
+    size: 'none',
+    pinnedSize: 48,
+  } as const;
+}
+
+function railName(bot: Bot, signals: ReturnType<typeof useBotRowSignals>) {
+  const { signal, waiting, active, current } = signals;
+  const words = waiting?.label ?? (signal && BOT_ATTENTION_LABELS[signal]);
+  return {
+    tip: words ? `${bot.name} · ${words}` : bot.name,
+    label: [bot.name, words, bot.roster?.pinned && 'Pinned', !waiting && active && current.label]
+      .filter(Boolean)
+      .join(', '),
+  };
+}
+
 export function BotRow({
   bot,
   lead,
   pinned,
   pair,
+  rail,
   selected,
   onOpen,
   onMenuChange,
@@ -23,6 +63,7 @@ export function BotRow({
   lead: ReactNode;
   pinned: boolean;
   pair: boolean;
+  rail: boolean;
   selected: boolean;
   onOpen: () => void;
   onMenuChange: (open: boolean) => void;
@@ -31,60 +72,73 @@ export function BotRow({
   const { state, signal, waiting, pulse, pulseStyle } = signals;
   const [focused, setFocused] = useState(false);
   const warm = useWarmRow(bot.id);
+  const name = rail ? railName(bot, signals) : null;
+  const layout = rowLayout(rail, selected);
   return (
-    <li className={cn(pinned && 'pinned-bot', pair && 'pin-pair')}>
+    <li className={rail ? undefined : cn(pinned && 'pinned-bot', pair && 'pin-pair')}>
       {lead}
-      <div
-        className={cn(
-          'group relative flex flex-wrap items-center rounded-[10px] transition-colors duration-[120ms] ease-[var(--ease-quiet)]',
-          selected ? 'bg-sidebar-accent' : 'hover:bg-sidebar-accent/60',
-        )}
-      >
+      <div className={layout.frame}>
         {selected && (
           <span
             aria-hidden
-            className="selection-bar absolute -left-3 top-3 h-[28px] w-[3px] rounded-r-full bg-bot"
+            className={cn(
+              'selection-bar absolute h-[28px] w-[3px] rounded-r-full bg-bot',
+              layout.marker,
+            )}
           />
         )}
-        <Button
-          data-bot-row={bot.id}
-          onClick={onOpen}
-          {...warm.pointer}
-          onFocus={(event) => {
-            setFocused(event.currentTarget.matches(':focus-visible'));
-            warm.soon();
-          }}
-          onBlur={() => {
-            setFocused(false);
-            warm.stop();
-          }}
-          aria-current={selected ? 'page' : undefined}
-          style={pulseStyle}
-          variant="bare"
-          className={cn(
-            'flex min-h-[52px] min-w-0 flex-1 items-center gap-3 rounded-[10px] py-1 pl-5 pr-2.5 text-left [@media(hover:none)]:pr-1 transition-colors duration-[120ms] ease-[var(--ease-quiet)]',
-            pulse && 'animate-pulse-bot',
-          )}
-        >
-          <Face
-            botId={bot.id}
-            size={pinned ? 48 : 32}
-            className="roster-face shrink-0"
-            decorative
+        <RailTip label={name?.tip ?? bot.name} disabled={!rail}>
+          <Button
+            aria-label={name?.label}
+            data-bot-row={bot.id}
+            onClick={onOpen}
+            {...warm.pointer}
+            onFocus={(event) => {
+              setFocused(event.currentTarget.matches(':focus-visible'));
+              warm.soon();
+            }}
+            onBlur={() => {
+              setFocused(false);
+              warm.stop();
+            }}
+            aria-current={selected ? 'page' : undefined}
+            style={pulseStyle}
+            variant={layout.variant}
+            size={layout.size}
+            className={cn(layout.button, pulse && 'animate-pulse-bot')}
+          >
+            <RosterFace
+              botId={bot.id}
+              size={pinned ? layout.pinnedSize : 32}
+              className="roster-face shrink-0"
+              decorative
+            />
+            {rail ? (
+              signal && (
+                <span
+                  aria-hidden
+                  data-kind={signal}
+                  className="bot-attention-dot absolute top-1 right-1 size-2.5 rounded-full ring-2 ring-sidebar"
+                />
+              )
+            ) : (
+              <span className="roster-words flex min-w-0 flex-1 flex-col">
+                <RowTitle bot={bot} unread={signal === 'reply'} timezone={state.settings.timezone}>
+                  <BotAttentionDot kind={signal} focused={focused} named={!!waiting} />
+                </RowTitle>
+                <RowPreview pinned={pinned} botId={bot.id} signals={signals} />
+              </span>
+            )}
+          </Button>
+        </RailTip>
+        {!rail && (
+          <BotPinMenu
+            key={`${state.attention?.context ?? ''}:${bot.id}`}
+            bot={bot}
+            pinned={pinned}
+            onOpenChange={onMenuChange}
           />
-          <span className="roster-words flex min-w-0 flex-1 flex-col">
-            <RowTitle bot={bot} unread={signal === 'reply'} timezone={state.settings.timezone}>
-              <BotAttentionDot kind={signal} focused={focused} named={!!waiting} />
-            </RowTitle>
-            <RowPreview pinned={pinned} botId={bot.id} signals={signals} />
-          </span>
-        </Button>
-        <BotPinMenu
-          key={`${state.attention?.context ?? ''}:${bot.id}`}
-          bot={bot}
-          pinned={pinned}
-          onOpenChange={onMenuChange}
-        />
+        )}
       </div>
     </li>
   );
