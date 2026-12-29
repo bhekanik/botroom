@@ -394,6 +394,9 @@ public final class VoiceModeStore: VoiceSessionEffects {
       onAudio: { [weak audio] pcm, rate in
         audio?.enqueuePCM16(pcm, sampleRate: rate)
       },
+      onAudioDone: { [weak audio] in
+        audio?.finishStreamPlayback()
+      },
       onAudioClear: { [weak audio] in
         audio?.clearStreamPlayback()
       },
@@ -495,6 +498,7 @@ public final class VoiceModeStore: VoiceSessionEffects {
     toolStatus = nil
     callTranscript = []
     state = VoiceSessionState(phase: .listening, mic: .opening, heard: false, paused: nil, turns: 0, interruptible: true, stopped: nil)
+    audio.setRate(1.0)
     audio.listen(true)
     client.setMuted(hidden)
     client.start()

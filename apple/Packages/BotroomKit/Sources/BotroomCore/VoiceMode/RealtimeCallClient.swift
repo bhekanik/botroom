@@ -15,6 +15,7 @@ final class RealtimeCallClient: RealtimeCallTransport, @unchecked Sendable {
     let onReady: @Sendable (String, String, String, Double) -> Void
     let onPhase: @Sendable (VoicePhase) -> Void
     let onAudio: @Sendable (Data, Double) -> Void
+    let onAudioDone: @Sendable () -> Void
     let onAudioClear: @Sendable () -> Void
     let onUserTranscript: @Sendable (String, Bool) -> Void
     let onAssistantTranscript: @Sendable (String, Bool) -> Void
@@ -28,10 +29,8 @@ final class RealtimeCallClient: RealtimeCallTransport, @unchecked Sendable {
   private let session: URLSession
   private let task: URLSessionWebSocketTask
   private let handlers: Handlers
-  private let targetFormat: AVAudioFormat
-  private var inputConverter: AVAudioConverter?
+  private var inputResampler: PCMStreamResampler?
   private var inputSourceRate: Double = 0
-  private var inputSourceChannels: AVAudioChannelCount = 0
   private var outputSampleRate: Double = 24_000
   private var muted = false
   private var closed = false
@@ -42,8 +41,7 @@ final class RealtimeCallClient: RealtimeCallTransport, @unchecked Sendable {
     let isHTTPS = (components?.scheme ?? "https").lowercased() == "https"
     components?.scheme = isHTTPS ? "wss" : "ws"
     components?.queryItems = [URLQueryItem(name: "chatId", value: chatId)]
-    guard let url = components?.url,
-          let pcm16 = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1, interleaved: true) else {
+    guard let url = components?.url else {
       return nil
     }
     var request = URLRequest(url: url)
@@ -59,7 +57,6 @@ final class RealtimeCallClient: RealtimeCallTransport, @unchecked Sendable {
     self.session = session
     self.task = session.webSocketTask(with: request)
     self.handlers = handlers
-    self.targetFormat = pcm16
   }
 
   func start() {
@@ -165,6 +162,8 @@ final class RealtimeCallClient: RealtimeCallTransport, @unchecked Sendable {
       }
     case "audio.clear":
       handlers.onAudioClear()
+    case "audio.done":
+      handlers.onAudioDone()
     case "transcript.user":
       if let words = obj["text"] as? String {
         handlers.onUserTranscript(words, obj["final"] as? Bool ?? false)
@@ -187,31 +186,20 @@ final class RealtimeCallClient: RealtimeCallTransport, @unchecked Sendable {
   }
 
   private func convertTo16kPCM16(_ buffer: AVAudioPCMBuffer) -> Data? {
-    let sourceFormat = buffer.format
-    let converter: AVAudioConverter? = lock.withLock {
-      if inputConverter == nil || inputSourceRate != sourceFormat.sampleRate || inputSourceChannels != sourceFormat.channelCount {
-        inputConverter = AVAudioConverter(from: sourceFormat, to: targetFormat)
-        inputSourceRate = sourceFormat.sampleRate
-        inputSourceChannels = sourceFormat.channelCount
+    let sourceRate = buffer.format.sampleRate
+    guard sourceRate > 0 else { return nil }
+    let samples = PCMStreamResampler.floatSamples(from: buffer)
+    guard !samples.isEmpty else { return nil }
+    let resampler: PCMStreamResampler = lock.withLock {
+      if inputResampler == nil || abs(inputSourceRate - sourceRate) >= 0.5 {
+        inputResampler = PCMStreamResampler(inputRate: sourceRate, outputRate: 16_000)
+        inputSourceRate = sourceRate
       }
-      return inputConverter
+      return inputResampler!
     }
-    guard let converter else { return nil }
-    let capacity = AVAudioFrameCount(Double(buffer.frameLength) * targetFormat.sampleRate / max(1, sourceFormat.sampleRate)) + 32
-    guard let out = AVAudioPCMBuffer(pcmFormat: targetFormat, frameCapacity: capacity) else { return nil }
-    nonisolated(unsafe) var pending: AVAudioPCMBuffer? = buffer
-    var error: NSError?
-    converter.convert(to: out, error: &error) { _, status in
-      guard let next = pending else {
-        status.pointee = .noDataNow
-        return nil
-      }
-      pending = nil
-      status.pointee = .haveData
-      return next
-    }
-    guard error == nil, out.frameLength > 0, let channel = out.int16ChannelData?[0] else { return nil }
-    return Data(bytes: channel, count: Int(out.frameLength) * 2)
+    let resampled = lock.withLock { resampler.process(samples) }
+    guard !resampled.isEmpty else { return nil }
+    return PCMStreamResampler.encodePCM16(resampled)
   }
 
   private static func rmsLevel(_ buffer: AVAudioPCMBuffer) -> Double {

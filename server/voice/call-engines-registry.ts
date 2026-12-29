@@ -80,10 +80,10 @@ export const CALL_ENGINE_DEFS: ProviderSpec[] = [
   {
     id: 'openai-live',
     kind: 'call',
-    label: 'OpenAI GPT-Live & Realtime (native audio)',
+    label: 'OpenAI Realtime (native audio)',
     credential: 'openai',
     credentialLabel: 'OpenAI API key',
-    price: '$0.05/min (gpt-live-1.1) or ~$0.03–0.08/min (gpt-realtime-2.1).',
+    price: '~$0.03–0.08/min (gpt-realtime-2.1-mini / gpt-realtime-2.1).',
     privacy: {
       status: PRIVACY.dpa,
       note: 'OpenAI Realtime API over your own OpenAI API key (separate from ChatGPT subscription).',
@@ -94,19 +94,19 @@ export const CALL_ENGINE_DEFS: ProviderSpec[] = [
     setup: {
       steps: [
         'Create or reuse an OpenAI API key at platform.openai.com.',
-        'Choose gpt-live-1.1 (best for background tool calls) or gpt-realtime-2.1-mini and pick a voice.',
+        'Choose gpt-realtime-2.1 (highest quality) or gpt-realtime-2.1-mini (faster, lower cost) and pick a voice.',
       ],
       linkLabel: 'OpenAI API keys',
       keysUrl: 'https://platform.openai.com/api-keys',
-      cost: '$0.05/min active for gpt-live-1.1, ~$0.03/min for gpt-realtime-2.1-mini.',
+      cost: '~$0.08/min active for gpt-realtime-2.1, ~$0.03/min for gpt-realtime-2.1-mini.',
     },
     fields: [
       select(
         'model',
         'Model',
         OPENAI_LIVE_MODELS,
-        'gpt-live-1.1',
-        'GPT-Live 1.1 is built for live voice with background agent delegation.',
+        'gpt-realtime-2.1',
+        'GPT Realtime 2.1 is OpenAI’s flagship native speech-to-speech model on /v1/realtime.',
       ),
       select('voice', 'Voice', opts(OPENAI_VOICES), 'marin'),
     ],

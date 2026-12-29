@@ -1,4 +1,5 @@
 import WebSocket from 'ws';
+import { createCallerTranscriptTracker } from './caller-transcript.ts';
 import {
   BOTROOM_ACT_TOOL,
   END_CALL_TOOL,
@@ -51,7 +52,7 @@ export function createGeminiLiveDriver(
   let ws: WebSocket | null = null;
   let closed = false;
   let ready = false;
-  let userTranscriptBuffer = '';
+  const callerSpeech = createCallerTranscriptTracker();
   let assistantTranscriptBuffer = '';
   let speaking = false;
   let spokeSinceUser = false;
@@ -76,8 +77,7 @@ export function createGeminiLiveDriver(
   }
 
   function flushUserTranscript(): void {
-    const text = userTranscriptBuffer.trim();
-    userTranscriptBuffer = '';
+    const text = callerSpeech.completed(callerSpeech.current() ?? '');
     if (text) callbacks.onUserTranscript(text, true);
   }
 
@@ -184,12 +184,14 @@ export function createGeminiLiveDriver(
           : `Working with ${config.botName}`;
       callbacks.onToolStatus(statusLabel);
       if (!speaking) callbacks.onPhase('thinking');
+      const callerTranscript = callerSpeech.current();
       try {
         const result = await callbacks.onToolCall({
           id,
           name,
           request,
           urgentSummary: statusLabel,
+          ...(callerTranscript ? { callerTranscript } : {}),
         });
         functionResponses.push({ id, name, response: { output: result } });
       } catch (error) {
@@ -314,8 +316,8 @@ export function createGeminiLiveDriver(
 
         if (content.inputTranscription?.text) {
           spokeSinceUser = false;
-          userTranscriptBuffer += content.inputTranscription.text;
-          callbacks.onUserTranscript(userTranscriptBuffer.trim(), false);
+          const clean = callerSpeech.delta(content.inputTranscription.text);
+          if (clean) callbacks.onUserTranscript(clean, false);
         }
 
         if (content.outputTranscription?.text) {
@@ -444,6 +446,7 @@ export function createGeminiLiveDriver(
       closed = true;
       ready = false;
       clearTimers();
+      callerSpeech.reset();
       pendingToolResponses.length = 0;
       flushUserTranscript();
       flushAssistantTranscript();

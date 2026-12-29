@@ -2908,3 +2908,144 @@ test('fish-realtime driver waits briefly for late input transcription and passes
     callerTranscript: 'Catch me up on my week starting tomorrow',
   });
 });
+
+test('Gemini Live passes caller transcript to botroom_act and voice prompt covers misunderstanding recovery', async (t) => {
+  const upstream = new WebSocketServer({ noServer: true });
+  const server = http.createServer();
+  t.after(() => server.close());
+  t.after(() => upstream.close());
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const port = (server.address() as { port: number }).port;
+
+  server.on('upgrade', (req, socket, head) => {
+    upstream.handleUpgrade(req, socket, head, (client) => {
+      client.on('message', (raw) => {
+        const msg = JSON.parse(raw.toString('utf8')) as { setup?: unknown };
+        if (!msg.setup) return;
+        client.send(JSON.stringify({ setupComplete: {} }));
+        client.send(
+          JSON.stringify({
+            serverContent: {
+              inputTranscription: { text: 'Catch me up on my week starting tomorrow' },
+            },
+          }),
+        );
+        client.send(
+          JSON.stringify({
+            toolCall: {
+              functionCalls: [
+                {
+                  id: 'gem_1',
+                  name: 'botroom_act',
+                  args: {
+                    request: 'Check Home Assistant for an unrelated house',
+                    status_label: 'Checking',
+                  },
+                },
+              ],
+            },
+          }),
+        );
+      });
+    });
+  });
+
+  let captured: { request: string; callerTranscript?: string } | null = null;
+  let resolveTool!: () => void;
+  const toolCalled = new Promise<void>((resolve) => {
+    resolveTool = resolve;
+  });
+
+  const driver = createGeminiLiveDriver(
+    {
+      engine: 'gemini-live',
+      model: 'gemini-3.8-live',
+      voice: 'Puck',
+      botName: 'PA',
+      personName: 'Alex',
+      systemPrompt: 'Base.',
+      language: 'en',
+      apiKey: 'gem-key',
+      providerConfig: {},
+    },
+    {
+      onReady: () => {},
+      onPhase: () => {},
+      onAudioOut: () => {},
+      onAudioClear: () => {},
+      onAudioDone: () => {},
+      onUserTranscript: () => {},
+      onAssistantTranscript: () => {},
+      onToolStatus: () => {},
+      onToolCall: async (call) => {
+        captured = { request: call.request, callerTranscript: call.callerTranscript };
+        resolveTool();
+        return 'Week summary ready.';
+      },
+      onError: () => {},
+    },
+    () => new WebSocket(`ws://127.0.0.1:${port}`),
+  );
+  t.after(() => driver.close());
+  await driver.connect();
+  await toolCalled;
+  assert.deepEqual(captured, {
+    request: 'Check Home Assistant for an unrelated house',
+    callerTranscript: 'Catch me up on my week starting tomorrow',
+  });
+
+  const { prompt } = await buildVoiceSystemPrompt(
+    {
+      store: {
+        chat: () => ({ id: 'chat-1', botId: 'bot-pa' }),
+        bot: () => ({ id: 'bot-pa', name: 'PA' }),
+      },
+      transcript: async () => ({ entries: [] }),
+      submit: async () => ({ id: '1', wait: async () => {} }),
+      monitor: async () => ({}),
+    },
+    ACCOUNT,
+    'chat-1',
+    'bot-pa',
+  );
+  assert.match(prompt, /what are you talking about\?/i);
+  assert.match(prompt, /never repeat the wrong answer/i);
+
+  const openaiUpdate = buildOpenAiCompatibleSessionUpdate(
+    'openai-live',
+    {
+      engine: 'openai-live',
+      model: 'gpt-realtime-2.1',
+      voice: 'marin',
+      botName: 'PA',
+      personName: 'Alex',
+      systemPrompt: 'Base.',
+      language: 'auto',
+      apiKey: 'k',
+      providerConfig: {},
+    },
+    'gpt-realtime-2.1',
+  ) as {
+    session: {
+      type: string;
+      model: string;
+      output_modalities: string[];
+      voice?: string;
+      audio: {
+        input: {
+          format: { type: string; rate: number };
+          transcription: { model: string; language: string };
+          turn_detection: { type: string };
+        };
+        output: { format: { type: string; rate: number }; voice: string };
+      };
+    };
+  };
+  assert.equal(openaiUpdate.session.type, 'realtime');
+  assert.equal(openaiUpdate.session.model, 'gpt-realtime-2.1');
+  assert.deepEqual(openaiUpdate.session.output_modalities, ['audio']);
+  assert.equal(openaiUpdate.session.voice, undefined);
+  assert.equal(openaiUpdate.session.audio.input.format.rate, 24_000);
+  assert.equal(openaiUpdate.session.audio.input.transcription.language, 'en');
+  assert.equal(openaiUpdate.session.audio.output.voice, 'marin');
+});
