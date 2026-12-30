@@ -452,3 +452,123 @@ test(
     );
   },
 );
+
+const CAR_LINE = 'Lives at 4 Mill Lane and drives a silver hybrid SUV';
+const CAR_NOTE = 'BK drives a Meridian 3, registration ZZ21 KLM.';
+const carConflict: Script = (input) =>
+  input.promotable?.length
+    ? {
+        promote: [
+          {
+            note: input.promotable.findIndex((note) => note.body === CAR_NOTE),
+            text: 'Drives a Meridian 3, registration ZZ21 KLM',
+            category: 'home',
+            excerpt: CAR_NOTE,
+            conflicts: input.aboutYou!.indexOf(CAR_LINE),
+          },
+        ],
+      }
+    : {};
+
+test(
+  'a note that disagrees with About you becomes a question, and a yes corrects only the wrong part',
+  { timeout: 60000 },
+  async () => {
+    const w = await world();
+    const old = w.runtime.aboutYou.add('owner', { text: CAR_LINE, category: 'home' });
+    w.note(CAR_NOTE);
+    script = carConflict;
+    const done = await w.dream();
+    assert.equal(done.report.promotions?.[0]?.status, 'proposed');
+    assert.deepEqual(
+      w.lines().map((line) => line.text),
+      [CAR_LINE],
+      'nothing changes until the person answers',
+    );
+    const [pending] = w.runtime.memoryProposals.pending(w.chat.id, 'owner');
+    assert.equal(pending?.disagreesWith, CAR_LINE);
+    assert.match(w.runtime.memoryProposals.context(w.chat.id, 'owner')!, /Ask which is right/);
+
+    const answer = { human: true, chatId: w.chat.id };
+    assert.throws(
+      () => w.runtime.memoryProposals.decide(w.bot.id, 'owner', { id: pending!.id }, true, answer),
+      /Pass keep/,
+      'the other facts in the old line are never dropped silently',
+    );
+    assert.equal(w.lines().length, 1);
+    w.runtime.memoryProposals.decide(w.bot.id, 'owner', { id: pending!.id }, true, {
+      ...answer,
+      keep: 'Lives at 4 Mill Lane',
+    });
+    assert.deepEqual(
+      w
+        .lines()
+        .map((line) => line.text)
+        .sort(),
+      ['Drives a Meridian 3, registration ZZ21 KLM', 'Lives at 4 Mill Lane'],
+    );
+    assert.equal(w.lines().find((line) => line.id === old.id)?.earlier[0]?.text, CAR_LINE);
+  },
+);
+
+test(
+  'a disagreement stays unread while too many questions wait, and an unknown line index is refused',
+  { timeout: 60000 },
+  async () => {
+    const w = await world();
+    w.runtime.aboutYou.add('owner', { text: CAR_LINE, category: 'home' });
+    const note = w.note(CAR_NOTE);
+    for (const text of ['Has a cat', 'Plays the cello', 'Likes tea'])
+      w.runtime.memoryProposals.addFromDream(w.bot.id, 'owner', {
+        text,
+        category: 'other',
+        quote: text,
+        source: { chatId: w.chat.id, entryId: 'e1' },
+      });
+    script = carConflict;
+    const full = await w.dream();
+    assert.equal(full.report.promotions?.[0]?.status, 'full');
+    const read = () =>
+      w.runtime.store.db.prepare('SELECT * FROM dream_note_reads WHERE noteId=?').get(note.id);
+    assert.equal(read(), undefined);
+
+    w.runtime.store.db.exec('DELETE FROM memory_proposals');
+    script = (input) => {
+      const { promote } = carConflict(input) as { promote: Record<string, unknown>[] };
+      return {
+        promote: [99, 'length', null].flatMap((conflicts) =>
+          promote.map((entry) => ({ ...entry, conflicts })),
+        ),
+      };
+    };
+    const wrong = await w.dream();
+    assert.deepEqual(
+      wrong.report.promotions?.map((row) => row.status),
+      ['invalid', 'invalid', 'invalid'],
+    );
+    assert.equal(w.lines().length, 1);
+  },
+);
+
+test(
+  'notes read under older rules are read once more, after the notes never read',
+  { timeout: 60000 },
+  async () => {
+    const w = await world();
+    const before = w.note('BK keeps bees.');
+    script = () => ({});
+    await w.dream();
+    w.runtime.store.db
+      .prepare('UPDATE dream_note_reads SET reader=1 WHERE noteId=?')
+      .run(before.id);
+    const unread = w.note('BK plays chess.');
+    await w.dream();
+    assert.deepEqual(
+      inputs.at(-1)!.promotable?.map((note) => note.title),
+      [unread.title, before.title],
+    );
+    const asked = inputs.length;
+    await w.dream();
+    assert.equal(inputs.length, asked, 'each note is read once under the current rules');
+  },
+);

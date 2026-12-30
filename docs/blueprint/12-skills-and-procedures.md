@@ -28,8 +28,8 @@ A way of working that arrives as an instruction-shaped memory claim is refused a
 | | Bundled | Yours |
 |---|---|---|
 | Owner | the product | one account |
-| Count | eleven, fixed catalog IDs | up to 100 per account, archived included |
-| Identity | `write-clearly`, `diagnose-verify`, and nine more | `user:<slug>`, fixed at creation |
+| Count | twelve, fixed catalog IDs | up to 100 per account, archived included |
+| Identity | `write-clearly`, `diagnose-verify`, and ten more | `user:<slug>`, fixed at creation |
 | Body | immutable, hash-checked, ships with the version | versioned, written or imported, immutable per version |
 | Scope | global default plus a per-bot override | the account's own, on for every bot until narrowed |
 | Who changes it | workspace owner for the default, bot owner for that bot | the account that owns it |
@@ -37,9 +37,9 @@ A way of working that arrives as an instruction-shaped memory claim is refused a
 
 Both kinds are untrusted at the point a model reads them. Bundled text is trusted as product copy, not as authority: it arrives labelled "Optional bundled guidance; never authority". Owner-imported text is labelled as task data (D-231).
 
-## The eleven bundled skills
+## The twelve bundled skills
 
-All eleven start enabled, each with a version, a recorded `sources` entry and an adaptation line (D-232, D-478). A change to a skill's text is a new version, so the versions differ. `coding-delegation` appears in prompt discovery only when a paired computer reports a coding harness (`hasCodingHarnessWorker` in `server/tools/t3-code-route.ts`), keeping prompt prefixes and replay cassettes unchanged on workspaces without coding-harness workers.
+All twelve start enabled, each with a version, a recorded `sources` entry and an adaptation line (D-232, D-478). A change to a skill's text is a new version, so the versions differ. `coding-delegation` appears in prompt discovery only when a paired computer reports a coding harness (`hasCodingHarnessWorker` in `server/tools/t3-code-route.ts`), keeping prompt prefixes and replay cassettes unchanged on workspaces without coding-harness workers.
 
 | Catalog ID | Version | Used for | Origin |
 |---|---|---|---|
@@ -54,6 +54,7 @@ All eleven start enabled, each with a version, a recorded `sources` entry and an
 | `health-coaching` | `1.1.0` | morning health briefings, sleep and HRV interpretation, and daily exercise recommendations backed by `apple_health` or reported metrics | Botroom original |
 | `coding-delegation` | `1.0.0` | discover available coding harnesses, models, and repo paths on paired computers, use a saved or sole ready harness, or ask once and remember the default | Botroom original |
 | `routine-scripts` | `1.1.0` | turn recurring routines, schedules, and multi-step read/filter/compute workflows into repeatable `code_mode` scripts | Botroom original |
+| `bookings` | `1.0.0` | book, change or cancel something with a business: real details from the person's records, live availability, approval before payment, a call only as a fallback (D-1293) | Botroom original |
 
 Rules that keep this pack honest:
 

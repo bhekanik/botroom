@@ -339,7 +339,7 @@ A later correction un-shares the note and needs a fresh review. A sharee's bot g
 
 ### The tools search, read a window, save, and prepare a share
 
-- `knowledge_search({query, limit?, mode?})` searches title, tags and body and returns snippets with citations. `mode: 'titles'` returns ids and titles only.
+- `knowledge_search({query, limit?, mode?})` searches title, tags and body and returns `{notes, teammates}`: snippets with citations, and up to three other bots whose own notes match better than this bot's (name and count only, D-1293). `mode: 'titles'` returns ids and titles only.
 - `knowledge_read({id, from?, chars?})` reads one eligible note as a bounded window: 2,000 characters by default, 4,000 maximum, with `revision` and citations.
 - `knowledge_source({id, source})` returns the original entry, bounded and screened.
 - `remember({note, id?, expectedRevision?, source?})` saves a note about the bot's own work, after a search. It never shares and never grants access. It is the only model tool that writes a bot note (D-860).

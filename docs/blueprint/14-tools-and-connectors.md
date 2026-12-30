@@ -44,7 +44,7 @@ Worker-local guidance remains separate from the bundled and owner-approved skill
 
 | Tool | What it does | Sink · class |
 |---|---|---|
-| `knowledge_search` | Search the bot's own and the shared notes, with citations | `local_read` · private |
+| `knowledge_search` | Search the bot's own and the shared notes, with citations, and name the teammates whose own notes match better (D-1293) | `local_read` · private |
 | `journal_search` | Search the bot's own conversation with this person by words; 3 results of 600 characters, never the request being worked on (D-425) | `local_read` · private |
 | `journal_read` | Read up to 20 entries and 8,000 characters around a `journal_search` result, in order, with who said each and when (D-671) | `local_read` · private |
 | `knowledge_read` | Read one note by opaque id | `local_read` · private |

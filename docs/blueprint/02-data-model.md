@@ -221,7 +221,7 @@ Work items are the ledger and `run_outcomes` is how a run advances it; both are 
 | `dream_jobs` | `id` PK, `botId`, `chatId`, `requestId`, `status`, `created`, `deadline`, `authority`, `window`, `proposal`, `report`; unique `(botId,requestId)`; `account` and `audience` (target) | `(botId,created)`; partial unique one running per `(botId,audience)`, because a bot with a private desk and a group runs one pass per audience (target, D-129, [11](11-dream.md)); the shipped index allows one running job per `botId` | `dream.mjs` |
 | `dream_cursors` | `chatId` PK, `cursor` | PK | `dream.mjs` |
 | `dream_progress` | `botId` PK, `lastChat` | PK | `dream.mjs` |
-| `dream_note_reads` | `(botId, noteId)` PK, `revision`, `readAt`: the revision of each of the bot's own notes that dreaming last read for person facts (D-1163) | PK | `dream-promotion.ts` |
+| `dream_note_reads` | `(botId, noteId)` PK, `revision`, `readAt`, `reader`: the revision of each of the bot's own notes that dreaming last read for person facts, and the version of the reading rules it used (D-1163, D-1293) | PK | `dream-promotion.ts` |
 | `dream_requests` | `(botId,requestId)` PK, `chatId`, `jobId` | PK | `dream.mjs` |
 | `dream_effects` | `id` PK, `jobId`, `status`, `result` | PK | `dream.mjs` |
 | `dream_settings` | `botId` PK, `enabled`, `spec`, `nextDue`, `lastDay` | PK | `dream.mjs` |

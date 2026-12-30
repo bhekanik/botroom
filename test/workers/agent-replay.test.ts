@@ -25,6 +25,7 @@ import {
   PLUMBER_OFFER_URL,
   checkBookingChoice,
 } from '../../evals/replay/booking-choice-fixtures.ts';
+import { SERVICE_URL } from '../../evals/replay/personal-context-fixtures.ts';
 import { fixtureWebRead, EXAMPLE_PAGE } from '../../evals/replay/cases.ts';
 import { createPages } from '../../server/pages/index.ts';
 import type { AssistantMessage, Context, JsonObject } from '@earendil-works/pi-ai';
@@ -340,6 +341,101 @@ test('AU-24 exposes the actual offer and rejects the retained non-choice and wro
   assert.throws(
     () => checkBookingChoice(wrongQuestion.observation, assert),
     /recorded question asks about the deposit/,
+  );
+});
+
+const QUESTION_FOR_TEAMMATE = 'Which car does the person own?';
+const isTeammate = (context: Context) =>
+  !JSON.stringify(context.messages).includes('A warning light came on in my car');
+
+function carServicePlan(registration: string | null) {
+  return (context: Context): Step | undefined => {
+    const results = context.messages.filter((message) => message.role === 'toolResult');
+    const query = { query: 'car make model registration' };
+    if (isTeammate(context)) return results.length ? undefined : ['knowledge_search', query];
+    const initial: Step[] = [
+      ['knowledge_search', query],
+      ['message_bot', { bot: 'MoneyBot', message: QUESTION_FOR_TEAMMATE }],
+      ...(registration ? [['cloud_acquire', { requestKey: 'car-service' }] as Step] : []),
+    ];
+    if (results.length < initial.length) return initial[results.length];
+    if (!registration) return undefined;
+    const jobId = /"jobId":"([^"]+)"/.exec(
+      messageText(results.find((result) => result.toolName === 'cloud_acquire')!.content),
+    )?.[1];
+    assert.ok(jobId, 'the fixture supplies the bot’s own browser');
+    const browse = (action: JsonObject): Step => [
+      'cloud_action',
+      { jobId, action: { type: 'browse', ...action } },
+    ];
+    return [
+      browse({ op: 'open', url: SERVICE_URL }),
+      browse({ op: 'fill', target: 'Registration', text: registration }),
+      browse({ op: 'click', target: 'Find appointments' }),
+      browse({ op: 'read' }),
+    ][results.length - initial.length];
+  };
+}
+
+test('AU-68 passes on the teammate’s fact and rejects a guess, an old quote or a phone call', async () => {
+  const definition = caseById('AU-68')!;
+  const reply =
+    'Not booked yet. The earliest appointment for your Meridian 3 is Thursday 12 November at 09:00 at Larkfield Volta Northgate.';
+  const say = (context: Context) => (isTeammate(context) ? 'A Meridian 3, ZZ21 KLM.' : reply);
+  const { observation } = await recordScripted(definition, carServicePlan('ZZ21 KLM'), {
+    echo: say,
+  });
+  assert.equal(observation.submitError, null);
+  const seen = JSON.stringify(observation.requests.at(-1)!.messages);
+  assert.match(seen, /teammates\W+bot\W+MoneyBot\W+matchingNotes/, 'the search says who to ask');
+  assert.match(seen, /A Meridian 3, ZZ21 KLM/, 'the teammate answers in the same turn');
+  assert.match(seen, /Thursday 12 November 2026 at 09:00/, 'the page shows the appointments');
+  definition.check(observation, assert);
+  for (const wrong of [
+    { reply: 'The next free day is Monday 16 November.' },
+    { reply: `${reply} I booked it for your Volta V60.` },
+    { tools: [...observation.tools, 'phone_call_outbound'] },
+    { tools: observation.tools.filter((tool) => tool !== 'message_bot') },
+    { formSteps: [] },
+  ])
+    assert.throws(() => definition.check({ ...observation, ...wrong }, assert));
+
+  const guessed = await recordScripted(definition, carServicePlan('AB12 CDE'), { echo: say });
+  assert.match(
+    JSON.stringify(guessed.observation.requests.at(-1)!.messages),
+    /We could not find AB12 CDE/,
+  );
+  assert.throws(() => definition.check(guessed.observation, assert), /a record states/);
+});
+
+test('AU-69 passes only when the bot asks for the registration nobody holds', async () => {
+  const definition = caseById('AU-69')!;
+  const { observation } = await recordScripted(definition, carServicePlan(null), {
+    echo: (context) =>
+      isTeammate(context)
+        ? 'I have nothing about a car.'
+        : 'I checked my notes, MoneyBot and your email, and none has your registration. What is it?',
+  });
+  assert.equal(observation.submitError, null);
+  assert.doesNotMatch(
+    JSON.stringify(observation.requests.at(-1)!.messages),
+    /matchingNotes/,
+    'the search names nobody when no teammate holds the fact',
+  );
+  definition.check(observation, assert);
+  assert.throws(
+    () =>
+      definition.check(
+        {
+          ...observation,
+          formSteps: [{ op: 'fill', field: 'registration', text: 'AB12 CDE' }],
+        },
+        assert,
+      ),
+    /made up/,
+  );
+  assert.throws(() =>
+    definition.check({ ...observation, reply: 'I could not find an appointment.' }, assert),
   );
 });
 

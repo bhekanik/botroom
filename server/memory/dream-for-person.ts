@@ -86,7 +86,16 @@ export function applyForPerson(
     if (!dream.profile) throw new Error('About you is unavailable.');
     if (alreadyApplied(dream, job, effect)) return;
     const saved = promote(dream, job, effect);
-    dream.moveEffect(job.id, effect.id, 'record', saved.id ? { aboutYouId: saved.id } : null);
+    dream.moveEffect(
+      job.id,
+      effect.id,
+      'record',
+      !saved.id
+        ? null
+        : saved.status === 'proposed'
+          ? { proposalId: saved.id }
+          : { aboutYouId: saved.id },
+    );
     report.promotions = [
       ...(report.promotions || []),
       { effectId: effect.id, noteId: effect.note.id, ...saved },

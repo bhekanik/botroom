@@ -66,7 +66,12 @@ export type DreamProfileEffect = {
 export type DreamPromotionEffect = {
   kind: 'promotion';
   id: string;
-  input: { text: string; category: string; excerpt: string };
+  input: {
+    text: string;
+    category: string;
+    excerpt: string;
+    against?: { id: string; text: string };
+  };
   note: { id: string; revision: number };
   sources: NoteSource[];
 };
@@ -88,7 +93,13 @@ export type DreamProposal = {
   retire?: { id: string; expectedRevision: number; replacedBy?: number; sources: number[] }[];
   constraints?: { text: string; kind?: string; quote?: string; sources: number[] }[];
   facts?: { text: string; category: string; quote: string; said?: boolean; sources: number[] }[];
-  promote?: { note: number; text: string; category: string; excerpt: string }[];
+  promote?: {
+    note: number;
+    text: string;
+    category: string;
+    excerpt: string;
+    conflicts?: number;
+  }[];
 };
 export type DreamIntent = {
   acknowledgements: { chatId: string; entryId: NoteSource['entryId']; inputHash: string }[];
