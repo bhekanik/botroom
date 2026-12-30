@@ -31,3 +31,20 @@ test('a browser the server does not take again shows off, and opening Settings n
   expect(screen.queryByRole('button', { name: 'Turn off' })).toBeNull();
   expect(notifications.enablePush).not.toHaveBeenCalled();
 });
+
+test('the Linux app explains the tray and offers no push switch', async () => {
+  notifications.renewPush.mockResolvedValue(false);
+  window.botroomLinux = {
+    setWaiting: () => {},
+    showWindow: () => {},
+    onOpenPath: () => () => {},
+    onWriteMessage: () => () => {},
+  };
+  try {
+    render(<PushRows />);
+    expect(await screen.findByText('When the window is closed')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  } finally {
+    delete window.botroomLinux;
+  }
+});

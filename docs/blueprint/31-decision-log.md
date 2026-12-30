@@ -9317,3 +9317,14 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
   3. The usage page counts other people’s use of the owner’s keys towards the owner’s limits, as enforcement does, and says how much that is.
 - **Options rejected:** (a) a separate small model for the acknowledgement, because it does not know what the bot will do; (b) keeping the canned line as a backup, because it repeats the reaction.
 - **See:** `server/runtime/wire/whatsapp-acknowledgement.ts`, `server/runtime/wire/whatsapp-inbound.ts`, `server/conversation/prompt/whatsapp-channel-context.ts`, `server/voice/provider-calls.ts`, `server/spend/usage-report.ts`, `test/connectors/whatsapp-acknowledgement.test.ts`.
+### D-1294. Linux gets an Electron shell around the web app (BK, 2026-12-30, amends [25](25-ios-app.md)'s desktop non-goal)
+
+- **Why:** Linux has no Botroom app. The installed web app gives a window, but it has no tray icon and no global shortcut.
+- **Rules:**
+  1. The shell opens the web app from the person's own server. It adds a tray icon, a global shortcut and `botroom://` links, and it does not build a second interface.
+  2. The shell is a client. It never runs a bot or acts as a worker.
+  3. The server's page gets no Node.js access and no permission that the shell does not name.
+  4. A throwaway test on Hyprland, Wayland and NVIDIA comes first. If live calls or notifications from a hidden window fail and have no clean fix, the installed web app remains the answer for Linux.
+- **Options rejected:** (a) Tauri, because WebKitGTK has documented rendering faults on NVIDIA and is a second browser engine to support; (b) a native GTK or Qt app, because it is a third interface to maintain.
+- **Unchanged:** D-NAT-001. The iPhone and Mac apps stay native Swift.
+- **Plan:** [34](34-linux-app.md).

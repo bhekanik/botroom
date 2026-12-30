@@ -1,0 +1,30 @@
+{
+  "name": "botroom-app",
+  "productName": "Botroom",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Botroom for Linux",
+  "homepage": "https://github.com/bhekanik/botroom",
+  "license": "MIT",
+  "main": "dist/app/main.js",
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "typecheck": "tsrs --noEmit -p tsconfig.json",
+    "test": "node --test 'test/*.test.ts'",
+    "start": "npm run build && electron .",
+    "package": "npm run build && electron-builder --linux --publish never",
+    "test:packaged": "node --test test/packaged/app.test.ts",
+    "package:arch": "npm run package && cd arch && BUILDDIR=\"$PWD/../dist/makepkg\" PKGDEST=\"$PWD/../dist/packages\" makepkg --force"
+  },
+  "devDependencies": {
+    "@fontsource-variable/geist": "5.3.1",
+    "@types/node": "26.6.12",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0",
+    "tsrs": "7.1.0"
+  },
+  "desktopName": "xyz.planetaryescape.Botroom.desktop"
+}

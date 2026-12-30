@@ -38,6 +38,7 @@ This blueprint defines the product, including work that remains open. Read the c
 | 27 | [Doctor, observability and evals](27-doctor-observability-and-evals.md) | The doctor, typed failure reasons, audit, OpenTelemetry, eval suites and the pass^k gate |
 | 28 | [Delivery and operations](28-delivery-and-operations.md) | Topology, the guarded release channel, proof rules, rollback, backups, CI target |
 | 33 | [Explicit state machines](33-state-machines.md) | Domain-owned transitions, XState v5 integration, durable and local references, authoring tools, and migration checks. The generated [state-machine catalog](../state-machines/README.md) lists registered models. |
+| 34 | [The Linux app](34-linux-app.md) | The planned Electron shell around the web app: tray, global shortcut, links, sign-in, security and steps |
 | 29 | [Reuse map](29-reuse-map.md) | What we adapt from BK's repos and others, at which commit, and what we deliberately do not reuse |
 | 30 | [Roadmap](30-roadmap.md) | The live baseline and usable releases, including lifecycle pilots 2f, 2g and 2h. |
 | 31 | [Decision log](31-decision-log.md) | Every decision, consolidated, with rejected options and reversals |

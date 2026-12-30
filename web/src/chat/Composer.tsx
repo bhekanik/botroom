@@ -13,7 +13,7 @@ import { ComposerQuote } from './ComposerQuote';
 import { useComposerSend } from './use-composer-send';
 import { retryableSend } from './composer-send';
 import { useWorkspace, type Sending } from '@/workspace-context';
-import { LAYER_SELECTOR, useShortcut } from '@/shortcuts';
+import { LAYER_SELECTOR, takeComposerRequest, useShortcut } from '@/shortcuts';
 import { useComposerDraft } from './use-composer-draft';
 import { useDismissed, useKeyboardInset } from '@/lib';
 import { ComposerCard } from './ComposerCard';
@@ -74,7 +74,8 @@ export function Composer({ history = [] }: { history?: readonly string[] }) {
     }
   }, [text]);
   useEffect(() => {
-    if (!opening && !narrow && !document.querySelector(LAYER_SELECTOR))
+    if (opening) return;
+    if ((takeComposerRequest() || !narrow) && !document.querySelector(LAYER_SELECTOR))
       field.current?.focus({ preventScroll: true });
   }, [chatId, bot?.id, narrow, opening]);
   useShortcut('composer', () => field.current?.focus());

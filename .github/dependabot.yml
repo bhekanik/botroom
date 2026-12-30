@@ -29,6 +29,17 @@ updates:
       web-dependencies:
         patterns:
           - '*'
+  - package-ecosystem: npm
+    directory: /linux
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      linux-dependencies:
+        patterns:
+          - '*'
   - package-ecosystem: github-actions
     directory: /
     schedule:

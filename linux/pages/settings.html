@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Botroom settings</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="settings.js" type="module"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="icon.png" alt="" width="44" height="44" />
+        <h1 id="heading">Connect to Botroom</h1>
+      </header>
+      <form id="server-form" class="stack" novalidate>
+        <label for="server">Server address</label>
+        <div class="row">
+          <input
+            id="server"
+            type="text"
+            inputmode="url"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="https://botroom.example.com"
+            aria-describedby="server-help server-problem"
+          />
+          <button id="connect" class="primary" type="submit">Connect</button>
+        </div>
+        <p id="server-help">The address where you open Botroom in a browser.</p>
+        <p id="server-problem" class="problem" role="alert"></p>
+      </form>
+      <section id="shortcut-section" class="stack" hidden>
+        <div id="keys-block" class="stack">
+          <label for="keys">Keys to message a bot from any app</label>
+          <div class="row">
+            <input id="keys" type="text" readonly aria-describedby="keys-problem" />
+            <button id="clear-keys" type="button">Clear</button>
+          </div>
+          <p id="keys-problem" class="problem" role="alert"></p>
+        </div>
+        <span class="label" id="command-label"></span>
+        <div class="row">
+          <code id="command"></code>
+          <button id="copy" type="button">Copy</button>
+        </div>
+        <p id="command-help"></p>
+      </section>
+    </main>
+  </body>
+</html>

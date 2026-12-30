@@ -24,6 +24,7 @@ jobs:
     outputs:
       server: ${{ steps.scope.outputs.server }}
       image: ${{ steps.scope.outputs.image }}
+      linux: ${{ steps.scope.outputs.linux }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -94,6 +95,40 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Run the tests that read those files
         run: npm test -- test/scripts/*.test.ts test/notifications/needs-kinds.test.ts
+
+  linux-app:
+    name: Linux app
+    needs: scope
+    if: needs.scope.outputs.linux == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+            linux/package-lock.json
+      - name: Install dependencies
+        run: |
+          npm ci --ignore-scripts
+          npm --prefix web ci --ignore-scripts
+          npm --prefix linux ci --ignore-scripts
+      - name: Check the app
+        run: |
+          npm --prefix linux run typecheck
+          npm --prefix linux run test
+      - name: Build the web app and the Linux app
+        run: |
+          npm run build
+          npm --prefix linux run package
+      - name: Let the browser sandbox start
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Test the packaged app
+        run: xvfb-run --auto-servernum npm --prefix linux run test:packaged
 
   docker-build:
     name: Docker image build

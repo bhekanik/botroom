@@ -1,0 +1,22 @@
+pkgname=botroom-app
+pkgver=$(node -p "require('$PWD/../package.json').version")
+pkgrel=1
+pkgdesc='Botroom for Linux'
+arch=('x86_64')
+url='https://github.com/bhekanik/botroom'
+license=('MIT')
+depends=('alsa-lib' 'glib2' 'gtk3' 'hicolor-icon-theme' 'libnotify' 'nss' 'xdg-utils')
+options=('!strip' '!debug')
+
+package() {
+  local id=xyz.planetaryescape.Botroom
+  install -d "$pkgdir/opt" "$pkgdir/usr/bin"
+  cp -r --no-preserve=ownership "$startdir/../dist/packages/linux-unpacked" "$pkgdir/opt/botroom-app"
+  ln -s /opt/botroom-app/botroom-app "$pkgdir/usr/bin/botroom-app"
+  install -Dm644 "$startdir/$id.desktop" "$pkgdir/usr/share/applications/$id.desktop"
+  for size in 192 512; do
+    install -Dm644 "$startdir/../../web/public/icons/icon-$size.png" \
+      "$pkgdir/usr/share/icons/hicolor/${size}x$size/apps/$id.png"
+  done
+  install -Dm644 "$startdir/../../LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

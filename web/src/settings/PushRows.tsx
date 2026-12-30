@@ -1,5 +1,6 @@
 import { useContext, useState } from 'react';
 import { errorMessage, updateAccountCalls, updateBotCalls, type Bot } from '@/data';
+import { linuxApp } from '@/lib';
 import { ownsBot } from '@/sharing';
 import { pushSupported } from '@/notifications';
 import { useInstallState } from '@/pwa';
@@ -17,7 +18,12 @@ export function PushRows() {
 
   return (
     <>
-      {!supported ? (
+      {linuxApp() ? (
+        <Row
+          label="When the window is closed"
+          help="Botroom keeps notifying you from the tray. Notifications stop when you quit it."
+        />
+      ) : !supported ? (
         <Row
           label="Not available here"
           help="This browser can’t receive notifications while Botroom is closed."

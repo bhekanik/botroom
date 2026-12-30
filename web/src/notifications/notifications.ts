@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Attention, WorkspaceState } from '@/data';
+import { linuxApp } from '@/lib';
 
 export type NotificationState = { enabled: boolean; quiet: boolean; status: string };
 
@@ -13,7 +14,10 @@ function stored(): { enabled: boolean; quiet: boolean } {
       enabled?: unknown;
       quiet?: unknown;
     } | null;
-    return { enabled: value?.enabled === true, quiet: value?.quiet === true };
+    return {
+      enabled: value ? value.enabled === true : linuxApp() !== undefined,
+      quiet: value?.quiet === true,
+    };
   } catch {
     return { enabled: false, quiet: false };
   }
@@ -58,7 +62,7 @@ async function clearStaleServiceWorkerNotifications(
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
   try {
     const reg = await navigator.serviceWorker.getRegistration('/');
-    if (!reg) return;
+    if (!reg || !(await reg.pushManager?.getSubscription())) return;
     if (typeof reg.getNotifications === 'function') {
       const now = Date.now();
       const cardSet = new Set(activeCards);
@@ -233,6 +237,7 @@ export const notifications = {
           try {
             window.focus();
           } catch {}
+          linuxApp()?.showWindow();
           notice.close();
           activeNotices.delete(key);
           meta?.onOpen?.(targetPath);
