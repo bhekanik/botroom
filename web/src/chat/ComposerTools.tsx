@@ -17,6 +17,7 @@ import {
 import { ModelCombobox, modelEntries } from '@/models';
 import { useState } from 'react';
 import {
+  Brain,
   CalendarClock,
   ChevronDown,
   FileText,
@@ -30,7 +31,12 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { IconTip, useToast } from '@/components';
@@ -70,6 +76,80 @@ function ModelMenuItem({ onPick }: { onPick: () => void }) {
         </span>
       </span>
     </DropdownMenuItem>
+  );
+}
+
+const THINKING = [
+  { value: 'auto', label: 'Automatic', help: 'Medium, and deeper for hard requests' },
+  { value: 'low', label: 'Low', help: 'Fastest, and uses the least' },
+  { value: 'medium', label: 'Medium', help: 'The same for every request' },
+  { value: 'high', label: 'High', help: 'Slowest, and uses the most' },
+] as const;
+
+function ThinkingMenuItem({
+  ensureChat,
+  onProblem,
+}: {
+  ensureChat: () => Promise<FileScope>;
+  onProblem: (p: string) => void;
+}) {
+  const { state, chat, refresh } = useWorkspace();
+  const [busy, setBusy] = useState(false);
+  const chosen = chat?.conversationThinking?.override ?? 'auto';
+  async function choose(value: string) {
+    const next = THINKING.find((level) => level.value === value);
+    if (!next || next.value === chosen || busy) return;
+    setBusy(true);
+    onProblem('');
+    try {
+      const scope = await ensureChat();
+      const current = state.chats.find((c) => c.id === scope.chatId);
+      await changePreference({
+        botId: scope.botId,
+        chatId: scope.chatId,
+        setting: 'chat_thinking',
+        expectedRevision: current?.conversationThinking?.revision ?? 0,
+        value: next.value === 'auto' ? null : next.value,
+      });
+      await refresh();
+    } catch (error) {
+      onProblem(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger className="items-start py-1.5">
+        <Brain className="mt-0.5" strokeWidth={1.75} />
+        <span className="flex flex-col">
+          <span>Thinking level for this chat</span>
+          <span className="text-xs text-muted-foreground">
+            {THINKING.find((level) => level.value === chosen)?.label}
+          </span>
+        </span>
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="w-64">
+        <DropdownMenuRadioGroup value={chosen} onValueChange={(value) => void choose(value)}>
+          {THINKING.map((level) => (
+            <DropdownMenuRadioItem
+              key={level.value}
+              value={level.value}
+              disabled={busy}
+              className="min-h-11 items-start py-1.5 md:min-h-10"
+            >
+              <span className="flex flex-col">
+                <span>{level.label}</span>
+                <span className="text-xs text-muted-foreground">{level.help}</span>
+              </span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+        <p className="px-1.5 pt-1.5 pb-1 text-xs text-muted-foreground">
+          Only this chat changes. Applies to the next turn.
+        </p>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   );
 }
 
@@ -275,6 +355,7 @@ export function composerTools({
             Files & retention…
           </DropdownMenuItem>
           <ModelMenuItem onPick={() => setPicking(true)} />
+          <ThinkingMenuItem ensureChat={ensureScope} onProblem={setProblem} />
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => setFlow('run')}>
             <Monitor strokeWidth={1.75} />

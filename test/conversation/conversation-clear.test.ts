@@ -916,6 +916,7 @@ const KEPT_AFTER_CLEAR = [
   'chat_models',
   'chat_owners',
   'chat_stop_epochs',
+  'chat_thinking',
   'cloud_bindings',
   'computer_action_log',
   'computer_audit',

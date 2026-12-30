@@ -397,6 +397,13 @@ test('through the runtime tool wrapper: phone_call_outbound shows an approval ca
   assert.ok(card, 'pending approval card created');
   assert.equal(card.payload.tool, 'phone_call_outbound');
   assert.equal(card.payload.review?.title, 'Call BK');
+  const halfAnHourOn = Date.now() + 29 * 60_000;
+  for (let i = 0; i < 100 && runtime.policy.card(card.id)!.deadline < halfAnHourOn; i++)
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  assert.ok(
+    runtime.policy.card(card.id)!.deadline >= halfAnHourOn,
+    'the card stays open for thirty minutes after the bot finishes',
+  );
 
   runtime.policy.decideCard(
     { id: card.id, fingerprint: card.fingerprint, decision: 'allow' },

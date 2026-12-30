@@ -1739,6 +1739,10 @@ export interface Invalidation {
         };
         revision: number;
       } | null;
+      conversationThinking: {
+        override: ("low" | "medium" | "high") | null;
+        revision: number;
+      } | null;
       requestedModel: {
         provider: string;
         model: string;
@@ -7106,6 +7110,11 @@ export interface WorkspaceClientChat {
     revision: number;
     [k: string]: unknown;
   } | null;
+  conversationThinking: {
+    override: ("low" | "medium" | "high") | null;
+    revision: number;
+    [k: string]: unknown;
+  } | null;
   lifecycle: {
     revision: number;
     resolved: boolean;
@@ -8183,6 +8192,11 @@ export interface WorkspaceClient {
         model: string;
         [k: string]: unknown;
       } | null;
+      revision: number;
+      [k: string]: unknown;
+    } | null;
+    conversationThinking: {
+      override: ("low" | "medium" | "high") | null;
       revision: number;
       [k: string]: unknown;
     } | null;

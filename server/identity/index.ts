@@ -1,6 +1,8 @@
 export { Devices } from './devices.ts';
 export { Preferences } from './preferences.ts';
 export { BOTS_MODEL } from './bots-model.ts';
+export { allChatThinking } from './chat-thinking.ts';
+export type { ThinkingLevel } from './chat-thinking.ts';
 export { ViewSettings } from './view-settings.ts';
 export type {
   ApnsEnvironment,

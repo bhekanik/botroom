@@ -7,6 +7,7 @@ import {
 } from '../../conversation/index.ts';
 import { WORKSPACE_OWNER } from '../../access/index.ts';
 import { resolveFace } from '../../bots/index.ts';
+import { allChatThinking } from '../../identity/index.ts';
 import {
   LATEST_RUN_IDS,
   latestRunsByChat,
@@ -162,6 +163,7 @@ export function wireSnapshot(before: SurfaceInput, late: Late, extra: Extra) {
       (backing ??= groups?.backingChats() ?? new Map<string, string>()).get(rootId) ?? null;
     const previews = store.lastMessageLines(desks);
     const chatModels = preferences.chatModels();
+    const thinking = allChatThinking(store);
     const attemptsByRun = modelFallback.attemptsByLatestRun();
     let doctorCases: ReturnType<typeof late.doctor.casesByLatestRun> | undefined;
     const requestedModels = delegatedModels.all();
@@ -190,6 +192,7 @@ export function wireSnapshot(before: SurfaceInput, late: Late, extra: Extra) {
           chat: c,
           bot: botsById.get(c.botId),
         }),
+        conversationThinking: thinking(c.id),
         modelAttempts: (run ? (attemptsByRun.get(run.id) ?? []) : []).map(
           ({ at: _at, ...row }) => row,
         ),

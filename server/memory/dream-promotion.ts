@@ -7,11 +7,14 @@ import type {
   DreamPromotable,
   DreamPromotionEffect,
   DreamProposal,
+  DreamReport,
 } from './dream-records.ts';
 import type { Dream } from './dream.ts';
 import type { KnowledgeNote } from './knowledge.ts';
 
 export const PROMOTION_LIMITS = Object.freeze({ entries: 6, notes: 8, chars: 8000, excerpt: 300 });
+
+const PROMOTION_READER = 2;
 
 export type PersonSave = { status: string; id?: string };
 
@@ -19,6 +22,11 @@ export function createNoteReads(dream: Pick<Dream, 'db'>): void {
   dream.db.exec(
     'CREATE TABLE IF NOT EXISTS dream_note_reads(botId TEXT NOT NULL,noteId TEXT NOT NULL,revision INTEGER NOT NULL,readAt INTEGER NOT NULL,PRIMARY KEY(botId,noteId))',
   );
+  const columns = dream.db.prepare('PRAGMA table_info(dream_note_reads)').all() as {
+    name: string;
+  }[];
+  if (!columns.some((column) => column.name === 'reader'))
+    dream.db.exec('ALTER TABLE dream_note_reads ADD COLUMN reader INTEGER NOT NULL DEFAULT 1');
 }
 
 export function fullNumber(text: string): boolean {
@@ -65,20 +73,25 @@ export function promotableNotes(dream: Dream, botId: string, account: string): D
   const read = new Map(
     (
       dream.db
-        .prepare('SELECT noteId, revision FROM dream_note_reads WHERE botId=?')
+        .prepare('SELECT noteId, revision, reader FROM dream_note_reads WHERE botId=?')
         .all(botId) as {
         noteId: string;
         revision: number;
+        reader: number;
       }[]
-    ).map((row) => [row.noteId, row.revision]),
+    ).map((row) => [row.noteId, row]),
   );
+  const current = (note: KnowledgeNote) => read.get(note.id)?.revision === note.revision;
   const waiting = dream.knowledge
     .records()
     .filter(
-      (note) => read.get(note.id) !== note.revision && promotableNote(dream, botId, account, note),
+      (note) =>
+        !(current(note) && read.get(note.id)!.reader >= PROMOTION_READER) &&
+        promotableNote(dream, botId, account, note),
     )
     .sort(
       (a, b) =>
+        Number(current(a)) - Number(current(b)) ||
         Number(a.type !== 'synthesis') - Number(b.type !== 'synthesis') ||
         a.created.localeCompare(b.created) ||
         a.id.localeCompare(b.id),
@@ -99,7 +112,7 @@ export function planPromotions(
   jobId: string,
   proposal: DreamProposal,
   promotable: DreamPromotable[],
-  known: readonly string[],
+  known: readonly { id: string; text: string }[],
 ): {
   effects: DreamPromotionEffect[];
   dropped: { noteId: string; status: string }[];
@@ -109,7 +122,7 @@ export function planPromotions(
     throw new Error('Dream promotions are not a list.');
   const effects: DreamPromotionEffect[] = [],
     dropped: { noteId: string; status: string }[] = [],
-    seen = new Set(known.map((line) => oneLine(line).toLowerCase()));
+    seen = new Set(known.map((line) => oneLine(line.text).toLowerCase()));
   const listed = proposal.promote ?? [];
   let fresh = false;
   for (const [index, entry] of listed.entries()) {
@@ -119,9 +132,13 @@ export function planPromotions(
         : undefined;
     const text = typeof entry?.text === 'string' ? oneLine(entry.text) : '';
     const excerpt = typeof entry?.excerpt === 'string' ? oneLine(entry.excerpt) : '';
+    const against = Number.isSafeInteger(entry?.conflicts) ? known[entry.conflicts!] : undefined;
     const status =
       !note ||
-      Object.keys(entry).some((key) => !['note', 'text', 'category', 'excerpt'].includes(key)) ||
+      (entry.conflicts !== undefined && !against) ||
+      Object.keys(entry).some(
+        (key) => !['note', 'text', 'category', 'excerpt', 'conflicts'].includes(key),
+      ) ||
       !text ||
       text.length > ABOUT_YOU_LIMITS.text ||
       !ABOUT_YOU_CATEGORIES.includes(entry.category)
@@ -144,7 +161,7 @@ export function planPromotions(
     effects.push({
       kind: 'promotion',
       id: `${jobId}:promotion:${index}`,
-      input: { text, category: entry.category, excerpt },
+      input: { text, category: entry.category, excerpt, ...(against ? { against } : {}) },
       note: { id: note!.id, revision: note!.revision },
       sources: [],
     });
@@ -178,7 +195,7 @@ export function saveForPerson(save: () => { id: string; existing?: boolean }): P
 
 export function promote(dream: Dream, job: DreamJob, effect: DreamPromotionEffect): PersonSave {
   const account = dream.accountOf(job.botId);
-  const { aboutYou } = dream.profile!;
+  const { aboutYou, proposals } = dream.profile!;
   if (!aboutYou.applies(job.chatId, account).used) return { status: 'off' };
   const note = dream.knowledge.records().find((n) => n.id === effect.note.id);
   if (
@@ -189,6 +206,17 @@ export function promote(dream: Dream, job: DreamJob, effect: DreamPromotionEffec
   )
     return { status: 'changed' };
   if (neverStored(`${effect.input.text}\n${effect.input.excerpt}`)) return { status: 'refused' };
+  const { against } = effect.input;
+  if (against && aboutYou.active(account).some((row) => row.id === against.id)) {
+    const asked = proposals.addFromDream(job.botId, account, {
+      text: effect.input.text,
+      category: effect.input.category,
+      quote: effect.input.excerpt,
+      source: { chatId: job.chatId, noteId: note.id, revision: note.revision },
+      against,
+    });
+    return asked.added ? { status: 'proposed', id: asked.id } : { status: asked.reason };
+  }
   return saveForPerson(() =>
     aboutYou.remember(account, {
       text: effect.input.text,
@@ -204,10 +232,15 @@ export function promote(dream: Dream, job: DreamJob, effect: DreamPromotionEffec
 export function markNotesRead(
   dream: Dream,
   botId: string,
-  reads: { id: string; revision: number }[],
+  { noteReads = [], promotions = [] }: Pick<DreamReport, 'noteReads' | 'promotions'>,
 ) {
-  const write = dream.db.prepare(
-    'INSERT INTO dream_note_reads VALUES (?,?,?,?) ON CONFLICT(botId,noteId) DO UPDATE SET revision=excluded.revision, readAt=excluded.readAt',
+  const unasked = new Set(
+    promotions.filter((row) => row.status === 'full').map((row) => row.noteId),
   );
-  for (const read of reads) write.run(botId, read.id, read.revision, dream.now());
+  const write = dream.db.prepare(
+    'INSERT INTO dream_note_reads(botId,noteId,revision,readAt,reader) VALUES (?,?,?,?,?) ON CONFLICT(botId,noteId) DO UPDATE SET revision=excluded.revision, readAt=excluded.readAt, reader=excluded.reader',
+  );
+  for (const read of noteReads)
+    if (!unasked.has(read.id))
+      write.run(botId, read.id, read.revision, dream.now(), PROMOTION_READER);
 }

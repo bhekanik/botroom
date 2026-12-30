@@ -11,7 +11,7 @@ import { ORDINARY_SETTINGS, TRUST_SETTINGS } from '../../application/index.ts';
 import { modelTools, SAME_MODEL_SETTING } from '../../models/index.ts';
 import { toolEffect } from '../../policy/index.ts';
 import { pageTools } from '../../pages/index.ts';
-import { memoryTools } from '../../memory/index.ts';
+import { memoryTools, teammatesHolding } from '../../memory/index.ts';
 import { skillTools } from '../../skills/index.ts';
 import { vaultTools } from '../../vault/index.ts';
 import { trustTools } from '../../trust/index.ts';
@@ -158,6 +158,11 @@ export function wireToolGroups(before: ToolsInput, late: Late) {
     Type,
     deps: {
       knowledge: before.knowledge,
+      teammatesHolding: (chat, query) =>
+        teammatesHolding(before.knowledge, chat.botId, query, {
+          chatId: chat.id,
+          teammates: store.bots().filter((bot) => privacy.botUsableIn(chat.id, bot.id)),
+        }),
       recallSource,
       accountOf,
       knowledgeCaptureSources,

@@ -246,7 +246,7 @@ export function cancelChat(policy: Policy, chatId: string) {
 export function carry(policy: Policy, chatId: string, deadline: number, until: number) {
   return policy.db
     .prepare(
-      "UPDATE policy_cards SET deadline=? WHERE chatId=? AND deadline=? AND status IN ('pending','approved') AND json_extract(payload,'$.kind')<>'secret_fill' AND COALESCE(json_extract(payload,'$.tool'),'') NOT IN ('public_research','phone_call_outbound')",
+      "UPDATE policy_cards SET deadline=? WHERE chatId=? AND deadline=? AND status IN ('pending','approved') AND json_extract(payload,'$.kind')<>'secret_fill' AND COALESCE(json_extract(payload,'$.tool'),'')<>'public_research'",
     )
     .run(until, chatId, deadline).changes;
 }

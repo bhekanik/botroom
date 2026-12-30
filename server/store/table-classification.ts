@@ -47,8 +47,7 @@ export const KEEP = Object.freeze({
   cloud_budget_limit: 'Workspace cloud budget ceiling.',
   cloud_monthly_limit: "Each bot owner's computer minutes per calendar month.",
   botroom_computers_state: "Worker-computer workspace identity and each bot's computer record.",
-  computer_home_labels:
-    'Persistent computer homes keep their labels until the person clears their bytes.',
+  computer_home_labels: 'Computer homes keep their labels until the person clears their bytes.',
   botroom_computers_forget:
     'Owner requests to forget a computer stranded on a host that stopped hosting, with each outcome; names only computer ids (D-624).',
   computer_settings: "Each computer's owner account and access level.",
@@ -62,8 +61,7 @@ export const KEEP = Object.freeze({
   egress_audit: 'Egress decision audit; kept like the computer audit, with no message body.',
   computer_action_log:
     'What a bot did on a computer, kept for 90 days like the egress audit; it holds no typed value, page body or screenshot.',
-  trust_settings:
-    'Workspace trust-v2 feature flag and revision; a workspace setting, not bot content.',
+  trust_settings: 'Trust-v2 feature flag and revision; a workspace setting, not bot content.',
   trust_migrations:
     'The one-time trust migrations this database has run (D-607); kept so none runs twice.',
   treg_settings: "Each account's switch for Treg social searches and product reviews.",
@@ -192,6 +190,7 @@ export const DELETE = Object.freeze([
   'conversation_recaps',
   'chat_briefs',
   'chat_models',
+  'chat_thinking',
   'activity',
   'conversation_goals',
   'conversation_goal_updates',
@@ -420,6 +419,7 @@ export const KEPT = Object.freeze({
     "Each account's shared People directory belongs to the account; bot and chat ids are only provenance and are never followed.",
   artifact_saves: 'Files saved to the Library stay; the entry they came from is only provenance.',
   chat_models: 'The model chosen for the conversation is a setting.',
+  chat_thinking: 'The thinking level chosen for the conversation is a setting.',
   chat_owners: 'Who owns the conversation.',
   chat_stop_epochs:
     'Stop counts only grow, so a stale run can never write into the cleared conversation.',

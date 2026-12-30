@@ -35,6 +35,7 @@ export function storePreferenceHistory(
     `responsibility:${botId}`,
     `model:${botId}`,
     `chat_model:${chatId}`,
+    `chat_thinking:${chatId}`,
     `face:${botId}`,
     `name:${botId}`,
     `heartbeat:${botId}`,

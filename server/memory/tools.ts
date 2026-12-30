@@ -2,7 +2,7 @@ import { ABOUT_YOU_CATEGORIES, oneLine } from './about-you.ts';
 import type { PeopleStore } from './people.ts';
 import { peopleTools } from './people-tools.ts';
 import { CONSTRAINT_KINDS, CONSTRAINT_LIMITS } from './constraints.ts';
-import { knowledgeNoteSchema } from './knowledge-tool-schema.ts';
+import { knowledgeNoteSchema, proposalDecisionSchema } from './knowledge-tool-schema.ts';
 import { findMemoryConflicts } from './memory-conflicts.ts';
 import type { MemoryConflictSource } from './memory-conflicts.ts';
 import { lastUserEntry } from '../conversation/index.ts';
@@ -20,6 +20,7 @@ import type { MemoryProposals } from './memory-proposals.ts';
 import type { Knowledge, NoteSource } from './knowledge.ts';
 import type { PiEntry } from './pi-entry.ts';
 import type { RecalledSource, SourceRef } from './recall.ts';
+import type { TeammateMatch } from './teammate-notes.ts';
 
 type ToolCapture = { run: RunRow; taskId: string; stopEpoch: number };
 type ToolHandler<Args> = (
@@ -40,6 +41,7 @@ type ToolFactory<Tool> = <Schema extends TSchema>(
 interface MemoryToolDeps {
   knowledge: Pick<Knowledge, 'search' | 'read' | 'save' | 'legacyId' | 'assertMayChange'> &
     Partial<Pick<Knowledge, 'recent'>>;
+  teammatesHolding(chat: ChatRow, query: string): TeammateMatch[];
   recallSource(chat: ChatRow, id: string, source: SourceRef): Promise<RecalledSource>;
   accountOf(chat: ChatRow): string;
   knowledgeCaptureSources(chat: ChatRow, source?: 'current' | SourceRef): Promise<NoteSource[]>;
@@ -82,6 +84,7 @@ export function memoryTools<Tool>({
 }) {
   const {
     knowledge,
+    teammatesHolding,
     recallSource,
     accountOf,
     knowledgeCaptureSources,
@@ -224,7 +227,7 @@ export function memoryTools<Tool>({
     chat: ChatRow,
     bot: { id: string },
     capture: ToolCapture,
-    args: { id: string; right: boolean },
+    args: { id: string; right: boolean; keep?: string },
   ) {
     const account = accountOf(chat);
     const entry = lastUserEntry((await monitor(chat.id)).entries || []);
@@ -232,6 +235,7 @@ export function memoryTools<Tool>({
       human: humanTurn(chat),
       chatId: chat.id,
       ...(entry ? { entryId: entry.id } : {}),
+      ...(args.keep === undefined ? {} : { keep: args.keep }),
       assertCurrent: () => assertKnowledgeCapture(chat, capture, 'remember'),
     });
     live.touch();
@@ -249,7 +253,7 @@ export function memoryTools<Tool>({
     knowledgeSearch: [
       tool(
         'knowledge_search',
-        'Search bounded bot-private and explicitly shared knowledge by title, text, tags, links and source identity. Returns exact citations; never grants access.',
+        'Search bounded bot-private and explicitly shared knowledge by title, text, tags, links and source identity. Returns notes with exact citations, and teammates: other bots whose own notes match better than yours. You cannot read their notes, so ask them with message_bot. Never grants access.',
         Type.Object({ query: Type.String({ maxLength: 500 }) }, { additionalProperties: false }),
         (args, _api, _ctx, chat, _bot, capture) => {
           const found = knowledge.search(chat.botId, args.query, { scope: { chatId: chat.id } });
@@ -257,7 +261,7 @@ export function memoryTools<Tool>({
             capture,
             found.map((note) => note.id),
           );
-          return found;
+          return { notes: found, teammates: teammatesHolding(chat, args.query) };
         },
         true,
       ),
@@ -409,10 +413,7 @@ export function memoryTools<Tool>({
       tool(
         'decide_about_you_proposal',
         'Use this after the person answers something dreaming noticed about them, listed in <about_you_proposals>: right true saves it in their About you with Undo, right false drops it for good. Only from their own message in this private chat; never to answer for them.',
-        Type.Object(
-          { id: Type.String({ minLength: 1 }), right: Type.Boolean() },
-          { additionalProperties: false },
-        ),
+        proposalDecisionSchema(Type),
         async (args, _api, _context, chat, bot, capture) =>
           decideAboutYouProposal(chat, bot, capture, args),
         true,

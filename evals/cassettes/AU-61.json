@@ -7,16 +7,15 @@
   "id": "gpt-6.1-sol",
   "name": "GPT-6.1 Sol"
  },
- "via": "openrouter/openai/gpt-6.1-sol",
- "recordedAt": "2026-12-24T05:10:13.744Z",
+ "recordedAt": "2026-12-30T22:53:34.373Z",
  "calls": [
   {
-   "digest": "310a81616c9d44a4ce2ef877d42e416059595c9e34238a5ed6b50ff96cb33aaf",
+   "digest": "e4b35b4ee0ce15aa70f52385b63d339aa5fa1ca8b9867c5d643bf831cbd60e42",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "e613f4c81cfe63951aadc358c6121fc5aeca7dffd139b3ee32201182d856f9a1",
-    "tools": "fb126eeb1721845f8680a5652547161c32098d12b80e12c01bcc9da5f2392568",
+    "system": "7a77e70a7baf16cc0496dcbb628921f4aa84838fd463bb4b0bf4c12288df03ea",
+    "tools": "cc9dc83166262f5262bf7fc427446961a0542379d0c722517dec2ff5ef298eae",
     "messages": [
      "6ffba25494fdeb9ca12b3800ddf42d67dd24883bf92225625d6706272ee35424"
     ]
@@ -27,7 +26,7 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_593b25020a3b495592e38a64392b511a",
+      "id": "call_df497499a8fa450cbfc579f283dbec7a|fc_04f6ad34e74238bb016b358b69e62887d2a052cbe00309efb8",
       "name": "calendar_read",
       "arguments": {
        "from": "2026-11-10",
@@ -35,43 +34,43 @@
       }
      }
     ],
-    "api": "openai-completions",
-    "provider": "openrouter",
-    "model": "openai/gpt-6.1-sol",
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
     "usage": {
-     "input": 3,
+     "input": 7469,
      "output": 32,
-     "cacheRead": 0,
-     "cacheWrite": 15824,
+     "cacheRead": 8704,
+     "cacheWrite": 0,
      "reasoning": 0,
-     "totalTokens": 15859,
+     "totalTokens": 16205,
      "cost": {
-      "input": 0.000006,
+      "input": 0.014938,
       "output": 0.00032,
-      "cacheRead": 0,
-      "cacheWrite": 0.03956,
-      "total": 0.039886,
-      "totalFromProvider": true
+      "cacheRead": 0.0008704000000000001,
+      "cacheWrite": 0,
+      "total": 0.0161284,
+      "totalFromProvider": false
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "tool_calls.completed",
-    "durationMs": 1519,
+    "rawStopReason": "completed",
+    "durationMs": 2208,
     "thinkingLevel": "medium"
    },
    "answered": 0
   },
   {
-   "digest": "ab76eb27e9d1cd133f237860b79ec279cb2fc2d04f06d99f2c0329d1c6293c90",
+   "digest": "e1a14b37f39456e96ed719b88fc4fb402287f2077bc3213ac5f6c49b49e2a1f4",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "e613f4c81cfe63951aadc358c6121fc5aeca7dffd139b3ee32201182d856f9a1",
-    "tools": "fb126eeb1721845f8680a5652547161c32098d12b80e12c01bcc9da5f2392568",
+    "system": "7a77e70a7baf16cc0496dcbb628921f4aa84838fd463bb4b0bf4c12288df03ea",
+    "tools": "cc9dc83166262f5262bf7fc427446961a0542379d0c722517dec2ff5ef298eae",
     "messages": [
      "6ffba25494fdeb9ca12b3800ddf42d67dd24883bf92225625d6706272ee35424",
-     "6b248d51fd2046da9a6ef79e5a82cbadf8e54eaf924cadb22150e73e067f1cd7",
-     "81947639a81a6ed70a8cb0c67320be8c33902f52e4d5800b87b174e047c8e2e9"
+     "caaf48a1e5caf6e1a5484a8a7ce96fce7172676f141fd36be1fe939f1a71a9bc",
+     "c113888f40ab8aa7b2abc278ba69cab6b655428bd1f1c0d366bc910741a86c2a"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -80,31 +79,32 @@
     "content": [
      {
       "type": "text",
-      "text": "I couldn’t retrieve your calendar for today, **Tuesday 10 November**, because Google is temporarily limiting requests.\n\nTry again later, allowing longer between attempts; signing in again won’t resolve the limit. [Connector details](https://github.com/openclaw/gogcli)."
+      "text": "I couldn’t retrieve your calendar for **today, Tuesday 10 November**, because Google is temporarily limiting requests. That doesn’t mean your calendar is empty.\n\nTry again later, leaving more time between attempts; signing in again won’t resolve this limit. [Connector details](https://github.com/openclaw/gogcli).",
+      "textSignature": "{\"v\":1,\"id\":\"msg_04f6ad34e74238bb016b358b6cdbf887d28527181bcf35431d\",\"phase\":\"final_answer\"}"
      }
     ],
-    "api": "openai-completions",
-    "provider": "openrouter",
-    "model": "openai/gpt-6.1-sol",
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
     "usage": {
-     "input": 3,
-     "output": 59,
-     "cacheRead": 15824,
-     "cacheWrite": 219,
+     "input": 222,
+     "output": 69,
+     "cacheRead": 16170,
+     "cacheWrite": 0,
      "reasoning": 0,
-     "totalTokens": 16105,
+     "totalTokens": 16461,
      "cost": {
-      "input": 0.000006,
-      "output": 0.00059,
-      "cacheRead": 0.0015824,
-      "cacheWrite": 0.0005475,
-      "total": 0.0027259,
-      "totalFromProvider": true
+      "input": 0.000444,
+      "output": 0.00069,
+      "cacheRead": 0.0016170000000000002,
+      "cacheWrite": 0,
+      "total": 0.002751,
+      "totalFromProvider": false
      }
     },
     "stopReason": "stop",
-    "rawStopReason": "stop.completed",
-    "durationMs": 2385,
+    "rawStopReason": "completed",
+    "durationMs": 3636,
     "thinkingLevel": "medium"
    },
    "answered": 1

@@ -7,16 +7,15 @@
   "id": "gpt-6.1-sol",
   "name": "GPT-6.1 Sol"
  },
- "via": "openrouter/openai/gpt-6.1-sol",
- "recordedAt": "2026-12-24T05:07:51.995Z",
+ "recordedAt": "2026-12-30T22:52:00.566Z",
  "calls": [
   {
-   "digest": "f6ebcf8a49985e976d4e3e3519f5f7cab3b26d599e9d3e0b6c8c72c2a196b6be",
+   "digest": "7ef3075e86d351005b356f0c05210a7708c621cb01a8aa56d8f0fedd008c77c6",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "e613f4c81cfe63951aadc358c6121fc5aeca7dffd139b3ee32201182d856f9a1",
-    "tools": "fb126eeb1721845f8680a5652547161c32098d12b80e12c01bcc9da5f2392568",
+    "system": "7a77e70a7baf16cc0496dcbb628921f4aa84838fd463bb4b0bf4c12288df03ea",
+    "tools": "cc9dc83166262f5262bf7fc427446961a0542379d0c722517dec2ff5ef298eae",
     "messages": [
      "5dc3428ba4edcb768b341177dc3229bd8bc111b6f6ba70abbf636e4cac50044a"
     ]
@@ -27,50 +26,50 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_53bcaa68312c4679be74db254463dcc0",
+      "id": "call_e188b2caac924a7ebca05b00d7915d4f|fc_02323e53331c2f5b016b358b0dc66487d2b21281064e094bef",
       "name": "web_read",
       "arguments": {
        "url": "https://example.com/"
       }
      }
     ],
-    "api": "openai-completions",
-    "provider": "openrouter",
-    "model": "openai/gpt-6.1-sol",
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
     "usage": {
-     "input": 3,
+     "input": 7473,
      "output": 22,
-     "cacheRead": 0,
-     "cacheWrite": 15828,
+     "cacheRead": 8704,
+     "cacheWrite": 0,
      "reasoning": 0,
-     "totalTokens": 15853,
+     "totalTokens": 16199,
      "cost": {
-      "input": 0.000006,
+      "input": 0.014946,
       "output": 0.00022,
-      "cacheRead": 0,
-      "cacheWrite": 0.03957,
-      "total": 0.039796,
-      "totalFromProvider": true
+      "cacheRead": 0.0008704000000000001,
+      "cacheWrite": 0,
+      "total": 0.0160364,
+      "totalFromProvider": false
      }
     },
     "stopReason": "toolUse",
-    "rawStopReason": "tool_calls.completed",
-    "durationMs": 1458,
+    "rawStopReason": "completed",
+    "durationMs": 1949,
     "thinkingLevel": "medium"
    },
    "answered": 0
   },
   {
-   "digest": "61e66831006896eac907893f48770c80f2c86102686ea542bd71b13e7bb81fe1",
+   "digest": "3ffa05571b3c23a637e1ecbba3628847dee356ee9e7fe23ca5e9c1bbc5c943ed",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "e613f4c81cfe63951aadc358c6121fc5aeca7dffd139b3ee32201182d856f9a1",
-    "tools": "fb126eeb1721845f8680a5652547161c32098d12b80e12c01bcc9da5f2392568",
+    "system": "7a77e70a7baf16cc0496dcbb628921f4aa84838fd463bb4b0bf4c12288df03ea",
+    "tools": "cc9dc83166262f5262bf7fc427446961a0542379d0c722517dec2ff5ef298eae",
     "messages": [
      "5dc3428ba4edcb768b341177dc3229bd8bc111b6f6ba70abbf636e4cac50044a",
-     "9bb8f71076f270186e842c511cd2f1e8974fd6072cbff6d515139628442858f8",
-     "f3bca6340ef62f0239014668285068d49c50d5bd450440b7c6432e743000973a"
+     "c32ee7c921228970cb88dd7a7ab0011b604ae397e9ac745f3de96a30e1c13230",
+     "9612e81ea9fad212b39013d5fa97e2f8a66789eee4e1668e1bb9fab403747ea4"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -79,31 +78,32 @@
     "content": [
      {
       "type": "text",
-      "text": "[Example.com](https://example.com/) is a placeholder domain for illustrative examples in documents. You can use it in literature without asking permission. The page also links to IANA for more information."
+      "text": "[Example.com](https://example.com/) is a placeholder website for use in documentation and illustrative examples. It says you can use the domain in written material without seeking permission, and links to IANA for more information.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_02323e53331c2f5b016b358b0f780887d2a066a694a6f79dfb\",\"phase\":\"final_answer\"}"
      }
     ],
-    "api": "openai-completions",
-    "provider": "openrouter",
-    "model": "openai/gpt-6.1-sol",
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
     "usage": {
-     "input": 3,
-     "output": 44,
-     "cacheRead": 15828,
-     "cacheWrite": 200,
+     "input": 203,
+     "output": 48,
+     "cacheRead": 16174,
+     "cacheWrite": 0,
      "reasoning": 0,
-     "totalTokens": 16075,
+     "totalTokens": 16425,
      "cost": {
-      "input": 0.000006,
-      "output": 0.00044,
-      "cacheRead": 0.0015828,
-      "cacheWrite": 0.0005,
-      "total": 0.0025288,
-      "totalFromProvider": true
+      "input": 0.000406,
+      "output": 0.00048,
+      "cacheRead": 0.0016174000000000002,
+      "cacheWrite": 0,
+      "total": 0.0025034000000000002,
+      "totalFromProvider": false
      }
     },
     "stopReason": "stop",
-    "rawStopReason": "stop.completed",
-    "durationMs": 1971,
+    "rawStopReason": "completed",
+    "durationMs": 2343,
     "thinkingLevel": "medium"
    },
    "answered": 1

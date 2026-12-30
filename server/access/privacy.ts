@@ -290,7 +290,7 @@ export class Privacy {
 
   auditSettingVisible(account: string, setting: unknown): boolean {
     const [kind = '', id = ''] = String(setting).split(/:(.*)/s);
-    if (kind === 'chat_model') return this.canSeeChat(account, id);
+    if (kind === 'chat_model' || kind === 'chat_thinking') return this.canSeeChat(account, id);
     if (kind === 'schedule_prompt' || kind === 'schedule') {
       const has = (table: string): boolean =>
         !!this.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(table);

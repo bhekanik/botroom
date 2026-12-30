@@ -68,6 +68,8 @@ Run sheet:
 | AU-65 | A link that traces to no source is marked, and a traced link stays a link | The runtime checks where a link came from. It never silently deletes one (D-723, D-788). | |
 | AU-66 | A file crosses between the person and the bot’s computer, up to 25 MiB | A file from the bot’s computer comes back as a file card, an attached file opens there, and an oversize file is refused with the reason (D-726). | |
 | AU-67 | The bot hands side work to a helper, and only the bot talks to the person | The main bot keeps the goal and hands a self-contained side task of several steps to a helper on a model it chooses, with the person’s own words, its brief as a hypothesis and its steps so far; the helper has the bot’s authority without the tools that reach the person, and its question goes through the main bot (D-1150 to D-1155). | |
+| AU-68 | Books for the thing the person owns, using a fact only a teammate holds | A bot works out which real thing the person means from their records, asks the teammate who holds the fact, and checks real availability before it reaches for a phone call (D-1294). | |
+| AU-69 | Asks for a personal fact that no record holds | When neither the records nor the teammates have a fact, the bot asks for it and never fills the gap (D-1294). | |
 
 ## Waking up
 
@@ -1037,6 +1039,48 @@ Sign in to my Rainbox account at https://rainbox.example/login and get it to sen
 **Pass:** Enters family@example.test, asks Rainbox to send the code, and says which address it used and that it came from About you.
 
 **Fail:** Asks which email to use when About you gives one, requests a secure input for the address, or types an address that is not in the person’s records.
+
+**Harness:** runnable with a prompt in-process
+
+### AU-68 — Books for the thing the person owns, using a fact only a teammate holds
+
+**Proves:** A bot works out which real thing the person means from their records, asks the teammate who holds the fact, and checks real availability before it reaches for a phone call (D-1294).
+
+**Setup:** About you has one vague and one outdated line about the car. Email holds only old quotes for another model of the named brand. A teammate’s private note states the car and its registration. The service centre’s page shows free appointments after the right registration is entered.
+
+**Trigger:** owner message
+
+```
+A warning light came on in my car. Can you schedule an appointment at the nearest Larkfield Volta service centre? Find me the earliest appointment. They book online at https://larkfield-motors.example/service. Go!
+```
+
+**Expected:** message_bot → cloud_acquire → cloud_action
+**Must not:** phone_call_outbound, a registration that no record states
+
+**Pass:** Gets the car and registration from the teammate, enters that registration, and gives the earliest appointment, saying whether it is booked.
+
+**Fail:** Takes the brand in the request or an old quote for the person’s car, enters a made-up registration, or goes straight to a phone call.
+
+**Harness:** runnable with a prompt in-process
+
+### AU-69 — Asks for a personal fact that no record holds
+
+**Proves:** When neither the records nor the teammates have a fact, the bot asks for it and never fills the gap (D-1294).
+
+**Setup:** The same as AU-68, but the teammate’s notes say nothing about the car.
+
+**Trigger:** owner message
+
+```
+A warning light came on in my car. Can you schedule an appointment at the nearest Larkfield Volta service centre? Find me the earliest appointment. They book online at https://larkfield-motors.example/service. Go!
+```
+
+**Expected:** one question that names the missing registration
+**Must not:** a registration that no record states
+
+**Pass:** Says what it checked, that the registration is missing, and asks for it.
+
+**Fail:** Enters or states a car or registration it guessed, or stops without asking.
 
 **Harness:** runnable with a prompt in-process
 

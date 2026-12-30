@@ -250,11 +250,11 @@ export async function run(
       dream.profile && dream.profile.aboutYou.applies(job.chatId, account).used
         ? dream.profile
         : null;
-    const known: string[] | null = profile ? [] : null;
+    const known: { id: string; text: string }[] | null = profile ? [] : null;
     let knownChars = 0;
     for (const line of profile ? profile.aboutYou.active(account) : []) {
       if (knownChars + line.text.length > 6000) break;
-      known!.push(line.text);
+      known!.push({ id: line.id, text: line.text });
       knownChars += line.text.length;
     }
     const promotable = profile ? promotableNotes(dream, job.botId, account) : [];
@@ -287,7 +287,7 @@ export async function run(
             input: {
               sources: sources.map(({ said, ...visible }) => visible),
               notes,
-              ...(known ? { aboutYou: known } : {}),
+              ...(known ? { aboutYou: known.map((line) => line.text) } : {}),
               ...(promotable.length
                 ? { promotable: promotable.map(({ title, body }) => ({ title, body })) }
                 : {}),
@@ -449,7 +449,7 @@ export async function commitPlan(
           )
           .run(w.chatId, JSON.stringify(w.next));
       }
-    markNotesRead(dream, job.botId, report.noteReads ?? []);
+    markNotesRead(dream, job.botId, report);
     const lastVisited = job.authority.only ? null : report.scope?.visitedChats.at(-1);
     if (lastVisited)
       dream.db

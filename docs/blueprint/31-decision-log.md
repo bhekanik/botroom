@@ -9317,3 +9317,33 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
   3. The usage page counts other people’s use of the owner’s keys towards the owner’s limits, as enforcement does, and says how much that is.
 - **Options rejected:** (a) a separate small model for the acknowledgement, because it does not know what the bot will do; (b) keeping the canned line as a backup, because it repeats the reaction.
 - **See:** `server/runtime/wire/whatsapp-acknowledgement.ts`, `server/runtime/wire/whatsapp-inbound.ts`, `server/conversation/prompt/whatsapp-channel-context.ts`, `server/voice/provider-calls.ts`, `server/spend/usage-report.ts`, `test/connectors/whatsapp-acknowledgement.test.ts`.
+### D-1294. A bot finds out which real thing the person means before it acts, and asks when nobody knows (BK, 2026-12-30, amends D-1163)
+
+- **Why:** a person asked for a service appointment for their car. The bot took the brand in the request as the car, found old quotes for another model in email, described the car from an outdated About you line and asked to make a phone call. It never opened the booking page. Another bot had the right car and registration in a private note. Dreaming had read that note, saved a different fact from it, skipped the car and never read the note again.
+- **Rule:**
+  1. **Look, then ask a teammate, then ask the person.** The order is About you, the bot's own notes, the teammate who would know, then email, calendar and documents, then one question. A quote, an advert or a similar name does not show that something belongs to the person. A guess is never stated as fact, entered in a form or passed on (`server/runtime/bot-operating-principles.ts`).
+  2. **`knowledge_search` names who to ask.** It returns `{notes, teammates}`. `teammates` holds up to three bots whose own notes match the words better than anything this bot holds, with a count and no note text. It lists only bots that everyone in the chat may use, and only counts notes that everyone in the chat may see (`server/memory/teammate-notes.ts`). Notes stay private to their bot; the teammate decides what to answer.
+  3. **Dreaming moves what the person owns or uses**, with names and reference details. A note that disagrees with a saved line becomes a question in the bot's next conversation. On a yes, the fact is saved and the old line keeps its other facts (`keep` in `decide_about_you_proposal`).
+  4. **Better reading rules read old notes again.** `dream_note_reads.reader` holds the version that read each note. Unread notes go first. A note whose question found the list full stays unread.
+  5. **`bookings` is a bundled skill** for anything booked with a business. It checks real availability before a call, books without a second question only when it is free to make and cancel, and starts the reply with whether it is booked.
+- **Options rejected:** (a) sharing every note with every bot, which removes the privacy boundary between bots; (b) returning the teammate's note text in the search, for the same reason; (c) a list of topics such as cars and doctors in code, which misses the next topic; (d) letting dreaming overwrite a saved line without asking.
+- **Verification:** `test/memory/teammate-notes.test.ts`, `test/memory/about-you-capture.test.ts`, and the scripted AU-68 and AU-69 runs in `test/workers/agent-replay.test.ts`. Both cases are recorded on the real model (`evals/cassettes/AU-68.json`, `AU-69.json`).
+
+### D-1295. A phone approval card stays open for thirty minutes after the slice, and only a tap approves it (BK, 2026-12-30, amends D-694)
+
+- **Why:** `carry` left `phone_call_outbound` out of D-694's thirty minutes, so a call card lasted only as long as its ten-minute slice. Two cards for one request expired before the person saw them.
+- **Rule:** a call card moves to thirty minutes from the end of its slice, like other tool cards. `public_research` and secret fills stay with their slice. A typed "I approve" does not approve a call: only a decision on the exact card does.
+- **Options rejected:** a typed approval, because a misread message would place a call that nobody can take back.
+- **See:** `server/policy/card-lifecycle.ts`, `test/voice/outbound-phone.test.ts`, [outbound phone calling](../outbound-phone.md).
+
+### D-1296. A person chooses how hard a bot thinks in each chat, and the default is automatic (BK, 2026-12-30)
+
+- **Why:** chats created under an older default stayed on `low`, new ones started on `medium`, and nobody could see or change either.
+- **Rule:**
+  1. **One choice for each chat.** The ＋ menu has "Thinking level for this chat": Automatic, Low, Medium or High. It uses the same revision check, history, Undo and policy rule as the chat's model. A running turn keeps its level.
+  2. **Automatic is medium**, and goes to high for a request that the preparation step rates as hard. It applies to every chat without a choice, so an old `low` chat moves with its next message.
+  3. **A chosen level is used as it is.** The preparation step does not raise it.
+  4. **Only a person changes it.** Bots have no tool for it.
+- **Options rejected:** (a) an update of old chats at startup, because it rewrites saved conversations during a release rehearsal and holds the release; (b) a chip in the composer, because the menu already shows the level and D-661 keeps that row for what changed about the model.
+- **Not built:** the iPhone and Mac apps follow the saved level but have no control for it yet.
+- **See:** `server/identity/chat-thinking.ts`, `server/conversation/turn/admission-delivery.ts`, `web/src/chat/ComposerTools.tsx`, `test/conversation/chat-thinking.test.ts`, `web/test/chat/thinking-level.test.tsx`, [13](13-models-and-providers.md).

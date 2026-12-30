@@ -312,17 +312,29 @@ test('SEC-3: with two real sessions, a shared bot’s preference audit never sho
     'bot-wide rows (the rename itself) still show to someone the bot is shared with',
   );
   plans.set('show me your settings', [['app_status', {}]]);
-  await send(theirChat.id, 'show me your settings', bKey);
-  const inspected = texts(
-    calls.findLast((c) => c.input.includes('show me your settings') && c.results.length),
-  )[0]!;
+  const inspect = async (chatId: string, as: string) => {
+    const answerTo = (words: string) =>
+      texts(calls.findLast((c) => c.input.includes(words) && c.results.length))[0]!;
+    await send(chatId, 'show me your settings', as);
+    const pages = [answerTo('show me your settings')];
+    const handle = /result_read \{"handle":"([^"]+)"/.exec(pages[0]!)?.[1];
+    let offset = Number(/"offset":(\d+)\}\.\]/.exec(pages[0]!)?.[1]);
+    while (handle && Number.isSafeInteger(offset)) {
+      const words = `read on from ${offset} as ${as}`;
+      plans.set(words, [['result_read', { handle, offset }]]);
+      await send(chatId, words, as);
+      const page = answerTo(words);
+      pages.push(page);
+      const next = Number(/"next":(\d+)/.exec(page)?.[1]);
+      offset = next > offset ? next : NaN;
+    }
+    return pages.join('');
+  };
+  const inspected = await inspect(theirChat.id, bKey);
   assert.doesNotMatch(inspected, /IVF/);
   assert.match(inspected, new RegExp(`name:${chef.id}`));
-  await send(ownerChat.id, 'show me your settings', 'owner');
-  assert.match(
-    texts(calls.findLast((c) => c.input.includes('show me your settings') && c.results.length))[0]!,
-    /IVF/,
-  );
+  assert.match(inspected, /permissionChanges/, 'the whole result was read, to its last field');
+  assert.match(await inspect(ownerChat.id, 'owner'), /IVF/);
 });
 
 test('SEC-2b: another account can’t update the owner’s note by id, and a same-titled note names nothing of theirs', async (t) => {

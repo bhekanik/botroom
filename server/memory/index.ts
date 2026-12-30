@@ -18,6 +18,7 @@ export { helperProfileProposals } from './helper-proposals.ts';
 export type { HelperProposalInput, HelperProposalOwner } from './helper-proposals.ts';
 export { createRecall } from './recall.ts';
 export { Recaps, SWEEP_MS, createRecapGenerator } from './recaps.ts';
+export { teammatesHolding } from './teammate-notes.ts';
 export { memoryTools } from './tools.ts';
 export type { PendingProfile, ProposalDecision, ProposalStatus } from './memory-proposals.ts';
 export type { AboutYouEntry, AboutYouState, AboutYouUse } from './about-you.ts';

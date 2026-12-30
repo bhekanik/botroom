@@ -189,7 +189,11 @@ export function createAdmittedDelivery<
           : tools;
       try {
         await c.configure(
-          { model: { provider: receipt.provider, modelId: receipt.model }, tools: enabled },
+          {
+            model: { provider: receipt.provider, modelId: receipt.model },
+            thinkingLevel: deps.preferences.chatThinking(id).override ?? 'medium',
+            tools: enabled,
+          },
           ctx,
         );
       } catch (error) {
