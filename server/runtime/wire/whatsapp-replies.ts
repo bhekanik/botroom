@@ -6,37 +6,11 @@ import { extractReplyAfterRun } from '../../voice/index.ts';
 import type { TranscriptEntryLike } from '../../voice/index.ts';
 import type { WhatsAppApprovalBridge } from './whatsapp-approvals.ts';
 import { extractTurnHtmlCards, renderWhatsAppHtmlCards } from './whatsapp-html-cards.ts';
-import { isVoiceNoteRequest, prepareVoiceReply } from './whatsapp-voice-replies.ts';
+import { isVoiceNoteRequest, prepareVoiceReply, speechFailure } from './whatsapp-voice-replies.ts';
 
 const MAX_QUOTED_CONTEXT_CHARS = 500;
 const LONG_REPLY_LINK_THRESHOLD = 2_000;
 const MAX_AUTO_REPLY_CHARS = 12_000;
-
-export const WHATSAPP_ACK_TEXTS = [
-  'Got it. I’m working on it and will reply here.',
-  'On it. I’ll send the answer here when it’s ready.',
-  'Looking into this now. I’ll reply here shortly.',
-  'Got your message. Give me a moment to work it out.',
-  'Working on it. You’ll get the answer here.',
-] as const;
-
-const WHATSAPP_NAMED_ACK_TEMPLATES = [
-  (name: string) => `Got it, ${name}. I’m working on it and will reply here.`,
-  (name: string) => `On it, ${name}. I’ll send the answer here when it’s ready.`,
-  (name: string) => `Looking into this now, ${name}. I’ll reply here shortly.`,
-  (name: string) => `Got your message, ${name}. Give me a moment to work it out.`,
-  (name: string) => `Working on it, ${name}. You’ll get the answer here.`,
-] as const;
-
-export function whatsAppAckText(waMessageId: string, personName?: string | null): string {
-  let hash = 0;
-  for (const char of waMessageId) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  const cleanName = personName?.trim();
-  if (cleanName) {
-    return WHATSAPP_NAMED_ACK_TEMPLATES[hash % WHATSAPP_NAMED_ACK_TEMPLATES.length]!(cleanName);
-  }
-  return WHATSAPP_ACK_TEXTS[hash % WHATSAPP_ACK_TEXTS.length]!;
-}
 
 export function botOriginUrl(origin: string | null | undefined, botId: string): string | null {
   const trimmed = origin?.trim();
@@ -103,6 +77,14 @@ export function prepareAutoReply(
     message: reply,
     includeLink: Boolean(chatUrl) && reply.length > LONG_REPLY_LINK_THRESHOLD,
   };
+}
+
+function withoutAcknowledgement(reply: string, acknowledgement?: string | null): string {
+  if (!acknowledgement) return reply;
+  if (reply === acknowledgement) return '';
+  return reply.startsWith(`${acknowledgement}\n`)
+    ? reply.slice(acknowledgement.length).trim()
+    : reply;
 }
 
 export function isClosingRaceError(error: unknown): boolean {
@@ -270,7 +252,7 @@ export function createWhatsAppReplyDeliverer(deps: {
       store.log(
         chatId,
         'whatsapp',
-        `WhatsApp voice reply fell back to text: ${error instanceof Error ? error.message : String(error)}`,
+        `WhatsApp voice reply fell back to text: ${speechFailure(error)}`,
       );
       return false;
     }
@@ -286,6 +268,7 @@ export function createWhatsAppReplyDeliverer(deps: {
     startedAt: number;
     preAskKeys: ReadonlySet<string>;
     voiceNote?: boolean;
+    acknowledgement?: string | null;
   }): Promise<void> {
     const { account, chatId, bot, rootRunId, primaryRunId, sliceIds, startedAt, preAskKeys } =
       input;
@@ -318,11 +301,14 @@ export function createWhatsAppReplyDeliverer(deps: {
 
     const after = await transcript(chatId);
     const sliceSet = new Set([rootRunId, primaryRunId, ...sliceIds]);
-    const reply = extractReplyAcrossSlices(
-      after.entries,
-      sliceSet,
-      sliceIds.at(-1) ?? primaryRunId,
-      resultLinks?.removals(chatId),
+    const reply = withoutAcknowledgement(
+      extractReplyAcrossSlices(
+        after.entries,
+        sliceSet,
+        sliceIds.at(-1) ?? primaryRunId,
+        resultLinks?.removals(chatId),
+      ),
+      input.acknowledgement,
     );
     const cards = extractTurnHtmlCards(after.entries, sliceSet);
     if (!reply && !cards.length && surfacedAsks.length) return;

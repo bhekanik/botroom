@@ -359,7 +359,6 @@ describe('WhatsApp security and lifecycle hardening', () => {
         ]),
       }),
       publicOrigin: () => 'https://botroom.example',
-      ackAfterMs: 5_000,
     });
 
     secretRuns.add('run-1');

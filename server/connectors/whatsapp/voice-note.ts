@@ -22,11 +22,13 @@ type SpeakVoice = {
       botId?: string | null;
       chatId?: string | null;
       signal?: AbortSignal | null;
+      fallbackAfterMs?: number;
     },
   ): Promise<{ bytes: Buffer; type: string } | { browser: true }>;
 };
 
 const FFMPEG_TIMEOUT_MS = 15_000;
+const FALLBACK_VOICE_AFTER_MS = 25_000;
 
 function extForAudioMime(mime: string): string {
   const base = mime.split(';')[0]!.trim().toLowerCase();
@@ -145,6 +147,7 @@ export function createWhatsAppVoiceNoteSynthesizer(
       botId,
       chatId,
       signal: signal ?? null,
+      fallbackAfterMs: FALLBACK_VOICE_AFTER_MS,
     });
     if (!('bytes' in audio) || !Buffer.isBuffer(audio.bytes)) {
       throw new ApplicationFailure(

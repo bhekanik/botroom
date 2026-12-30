@@ -10,6 +10,7 @@ import { ProviderKeys } from '../../server/vault/provider-keys.ts';
 import { Costs } from '../../server/spend/costs.ts';
 import { CostBudgets } from '../../server/spend/cost-budgets.ts';
 import { LIMITS, Voice } from '../../server/voice/voice.ts';
+import type { VoiceError } from '../../server/voice/speech-errors.ts';
 import { Store } from '../../server/store/store.ts';
 import { Execution } from '../../server/execution/execution.ts';
 import { createHttpApp } from '../../server/http/app.ts';
@@ -458,6 +459,49 @@ test('when the default fails the fallback is used; bad input never falls back; t
   assert.equal(
     ((await f.voice.speak(A, { text: 'Default works.' })) as Audio).provider,
     'gemini-tts',
+  );
+});
+
+test('a stalled first voice gives way to the fallback in time, and every failure is kept', async (t) => {
+  const f = await setup(t);
+  await f.voice.addKey(A, 'gemini', GEMINI_KEY);
+  await f.voice.addKey(A, 'elevenlabs', ELEVEN_KEY);
+  f.voice.configure(A, { ttsEngine: 'gemini-tts', ttsFallback: 'elevenlabs' });
+  const reach = f.voice.fetchImpl;
+  let released = false;
+  f.voice.fetchImpl = (input, init) =>
+    String(input).includes('/v1beta/interactions')
+      ? new Promise((_resolve, reject) => {
+          init!.signal!.addEventListener('abort', () => {
+            released = true;
+            reject(init!.signal!.reason);
+          });
+        })
+      : reach(input, init);
+  const keepAlive = setTimeout(() => {}, ROOMY_MS);
+  t.after(() => clearTimeout(keepAlive));
+  const audio = (await f.voice.speak(A, {
+    text: 'Fall back soon.',
+    fallbackAfterMs: 50,
+  })) as Audio;
+  assert.equal(audio.provider, 'elevenlabs');
+  assert.equal(released, true, 'the stalled request is cancelled');
+
+  f.voice.fetchImpl = async (input, init) =>
+    String(input).includes('/v1beta/interactions')
+      ? new Promise((_resolve, reject) => {
+          init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason));
+        })
+      : new Response('', { status: 429 });
+  await assert.rejects(
+    f.voice.speak(A, { text: 'Nothing answers.', fallbackAfterMs: 50 }),
+    (error: VoiceError) => {
+      assert.equal(error.code, 'timeout');
+      assert.equal(error.failures.length, 2);
+      assert.match(error.failures[0]!, /Gemini.*took too long/);
+      assert.match(error.failures[1]!, /ElevenLabs.*rate limiting/);
+      return true;
+    },
   );
 });
 

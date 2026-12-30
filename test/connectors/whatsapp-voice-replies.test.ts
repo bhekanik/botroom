@@ -7,9 +7,13 @@ import type {
   WhatsAppOutboundMediaPayload,
   WhatsAppTransportHandlers,
 } from '../../server/connectors/whatsapp/types.ts';
+import { VoiceError } from '../../server/voice/speech-errors.ts';
 import { withWhatsAppChannelSection } from '../../server/conversation/prompt/whatsapp-channel-context.ts';
 import { wireWhatsAppInbound } from '../../server/runtime/wire/whatsapp-inbound.ts';
-import { prepareVoiceReply } from '../../server/runtime/wire/whatsapp-voice-replies.ts';
+import {
+  prepareVoiceReply,
+  speechFailure,
+} from '../../server/runtime/wire/whatsapp-voice-replies.ts';
 
 const OGG_OPUS = Buffer.concat([
   Buffer.from('OggS'),
@@ -160,6 +164,10 @@ describe('WhatsApp voice replies', () => {
     assert.deepEqual(chat.texts, ['[PA]\nNothing is booked.']);
     assert.equal(chat.media.length, 0);
     assert.ok(chat.logs.some((line) => line.includes('speech provider is down')));
+
+    const both = new VoiceError('The first voice took too long.');
+    both.failures = ['One: took too long.', 'Two: limit reached.'];
+    assert.equal(speechFailure(both), 'One: took too long. Two: limit reached.');
   });
 
   it('never speaks an answer that used a secret', async (t) => {

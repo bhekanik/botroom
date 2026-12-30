@@ -66,6 +66,7 @@ export function usageReport(input: UsageReportInput) {
 
 function buildReport(
   {
+    costs,
     budgets,
     account,
     owner,
@@ -134,8 +135,14 @@ function buildReport(
     });
 
   const thisMonth = isCurrent ? null : tallies.month(account, zone, monthRange(current, zone));
+  const currentFrom = monthRange(current, zone).from;
+  const sharedKeySpend = (source?: string): Micros =>
+    account === budgets.owner
+      ? costs.viaOwnerTotal({ from: currentFrom, to: now + 1, source, metered: !source })
+      : 0;
   const spentThisMonth = (source: string): Micros =>
-    thisMonth ? thisMonth.spentUntil(now + 1, (spent) => spent === source) : tally.spent(source);
+    (thisMonth ? thisMonth.spentUntil(now + 1, (spent) => spent === source) : tally.spent(source)) +
+    sharedKeySpend(source);
   const budgetList: BudgetLine[] = [];
   if (caps.openrouterCap) {
     const cap = caps.openrouterCap(account),
@@ -177,10 +184,11 @@ function buildReport(
   }
 
   const overallCap = budgets.cap(account, OVERALL),
-    overallSpent = (thisMonth ?? tallies.month(account, zone, range)).spentUntil(
-      now + 1,
-      (_source, metered) => metered,
-    );
+    overallSpent =
+      (thisMonth ?? tallies.month(account, zone, range)).spentUntil(
+        now + 1,
+        (_source, metered) => metered,
+      ) + sharedKeySpend();
   const overall: OverallBudget = {
     capMicros: overallCap,
     spentMicros: overallSpent,
