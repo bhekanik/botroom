@@ -29,7 +29,7 @@ Ask a bot in a private 1:1 chat to place a call, for example: "Call Dishoom at +
 
 1. The bot invokes `phone_call_outbound` (`server/work/call-tools.ts`) with `toNumber`, `calleeName`, `goal`, optional `allowedDetails`, `canCommit` (defaults to `false`, inquire only), and optional `initialGreeting`.
 2. Before dialing, Botroom checks the owner boundary, rejects unattended or initiative runs, validates E.164 format, and creates an exact one-shot Pre-Call Approval Card in chat (`server/policy/outbound-phone-decision.ts`).
-3. Review the destination number, goal, commit scope, and allowed details on the card, then choose **Run once** or **Don't run**. Outbound calls never accept standing grants or remembered allow rules.
+3. Review the destination number, goal, commit scope, and allowed details on the card, then choose **Run once** or **Don't run**. The card stays open for 30 minutes after the bot finishes its turn. Only a tap on the card approves the call; a typed "I approve" does not. Outbound calls never accept standing grants or remembered allow rules.
 4. Approving the card resumes the same request automatically, spends the one-shot approval (`spendToolCard`), and dials the recipient.
 
 Every call prompt instructs the voice assistant to disclose early that it is an AI assistant calling on behalf of its owner (`DEFAULT_DISCLOSURE_PREFIX` in `server/voice/outbound-phone-rules.ts`, customizable in **Settings > Tools > Phone**).

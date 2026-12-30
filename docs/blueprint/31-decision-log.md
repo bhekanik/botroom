@@ -9319,3 +9319,10 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
   5. **`bookings` is a bundled skill** for anything booked with a business. It checks real availability before a call, books without a second question only when it is free to make and cancel, and starts the reply with whether it is booked.
 - **Options rejected:** (a) sharing every note with every bot, which removes the privacy boundary between bots; (b) returning the teammate's note text in the search, for the same reason; (c) a list of topics such as cars and doctors in code, which misses the next topic; (d) letting dreaming overwrite a saved line without asking.
 - **Verification:** `test/memory/teammate-notes.test.ts`, `test/memory/about-you-capture.test.ts`, and the scripted AU-68 and AU-69 runs in `test/workers/agent-replay.test.ts`. Both cases are recorded on the real model (`evals/cassettes/AU-68.json`, `AU-69.json`).
+
+### D-1294. A phone approval card stays open for thirty minutes after the slice, and only a tap approves it (BK, 2026-12-30, amends D-694)
+
+- **Why:** `carry` left `phone_call_outbound` out of D-694's thirty minutes, so a call card lasted only as long as its ten-minute slice. Two cards for one request expired before the person saw them.
+- **Rule:** a call card moves to thirty minutes from the end of its slice, like other tool cards. `public_research` and secret fills stay with their slice. A typed "I approve" does not approve a call: only a decision on the exact card does.
+- **Options rejected:** a typed approval, because a misread message would place a call that nobody can take back.
+- **See:** `server/policy/card-lifecycle.ts`, `test/voice/outbound-phone.test.ts`, [outbound phone calling](../outbound-phone.md).
