@@ -384,8 +384,8 @@ export class Calls {
     return this.transitionEnd(account, callId, reason, false);
   }
 
-  saveTranscript(input: SaveCallTranscriptInput): void {
-    saveCallTranscriptRow(this.db, {
+  saveTranscript(input: SaveCallTranscriptInput): string {
+    return saveCallTranscriptRow(this.db, {
       ...input,
       id: randomUUID(),
       endedAt: input.endedAt ?? this.now(),

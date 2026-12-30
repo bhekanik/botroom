@@ -19,6 +19,7 @@ export type SpeakInput = UsageTarget & {
   provider?: string | null;
   voice?: string | null;
   signal?: AbortSignal | null;
+  fallbackAfterMs?: number;
 };
 const CACHE_BYTES = 24 * 1024 * 1024,
   CACHE_MS = 30 * 60_000;
@@ -33,6 +34,7 @@ export async function speak(
     provider = null,
     voice: chosenVoice = null,
     signal,
+    fallbackAfterMs,
   }: SpeakInput,
 ) {
   signal?.throwIfAborted();
@@ -49,8 +51,15 @@ export async function speak(
     );
   return voice.runChain(
     ids,
-    (spec) => voice.speakWith(account, spec, text, { botId, chatId, voice: chosenVoice, signal }),
+    (spec, attemptSignal) =>
+      voice.speakWith(account, spec, text, {
+        botId,
+        chatId,
+        voice: chosenVoice,
+        signal: attemptSignal,
+      }),
     signal,
+    fallbackAfterMs,
   );
 }
 

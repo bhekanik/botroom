@@ -1887,7 +1887,7 @@ test('buildVoiceSystemPrompt lists live computers and apps and forbids denying c
     prompt,
     /Connected apps: Gmail, Google Calendar, GitHub, Home Assistant, Apple Health/,
   );
-  assert.match(prompt, /Never claim you lack a computer, browser, tool, or way to connect/);
+  assert.match(prompt, /never claim you lack a computer, browser, tool, or integration/i);
   assert.match(prompt, /Pending items waiting on BK/);
   assert.match(prompt, /Reply to HMRC penalty notice \(waiting on BK confirmation\)/);
   assert.doesNotMatch(prompt, /By the way, before you go/);
@@ -2112,6 +2112,7 @@ test('Fish Audio Realtime1-Mini suppresses repeated tool-wait fillers, resets on
       arguments: JSON.stringify({
         request: 'Give me a daily briefing',
         status_label: 'Checking your day',
+        execute_now: true,
       }),
     }),
   );
@@ -2383,11 +2384,11 @@ test('buildVoiceSystemPrompt includes visible teammate bots, keeps recent brief 
   assert.match(prompt, /Important tail detail about invoice verification and travel window\./);
   assert.match(prompt, /Mention pending items at most once per call/);
   assert.match(prompt, /never repeat an item you already mentioned on this call/i);
-  assert.match(prompt, /instead of narrowing it to calendar only/i);
+  assert.match(prompt, /to-do gathering exercise/i);
   assert.match(prompt, /mishears Botroom terms or product names phonetically/i);
-  assert.match(prompt, /record that update so it is not lost after the call/i);
-  assert.match(BOTROOM_ACT_TOOL.description, /rather than narrowing to calendar only/i);
-  assert.match(BOTROOM_ACT_TOOL.description, /recording new facts or partial updates/i);
+  assert.match(prompt, /post-call wrap-up will post a clean summary in chat/i);
+  assert.match(BOTROOM_ACT_TOOL.description, /strictly read-only and non-blocking/i);
+  assert.match(BOTROOM_ACT_TOOL.description, /execute_now: true ONLY when the caller explicitly/i);
 });
 
 test('buildVoiceSystemPrompt states clearly when no other bots have waiting items', async () => {
@@ -2611,22 +2612,14 @@ test('voice pending and teammate summaries filter out internal audits, monitors,
   assert.doesNotMatch(prompt, /Vendor dispute follow-up/);
   assert.match(prompt, /- OpsBot: Send monthly invoice/);
   assert.doesNotMatch(prompt, /Quarterly rate monitor/);
-  assert.match(prompt, /already sorted, handled, paid, or dismissed/i);
-  assert.match(prompt, /stop reminding them/i);
-  assert.match(prompt, /never just say "I'll drop it" without calling botroom_act/i);
-  assert.match(prompt, /let me look that up/i);
+  assert.match(prompt, /to-do gathering exercise/i);
+  assert.match(prompt, /execute_now: false/i);
+  assert.match(prompt, /execute_now: true/i);
+  assert.match(prompt, /while you keep going, and move straight on to the next item/i);
   assert.match(prompt, /that's everything/i);
   assert.match(
     prompt,
     /Never bring up a pending item or ask a question unasked when wrapping up or in the same turn/i,
-  );
-  assert.match(
-    prompt,
-    /Only call botroom_act to dismiss, close, defer, or mute an item when the caller explicitly named or confirmed that exact item in THIS call/i,
-  );
-  assert.match(
-    prompt,
-    /keep the botroom_act request focused on that exact question instead of turning it into a full multi-day sweep/i,
   );
   assert.match(prompt, /plain, everyday words/i);
 });
@@ -2687,21 +2680,18 @@ test('voice prompts cover dismissal persistence, stop phrases, opening tone, and
   const rules = callSystemPrompt('Base.', brief, 'briefing');
   assert.match(rules, /stop reminding me/i);
   assert.match(rules, /that's everything/i);
-  assert.match(rules, /confirm in a few words/i);
-  assert.match(
-    rules,
-    /Never call botroom_act to dismiss or close an item the caller did not explicitly name or confirm in this call/i,
-  );
+  assert.match(rules, /confirm clearly what you captured in one short sentence/i);
+  assert.match(rules, /include today's upcoming appointments or meetings/i);
+  assert.match(rules, /summarised in chat and carried out right after hangup/i);
 
-  assert.match(BOTROOM_ACT_TOOL.description, /stop reminding me/i);
-  assert.match(BOTROOM_ACT_TOOL.description, /let me look that up/i);
+  assert.match(BOTROOM_ACT_TOOL.description, /strictly read-only and non-blocking/i);
   assert.match(
     BOTROOM_ACT_TOOL.description,
-    /never infer a dismissal from recent chat context, garbled speech, or a cut-off sentence/i,
+    /immediately move on to the next topic without waiting/i,
   );
   assert.match(
     BOTROOM_ACT_TOOL.description,
-    /keep the request focused on that exact question instead of turning it into a full multi-day sweep/i,
+    /summarised in chat and executed automatically right after hangup/i,
   );
   assert.match(END_CALL_TOOL.description, /never raise a new pending item or question/i);
   assert.equal(DEFAULT_TOOL_CALL_TIMEOUT_MS, 45_000);
@@ -2802,11 +2792,11 @@ test('voice prompts cover dismissal persistence, stop phrases, opening tone, and
   assert.match(voiceBlock, /at most 2 tool rounds/);
   assert.match(voiceBlock, /Never call result_read to paginate/);
   assert.match(voiceBlock, /read today and tomorrow only/);
-  assert.match(voiceBlock, /4 to 6 short, spoken-ready plain sentences/);
+  assert.match(voiceBlock, /2 to 5 short, spoken-ready plain sentences/);
   assert.match(voiceBlock, /usage_cap/);
   assert.match(voiceBlock, /cloud_acquire/);
   assert.match(voiceBlock, /sequential --help/);
-  assert.match(voiceBlock, /stop reminding them/);
+  assert.match(voiceBlock, /summarised and handled after hangup/);
 });
 
 test('buildVoiceToolPrompt grounds drifted bridge requests with the caller verbatim transcript', () => {

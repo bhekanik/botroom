@@ -165,7 +165,6 @@ describe('WhatsApp voice notes, photos, documents, and unsupported media', () =>
         ],
       }),
       publicOrigin: () => 'https://botroom.example',
-      ackAfterMs: 5_000,
     });
 
     fake.connects[0]!.handlers.onInboundMessage!({
@@ -315,7 +314,6 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
         ],
       }),
       publicOrigin: () => 'https://botroom.example',
-      ackAfterMs: 5_000,
       multiSlicePollMs: 15,
     });
 
@@ -465,7 +463,6 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
         ],
       }),
       publicOrigin: () => 'https://botroom.example',
-      ackAfterMs: 5_000,
       multiSlicePollMs: 15,
       continuationWaitMs: 500,
     });

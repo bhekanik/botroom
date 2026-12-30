@@ -329,19 +329,31 @@ export function chain(
 export async function runChain<Result>(
   voice: Voice,
   ids: string[],
-  attempt: (spec: ProviderSpec) => Promise<Result>,
+  attempt: (spec: ProviderSpec, signal?: AbortSignal | null) => Promise<Result>,
   signal?: AbortSignal | null,
+  fallbackAfterMs?: number,
 ): Promise<Result | BrowserVoice> {
   let first: VoiceError | null = null;
-  for (const id of ids) {
+  const failures: string[] = [];
+  for (const [index, id] of ids.entries()) {
     signal?.throwIfAborted();
     if (id === 'browser') return { browser: true, reason: first?.message ?? null };
+    const spec = providerSpec(id)!;
+    const next = ids[index + 1];
+    const patience =
+      fallbackAfterMs !== undefined && next && next !== 'browser'
+        ? AbortSignal.timeout(fallbackAfterMs)
+        : null;
+    const attemptSignal = patience
+      ? AbortSignal.any(signal ? [signal, patience] : [patience])
+      : signal;
     try {
-      const result = await attempt(providerSpec(id)!);
+      const result = await attempt(spec, attemptSignal);
       signal?.throwIfAborted();
       return result;
-    } catch (error) {
+    } catch (caught) {
       signal?.throwIfAborted();
+      const error = patience?.aborted ? voice.unreachable(spec, caught) : caught;
       if (
         chainStep({
           aborted: false,
@@ -351,7 +363,9 @@ export async function runChain<Result>(
       )
         throw error;
       first ??= error as VoiceError;
+      failures.push(`${spec.label}: ${(error as VoiceError).message}`);
     }
   }
+  if (first) first.failures = failures;
   throw first;
 }

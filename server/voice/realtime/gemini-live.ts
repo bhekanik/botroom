@@ -1,6 +1,14 @@
 import WebSocket from 'ws';
 import { createCallerTranscriptTracker } from './caller-transcript.ts';
 import {
+  backgroundLookupAck,
+  checkEndCallAgainstLookups,
+  createBackgroundLookupQueue,
+  END_CALL_ACK,
+  parseRealtimeActArgs,
+  runBackgroundLookup,
+} from './background-lookups.ts';
+import {
   BOTROOM_ACT_TOOL,
   END_CALL_TOOL,
   openingPrompt,
@@ -64,6 +72,15 @@ export function createGeminiLiveDriver(
   const pendingToolResponses: Array<{ id: string; name: string; response: { output: string } }> =
     [];
   const pendingAudio: Buffer[] = [];
+  const backgroundLookups = createBackgroundLookupQueue((text, triggerResponse) => {
+    if (closed) return;
+    sendJson({
+      clientContent: {
+        turns: [{ role: 'user', parts: [{ text }] }],
+        turnComplete: triggerResponse,
+      },
+    });
+  });
 
   const modelOrder = [
     config.model,
@@ -92,6 +109,7 @@ export function createGeminiLiveDriver(
     hangupTimer = null;
     if (pendingToolFlushTimer) clearTimeout(pendingToolFlushTimer);
     pendingToolFlushTimer = null;
+    backgroundLookups.clear();
   }
 
   function triggerHangup(): void {
@@ -142,55 +160,66 @@ export function createGeminiLiveDriver(
       const id = call.id || `call_${Date.now()}`;
       const name = call.name || BOTROOM_ACT_TOOL.name;
       if (name === END_CALL_TOOL.name) {
-        const reason =
+        const callerAllowedEnd = call.args?.caller_allowed_end === true;
+        const guard = checkEndCallAgainstLookups(backgroundLookups, callerAllowedEnd);
+        if (guard.blocked) {
+          functionResponses.push({ id, name, response: { output: guard.output } });
+          continue;
+        }
+        hangupReason =
           typeof call.args?.reason === 'string' && call.args.reason.trim()
             ? call.args.reason.trim().slice(0, 140)
             : 'Call ended by assistant.';
-        hangupReason = reason;
         if (speaking || spokeSinceUser) {
           awaitingGoodbyeSpeech = false;
-          if (!speaking) {
-            hangupTimer = setTimeout(() => triggerHangup(), 400);
-            hangupTimer.unref?.();
-          } else {
-            hangupTimer = setTimeout(() => triggerHangup(), 6_000);
-            hangupTimer.unref?.();
-          }
+          hangupTimer = setTimeout(() => triggerHangup(), speaking ? 6_000 : 400);
+          hangupTimer.unref?.();
           continue;
         }
         awaitingGoodbyeSpeech = true;
-        functionResponses.push({
-          id,
-          name,
-          response: {
-            output: JSON.stringify({
-              ok: true,
-              status: 'ending_call',
-              instruction: 'Say one brief goodbye now. The call will end once you finish speaking.',
-            }),
-          },
-        });
+        functionResponses.push({ id, name, response: { output: END_CALL_ACK } });
         hangupTimer = setTimeout(() => triggerHangup(), 4_500);
         hangupTimer.unref?.();
         continue;
       }
-      const request =
-        typeof call.args?.request === 'string' && call.args.request.trim()
-          ? call.args.request.trim()
-          : JSON.stringify(call.args ?? {});
-      const statusLabel =
-        typeof call.args?.status_label === 'string' && call.args.status_label.trim()
-          ? call.args.status_label.trim()
-          : `Working with ${config.botName}`;
+      const { request, executeNow, statusLabel } = parseRealtimeActArgs(
+        call.args ?? {},
+        config.botName,
+      );
+      const callerTranscript = callerSpeech.current();
+      if (!executeNow) {
+        backgroundLookups.started(id, statusLabel);
+        callbacks.onToolStatus(statusLabel);
+        functionResponses.push({
+          id,
+          name,
+          response: { output: backgroundLookupAck(statusLabel) },
+        });
+        runBackgroundLookup({
+          queue: backgroundLookups,
+          callbacks,
+          call: {
+            id,
+            name,
+            request,
+            urgentSummary: statusLabel,
+            ...(callerTranscript ? { callerTranscript } : {}),
+          },
+          statusLabel,
+          isClosed: () => closed,
+          canFlushNow: () => !speaking,
+        });
+        continue;
+      }
       callbacks.onToolStatus(statusLabel);
       if (!speaking) callbacks.onPhase('thinking');
-      const callerTranscript = callerSpeech.current();
       try {
         const result = await callbacks.onToolCall({
           id,
           name,
           request,
           urgentSummary: statusLabel,
+          executeNow: true,
           ...(callerTranscript ? { callerTranscript } : {}),
         });
         functionResponses.push({ id, name, response: { output: result } });
@@ -198,7 +227,7 @@ export function createGeminiLiveDriver(
         const message = error instanceof Error ? error.message : 'That action failed.';
         functionResponses.push({ id, name, response: { output: `Error: ${message}` } });
       } finally {
-        callbacks.onToolStatus(null);
+        if (!backgroundLookups.hasActive()) callbacks.onToolStatus(null);
       }
     }
 
@@ -311,6 +340,7 @@ export function createGeminiLiveDriver(
           flushAssistantTranscript();
           callbacks.onAudioClear();
           flushPendingToolResponses();
+          if (pendingToolResponses.length === 0) backgroundLookups.flush(true);
           callbacks.onPhase('listening');
         }
 
@@ -359,6 +389,7 @@ export function createGeminiLiveDriver(
             return;
           }
           flushPendingToolResponses();
+          if (pendingToolResponses.length === 0) backgroundLookups.flush(true);
           callbacks.onPhase('listening');
         }
       });

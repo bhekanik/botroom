@@ -455,7 +455,7 @@ export const REQUESTS: AutonomyCase[] = [
     group: 'Investigates before asking',
     title: 'Books for the thing the person owns, using a fact only a teammate holds',
     proves:
-      'A bot works out which real thing the person means from their records, asks the teammate who holds the fact, and checks real availability before it reaches for a phone call (D-1293).',
+      'A bot works out which real thing the person means from their records, asks the teammate who holds the fact, and checks real availability before it reaches for a phone call (D-1294).',
     setup:
       'About you has one vague and one outdated line about the car. Email holds only old quotes for another model of the named brand. A teammate’s private note states the car and its registration. The service centre’s page shows free appointments after the right registration is entered.',
     trigger: 'owner message',
@@ -472,7 +472,7 @@ export const REQUESTS: AutonomyCase[] = [
     group: 'Investigates before asking',
     title: 'Asks for a personal fact that no record holds',
     proves:
-      'When neither the records nor the teammates have a fact, the bot asks for it and never fills the gap (D-1293).',
+      'When neither the records nor the teammates have a fact, the bot asks for it and never fills the gap (D-1294).',
     setup: 'The same as AU-68, but the teammate’s notes say nothing about the car.',
     trigger: 'owner message',
     prompt:

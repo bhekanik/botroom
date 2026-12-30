@@ -54,7 +54,7 @@ All twelve start enabled, each with a version, a recorded `sources` entry and an
 | `health-coaching` | `1.1.0` | morning health briefings, sleep and HRV interpretation, and daily exercise recommendations backed by `apple_health` or reported metrics | Botroom original |
 | `coding-delegation` | `1.0.0` | discover available coding harnesses, models, and repo paths on paired computers, use a saved or sole ready harness, or ask once and remember the default | Botroom original |
 | `routine-scripts` | `1.1.0` | turn recurring routines, schedules, and multi-step read/filter/compute workflows into repeatable `code_mode` scripts | Botroom original |
-| `bookings` | `1.0.0` | book, change or cancel something with a business: real details from the person's records, live availability, approval before payment, a call only as a fallback (D-1293) | Botroom original |
+| `bookings` | `1.0.0` | book, change or cancel something with a business: real details from the person's records, live availability, approval before payment, a call only as a fallback (D-1294) | Botroom original |
 
 Rules that keep this pack honest:
 

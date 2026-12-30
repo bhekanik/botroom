@@ -207,6 +207,9 @@ export function wireConversation(before: ConversationInput, late: Late) {
     scheduleEligible,
     submitSchedule,
     deliverSchedule,
+    appendVoiceTranscript,
+    startVoiceCallChat,
+    postCallSummary,
     scheduleAuthorityChanged,
     withdrawScheduleWrites,
     acknowledgementModel,
@@ -361,56 +364,11 @@ export function wireConversation(before: ConversationInput, late: Late) {
   });
   const runWake = wake.runWake;
   wake.runWake = async (item) => (await workControls.runDue(item)) ?? runWake(item);
-  const appendVoiceTranscript = async (
-    chatId: string,
-    role: 'user' | 'assistant',
-    text: string,
-    engine: string,
-  ): Promise<void> => {
-    const clean = text.trim();
-    if (!clean) return;
-    const chat = store.chat(chatId);
-    if (!chat) return;
-    const now = Date.now();
-    const conv = await conversation(chatId);
-    const model =
-      role === 'user'
-        ? [{ role: 'user' as const, content: clean, timestamp: now }]
-        : [
-            {
-              role: 'assistant' as const,
-              content: [{ type: 'text' as const, text: clean }],
-              api: 'openai-responses' as const,
-              provider: 'botroom-voice',
-              model: engine,
-              usage: {
-                input: 0,
-                output: 0,
-                cacheRead: 0,
-                cacheWrite: 0,
-                totalTokens: 0,
-                cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
-              },
-              stopReason: 'stop' as const,
-              timestamp: now,
-            },
-          ];
-    await conv.submit(
-      {
-        type: 'write',
-        entry: {
-          kind: 'botroom.voice_turn',
-          data: { role, engine, at: now },
-          model,
-        },
-      },
-      ctx,
-    );
-    await monitor(chatId);
-  };
   return {
     workControls,
     appendVoiceTranscript,
+    startVoiceCallChat,
+    postCallSummary,
     rawEntries,
     ownerlessDelegatedChat,
     recaps,

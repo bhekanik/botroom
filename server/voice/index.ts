@@ -9,7 +9,7 @@ export type {
   SpeechKind,
   SpeechRate,
 } from './speech-registry.ts';
-export { LIMITS, Voice } from './voice.ts';
+export { LIMITS, VoiceError, Voice } from './voice.ts';
 export { formatTextForCaramel, stripCaramelAnnotations } from './caramel-text.ts';
 export {
   NARRATION_POLICY_VERSION,
@@ -89,6 +89,7 @@ export { readSpeechCredential, resolveCallEngineChain } from './realtime/resolve
 export type { ConcreteCallEngine, ResolvedCallEngine } from './realtime/resolve-engine.ts';
 export { RealtimeVoiceRelay } from './realtime/relay.ts';
 export type { CreateRealtimeDriver, RealtimeVoiceRuntime } from './realtime/relay.ts';
-export { extractReplyAfterRun } from './realtime/call-turns.ts';
-export { preferredPersonName } from './realtime/call-context.ts';
+export { extractReplyAfterRun, textFromModelContent } from './realtime/call-turns.ts';
+export { buildPostCallWrapUpPrompt, formatCallTranscript } from './realtime/post-call.ts';
+export type { CallTranscriptTurn, PostCallSummaryInput } from './realtime/post-call.ts';
 export type { TranscriptEntryLike } from './realtime/call-turns.ts';

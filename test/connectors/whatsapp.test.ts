@@ -30,7 +30,6 @@ import type {
 import type { NativeAdmission } from '../../server/conversation/index.ts';
 import {
   routeWhatsAppBot,
-  whatsAppAckText,
   wireWhatsAppInbound,
 } from '../../server/runtime/wire/whatsapp-inbound.ts';
 
@@ -882,7 +881,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
     await whatsapp.close();
   });
 
-  it('marks the message read, keeps typing, says it is working, then still sends the answer', async () => {
+  it('marks the message read, keeps typing, sends the bot’s own opening line, then the answer', async () => {
     const db = new DatabaseSync(':memory:');
     db.exec('CREATE TABLE bot_aliases (name TEXT NOT NULL, botId TEXT NOT NULL)');
     const fake = createFakeTransport();
@@ -928,7 +927,13 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
           { kind: 'botroom.input', data: { runId: 'run-1' } },
           {
             byTaskId: 'task-1',
-            model: [{ role: 'assistant', stopReason: 'toolUse', content: [] }],
+            model: [
+              {
+                role: 'assistant',
+                stopReason: 'toolUse',
+                content: 'I’ll check which bills are due.',
+              },
+            ],
           },
           {
             byTaskId: 'task-2',
@@ -937,8 +942,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
         ],
       }),
       publicOrigin: () => null,
-      personName: () => 'Sam',
-      ackAfterMs: 20,
+      acknowledgementPollMs: 10,
       typingRefreshMs: 10,
     });
 
@@ -954,9 +958,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
 
     assert.deepEqual(fake.reads, [{ jid: '447700900123@s.whatsapp.net', id: 'wa-in-slow' }]);
     assert.equal(fake.sent.length, 1);
-    assert.equal(fake.sent[0]!.text, `[PA]\n${whatsAppAckText('wa-in-slow', 'Sam')}`);
-    assert.match(fake.sent[0]!.text, /\bSam\b/);
-    assert.doesNotMatch(whatsAppAckText('wa-in-slow'), /\bSam\b/);
+    assert.equal(fake.sent[0]!.text, '[PA]\nI’ll check which bills are due.');
     assert.ok(fake.presences.filter((p) => p.state === 'composing').length >= 3);
 
     finish();

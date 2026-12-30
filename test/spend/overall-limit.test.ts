@@ -184,6 +184,31 @@ test('the usage report carries the overall limit with this month’s metered spe
   );
 });
 
+test('the usage page counts what others spent on the owner’s keys, as the limit does', async () => {
+  const w = await world();
+  w.budgets.setOverall('owner', 1);
+  w.costs.record(paid('owner', 'speech', 600_000));
+  w.costs.record({ ...paid('account:b', 'speech', 390_000), meta: { via: 'owner' } });
+  w.costs.record({ ...paid('account:b', 'speech', 5_000_000) });
+  w.costs.record({ ...paid('account:b', 'speech', 5_000_000, MONTH - 1), meta: { via: 'owner' } });
+  const report = (account: string) =>
+    usageReport({
+      costs: w.costs,
+      budgets: w.budgets,
+      account,
+      owner: account === 'owner',
+      timezone: 'UTC',
+      now: NOW,
+    });
+  const mine = report('owner');
+  assert.equal(mine.overall.spentMicros, w.budgets.overallSpend('owner').spentMicros);
+  assert.equal(mine.overall.spentMicros, 990_000);
+  assert.equal(mine.budgets.find((row) => row.source === 'speech')!.spentMicros, 990_000);
+  assert.equal(mine.totals.moneyMicros, 600_000);
+  assert.equal(report('account:b').overall.spentMicros, 5_390_000);
+  assert.throws(() => w.budgets.assertOverall('owner', 20_000), OverallLimitError);
+});
+
 const TAVILY_KEY = 'tvly-dev-fixtureKey0123456789';
 const RECORDED = readFileSync(new URL('../fixtures/tavily-search.json', import.meta.url), 'utf8');
 async function withSearch() {

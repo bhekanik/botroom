@@ -315,10 +315,11 @@ export class Voice {
   }
   runChain<Result>(
     ids: string[],
-    attempt: (spec: ProviderSpec) => Promise<Result>,
+    attempt: (spec: ProviderSpec, signal?: AbortSignal | null) => Promise<Result>,
     signal?: AbortSignal | null,
+    fallbackAfterMs?: number,
   ) {
-    return providerCalls.runChain(this, ids, attempt, signal);
+    return providerCalls.runChain(this, ids, attempt, signal, fallbackAfterMs);
   }
 
   transcribe(...args: Rest<typeof dictation.transcribe>) {

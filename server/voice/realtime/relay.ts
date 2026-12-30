@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { WebSocket, WebSocketServer } from 'ws';
 import {
   callSystemPrompt,
@@ -17,15 +16,14 @@ import { createFishDuplexDriver } from './fish-duplex.ts';
 import { createOpenAiCompatibleRealtimeDriver } from './openai-realtime.ts';
 import { createStreamingCascadeDriver } from './streaming-cascade.ts';
 import { resolveCallEngineChain, type ResolvedCallEngine } from './resolve-engine.ts';
+import { collectRecentCallContext } from './background-lookups.ts';
+import { createRelayTurnRunner } from './relay-turn.ts';
 import {
   buildVoiceSystemPrompt,
   buildVoiceToolPrompt,
   DEFAULT_TOOL_CALL_TIMEOUT_MS,
-  extractReplyAfterRun,
-  liveTextFromDoc,
   resolveScheduledOpening,
   TOOL_TIMEOUT_HANDOFF,
-  waitForVoiceTurn,
   type RealtimeVoiceRuntime,
 } from './call-context.ts';
 
@@ -126,11 +124,15 @@ export class RealtimeVoiceRelay {
     let clientInputRate = CLIENT_INPUT_RATE;
     let activeEngine = 'call-cascade';
     let resolvedBotName = 'Assistant';
+    let resolvedPersonName: string | null = null;
+    let openingText: string | undefined;
     let activeCallId: string | null = null;
     let transcriptSaved = false;
     let hangupCloseTimer: ReturnType<typeof setTimeout> | null = null;
     const startedAt = Date.now();
     const transcriptTurns: Array<{ role: 'user' | 'assistant'; text: string; at: number }> = [];
+    const executedLive: string[] = [];
+    const inflightLookups = new Map<string, string>();
     const earlyAudio: Buffer[] = [];
     let earlyAudioBytes = 0;
     const toolCalls = new Set<AbortController>();
@@ -139,8 +141,10 @@ export class RealtimeVoiceRelay {
       if (transcriptSaved) return;
       transcriptSaved = true;
       if (transcriptTurns.length === 0) return;
+      const endedAt = Date.now();
+      let savedCallId: string | null = activeCallId;
       try {
-        this.runtime.calls?.saveTranscript?.({
+        const persisted = this.runtime.calls?.saveTranscript?.({
           account: params.account,
           callId: activeCallId,
           botId,
@@ -148,10 +152,32 @@ export class RealtimeVoiceRelay {
           chatId: params.chatId,
           engine: activeEngine,
           startedAt,
-          endedAt: Date.now(),
+          endedAt,
           turns: transcriptTurns,
         });
+        if (typeof persisted === 'string' && persisted.trim()) savedCallId = persisted;
       } catch {}
+      if (
+        this.runtime.postCallSummary &&
+        transcriptTurns.some((turn) => turn.role === 'user' && turn.text.trim().length > 0)
+      ) {
+        const durationSec = Math.max(1, Math.round((endedAt - startedAt) / 1000));
+        void this.runtime
+          .postCallSummary({
+            deskChatId: params.chatId,
+            account: params.account,
+            callId: savedCallId ?? randomUUID(),
+            botId,
+            botName: resolvedBotName,
+            personName: resolvedPersonName,
+            durationSec,
+            opening: openingText ?? null,
+            executedLive: [...executedLive],
+            unresolvedLookups: [...inflightLookups.values()],
+            turns: [...transcriptTurns],
+          })
+          .catch(() => {});
+      }
     };
 
     const sendJson = (payload: Record<string, unknown>) => {
@@ -246,65 +272,12 @@ export class RealtimeVoiceRelay {
       }
     });
 
-    const runBotroomTurn = async (
-      promptText: string,
-      onDeltaText: (fullSoFar: string) => void,
-      signal: AbortSignal,
-      timeoutMs?: number,
-    ): Promise<string> => {
-      const requestId = `voice_${randomUUID()}`;
-      let latestLive = '';
-      const pollLive = async () => {
-        if (signal.aborted || closed) return;
-        try {
-          const val = await this.runtime.monitor(params.chatId);
-          const text = liveTextFromDoc(val.docs?.['pi.live']);
-          if (
-            text &&
-            (!latestLive || (text.startsWith(latestLive) && text.length > latestLive.length))
-          ) {
-            latestLive = text;
-            onDeltaText(text);
-          }
-        } catch {}
-      };
-      let pollTimer: ReturnType<typeof setInterval> | null = null;
-      const stopPolling = () => {
-        if (pollTimer) clearInterval(pollTimer);
-        pollTimer = null;
-      };
-      signal.addEventListener('abort', stopPolling, { once: true });
-
-      try {
-        const admitted: { runId?: string } = {};
-        const accepted = await this.runtime.submit(params.chatId, promptText, requestId, null, {
-          source: 'owner',
-          words: 'person',
-          account: params.account,
-          onAdmitted: (native) => {
-            if (native.kind === 'run' && native.runId) admitted.runId = native.runId;
-          },
-        });
-        if (!signal.aborted && !closed) {
-          pollTimer = setInterval(() => {
-            void pollLive();
-          }, 120);
-        }
-        const waitPromise = Promise.resolve(accepted.wait(BACKGROUND_CONTEXT));
-        const outcome = await waitForVoiceTurn(waitPromise, signal, timeoutMs);
-        if (outcome === 'aborted') return '';
-        if (outcome === 'timeout') {
-          void waitPromise.catch(() => {});
-          return TOOL_TIMEOUT_HANDOFF;
-        }
-        const after = await this.runtime.transcript(params.chatId);
-        const committed = extractReplyAfterRun(after.entries, admitted.runId ?? accepted.id);
-        return committed || latestLive || 'Done.';
-      } finally {
-        stopPolling();
-        signal.removeEventListener('abort', stopPolling);
-      }
-    };
+    const runBotroomTurn = createRelayTurnRunner({
+      runtime: this.runtime,
+      deskChatId: params.chatId,
+      account: params.account,
+      isClosed: () => closed,
+    });
 
     sendJson({ type: 'phase', phase: 'connecting' });
 
@@ -315,6 +288,7 @@ export class RealtimeVoiceRelay {
       latestAssistantText,
     } = await buildVoiceSystemPrompt(this.runtime, params.account, params.chatId, botId);
     resolvedBotName = botName;
+    resolvedPersonName = personName;
     if (closed) return;
 
     const call = this.runtime.calls?.active(params.account);
@@ -322,6 +296,7 @@ export class RealtimeVoiceRelay {
       activeCallId = call.id;
     }
     const opening = resolveScheduledOpening(call, params.chatId, botId, latestAssistantText);
+    openingText = opening;
     const openingKind: OpeningKind | undefined = opening
       ? call?.trigger === 'schedule'
         ? 'briefing'
@@ -366,18 +341,33 @@ export class RealtimeVoiceRelay {
       onToolCall: async (call) => {
         const ac = new AbortController();
         toolCalls.add(ac);
-        const now = Date.now();
-        let recentUser: string | null = null;
-        for (let i = transcriptTurns.length - 1; i >= 0; i -= 1) {
-          const turn = transcriptTurns[i]!;
-          if (turn.role === 'user' && now - turn.at <= 20_000) {
-            recentUser = turn.text;
-            break;
-          }
-        }
-        const prompt = buildVoiceToolPrompt(call.request, call.callerTranscript ?? recentUser);
+        const { recentUser, recentDialogue } = collectRecentCallContext(
+          transcriptTurns,
+          Date.now(),
+        );
+        const executeNow = call.executeNow === true;
+        const prompt = buildVoiceToolPrompt(
+          call.request,
+          call.callerTranscript ?? recentUser,
+          recentDialogue,
+          { executeNow, opening: openingText ?? null },
+        );
+        if (!executeNow) inflightLookups.set(call.id, call.request.slice(0, 200));
         try {
-          return await runBotroomTurn(prompt, () => {}, ac.signal, this.toolTimeoutMs);
+          const result = await runBotroomTurn(
+            prompt,
+            () => {},
+            ac.signal,
+            this.toolTimeoutMs,
+            executeNow ? 'act' : 'lookup',
+          );
+          if (!executeNow && result && result !== TOOL_TIMEOUT_HANDOFF) {
+            inflightLookups.delete(call.id);
+          }
+          if (executeNow && result && result !== TOOL_TIMEOUT_HANDOFF) {
+            executedLive.push(`${call.request.slice(0, 160)} -> ${result.slice(0, 220)}`);
+          }
+          return result;
         } finally {
           toolCalls.delete(ac);
         }

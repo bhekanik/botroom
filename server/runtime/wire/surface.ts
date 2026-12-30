@@ -4,7 +4,6 @@ import { wireClose } from './surface-close.ts';
 import { wireWhatsAppInbound } from './whatsapp-inbound.ts';
 import { createWhatsAppVoiceNoteSynthesizer } from '../../connectors/index.ts';
 import { WORKSPACE_OWNER } from '../../access/index.ts';
-import { preferredPersonName } from '../../voice/index.ts';
 import { inferBotProfile } from '../../../contracts/index.ts';
 import { buildBotGreetingPrompt, suggestBotProfile, summarizeBotPeer } from '../../bots/index.ts';
 import { attachEndings } from '../../work/index.ts';
@@ -106,6 +105,8 @@ export function wireSurface(before: SurfaceInput, late: Late) {
     monitor,
     transcript,
     appendVoiceTranscript,
+    startVoiceCallChat,
+    postCallSummary,
     inputEvidence,
     recallSource,
     knowledgeSources,
@@ -201,23 +202,6 @@ export function wireSurface(before: SurfaceInput, late: Late) {
       }),
     transcript,
     publicOrigin: () => pagesConfig.appOrigin || process.env.BOTROOM_PUBLIC_ORIGIN || null,
-    personName: (account, chatId) => {
-      let accountName: string | null = null;
-      try {
-        accountName =
-          late
-            .people()
-            .find((entry) => entry.key === account)
-            ?.name?.trim() || null;
-      } catch {}
-      let aboutBlock: string | null = null;
-      try {
-        if (aboutYou.applies(chatId, account).used) {
-          aboutBlock = aboutYou.promptBlock(account, accountName) ?? null;
-        }
-      } catch {}
-      return preferredPersonName(accountName, aboutBlock);
-    },
   });
   return {
     pendingTeammateTask: (chatId: string) => before.delegatedRuns.pendingTeammates(chatId)(chatId),
@@ -436,6 +420,8 @@ export function wireSurface(before: SurfaceInput, late: Late) {
     monitor,
     submit,
     appendVoiceTranscript,
+    startVoiceCallChat,
+    postCallSummary,
     retryTurn,
     saveFile: savedFiles.save,
     knowledgeSources,
