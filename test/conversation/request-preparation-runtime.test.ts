@@ -415,7 +415,27 @@ test('live voice botroom_act turns skip understanding and inject live voice call
   assert.match(voiceExecutor, /<live_voice_call>/);
   assert.match(voiceExecutor, /live phone call/i);
   assert.match(voiceExecutor, /never run public web searches or paired computer shell commands/i);
-  assert.match(voiceExecutor, /already sorted, handled, paid, or dismissed/i);
+  assert.match(voiceExecutor, /summarised and handled after hangup/i);
+
+  const lookupOutcome = await (
+    await h.runtime.submit(
+      h.chat.id,
+      'Check if there is a template email.',
+      `voice_lookup_${randomUUID()}`,
+      null,
+      {
+        source: 'owner',
+        words: 'person',
+        account: 'owner',
+      },
+    )
+  ).wait(ctx);
+  assert.equal(lookupOutcome.status, 'done');
+  assert.equal(h.calls.filter((call) => call.kind === 'understanding').length, 0);
+  const lookupCalls = h.calls.filter((call) => call.kind === 'conversation');
+  assert.equal(lookupCalls.length, 2);
+  const lookupExecutor = `${lookupCalls[1]!.system}\n${JSON.stringify(lookupCalls[1]!.messages)}`;
+  assert.match(lookupExecutor, /silent read-only background lookup/i);
 
   const textOutcome = await (
     await h.runtime.submit(h.chat.id, 'Write a detailed summary.', `text_${randomUUID()}`, null, {
@@ -426,7 +446,7 @@ test('live voice botroom_act turns skip understanding and inject live voice call
   ).wait(ctx);
   assert.equal(textOutcome.status, 'done');
   const textCalls = h.calls.filter((call) => call.kind === 'conversation');
-  assert.equal(textCalls.length, 2);
-  const textExecutor = `${textCalls[1]!.system}\n${JSON.stringify(textCalls[1]!.messages)}`;
+  assert.equal(textCalls.length, 3);
+  const textExecutor = `${textCalls[2]!.system}\n${JSON.stringify(textCalls[2]!.messages)}`;
   assert.doesNotMatch(textExecutor, /<live_voice_call>/);
 });
