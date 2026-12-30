@@ -1,9 +1,7 @@
 import WebSocket from 'ws';
 import {
-  BOTROOM_ACT_TOOL,
   CLIENT_INPUT_RATE,
   CLIENT_OUTPUT_RATE,
-  END_CALL_TOOL,
   openingPrompt,
   resamplePcm16,
   type RealtimeCallbacks,
@@ -20,6 +18,8 @@ import {
 } from './openai-session.ts';
 import { createToolWaitGate } from './tool-wait-gate.ts';
 import { createCallerTranscriptTracker } from './caller-transcript.ts';
+import { createBackgroundLookupQueue } from './background-lookups.ts';
+import { handleOpenAiFunctionCall } from './openai-tool-calls.ts';
 
 export function createOpenAiCompatibleRealtimeDriver(
   variant: RealtimeProviderVariant,
@@ -32,6 +32,8 @@ export function createOpenAiCompatibleRealtimeDriver(
   let closed = false;
   let ready = false;
   let speaking = false;
+  let userSpeaking = false;
+  let responseInFlight = false;
   let spokeSinceUser = false;
   const callerSpeech = createCallerTranscriptTracker();
   let assistantTranscript = '';
@@ -46,6 +48,20 @@ export function createOpenAiCompatibleRealtimeDriver(
   const { isGrok, isFish, providerName, missingKeyMessage, wsBase, uniqueModels } =
     resolveOpenAiCompatibleProvider(variant, config.model);
   const toolWaitGate = createToolWaitGate(isFish);
+  const backgroundLookups = createBackgroundLookupQueue((text, triggerResponse) => {
+    if (closed) return;
+    sendJson({
+      type: 'conversation.item.create',
+      item: {
+        type: 'message',
+        role: 'user',
+        content: [{ type: 'input_text', text }],
+      },
+    });
+    if (triggerResponse && !isFish && !speaking && !userSpeaking && !responseInFlight) {
+      sendJson({ type: 'response.create' });
+    }
+  });
 
   function sendJson(payload: unknown): void {
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -59,6 +75,7 @@ export function createOpenAiCompatibleRealtimeDriver(
     if (pendingToolFlushTimer) clearTimeout(pendingToolFlushTimer);
     pendingToolFlushTimer = null;
     callerSpeech.reset();
+    backgroundLookups.clear();
   }
 
   function flushAssistantTranscript(): void {
@@ -102,7 +119,7 @@ export function createOpenAiCompatibleRealtimeDriver(
 
   function deliverToolOutput(callId: string, output: string): void {
     if (closed) return;
-    if (speaking) {
+    if (speaking || (responseInFlight && !isFish)) {
       pendingToolOutputs.push({ callId, output });
       if (!pendingToolFlushTimer) {
         pendingToolFlushTimer = setTimeout(() => {
@@ -117,83 +134,38 @@ export function createOpenAiCompatibleRealtimeDriver(
     if (!isFish) sendJson({ type: 'response.create' });
   }
 
-  async function handleFunctionCall(event: RealtimeServerEvent): Promise<void> {
-    const id = event.call_id || `call_${Date.now()}`;
-    const name = event.name || BOTROOM_ACT_TOOL.name;
-    let parsed: Record<string, unknown> = {};
-    try {
-      parsed = event.arguments ? (JSON.parse(event.arguments) as Record<string, unknown>) : {};
-    } catch {
-      parsed = { request: event.arguments ?? '' };
-    }
+  function flushIdleOutputs(): void {
+    if (responseInFlight) return;
+    flushPendingToolOutputs();
+    if (!userSpeaking && pendingToolOutputs.length === 0) backgroundLookups.flush(true);
+  }
 
-    if (name === END_CALL_TOOL.name) {
-      const reason =
-        typeof parsed.reason === 'string' && parsed.reason.trim()
-          ? parsed.reason.trim().slice(0, 140)
-          : 'Call ended by assistant.';
-      hangupReason = reason;
-      if (speaking || spokeSinceUser) {
-        awaitingGoodbyeSpeech = false;
-        if (!speaking) {
-          hangupTimer = setTimeout(() => triggerHangup(), 400);
+  function handleFunctionCall(event: RealtimeServerEvent): Promise<void> {
+    return handleOpenAiFunctionCall(
+      {
+        config,
+        callbacks,
+        isFish,
+        toolWaitGate,
+        callerSpeech,
+        backgroundLookups,
+        isClosed: () => closed,
+        isSpeaking: () => speaking,
+        isUserSpeaking: () => userSpeaking,
+        isResponseInFlight: () => responseInFlight,
+        hasSpokenSinceUser: () => spokeSinceUser,
+        sendJson,
+        sendToolOutputNow,
+        deliverToolOutput,
+        scheduleEndCall: (reason, awaitingGoodbye, delayMs) => {
+          hangupReason = reason;
+          awaitingGoodbyeSpeech = awaitingGoodbye;
+          hangupTimer = setTimeout(() => triggerHangup(), delayMs);
           hangupTimer.unref?.();
-        } else {
-          hangupTimer = setTimeout(() => triggerHangup(), 6_000);
-          hangupTimer.unref?.();
-        }
-        return;
-      }
-      awaitingGoodbyeSpeech = true;
-      sendToolOutputNow(
-        id,
-        JSON.stringify({
-          ok: true,
-          status: 'ending_call',
-          instruction: 'Say one brief goodbye now. The call will end once you finish speaking.',
-        }),
-      );
-      if (!isFish) sendJson({ type: 'response.create' });
-      hangupTimer = setTimeout(() => triggerHangup(), 4_500);
-      hangupTimer.unref?.();
-      return;
-    }
-
-    const request =
-      typeof parsed.request === 'string' && parsed.request.trim()
-        ? parsed.request.trim()
-        : JSON.stringify(parsed);
-    const statusLabel =
-      typeof parsed.status_label === 'string' && parsed.status_label.trim()
-        ? parsed.status_label.trim()
-        : `Working with ${config.botName}`;
-
-    toolWaitGate.toolStarted(speaking);
-    callbacks.onToolStatus(statusLabel);
-    if (!speaking) callbacks.onPhase('thinking');
-    await callerSpeech.waitForFinal(900, () => closed);
-    if (closed) {
-      if (toolWaitGate.toolFinished()) callbacks.onToolStatus(null);
-      return;
-    }
-    const callerTranscript = callerSpeech.current();
-    let output: string;
-    try {
-      output = await callbacks.onToolCall({
-        id,
-        name,
-        request,
-        urgentSummary: statusLabel,
-        ...(callerTranscript ? { callerTranscript } : {}),
-      });
-    } catch (error) {
-      output = `Error: ${error instanceof Error ? error.message : 'Action failed.'}`;
-    } finally {
-      if (toolWaitGate.toolFinished()) callbacks.onToolStatus(null);
-    }
-
-    if (closed) return;
-    deliverToolOutput(id, output);
+        },
+      },
+      event,
+    );
   }
 
   function sendAudioChunk(pcm16k: Buffer): void {
@@ -288,11 +260,14 @@ export function createOpenAiCompatibleRealtimeDriver(
         }
 
         if (type === 'response.created') {
+          responseInFlight = true;
           toolWaitGate.responseCreated();
           return;
         }
 
         if (type === 'input_audio_buffer.speech_started') {
+          userSpeaking = true;
+          responseInFlight = false;
           callerSpeech.speechStarted();
           spokeSinceUser = false;
           toolWaitGate.resetOnBargeIn();
@@ -307,7 +282,9 @@ export function createOpenAiCompatibleRealtimeDriver(
         }
 
         if (type === 'input_audio_buffer.speech_stopped') {
+          userSpeaking = false;
           spokeSinceUser = false;
+          backgroundLookups.flush(false);
           callbacks.onPhase('thinking');
           return;
         }
@@ -355,6 +332,7 @@ export function createOpenAiCompatibleRealtimeDriver(
           type === 'response.audio.done' ||
           type === 'response.done'
         ) {
+          if (type === 'response.done') responseInFlight = false;
           if (type === 'response.done' && event.response?.status === 'failed') {
             const detail =
               event.response.status_details?.error?.message?.trim() ||
@@ -363,7 +341,7 @@ export function createOpenAiCompatibleRealtimeDriver(
           }
           const { suppressed } = toolWaitGate.finishResponse();
           if (suppressed) {
-            flushPendingToolOutputs();
+            flushIdleOutputs();
             callbacks.onPhase(toolWaitGate.hasActiveTool() ? 'thinking' : 'listening');
             return;
           }
@@ -380,7 +358,7 @@ export function createOpenAiCompatibleRealtimeDriver(
             triggerHangup();
             return;
           }
-          flushPendingToolOutputs();
+          flushIdleOutputs();
           callbacks.onPhase(toolWaitGate.hasActiveTool() ? 'thinking' : 'listening');
           return;
         }

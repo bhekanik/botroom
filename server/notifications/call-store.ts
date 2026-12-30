@@ -141,7 +141,7 @@ export type SaveCallTranscriptInput = {
 export function saveCallTranscriptRow(
   db: DatabaseSync,
   input: SaveCallTranscriptInput & { id: string; endedAt: number },
-): void {
+): string {
   const transcriptJson = serializeCallTranscript(input.turns);
   const engine = input.engine.trim().slice(0, 64) || null;
   if (input.callId) {
@@ -152,10 +152,10 @@ export function saveCallTranscriptRow(
       db.prepare("DELETE FROM calls WHERE status='ended' AND endedAt<?").run(
         input.endedAt - CALL_RETENTION_MS,
       );
-      return;
+      return input.callId;
     }
   }
-  if (!transcriptJson) return;
+  if (!transcriptJson) return input.callId ?? input.id;
   db.prepare(
     `INSERT INTO calls (id, account, botId, botName, chatId, trigger, target, status, endReason, createdAt, answeredAt, endedAt, transcriptJson, engine)
      VALUES (?,?,?,?,?, 'user_call', ?, 'ended', 'completed', ?, ?, ?, ?, ?)`,
@@ -175,6 +175,7 @@ export function saveCallTranscriptRow(
   db.prepare("DELETE FROM calls WHERE status='ended' AND endedAt<?").run(
     input.endedAt - CALL_RETENTION_MS,
   );
+  return input.id;
 }
 
 export function readCallById(db: DatabaseSync, callId: string): CallRow | undefined {

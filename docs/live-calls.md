@@ -23,14 +23,15 @@ On iPhone and Mac, `LiveCallScreen` takes over the conversation view with the bo
 
 `LiveCallScreen` streams both your words and the bot's reply below the face as you talk. Select **Transcript** to hide or reopen the live transcript without ending the call. Speaking over the bot finalises its interrupted line and opens a fresh turn in place. Select **Chat** to peek at the conversation thread while the call stays active, and tap the top banner to return.
 
-While the bot runs a live lookup, it says at most one short waiting line and stays quiet until the answer returns (unless you speak again). Lookups during a call aim for a short spoken summary. If a deeper lookup takes longer than 45 seconds, the bot tells you it is finishing in the background and posts the full answer in chat once it completes.
+Calls stay separate from your chat thread. While you speak, nothing is posted into the conversation chat, and the bot treats the call primarily as a conversation and to-do gathering session rather than starting background actions mid-call.
 
-During a call, the bot only lists items that are waiting on you. Botroom leaves out the bot's own checks, scheduled follow-ups and items that wait only on a company or another bot. The bot's call instructions also cover two more cases:
+- **Silent background lookups:** If the bot needs to check a live fact during the call (such as an email, calendar, task list, or memory), it runs a silent read-only lookup off-chat while the call moves on to the next item, and reports back as soon as the result arrives. The bot will not end the call while a promised lookup is still running or unreported unless you explicitly tell it to hang up and leave the answer in chat.
+- **Actions wait until after hangup (unless you ask now):** Decisions, dismissals, deferrals, and follow-up tasks are gathered during the call without launching mid-call writes, unless you explicitly say to do an action right now on the call.
+- **Post-call summary and follow-up:** When the call finishes, the server keeps the full call transcript separately for 30 days on `calls.transcriptJson`, and the bot reads that complete transcript to post one clean call summary in chat and carry out the gathered actions.
 
-- If you say an item is already sorted, paid or not needed, the bot saves that on the item before it moves on.
-- If you ask about a Botroom item, brief or schedule, the bot answers from Botroom's own records. It does not search the web or run commands on your computers for this.
+During a call, the bot only lists items that are waiting on you. Botroom leaves out the bot's own checks, scheduled follow-ups and items that wait only on a company or another bot.
 
-To finish a call, select **End**, say goodbye, or ask the bot to hang up. On speech-to-speech engines, the bot finishes its closing line and ends the call through `end_call`. Spoken call turns stay out of text chat bubbles so the thread stays clean, and the server keeps the call transcript for 30 days on `calls.transcriptJson` so nightly Dream passes can remember what you discussed.
+To finish a call, select **End**, say goodbye, or ask the bot to hang up. On speech-to-speech engines, the bot finishes its closing line and ends the call through `end_call`.
 
 On iPhone, two-way calls use Bluetooth HFP only (`CallCoordinator.swift`), so AirPods carry both playback and your microphone instead of falling back to the handset mic.
 
@@ -68,7 +69,7 @@ with a general briefing. Include what needs my attention today.
 
 Botroom saves the schedule straight away and shows it in the chat. Check the days, time zone and **call me** delivery there. If the bot had to read mail or a web page first, it shows a card for you to approve instead. On the web, open the bot’s **Work > Schedules** to review or pause the schedule.
 
-At noon the PA starts work. Once the reply reaches chat, Botroom tries to ring. When you answer, the bot greets you and asks if you have a few minutes. If you say yes, it goes through the items that need you one at a time, most urgent first, and waits for your answer after each one. Any decision, deferral, or "stop reminding me" instruction is saved back to the bot or teammate that owns the item. It skips items that need nothing from you unless you ask what else there is. If you are busy, it offers to leave the brief in chat or call back. If you say you want to stop or say "that's everything", it says goodbye without raising more items. The full brief stays in chat.
+At noon the PA starts work. Once the reply reaches chat, Botroom tries to ring. When you answer, the bot greets you and asks if you have a few minutes. If you say yes, it goes through the items that need you one at a time, most urgent first (including today's upcoming appointments), and gathers your decisions and follow-ups without posting mid-call chat messages. If it needs to check an email or calendar live, it runs a silent read-only lookup in the background while moving on to the next item. Once you hang up, the full recorded transcript is processed in one wrap-up pass that posts a call summary in chat and carries out every gathered decision and follow-up. If you are busy, it offers to leave the brief in chat or call back. If you say you want to stop or say "that's everything", it says goodbye without raising more items. The full brief stays in chat.
 
 With the **Fish Audio Live** and **Streaming Cascade** engines, the bot still checks in first, but it may cover several items in one turn.
 

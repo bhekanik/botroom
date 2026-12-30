@@ -128,6 +128,8 @@ export type SurfaceInput = Pick<Supplied, 'directory'> &
     | 'monitor'
     | 'transcript'
     | 'appendVoiceTranscript'
+    | 'startVoiceCallChat'
+    | 'postCallSummary'
   > &
   Pick<
     AdmissionStage,

@@ -1,5 +1,6 @@
 import type { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Voice } from '../voice.ts';
+import type { CallTranscriptTurn, PostCallSummaryInput } from './post-call.ts';
 import {
   DEFAULT_TOOL_CALL_TIMEOUT_MS,
   TOOL_TIMEOUT_HANDOFF,
@@ -50,8 +51,10 @@ export type RealtimeVoiceRuntime = {
       startedAt: number;
       endedAt?: number;
       turns: Array<{ role: 'user' | 'assistant'; text: string; at: number }>;
-    }) => void;
+    }) => string | void;
   } | null;
+  startVoiceCallChat?: (deskChatId: string, account: string, title?: string) => Promise<string>;
+  postCallSummary?: (input: PostCallSummaryInput) => Promise<void>;
   store: {
     chat: (chatId: string) => { id: string; botId: string; title?: string | null } | undefined;
     bot: (botId: string) => { id: string; name: string; instructions?: string | null } | undefined;
@@ -207,17 +210,44 @@ function capabilitySummary(
 export function buildVoiceToolPrompt(
   callRequest: string,
   callerTranscript?: string | null,
+  recentDialogue?: readonly CallTranscriptTurn[],
+  options?: { executeNow?: boolean; opening?: string | null },
 ): string {
   const cleanRequest = callRequest.trim();
   const cleanCaller = (callerTranscript ?? '').replace(/\s+/g, ' ').trim();
-  if (!cleanCaller || cleanCaller.length < 4) return cleanRequest;
   const norm = (s: string) =>
     s
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, ' ')
       .trim();
-  if (norm(cleanCaller) === norm(cleanRequest)) return cleanRequest;
-  return `Caller said (verbatim live voice transcript): ${JSON.stringify(cleanCaller)}\n\nVoice bridge summary: ${cleanRequest}\n\nFollow what the caller actually asked in their spoken words above. If the voice bridge summary drifted to an unrelated topic, address, device, or earlier chat turn that the caller did not mention, ignore the drifted summary and answer the caller's actual request.`;
+  const parts: string[] = [];
+  if (cleanCaller && cleanCaller.length >= 4 && norm(cleanCaller) !== norm(cleanRequest)) {
+    parts.push(
+      `Caller said (verbatim live voice transcript): ${JSON.stringify(cleanCaller)}`,
+      `Voice bridge summary: ${cleanRequest}`,
+      "Follow what the caller actually asked in their spoken words above. If the voice bridge summary drifted to an unrelated topic, address, device, or earlier chat turn that the caller did not mention, ignore the drifted summary and answer the caller's actual request.",
+    );
+  } else {
+    parts.push(cleanRequest);
+  }
+  if (recentDialogue && recentDialogue.length > 0) {
+    const lines = recentDialogue
+      .slice(-6)
+      .map((turn) => `${turn.role === 'user' ? 'Caller' : 'Assistant'}: ${turn.text.trim()}`)
+      .filter((line) => !line.endsWith(':'));
+    if (lines.length > 0) {
+      parts.push(`<recent_call_dialogue>\n${lines.join('\n')}\n</recent_call_dialogue>`);
+    }
+  }
+  if (options?.opening?.trim()) {
+    parts.push(
+      `<call_briefing_context>\n${options.opening.trim().slice(0, 1_500)}\n</call_briefing_context>`,
+    );
+  }
+  if (options?.executeNow) {
+    parts.push('The caller explicitly asked to execute this action immediately during the call.');
+  }
+  return parts.join('\n\n');
 }
 
 export function preferredPersonName(
@@ -370,10 +400,11 @@ export async function buildVoiceSystemPrompt(
   const sections: string[] = [
     `You are ${botName}, speaking on a live phone call with ${personRef} inside Botroom. You already know and work with ${personRef} every day.`,
     'Speak like a familiar, trusted personal assistant and colleague, never like a call centre or a stranger. Never say "Thanks for calling", "This is your assistant", or formally re-introduce yourself on every call. Keep replies warm, natural, and concise — 1 to 3 short spoken sentences per turn unless asked to explain more. Never output markdown, bullet lists, or raw URLs when speaking.',
-    'Whenever the person asks you to check real-time information, email, calendar, Home Assistant, files, web search, computers, browser tasks, other bots, remember a fact, or take any action, call the botroom_act tool. Always ground botroom_act requests strictly in what the caller actually said in this turn — never invent a lookup from background notes, addresses, devices, or earlier unrelated chat turns. Never claim you lack a computer, browser, tool, or way to connect a service from memory alone; if the caller asks what you can access, whether you have a computer, or how to connect an app or account, call botroom_act so the full assistant runtime can check and give an accurate answer. When the caller explicitly asks for today\'s full brief or a daily rundown, check Recent conversation context first so you can summarize a brief already in chat right away; if you need to call botroom_act for a full brief, pass the full broad request (latest brief, calendar, urgent emails/messages, tasks, and pending items) instead of narrowing it to calendar only. When the caller asks a focused question (such as what recent bot notifications are about or whether a specific item needs action), keep the botroom_act request focused on that exact question instead of turning it into a full multi-day sweep. Whenever the caller explicitly shares a new fact, confirmation, or partial clue about an open work item or pending question (even if incomplete) — or says an item from the brief or pending list is already sorted, handled, paid, or dismissed, or defers it, asks to handle it themselves, or tells you to stop reminding them about it ("leave that to me", "I\'ll sort it", "stop reminding me", "drop it"), even if owned by a teammate bot — call botroom_act immediately without a waiting line to record that update so it is not lost after the call; never just say "I\'ll drop it" without calling botroom_act. Only call botroom_act to dismiss, close, defer, or mute an item when the caller explicitly named or confirmed that exact item in THIS call — never infer a dismissal from recent chat history, garbled speech, or a cut-off sentence. For quick requests like sending a short message, noting a fact, recording a dismissal, or adding a task, call botroom_act right away without saying "hold on", "one minute", "let me look that up", or "let me check on that"; if you say anything before a write or update, match the action ("Noting that now" or "Adding that now"). After botroom_act records an update, briefly confirm in a few words before moving on. Only when a request clearly needs a slower multi-step lookup, say at most one short waiting line once for that turn, then stay silent until the result comes back or the caller speaks again. Never repeat filler lines like "one minute" or "hang tight" while waiting.',
+    'Treat a live phone call primarily as a fast, natural conversation and to-do gathering exercise. Do NOT immediately start executing non-read-only work during the call — do not save decisions or dismissals, update work items, edit calendars, send messages, acquire cloud computers, or delegate follow-ups while speaking UNLESS the caller explicitly tells you to do it right now (for example "do that now", "send it now", or "turn that on right now"). When the caller gives a decision, confirmation, dismissal, deferral, or follow-up task, simply confirm what you captured in one short spoken sentence and move on to the next item; the full call transcript is recorded separately, and right after hangup a post-call wrap-up will post a clean summary in chat and carry out every gathered action automatically. When you need to check real-time facts during the call (email, calendar, To Do, memory, knowledge, files, web search, Home Assistant state, or what tools you have), call botroom_act with execute_now: false. Read-only lookups run silently in the background without pausing the call: immediately say in one short sentence that you are checking that while you keep going, and move straight on to the next item or topic (for example, "Okay, while I check that, let\'s look at the next item."). When the background lookup finishes, share the answer briefly in 1 to 2 sentences at the next natural pause. Set execute_now: true on botroom_act ONLY when the caller explicitly asks for a non-read-only action to run immediately on the call. Always ground botroom_act requests strictly in what the caller actually asked in this call, and never claim you lack a computer, browser, tool, or integration from memory alone.',
     'Live phone speech-to-text sometimes mishears Botroom terms or product names phonetically (for example "bots" heard as "pots" or "box", or a service name split into similar-sounding words). Interpret ambiguous phrases in the context of Botroom, the teammate bots listed under Other bots in this workspace, and the caller\'s connected tools. If the caller asks whether other bots have anything for them, answer from Other bots in this workspace and call botroom_act if they want a live check with a teammate. If the caller says you misunderstood or asks what you are talking about (for example "what are you talking about?" or "that\'s not what I asked"), never repeat the wrong answer — apologise briefly and either ask them to repeat in one short sentence or call botroom_act using what they actually asked earlier in this call.',
     'If the person has said they want to stop, leave it there, or are done, do not bring up pending items or anything new (this includes wrap-up replies like "that\'s everything", "nothing else", or "I\'m good"): say a short goodbye and call end_call. Never bring up a pending item or ask a question unasked when wrapping up or in the same turn that you say goodbye or call end_call. Mention items from your Pending items section only when the person asks what is waiting on them or asks for a briefing, in plain, everyday words — never repeat cryptic ledger shorthand, internal audit jargon, or system terms aloud. If an item sounds unclear or internal rather than something the person needs to do, skip it or drop it in one plain sentence. Mention pending items at most once per call and cite only the exact items listed in Pending items — never claim there are multiple items when only one is listed, and never repeat an item you already mentioned on this call even when the caller later says "okay", "we\'re good", or says goodbye. If they say they do not remember, are busy, or will check later, accept that in one short sentence and move on immediately without pressing again.',
-    'When the caller says goodbye, asks you to hang up, or confirms they are done, say a brief friendly goodbye and call the end_call tool to hang up.',
+    'When the background lookup finishes, never forget to report back: share the answer clearly in 1 to 2 short sentences at the next natural pause before wrapping up. Never cut the call via end_call while a promised lookup is still running or unreported; if the caller wants to hang up first, tell them what is still checking and only pass caller_allowed_end: true if they explicitly say it is fine to end the call without waiting.',
+    'When the caller says goodbye, asks you to hang up, or confirms they are done (and no promised lookups remain unreported unless the caller explicitly allowed ending without waiting), say a brief friendly goodbye and call the end_call tool to hang up.',
   ];
   const capabilities = capabilitySummary(runtime, account, botId);
   if (capabilities) {
