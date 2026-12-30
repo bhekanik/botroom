@@ -313,6 +313,52 @@ describe('WhatsApp show_html visual card delivery', () => {
     await failing.whatsapp.close();
   });
 
+  it('does not send the acknowledgement again when the turn ends without another answer', async () => {
+    const line = 'I’ll look for the contract first.';
+    const { db, fake, whatsapp } = await setupWhatsApp();
+    let asked = 1;
+    const deliverer = createWhatsAppReplyDeliverer({
+      whatsapp,
+      store: { db, log: () => {} },
+      transcript: async () => ({
+        entries: [
+          { id: '1', kind: 'botroom.input', data: { runId: 'run-ack' } },
+          { id: '2', model: [{ role: 'assistant', stopReason: 'toolUse', content: line }] },
+        ],
+      }),
+      approvals: {
+        ...emptyApprovals,
+        surfaceNewAsks: async () => Array.from({ length: asked }, () => ({})),
+      } as unknown as WhatsAppApprovalBridge,
+      botUrl: () => null,
+      now: () => Date.now(),
+      multiSlicePollMs: 5,
+      multiSliceMaxWaitMs: 50,
+      continuationWaitMs: 50,
+    });
+    const deliver = () =>
+      deliverer.deliverRunReply({
+        account: 'owner',
+        chatId: 'chat-1',
+        bot: { id: 'bot-pa', name: 'PA' },
+        rootRunId: 'run-ack',
+        primaryRunId: 'run-ack',
+        sliceIds: ['run-ack'],
+        startedAt: Date.now() - 1000,
+        preAskKeys: new Set(),
+        acknowledgement: line,
+      });
+    await deliver();
+    assert.equal(fake.sentText.length, 0);
+    asked = 0;
+    await deliver();
+    assert.deepEqual(
+      fake.sentText.map((sent) => sent.text),
+      ['[PA]\nDone. Open Botroom to review.'],
+    );
+    await whatsapp.close();
+  });
+
   it('tells bots in <whatsapp_channel> that interactive show_html cards do not render inline on WhatsApp', () => {
     const db = new DatabaseSync(':memory:');
     db.exec('CREATE TABLE runs (id TEXT PRIMARY KEY, requestId TEXT NOT NULL)');

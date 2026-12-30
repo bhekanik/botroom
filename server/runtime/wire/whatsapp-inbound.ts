@@ -10,6 +10,7 @@ import type { NativeAdmission, ResultLinks } from '../../conversation/index.ts';
 import type { AttentionItem } from '../../notifications/index.ts';
 import type { RunRow, Store } from '../../store/index.ts';
 import type { TranscriptEntryLike } from '../../voice/index.ts';
+import { openingLine, watchForAcknowledgement } from './whatsapp-acknowledgement.ts';
 import { WhatsAppApprovalBridge } from './whatsapp-approvals.ts';
 import {
   extractUnknownMention,
@@ -19,18 +20,14 @@ import {
 import { prepareWhatsAppMedia } from './whatsapp-media.ts';
 import type { WhatsAppMediaDeps } from './whatsapp-media.ts';
 import {
-  WHATSAPP_ACK_TEXTS,
   aliasesByBot,
   botOriginUrl,
   createWhatsAppReplyDeliverer,
   friendlyWhatsAppError,
   isClosingRaceError,
-  whatsAppAckText,
   withQuotedContext,
 } from './whatsapp-replies.ts';
 import { whatsAppRequestId } from './whatsapp-voice-replies.ts';
-
-export { WHATSAPP_ACK_TEXTS, whatsAppAckText };
 
 type BotRecord = { id: string; name: string };
 type Submission = {
@@ -117,16 +114,15 @@ export type WhatsAppInboundDeps = {
   stopTree?: (chatId: string) => Promise<unknown> | unknown;
   wakeContinuations?: () => void;
   publicOrigin: () => string | null;
-  personName?: (account: string, chatId: string) => string | null;
   now?: () => number;
-  ackAfterMs?: number;
+  acknowledgementPollMs?: number;
   typingRefreshMs?: number;
   multiSlicePollMs?: number;
   multiSliceMaxWaitMs?: number;
   continuationWaitMs?: number;
 };
 
-const ACK_AFTER_MS = 5_000;
+const ACKNOWLEDGEMENT_POLL_MS = 1_000;
 const TYPING_REFRESH_MS = 10_000;
 const MULTI_SLICE_POLL_MS = 300;
 const MULTI_SLICE_MAX_WAIT_MS = 5 * 60_000;
@@ -182,9 +178,8 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     transcript,
     resultLinks,
     publicOrigin,
-    personName,
     now = Date.now,
-    ackAfterMs = ACK_AFTER_MS,
+    acknowledgementPollMs = ACKNOWLEDGEMENT_POLL_MS,
     typingRefreshMs = TYPING_REFRESH_MS,
     multiSlicePollMs = MULTI_SLICE_POLL_MS,
     multiSliceMaxWaitMs = MULTI_SLICE_MAX_WAIT_MS,
@@ -217,7 +212,6 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     multiSliceMaxWaitMs,
     continuationWaitMs,
   });
-  const activeChatTurns = new Map<string, number>();
 
   whatsapp.setInboundHandler(async (event) => {
     const reactionTarget = event.senderJid
@@ -321,36 +315,13 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     }
 
     const preAskKeys = new Set(approvals.listPending(event.account, chat.id).map((ask) => ask.key));
-    const priorActive = activeChatTurns.get(chat.id) ?? 0;
-    activeChatTurns.set(chat.id, priorActive + 1);
-
     const refreshTyping = () => whatsapp.setPresence(event.account, 'composing').catch(() => {});
     await whatsapp.beginTyping(event.account).catch(() => {});
     const typingTimer = setInterval(() => void refreshTyping(), typingRefreshMs);
-    let ack: Promise<unknown> | null = null;
-    const ackTimer =
-      priorActive === 0
-        ? setTimeout(() => {
-            let resolvedName: string | null = null;
-            try {
-              resolvedName = personName?.(event.account, chat.id) ?? null;
-            } catch {}
-            ack = whatsapp
-              .sendToOwner(event.account, {
-                message: whatsAppAckText(event.waMessageId, resolvedName),
-                botId: bot.id,
-                botName: bot.name,
-                priority: 'ack',
-                includeLink: false,
-              })
-              .then(refreshTyping)
-              .catch(() => {});
-          }, ackAfterMs)
-        : null;
-    const settleAck = async () => {
-      if (ackTimer) clearTimeout(ackTimer);
+    let acknowledgement: ReturnType<typeof watchForAcknowledgement> | null = null;
+    const settleAcknowledgement = async () => {
       clearInterval(typingTimer);
-      await ack;
+      return (await acknowledgement?.stop()) ?? null;
     };
 
     const voiceNote = event.media?.kind === 'audio';
@@ -384,8 +355,34 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
         await new Promise((resolve) => setTimeout(resolve, 300));
         accepted = await submitOnce(`${requestId}-retry`);
       }
+      const { runId, rootRunId: openedRunId } = admitted;
+      if (runId && runId === openedRunId) {
+        acknowledgement = watchForAcknowledgement({
+          pollMs: acknowledgementPollMs,
+          read: async () => {
+            const line = openingLine((await transcript(chat.id)).entries, runId);
+            return store.readLabels?.(runId)?.confidentiality === 'secret' ? null : line;
+          },
+          send: async (message) => {
+            await whatsapp.sendToOwner(event.account, {
+              message,
+              botId: bot.id,
+              botName: bot.name,
+              priority: 'ack',
+              includeLink: false,
+            });
+            await refreshTyping();
+          },
+          failed: (error) =>
+            store.log(
+              chat.id,
+              'whatsapp',
+              `WhatsApp acknowledgement was not sent: ${error instanceof Error ? error.message : String(error)}`,
+            ),
+        });
+      }
       await accepted.wait(BACKGROUND_CONTEXT);
-      await settleAck();
+      const acknowledged = await settleAcknowledgement();
 
       if (accepted.dream || admitted.kind === 'dream') {
         await whatsapp.sendToOwner(event.account, {
@@ -418,10 +415,11 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
         startedAt,
         preAskKeys,
         voiceNote,
+        acknowledgement: acknowledged,
       });
       react('✅');
     } catch (error) {
-      await settleAck();
+      await settleAcknowledgement();
       const reason = error instanceof Error ? error.message : String(error);
       store.log(chat.id, 'whatsapp', `Inbound WhatsApp turn failed: ${reason}`);
       react('❌');
@@ -438,9 +436,6 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
         })
         .catch(() => {});
     } finally {
-      const remaining = (activeChatTurns.get(chat.id) ?? 1) - 1;
-      if (remaining <= 0) activeChatTurns.delete(chat.id);
-      else activeChatTurns.set(chat.id, remaining);
       await whatsapp.endTyping(event.account).catch(() => {});
     }
   });

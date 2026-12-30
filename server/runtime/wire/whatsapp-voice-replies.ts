@@ -1,5 +1,5 @@
 import { marked } from 'marked';
-import { LIMITS, extractNarrationBlocks } from '../../voice/index.ts';
+import { LIMITS, VoiceError, extractNarrationBlocks } from '../../voice/index.ts';
 
 const VOICE_NOTE_REQUEST_PREFIX = 'wa-vn-';
 
@@ -9,6 +9,11 @@ export function whatsAppRequestId(waMessageId: string, voiceNote: boolean): stri
 
 export function isVoiceNoteRequest(requestId: string | null | undefined): boolean {
   return Boolean(requestId?.startsWith(VOICE_NOTE_REQUEST_PREFIX));
+}
+
+export function speechFailure(error: unknown): string {
+  if (error instanceof VoiceError && error.failures.length) return error.failures.join(' ');
+  return error instanceof Error ? error.message : String(error);
 }
 
 function replyLinks(reply: string): string[] {

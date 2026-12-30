@@ -37,7 +37,7 @@ Without a name, Botroom uses the first match in this list:
 3. The last bot that used this WhatsApp chat.
 4. The first bot you own.
 
-Botroom reacts with `👀` while it works, shows `typing…`, and marks your message `✅` when done (or `❌` if it failed). If a turn needs more than five seconds, it first sends a short note, such as `On it, Alex. I’ll send the answer here when it’s ready.` The name comes from your Botroom account, or from **About you** if you told Botroom what you like to be called. The answer starts with the bot's name. A long answer also links to the bot's chat in Botroom, where the whole conversation is saved.
+Botroom reacts with `👀` while it works, shows `typing…`, and marks your message `✅` when done (or `❌` if it failed). If the work takes a while, the bot first writes one line about what it will do, such as `I’ll check the live departures and tell you which train to catch.` Botroom sends that line straight away, as text, even when you sent a voice note. A quick answer arrives without it. The answer starts with the bot's name. A long answer also links to the bot's chat in Botroom, where the whole conversation is saved.
 
 You can also send one of these commands:
 
