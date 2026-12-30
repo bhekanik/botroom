@@ -9347,3 +9347,11 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
 - **Options rejected:** (a) an update of old chats at startup, because it rewrites saved conversations during a release rehearsal and holds the release; (b) a chip in the composer, because the menu already shows the level and D-661 keeps that row for what changed about the model.
 - **Not built:** the iPhone and Mac apps follow the saved level but have no control for it yet.
 - **See:** `server/identity/chat-thinking.ts`, `server/conversation/turn/admission-delivery.ts`, `web/src/chat/ComposerTools.tsx`, `test/conversation/chat-thinking.test.ts`, `web/test/chat/thinking-level.test.tsx`, [13](13-models-and-providers.md).
+
+### D-1297. A sent message shows its photos and files in the web chat (BK, 2026-12-30)
+
+- **Why:** the server named each message's files in `data.attachments`, and the iPhone and Mac apps showed them. The web chat ignored them, so a person could not see that a photo was sent.
+- **Rule:** photos show above the words, and a tap opens one larger with a download. Other files show by name with a download. A file that expired or was deleted says "No longer available". The files also show while the message is sending.
+- **Fixed height:** a photo has the same height before and after it loads, so the chat does not move.
+- **Not built:** a message that waits for a busy bot shows its files when the bot reads it, because the waiting list does not carry them.
+- **See:** `web/src/chat/SentFiles.tsx`, `web/test/chat/sent-files.test.tsx`, `web/e2e/composer-image-paste.spec.ts`.

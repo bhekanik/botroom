@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { ApiError, Bot, Chat, WorkspaceState } from '@/data';
+import type { ApiError, Bot, Chat, SentFile, WorkspaceState } from '@/data';
 import type { Activity, FaceSpec } from '@/faces';
 import type { WorkspaceSearch } from '@/routes';
 import type { MessageQuote } from '../../../contracts/generated/api-types.generated.ts';
@@ -10,6 +10,7 @@ export type Sending = {
   started: number;
   text?: string;
   replyTo?: MessageQuote;
+  files?: readonly SentFile[];
 };
 
 export const GrantVisitContext = createContext<{

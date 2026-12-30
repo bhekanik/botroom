@@ -50,6 +50,7 @@ export {
 export { text, optText, num, int, bool, strings, list, maybe, record, id } from './parse-values';
 export type {
   WorkspaceClientSource as ProvenanceSource,
+  WorkspaceClientSentFile as SentFile,
   WorkspaceClientRecentWork as RecentWork,
   WorkspaceClientConversationGoals as ConversationGoals,
   WorkspaceClientCompaction as Compaction,

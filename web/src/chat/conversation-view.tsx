@@ -168,6 +168,7 @@ export function renderConversation({
                   day={dateInfo(sending?.started, zone)}
                   botName={bot.name}
                   replyTo={sending?.replyTo}
+                  files={sending?.files}
                 />
               ) : loadingChat || anchorPending ? (
                 <TranscriptSkeleton />

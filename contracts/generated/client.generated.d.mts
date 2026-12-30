@@ -9,6 +9,7 @@ type WorkspaceClientParser<T> = {
 };
 export declare const ModelRefSchema: WorkspaceClientParser<import('./api-types.generated.ts').WorkspaceClientModelRef>;
 export declare const SourceSchema: WorkspaceClientParser<import('./api-types.generated.ts').WorkspaceClientSource>;
+export declare const SentFileSchema: WorkspaceClientParser<import('./api-types.generated.ts').WorkspaceClientSentFile>;
 export declare const DoctorViewSchema: WorkspaceClientParser<import('./api-types.generated.ts').WorkspaceClientDoctorView>;
 export declare const DoctorSettingsSchema: WorkspaceClientParser<import('./api-types.generated.ts').WorkspaceClientDoctorSettings>;
 export declare const ActivitySchema: WorkspaceClientParser<import('./api-types.generated.ts').WorkspaceClientActivity>;

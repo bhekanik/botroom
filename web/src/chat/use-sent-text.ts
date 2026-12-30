@@ -39,6 +39,7 @@ export function useSentText(
       started: sending.started,
       text: sending.text,
       replyTo: sending.replyTo,
+      files: sending.files,
       accepted: false,
     });
   for (const send of all)

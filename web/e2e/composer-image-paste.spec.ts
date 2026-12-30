@@ -104,6 +104,15 @@ test('synthetic clipboard image paste uploads to the server, previews, removes, 
   expect(sentPayload).not.toBeNull();
   expect(sentPayload!.text).toBe('Describe the pasted photo');
   expect(sentPayload!.attachmentIds).toHaveLength(1);
+
+  await page.reload();
+  const sentPhoto = page
+    .getByRole('article', { name: 'Your message', exact: true })
+    .getByRole('img', { name: 'pasted-photo.png' });
+  await expect(sentPhoto).toBeVisible();
+  await expect
+    .poll(() => sentPhoto.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
+    .toBe(true);
 });
 
 test('pasting and queueing a photo while a bot is working uploads without stopping the run and queues the follow-up', async ({

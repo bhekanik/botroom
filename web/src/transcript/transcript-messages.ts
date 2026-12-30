@@ -1,4 +1,10 @@
-import { MessageSchema, type Message, type ProvenanceSource, type WorkspaceState } from '@/data';
+import {
+  MessageSchema,
+  type Message,
+  type ProvenanceSource,
+  type SentFile,
+  type WorkspaceState,
+} from '@/data';
 import { coordinatorInput } from '../../../contracts/display/transcript-input';
 import {
   parseMessageTarget,
@@ -24,6 +30,7 @@ export type Keyed = Message & {
   anchor?: string;
   messageTarget?: MessageTarget;
   replyTo?: MessageQuote;
+  sentFiles?: readonly SentFile[];
 };
 
 function optionalTarget(input: unknown): MessageTarget | undefined {
@@ -131,6 +138,9 @@ export function messageKeys(view: WorkspaceState['view']): Keyed[] {
         ...message,
         messageTarget: optionalTarget(message.messageTarget),
         replyTo: message.role === 'user' ? optionalQuote(data?.replyTo) : undefined,
+        ...(message.role === 'user' && data?.attachments?.length
+          ? { sentFiles: data.attachments }
+          : {}),
         messageKey: JSON.stringify([entry.id, index]),
         retried,
         entryId: entry.id,
