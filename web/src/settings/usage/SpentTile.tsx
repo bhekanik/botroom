@@ -27,10 +27,16 @@ export function SpentTile({ usage }: { usage: Usage }) {
           />
           <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
             <span className="tabular">
-              {limits.overall ? 'Overall limit' : 'Limits'} {formatMicros(limits.cap)}
+              {limits.overall ? 'Overall limit' : 'Limits'}: {formatMicros(limits.spent)} of{' '}
+              {formatMicros(limits.cap)}
             </span>
             <BudgetStatus state={limits.state} />
           </span>
+          {limits.shared > 0 && (
+            <span className="text-xs text-muted-foreground">
+              Includes {formatMicros(limits.shared)} other people used on your keys
+            </span>
+          )}
         </div>
       )}
     </Tile>

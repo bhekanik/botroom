@@ -228,3 +228,19 @@ test('opening Models from Usage replaces the current settings page', async () =>
   await waitFor(() => expect(router.state.location.href).toBe('/?settings=models'));
   expect(router.history.length).toBe(1);
 });
+
+test('the overall limit shows what it counts, including what others used on your keys', async () => {
+  stubFetch(async (path) =>
+    path.startsWith('/api/v1/usage')
+      ? usage({
+          overall: { capMicros: 30_000_000, spentMicros: 24_190_000, state: 'warning' },
+          householdUse: [
+            { account: 'b', name: 'Alex', source: 'openrouter', calls: 4, amountMicros: 9_670_000 },
+          ],
+        })
+      : {},
+  );
+  await renderInRouter(<UsageSection />, workspaceValue(snapshot()));
+  expect(await screen.findByText('Overall limit: $24.19 of $30.00')).toBeTruthy();
+  expect(screen.getByText('Includes $9.67 other people used on your keys')).toBeTruthy();
+});

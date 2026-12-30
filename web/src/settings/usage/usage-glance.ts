@@ -8,6 +8,7 @@ export function spendAgainstLimits(usage: Usage) {
       cap: overall.capMicros,
       spent: overall.spentMicros,
       state: overall.state,
+      shared: usage.householdUse.reduce((sum, row) => sum + row.amountMicros, 0),
     };
   const capped = usage.budgets.filter((budget) => budget.capMicros !== null);
   const worst = (['reached', 'warning'] as const).find((state) =>
@@ -18,6 +19,7 @@ export function spendAgainstLimits(usage: Usage) {
     cap: capped.reduce((sum, budget) => sum + (budget.capMicros ?? 0), 0),
     spent: capped.reduce((sum, budget) => sum + budget.spentMicros, 0),
     state: worst ?? ('ok' as const),
+    shared: 0,
   };
 }
 

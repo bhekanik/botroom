@@ -9307,3 +9307,13 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
 - **Rule:** Botroom speaks the final reply to a voice note and sends it as a WhatsApp voice note, with any links as text after it. The answer stays text when it has code, a table, a formula or a visual card, or when the spoken words pass the 2,000-character speech limit. A speech failure is logged and the text is sent. Secret-tainted replies keep their notice. The request ID prefix `wa-vn-` marks the request, so a reply that continues after an approval is spoken too, and the bot is told to write for listening.
 - **Options rejected:** (a) a prompt instruction alone, because the bot can miss it; (b) sending the voice note and the full text together, because every answer would arrive twice.
 - **See:** `server/runtime/wire/whatsapp-voice-replies.ts`, `server/runtime/wire/whatsapp-replies.ts`, `server/conversation/prompt/whatsapp-channel-context.ts`, `test/connectors/whatsapp-voice-replies.test.ts`.
+
+### D-1293. The bot writes its own WhatsApp acknowledgement, and a stalled voice gives way (BK, 2026-12-30, amends D-1292)
+
+- **Why:** after five seconds Botroom sent a canned line such as “On it”. The `👀` reaction already says that. Also, the first spoken reply failed: the first voice stalled for 60 seconds, the fallback was refused by the monthly limit, and the log named only the first failure. The usage page showed less than the limit counted, because it left out what other people spent on the owner’s keys.
+- **Rule:**
+  1. On WhatsApp the bot opens slower work with one line about what it will do. Botroom sends the text of the run’s first tool-calling response straight away. It sends nothing when the bot answers directly, when the line is over 300 characters or has a link, or when the run is secret. There is no canned replacement: `👀` and `typing…` cover a missed line. The line stays text for a voice note.
+  2. A voice note gives the first voice 25 seconds before it moves to the fallback. When every voice fails, the log names each failure.
+  3. The usage page counts other people’s use of the owner’s keys towards the owner’s limits, as enforcement does, and says how much that is.
+- **Options rejected:** (a) a separate small model for the acknowledgement, because it does not know what the bot will do; (b) keeping the canned line as a backup, because it repeats the reaction.
+- **See:** `server/runtime/wire/whatsapp-acknowledgement.ts`, `server/runtime/wire/whatsapp-inbound.ts`, `server/conversation/prompt/whatsapp-channel-context.ts`, `server/voice/provider-calls.ts`, `server/spend/usage-report.ts`, `test/connectors/whatsapp-acknowledgement.test.ts`.

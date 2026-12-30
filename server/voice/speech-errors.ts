@@ -1,6 +1,7 @@
 export class VoiceError extends Error {
   declare status: number;
   declare code: string;
+  failures: string[] = [];
   constructor(
     message: string,
     { status = 400, code = 'voice_error' }: { status?: number; code?: string } = {},
