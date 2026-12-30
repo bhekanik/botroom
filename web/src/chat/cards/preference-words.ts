@@ -5,12 +5,14 @@ import {
   nameChangeWords,
   objectChangeWords,
   scheduleChangeWords,
+  thinkingChangeWords,
 } from '@/transcript';
 
 const SETTING_NAMES: Record<string, string> = {
   responsibility: 'Instructions',
   model: 'Default model',
   chat_model: 'Chat model',
+  chat_thinking: 'Thinking level',
   face: 'Face',
   schedule_prompt: 'Schedule',
   schedule: 'Schedule',
@@ -61,6 +63,7 @@ export function renamedWords(row: PreferenceAudit, state: WorkspaceState) {
   return (
     botsModelWords(row, state.models) ??
     nameChangeWords(row) ??
+    thinkingChangeWords(row) ??
     scheduleChangeWords(row, state.settings.timezone) ??
     objectChangeWords(row)
   );

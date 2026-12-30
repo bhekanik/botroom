@@ -401,6 +401,7 @@ export function createPromptInput(deps: PromptInputDeps) {
             assertCurrent();
             if (
               result &&
+              !deps.thinkingChosen?.(chat.id) &&
               (result.assessment.complexity === 'high' ||
                 result.assessment.intelligence === 'high' ||
                 result.assessment.executionPriority === 'depth')

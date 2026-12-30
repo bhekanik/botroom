@@ -430,3 +430,24 @@ test('live voice botroom_act turns skip understanding and inject live voice call
   const textExecutor = `${textCalls[1]!.system}\n${JSON.stringify(textCalls[1]!.messages)}`;
   assert.doesNotMatch(textExecutor, /<live_voice_call>/);
 });
+
+test('a hard request thinks deeper on automatic, and a chosen level is used as it is', async (t) => {
+  const { runtime, chat, ask, calls } = await fixture(t);
+  const levels = () =>
+    calls.filter((call) => call.kind === 'conversation').map((call) => call.options.reasoning);
+  await ask();
+  assert.equal(levels().at(-1), 'high');
+  runtime.preferences.change(
+    {
+      botId: chat.botId,
+      chatId: chat.id,
+      setting: 'chat_thinking',
+      value: 'low',
+      expectedRevision: 0,
+    },
+    'human',
+    { account: 'owner' },
+  );
+  await ask();
+  assert.equal(levels().at(-1), 'low');
+});

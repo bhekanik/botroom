@@ -17,6 +17,7 @@ export {
   nameChangeWords,
   readable,
   scheduleChangeWords,
+  thinkingChangeWords,
 } from './preference-records';
 export { botsModelWords, objectChangeWords } from './preference-words';
 export {

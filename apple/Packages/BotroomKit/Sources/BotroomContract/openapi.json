@@ -15480,6 +15480,26 @@
                     ],
                     "type": "object"
                   },
+                  "conversationThinking": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "override": {
+                        "enum": [
+                          "low",
+                          "medium",
+                          "high"
+                        ],
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "revision"
+                    ],
+                    "type": "object"
+                  },
                   "groupId": {
                     "type": [
                       "string",
@@ -40799,6 +40819,26 @@
                   ],
                   "type": "object"
                 },
+                "conversationThinking": {
+                  "additionalProperties": {},
+                  "properties": {
+                    "override": {
+                      "enum": [
+                        "low",
+                        "medium",
+                        "high"
+                      ],
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "revision"
+                  ],
+                  "type": "object"
+                },
                 "created": {
                   "type": "string"
                 },
@@ -45221,6 +45261,26 @@
                   "model"
                 ],
                 "type": "object"
+              },
+              "revision": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "revision"
+            ],
+            "type": "object"
+          },
+          "conversationThinking": {
+            "additionalProperties": {},
+            "properties": {
+              "override": {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ],
+                "type": "string"
               },
               "revision": {
                 "type": "number"

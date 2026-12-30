@@ -9326,3 +9326,15 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
 - **Rule:** a call card moves to thirty minutes from the end of its slice, like other tool cards. `public_research` and secret fills stay with their slice. A typed "I approve" does not approve a call: only a decision on the exact card does.
 - **Options rejected:** a typed approval, because a misread message would place a call that nobody can take back.
 - **See:** `server/policy/card-lifecycle.ts`, `test/voice/outbound-phone.test.ts`, [outbound phone calling](../outbound-phone.md).
+
+### D-1295. A person chooses how hard a bot thinks in each chat, and the default is automatic (BK, 2026-12-30)
+
+- **Why:** chats created under an older default stayed on `low`, new ones started on `medium`, and nobody could see or change either.
+- **Rule:**
+  1. **One choice for each chat.** The ＋ menu has "Thinking level for this chat": Automatic, Low, Medium or High. It uses the same revision check, history, Undo and policy rule as the chat's model. A running turn keeps its level.
+  2. **Automatic is medium**, and goes to high for a request that the preparation step rates as hard. It applies to every chat without a choice, so an old `low` chat moves with its next message.
+  3. **A chosen level is used as it is.** The preparation step does not raise it.
+  4. **Only a person changes it.** Bots have no tool for it.
+- **Options rejected:** (a) an update of old chats at startup, because it rewrites saved conversations during a release rehearsal and holds the release; (b) a chip in the composer, because the menu already shows the level and D-661 keeps that row for what changed about the model.
+- **Not built:** the iPhone and Mac apps follow the saved level but have no control for it yet.
+- **See:** `server/identity/chat-thinking.ts`, `server/conversation/turn/admission-delivery.ts`, `web/src/chat/ComposerTools.tsx`, `test/conversation/chat-thinking.test.ts`, `web/test/chat/thinking-level.test.tsx`, [13](13-models-and-providers.md).

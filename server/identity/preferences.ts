@@ -3,6 +3,14 @@ import { isCustomProvider } from '../vault/index.ts';
 import { validateFace, resolveFace } from '../bots/index.ts';
 import { assertOrchestratorModel, OPENROUTER, strongFirst, type Tier } from '../models/index.ts';
 import type { BotRow, PreferenceAuditRow, Store } from '../store/index.ts';
+import {
+  assertThinkingChange,
+  changeChatThinking,
+  chatThinkingKey,
+  createChatThinking,
+  readChatThinking,
+} from './chat-thinking.ts';
+import type { ChatThinking, ThinkingChange } from './chat-thinking.ts';
 import { BOTS_MODEL, applyBotsModel, botsModelKey, undoBotsModel } from './bots-model.ts';
 import type { BotsModelInput, BotsModelRequester, NewBotModel } from './bots-model.ts';
 
@@ -29,6 +37,7 @@ export type ValidatedPreferenceChange = { botId: string; expectedRevision?: numb
   | { setting: 'responsibility'; chatId?: string; value: string }
   | { setting: 'timezone'; chatId?: string; value: string }
   | { setting: 'chat_model'; chatId: string; value: ModelRef | null; expectedRevision: number }
+  | ThinkingChange
   | { setting: 'model'; chatId?: string; value: ModelRef }
 );
 export type PreferenceUndoInput = {
@@ -56,6 +65,7 @@ export type SettingsUndoOwner = {
 };
 export type ModelList = { knows(account: string, model: string): boolean };
 export type CustomModelList = { knows(account: string, provider: string, model: string): boolean };
+const MODEL_RULED: ReadonlySet<string> = new Set(['chat_model', 'chat_thinking', BOTS_MODEL]);
 type UndoRoute = 'change' | 'face' | 'names' | 'schedules' | 'heartbeats' | 'bots';
 
 const object: (value: unknown, keys: string[]) => asserts value is Record<string, unknown> = (
@@ -75,6 +85,7 @@ const PREFERENCE_UNDO_ROUTES: Readonly<Record<string, UndoRoute>> = Object.freez
   model: 'change',
   timezone: 'change',
   chat_model: 'change',
+  chat_thinking: 'change',
   face: 'face',
   name: 'names',
   schedule_prompt: 'names',
@@ -118,6 +129,7 @@ export class Preferences {
     store.db.exec(
       'CREATE TABLE IF NOT EXISTS chat_models(chatId TEXT PRIMARY KEY,provider TEXT NOT NULL,model TEXT NOT NULL)',
     );
+    createChatThinking(store);
   }
   chatModels(): ChatModelRows {
     const overrides = new Map<string, ModelRef>();
@@ -151,6 +163,12 @@ export class Preferences {
       revision: loaded
         ? (loaded.rows.revisions.get(`chat_model:${chatId}`) ?? 0)
         : this.revision(`chat_model:${chatId}`),
+    };
+  }
+  chatThinking(chatId: string): ChatThinking {
+    return {
+      override: readChatThinking(this.store, chatId),
+      revision: this.revision(chatThinkingKey(chatId)),
     };
   }
   authorize(botId: string, setting: string, actor: PreferenceActor, chatId?: string) {
@@ -290,6 +308,8 @@ export class Preferences {
         object(value, ['provider', 'model']);
         this.assertModel(value, actor, account, paidByPerson);
       }
+    } else if (setting === 'chat_thinking') {
+      assertThinkingChange({ chatId, value, expectedRevision }, actor);
     } else if (setting === 'model') {
       object(value, ['provider', 'model']);
       this.assertModel(value, actor, account, paidByPerson);
@@ -323,7 +343,7 @@ export class Preferences {
       paidByPerson,
     });
     this.assertBotOwner(botId, setting, actor, account);
-    this.authorize(botId, setting === 'chat_model' ? 'model' : setting, actor, chatId);
+    this.authorize(botId, MODEL_RULED.has(setting) ? 'model' : setting, actor, chatId);
     if (setting === 'chat_model')
       return this.store.changePreference(
         `chat_model:${chatId}`,
@@ -341,6 +361,8 @@ export class Preferences {
         },
         { expectedRevision, actor },
       );
+    if (setting === 'chat_thinking')
+      return changeChatThinking(this.store, { chatId, value, expectedRevision }, actor);
     if (setting === 'timezone') return this.store.setTimezone(value, { expectedRevision, actor });
     const key = `${setting}:${botId}`;
     const read =
@@ -416,12 +438,7 @@ export class Preferences {
       if (typeof account !== 'string' || !this.owns(account, targetBotId))
         throw new Error('Only this bot’s owner can undo changes to it.');
     }
-    this.authorize(
-      targetBotId,
-      setting === 'chat_model' || setting === BOTS_MODEL ? 'model' : setting,
-      'undo',
-      targetChatId,
-    );
+    this.authorize(targetBotId, MODEL_RULED.has(setting) ? 'model' : setting, 'undo', targetChatId);
     if (!undoIsCurrent({ revision: this.revision(key), expectedRevision, id }))
       throw new Error('A newer edit exists; undo cannot overwrite it.');
     const after = JSON.parse(row.afterValue) as AuditedFields;
