@@ -1,4 +1,4 @@
-import type { WhatsAppService } from '../../connectors/index.ts';
+import type { SynthesizeWhatsAppVoiceNote, WhatsAppService } from '../../connectors/index.ts';
 import { selectTurnReply } from '../../conversation/index.ts';
 import type { PiEntry, ResultLinks } from '../../conversation/index.ts';
 import type { RunRow, Store } from '../../store/index.ts';
@@ -6,6 +6,7 @@ import { extractReplyAfterRun } from '../../voice/index.ts';
 import type { TranscriptEntryLike } from '../../voice/index.ts';
 import type { WhatsAppApprovalBridge } from './whatsapp-approvals.ts';
 import { extractTurnHtmlCards, renderWhatsAppHtmlCards } from './whatsapp-html-cards.ts';
+import { isVoiceNoteRequest, prepareVoiceReply } from './whatsapp-voice-replies.ts';
 
 const MAX_QUOTED_CONTEXT_CHARS = 500;
 const LONG_REPLY_LINK_THRESHOLD = 2_000;
@@ -191,6 +192,7 @@ export function createWhatsAppReplyDeliverer(deps: {
   };
   transcript: (chatId: string) => Promise<{ entries: TranscriptEntryLike[] }>;
   resultLinks?: Pick<ResultLinks, 'removals'>;
+  synthesizeVoiceNote?: SynthesizeWhatsAppVoiceNote | null;
   approvals: WhatsAppApprovalBridge;
   botUrl: (botId: string) => string | null;
   now: () => number;
@@ -203,6 +205,7 @@ export function createWhatsAppReplyDeliverer(deps: {
     store,
     transcript,
     resultLinks,
+    synthesizeVoiceNote,
     approvals,
     botUrl,
     now,
@@ -235,6 +238,44 @@ export function createWhatsAppReplyDeliverer(deps: {
     return finalSlices.length ? finalSlices.map((row) => row.id) : [rootRunId];
   }
 
+  async function sendVoiceReply(input: {
+    account: string;
+    chatId: string;
+    bot: { id: string; name: string };
+    runId: string;
+    reply: string;
+  }): Promise<boolean> {
+    const { account, chatId, bot, runId, reply } = input;
+    const voiceReply = synthesizeVoiceNote ? prepareVoiceReply(reply) : null;
+    if (!synthesizeVoiceNote || !voiceReply) return false;
+    try {
+      const audio = await synthesizeVoiceNote({
+        account,
+        text: voiceReply.spoken,
+        botId: bot.id,
+        chatId,
+      });
+      await whatsapp.sendMediaToOwner(account, {
+        ...audio,
+        caption: voiceReply.links,
+        includeLink: false,
+        botId: bot.id,
+        botName: bot.name,
+        chatId,
+        runId,
+        priority: 'reply',
+      });
+      return true;
+    } catch (error) {
+      store.log(
+        chatId,
+        'whatsapp',
+        `WhatsApp voice reply fell back to text: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return false;
+    }
+  }
+
   async function deliverRunReply(input: {
     account: string;
     chatId: string;
@@ -244,6 +285,7 @@ export function createWhatsAppReplyDeliverer(deps: {
     sliceIds: string[];
     startedAt: number;
     preAskKeys: ReadonlySet<string>;
+    voiceNote?: boolean;
   }): Promise<void> {
     const { account, chatId, bot, rootRunId, primaryRunId, sliceIds, startedAt, preAskKeys } =
       input;
@@ -286,6 +328,13 @@ export function createWhatsAppReplyDeliverer(deps: {
     if (!reply && !cards.length && surfacedAsks.length) return;
     const prepared = prepareAutoReply(reply, bot.name, chatUrl);
     const runId = sliceIds.at(-1) ?? primaryRunId;
+    if (
+      input.voiceNote &&
+      !cards.length &&
+      (await sendVoiceReply({ account, chatId, bot, runId, reply }))
+    ) {
+      return;
+    }
     const { images, hasUnrenderedCards } = renderWhatsAppHtmlCards(cards);
     const includeLink = prepared.includeLink || (Boolean(chatUrl) && hasUnrenderedCards);
     if (images.length) {
@@ -328,6 +377,11 @@ export function createWhatsAppReplyDeliverer(deps: {
     });
   }
 
+  function rootRequestId(run: RunRow): string | undefined {
+    if (run.id === run.rootRunId) return run.requestId;
+    return store.slicesOf?.(run.rootRunId).find((row) => row.id === run.rootRunId)?.requestId;
+  }
+
   function watchContinuation(input: {
     account: string;
     chatId: string;
@@ -368,6 +422,7 @@ export function createWhatsAppReplyDeliverer(deps: {
         sliceIds: sliceIds.length ? sliceIds : [targetRun.id],
         startedAt,
         preAskKeys,
+        voiceNote: isVoiceNoteRequest(rootRequestId(targetRun)),
       });
     })().catch((error) => {
       store.log(

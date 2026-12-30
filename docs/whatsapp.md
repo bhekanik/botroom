@@ -70,6 +70,7 @@ CAUTION: Anyone who can send messages from your WhatsApp number can approve a bo
 - Bots can send you text, images (up to 16 MB as photos, larger images up to 25 MB as documents), PDFs, audio clips, and other files up to 25 MB from your chat, Library, or bot computer.
 - Bots receive text, photos and documents, with their captions. A photo in PNG or JPEG can be up to 4 MB, a plain text file up to 256 KB, and any other file up to 25 MB.
 - Bots receive the transcript of a voice note. This needs a speech-to-text provider in `Settings > Tools > Voice`, and that provider receives the audio.
+- If you send a voice note, the bot answers with a voice note. Any links follow as text. Botroom sends text instead when the answer has code, a table, a formula or a visual card, or is longer than 2,000 characters. Voice replies need a server text-to-speech provider in `Settings > Tools > Voice`, and that provider receives the reply. If speech fails, you get the text.
 - Botroom does not accept videos, stickers, contacts or locations. It replies that the type is not supported.
 - If an answer used a saved secret, WhatsApp gets a short notice instead. Read the answer in Botroom.
 - Botroom ignores a message that reaches it more than 15 minutes after you sent it. If the server was offline, send the message again.

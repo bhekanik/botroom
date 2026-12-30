@@ -9,7 +9,7 @@ export type {
   SpeechKind,
   SpeechRate,
 } from './speech-registry.ts';
-export { Voice } from './voice.ts';
+export { LIMITS, Voice } from './voice.ts';
 export { formatTextForCaramel, stripCaramelAnnotations } from './caramel-text.ts';
 export {
   NARRATION_POLICY_VERSION,

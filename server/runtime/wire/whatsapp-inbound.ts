@@ -1,7 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Privacy } from '../../access/index.ts';
 import { resolveBotAddressing } from '../../connectors/index.ts';
-import type { WhatsAppOwnerInboundEvent, WhatsAppService } from '../../connectors/index.ts';
+import type {
+  SynthesizeWhatsAppVoiceNote,
+  WhatsAppOwnerInboundEvent,
+  WhatsAppService,
+} from '../../connectors/index.ts';
 import type { NativeAdmission, ResultLinks } from '../../conversation/index.ts';
 import type { AttentionItem } from '../../notifications/index.ts';
 import type { RunRow, Store } from '../../store/index.ts';
@@ -24,6 +28,7 @@ import {
   whatsAppAckText,
   withQuotedContext,
 } from './whatsapp-replies.ts';
+import { whatsAppRequestId } from './whatsapp-voice-replies.ts';
 
 export { WHATSAPP_ACK_TEXTS, whatsAppAckText };
 
@@ -64,6 +69,7 @@ export type WhatsAppInboundDeps = {
   transcript: (chatId: string) => Promise<{ entries: TranscriptEntryLike[] }>;
   resultLinks?: Pick<ResultLinks, 'removals'>;
   voice?: WhatsAppMediaDeps['voice'];
+  synthesizeVoiceNote?: SynthesizeWhatsAppVoiceNote | null;
   attachments?: WhatsAppMediaDeps['attachments'];
   attention?: { pending: () => AttentionItem[] };
   policy?: {
@@ -203,6 +209,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     store,
     transcript,
     resultLinks,
+    synthesizeVoiceNote: deps.synthesizeVoiceNote,
     approvals,
     botUrl,
     now,
@@ -346,10 +353,12 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
       await ack;
     };
 
+    const voiceNote = event.media?.kind === 'audio';
+    const requestId = whatsAppRequestId(event.waMessageId, voiceNote);
     const admitted: { kind?: string; runId?: string; rootRunId?: string } = {};
-    const submitOnce = async (requestId: string) => {
+    const submitOnce = async (submissionId: string) => {
       const content = withQuotedContext(preparedMedia.text, event.quotedText);
-      return submit(chat.id, content, requestId, null, {
+      return submit(chat.id, content, submissionId, null, {
         source: 'owner',
         words: 'person',
         account: event.account,
@@ -369,11 +378,11 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     try {
       let accepted: Submission;
       try {
-        accepted = await submitOnce(`wa-${event.waMessageId}`);
+        accepted = await submitOnce(requestId);
       } catch (firstError) {
         if (!isClosingRaceError(firstError)) throw firstError;
         await new Promise((resolve) => setTimeout(resolve, 300));
-        accepted = await submitOnce(`wa-${event.waMessageId}-retry`);
+        accepted = await submitOnce(`${requestId}-retry`);
       }
       await accepted.wait(BACKGROUND_CONTEXT);
       await settleAck();
@@ -408,6 +417,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
         sliceIds,
         startedAt,
         preAskKeys,
+        voiceNote,
       });
       react('✅');
     } catch (error) {

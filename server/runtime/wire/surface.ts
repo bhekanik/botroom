@@ -2,6 +2,7 @@ import type { SurfaceInput } from './surface-options.ts';
 import { wireSnapshot } from './surface-snapshot.ts';
 import { wireClose } from './surface-close.ts';
 import { wireWhatsAppInbound } from './whatsapp-inbound.ts';
+import { createWhatsAppVoiceNoteSynthesizer } from '../../connectors/index.ts';
 import { WORKSPACE_OWNER } from '../../access/index.ts';
 import { preferredPersonName } from '../../voice/index.ts';
 import { inferBotProfile } from '../../../contracts/index.ts';
@@ -171,6 +172,7 @@ export function wireSurface(before: SurfaceInput, late: Late) {
     desks,
     resultLinks,
     voice,
+    synthesizeVoiceNote: voice ? createWhatsAppVoiceNoteSynthesizer(voice) : null,
     attachments,
     attention,
     policy,
