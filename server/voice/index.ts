@@ -91,4 +91,6 @@ export { RealtimeVoiceRelay } from './realtime/relay.ts';
 export type { CreateRealtimeDriver, RealtimeVoiceRuntime } from './realtime/relay.ts';
 export { extractReplyAfterRun } from './realtime/call-turns.ts';
 export { preferredPersonName } from './realtime/call-context.ts';
+export { buildPostCallWrapUpPrompt, formatCallTranscript } from './realtime/post-call.ts';
+export type { CallTranscriptTurn, PostCallSummaryInput } from './realtime/post-call.ts';
 export type { TranscriptEntryLike } from './realtime/call-turns.ts';

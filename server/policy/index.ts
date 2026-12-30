@@ -1,3 +1,13 @@
+export {
+  VOICE_LOOKUP_REQUEST_PREFIX,
+  VOICE_ACT_REQUEST_PREFIX,
+  CALL_SUMMARY_REQUEST_PREFIX,
+  isVoiceLookupRun,
+  isVoiceActionRun,
+  isCallSummaryRun,
+  voiceLookupToolRefusal,
+  assertVoiceLookupAllowed,
+} from './voice-lookup.ts';
 export { Policy, EFFECTS, toolEffect, policyForAudience } from './policy.ts';
 export { hasInteractiveApproval } from './interactive-approval.ts';
 export {
