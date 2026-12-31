@@ -323,6 +323,7 @@ export function buildTranscript(
         provenance: msg.provenance,
         runId: msg.runId,
         model: msg.provider && msg.model ? { provider: msg.provider, id: msg.model } : null,
+        ...(msg.callSummaryId ? { callSummaryId: msg.callSummaryId } : {}),
         ...(msg.anchor ? { anchor: msg.anchor } : {}),
       });
       if (msg.runId) replyRun.set(msg.messageKey, msg.runId);

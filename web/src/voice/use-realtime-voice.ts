@@ -71,11 +71,13 @@ export function useRealtimeVoiceMode({ chatId }: { chatId: string | null }) {
       turnsRef.current = 0;
       heardRef.current = false;
       pausedRef.current = false;
+      voiceMode.setRealtime(false);
       voiceMode.publish(IDLE_STATE);
       return;
     }
 
     let cancelled = false;
+    voiceMode.setRealtime(true);
     voiceMode.publish(toSessionState('connecting', 0, false));
 
     void startRealtimeVoiceClient(chatId, {
@@ -91,22 +93,22 @@ export function useRealtimeVoiceMode({ chatId }: { chatId: string | null }) {
       onLevel: (level) => {
         if (!cancelled) voiceMode.levelSink.current?.(level);
       },
-      onUserTranscript: (_text, final) => {
+      onUserTranscript: (text, final) => {
         if (cancelled) return;
         heardRef.current = true;
+        voiceMode.pushTranscriptTurn('user', text, final);
         if (final) turnsRef.current += 1;
         if (!pausedRef.current) {
           voiceMode.publish(toSessionState('listening', turnsRef.current, true));
         }
       },
-      onAssistantTranscript: () => {},
+      onAssistantTranscript: (text, final) => {
+        if (cancelled) return;
+        voiceMode.pushTranscriptTurn('assistant', text, final);
+      },
       onToolStatus: (label) => {
         if (cancelled) return;
-        if (label) {
-          voiceMode.setNotice({ message: label, settings: false });
-        } else {
-          voiceMode.setNotice(null);
-        }
+        voiceMode.setToolStatus(label);
       },
       onError: (message, fatal) => {
         if (cancelled) return;
@@ -119,6 +121,7 @@ export function useRealtimeVoiceMode({ chatId }: { chatId: string | null }) {
       onClosed: () => {
         if (cancelled) return;
         handleRef.current = null;
+        voiceMode.setRealtime(false);
         voiceMode.publish(IDLE_STATE);
         if (voiceMode.snapshot().wanted) voiceMode.request(false);
       },
@@ -133,6 +136,7 @@ export function useRealtimeVoiceMode({ chatId }: { chatId: string | null }) {
       .catch((error) => {
         if (cancelled) return;
         voiceMode.setNotice({ message: errorMessage(error), settings: false });
+        voiceMode.setRealtime(false);
         voiceMode.publish(IDLE_STATE);
         voiceMode.request(false);
       });
@@ -141,6 +145,7 @@ export function useRealtimeVoiceMode({ chatId }: { chatId: string | null }) {
       cancelled = true;
       handleRef.current?.stop();
       handleRef.current = null;
+      voiceMode.setRealtime(false);
       voiceMode.publish(IDLE_STATE);
     };
   }, [wanted, chatId]);

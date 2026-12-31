@@ -7,7 +7,25 @@ export const NOTICE_ACTION = {
 } satisfies Record<Exclude<NoticeSettings, false>, string>;
 
 export type Notice = { message: string; settings: NoticeSettings };
-export type VoiceModeView = { wanted: boolean; session: SessionState; notice: Notice | null };
+
+export type LiveCallTurn = {
+  id: string;
+  role: 'user' | 'assistant';
+  text: string;
+  final: boolean;
+};
+
+export type VoiceModeView = {
+  wanted: boolean;
+  realtime: boolean;
+  callStartedAt: number | null;
+  toolStatus: string | null;
+  liveTranscript: readonly LiveCallTurn[];
+  session: SessionState;
+  notice: Notice | null;
+};
+
+const MAX_LIVE_TURNS = 60;
 
 const IDLE: SessionState = {
   phase: 'idle',
@@ -20,8 +38,17 @@ const IDLE: SessionState = {
 };
 
 class VoiceModeStore {
-  private view: VoiceModeView = { wanted: false, session: IDLE, notice: null };
+  private view: VoiceModeView = {
+    wanted: false,
+    realtime: false,
+    callStartedAt: null,
+    toolStatus: null,
+    liveTranscript: [],
+    session: IDLE,
+    notice: null,
+  };
   private listeners = new Set<() => void>();
+  private turnSeq = 0;
   levelSink: { current: ((level: number) => void) | null } = { current: null };
 
   subscribe = (listener: () => void) => {
@@ -37,10 +64,46 @@ class VoiceModeStore {
   }
 
   request(wanted: boolean) {
-    this.set({ wanted, ...(wanted ? { notice: null } : {}) });
+    this.set({
+      wanted,
+      ...(wanted
+        ? { notice: null }
+        : { realtime: false, callStartedAt: null, toolStatus: null, liveTranscript: [] }),
+    });
   }
   setNotice(notice: Notice | null) {
     this.set({ notice });
+  }
+  setRealtime(active: boolean) {
+    this.set(
+      active
+        ? {
+            realtime: true,
+            callStartedAt: this.view.callStartedAt ?? Date.now(),
+          }
+        : { realtime: false, callStartedAt: null, toolStatus: null, liveTranscript: [] },
+    );
+  }
+  setToolStatus(toolStatus: string | null) {
+    const clean = toolStatus?.trim() || null;
+    if (this.view.toolStatus === clean) return;
+    this.set({ toolStatus: clean });
+  }
+  pushTranscriptTurn(role: 'user' | 'assistant', rawText: string, final: boolean) {
+    const text = rawText.trim();
+    if (!text) return;
+    const prev = this.view.liveTranscript;
+    const last = prev.at(-1);
+    let next: LiveCallTurn[];
+    if (last && last.role === role && !last.final) {
+      next = [...prev.slice(0, -1), { ...last, text, final }];
+    } else if (last && last.role === role && last.final && last.text === text) {
+      return;
+    } else {
+      next = [...prev, { id: `turn-${++this.turnSeq}`, role, text, final }];
+    }
+    if (next.length > MAX_LIVE_TURNS) next = next.slice(-MAX_LIVE_TURNS);
+    this.set({ liveTranscript: next });
   }
   publish(session: SessionState) {
     this.set({ session });

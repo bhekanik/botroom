@@ -50,6 +50,7 @@
     "evals:benchmark:research": "node evals/benchmark/run-research-benchmark.ts",
     "evals:benchmark:all": "node evals/benchmark/run-benchmark.ts && node evals/benchmark/run-research-benchmark.ts",
     "evals:pa-baseline": "node scripts/eval/pa-baseline.ts",
+    "evals:pa-checkin": "node scripts/eval/pa-checkin-eval.ts",
     "evals:voice-baseline": "node scripts/eval/voice-baseline.ts",
     "faces:export": "cd web && JITI_JSX=1 JITI_ALIAS=\"{\\\"@/destructive.css?raw\\\":\\\"$PWD/scripts/faces/native/destructive-css.ts\\\",\\\"@\\\":\\\"$PWD/src\\\"}\" ./node_modules/.bin/jiti scripts/faces/native/write.ts export",
     "faces:fixtures": "cd web && JITI_JSX=1 JITI_ALIAS=\"{\\\"@/destructive.css?raw\\\":\\\"$PWD/scripts/faces/native/destructive-css.ts\\\",\\\"@\\\":\\\"$PWD/src\\\"}\" ./node_modules/.bin/jiti scripts/faces/native/write.ts fixtures",

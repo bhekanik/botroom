@@ -98,6 +98,7 @@ export type Row =
       favicons?: MediaSignatures;
       provenance?: ProvenanceSource[];
       anchor?: string;
+      callSummaryId?: string;
       runId?: string | null;
       model?: { provider: string; id: string } | null;
       messageTarget?: MessageTarget;

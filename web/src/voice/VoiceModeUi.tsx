@@ -23,6 +23,7 @@ import {
   type VoiceModeView,
 } from './voice-mode-store';
 import { VoiceLevelMeter } from './VoiceWave';
+import { CallElapsedBadge, RealtimeCallDetails } from './RealtimeCallDetails';
 import type { VoiceModeProps } from './VoiceModeEngine';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -117,7 +118,7 @@ function VoiceModeControls({
   botName: string;
   view: ReturnType<typeof useView>;
 }) {
-  const { wanted, session, notice } = view;
+  const { wanted, realtime, callStartedAt, toolStatus, liveTranscript, session, notice } = view;
   const { bot, faces } = useWorkspace();
   const speech = useQuery({ ...voiceQuery, enabled: wanted }).data;
   const meter = useRef<HTMLSpanElement>(null);
@@ -168,6 +169,7 @@ function VoiceModeControls({
               >
                 {headline}
               </span>
+              {realtime && callStartedAt !== null && <CallElapsedBadge startedAt={callStartedAt} />}
               <VoiceLevelMeter meterRef={meter} active={live} />
             </div>
             {subline && (
@@ -191,6 +193,9 @@ function VoiceModeControls({
           </Button>
         </div>
       </div>
+      {realtime && (
+        <RealtimeCallDetails botName={botName} toolStatus={toolStatus} turns={liveTranscript} />
+      )}
       {warn && <span className="text-xs text-muted-foreground">{warn}</span>}
     </Card>
   );

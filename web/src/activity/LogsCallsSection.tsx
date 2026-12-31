@@ -4,7 +4,6 @@ import { useWorkspace } from '@/workspace-context';
 import {
   Headphones,
   MessageSquarePlus,
-  Phone,
   PhoneCall,
   PhoneForwarded,
   PhoneOff,
@@ -18,7 +17,6 @@ import {
   listOutboundCalls,
   refreshOutboundCall,
   type Bot,
-  type CallRecord,
   type OutboundCallRecord,
 } from '@/data';
 import { Group, InlineError, Row } from '@/forms';
@@ -26,6 +24,7 @@ import { startLiveListen, type LiveListenHandle, type LiveListenState } from '@/
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { VoiceCallRow } from './VoiceCallRow';
 
 function formatDuration(seconds: number): string {
   if (seconds <= 0) return '0s';
@@ -39,28 +38,6 @@ function statusLabel(status: OutboundCallRecord['status']): string {
   if (status === 'in_progress') return 'Live now';
   if (status === 'failed') return 'Failed';
   return 'Completed';
-}
-
-function callSummaryLabel(call: CallRecord): string {
-  const trigger =
-    call.trigger === 'user_call'
-      ? 'Outgoing'
-      : call.trigger === 'schedule'
-        ? 'Scheduled'
-        : call.trigger === 'urgent'
-          ? 'Urgent'
-          : 'Callback';
-  const duration =
-    call.answeredAt && call.endedAt
-      ? ` · ${Math.max(1, Math.round((call.endedAt - call.answeredAt) / 1000))}s`
-      : '';
-  const status =
-    call.status === 'ended' && !call.answeredAt
-      ? call.endReason === 'declined'
-        ? ' · Declined'
-        : ' · Missed'
-      : '';
-  return `${trigger}${duration}${status}`;
 }
 
 function ActiveCallControls({
@@ -409,29 +386,9 @@ export function LogsCallsSection({
       {(voiceCalls.length > 0 || (empty && showEmpty)) && (
         <Group title="Voice calls" headingLevel="h2">
           {voiceCalls.length > 0 ? (
-            voiceCalls.slice(0, 20).map((call) => (
-              <Row
-                key={call.id}
-                label={
-                  <span className="inline-flex items-center gap-1.5">
-                    <Phone aria-hidden className="size-3.5 text-muted-foreground" />
-                    {callSummaryLabel(call)}
-                  </span>
-                }
-                help={
-                  <>
-                    {!botId && call.botName ? `${call.botName} · ` : ''}
-                    {call.reason ? `${call.reason} · ` : ''}
-                    {new Date(call.createdAt).toLocaleString(undefined, {
-                      month: 'short',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </>
-                }
-              />
-            ))
+            voiceCalls
+              .slice(0, 20)
+              .map((call) => <VoiceCallRow key={call.id} call={call} showBotName={!botId} />)
           ) : (
             <Row
               label="No calls yet"

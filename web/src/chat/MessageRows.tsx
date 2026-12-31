@@ -27,6 +27,7 @@ import { HowSheet } from './HowSheet';
 import { useNerdView } from '@/workspace-context';
 import { useHow } from './how-context';
 import { MessageBody } from './MessageBody';
+import { CallSummaryBanner } from './CallTranscriptDisclosure';
 import { SaveMemorySheet } from './SaveMemorySheet';
 import { SentFiles } from './SentFiles';
 import { useMessageActions } from './use-message-actions';
@@ -341,6 +342,7 @@ export const BotMessage = memo(function BotMessage({
   runStart,
   live,
   anchor,
+  callSummaryId,
   entryId = null,
   superseded = false,
   latest = false,
@@ -361,6 +363,7 @@ export const BotMessage = memo(function BotMessage({
   runStart: boolean;
   live?: boolean;
   anchor?: string;
+  callSummaryId?: string;
   entryId?: EntryId | null;
   superseded?: boolean;
   latest?: boolean;
@@ -391,6 +394,7 @@ export const BotMessage = memo(function BotMessage({
     >
       <Gutter botId={botId} runStart={runStart} live={live} />
       <div className={cn('min-w-0 flex-1', superseded && 'opacity-60')}>
+        <CallSummaryBanner live={live} callId={callSummaryId} botName={botName} />
         <div data-message-body className="prose-bot">
           <MessageBody
             html={reply.html}

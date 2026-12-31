@@ -28,6 +28,7 @@ export type Keyed = Message & {
   favicons?: MediaSignatures;
   provenance?: ProvenanceSource[];
   anchor?: string;
+  callSummaryId?: string;
   messageTarget?: MessageTarget;
   replyTo?: MessageQuote;
   sentFiles?: readonly SentFile[];
@@ -150,6 +151,12 @@ export function messageKeys(view: WorkspaceState['view']): Keyed[] {
         media: entry.media,
         favicons: entry.favicons,
         ...(index === lastReply ? { provenance: entry.provenance } : {}),
+        ...(entry.kind === 'botroom.schedule-reply' &&
+        data?.origin === 'call' &&
+        data.callId &&
+        index === 0
+          ? { callSummaryId: data.callId }
+          : {}),
         ...(entry.journalEntryId && index === journalRow
           ? { anchor: `entry-${entry.journalEntryId}` }
           : {}),
