@@ -1,6 +1,6 @@
 # 34: The Linux app
 
-> Status: steps 0 and 1 are done (D-1294). The code is in `linux/`, and `linux/README.md` says how to build and install it. Step 2 is next.
+> Status: steps 0 and 1 are done (D-1297). The code is in `linux/`, and `linux/README.md` says how to build and install it. Step 2 is next.
 
 The Linux app is a small Electron shell that opens the web app from the person's own Botroom server. It adds what a browser tab cannot do: a tray icon, a global shortcut, and `botroom://` links that open the app. The web app stays the only interface to build and maintain on Linux.
 

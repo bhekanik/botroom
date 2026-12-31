@@ -9317,17 +9317,6 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
   3. The usage page counts other people’s use of the owner’s keys towards the owner’s limits, as enforcement does, and says how much that is.
 - **Options rejected:** (a) a separate small model for the acknowledgement, because it does not know what the bot will do; (b) keeping the canned line as a backup, because it repeats the reaction.
 - **See:** `server/runtime/wire/whatsapp-acknowledgement.ts`, `server/runtime/wire/whatsapp-inbound.ts`, `server/conversation/prompt/whatsapp-channel-context.ts`, `server/voice/provider-calls.ts`, `server/spend/usage-report.ts`, `test/connectors/whatsapp-acknowledgement.test.ts`.
-### D-1294. Linux gets an Electron shell around the web app (BK, 2026-12-30, amends [25](25-ios-app.md)'s desktop non-goal)
-
-- **Why:** Linux has no Botroom app. The installed web app gives a window, but it has no tray icon and no global shortcut.
-- **Rules:**
-  1. The shell opens the web app from the person's own server. It adds a tray icon, a global shortcut and `botroom://` links, and it does not build a second interface.
-  2. The shell is a client. It never runs a bot or acts as a worker.
-  3. The server's page gets no Node.js access and no permission that the shell does not name.
-  4. A throwaway test on Hyprland, Wayland and NVIDIA comes first. If live calls or notifications from a hidden window fail and have no clean fix, the installed web app remains the answer for Linux.
-- **Options rejected:** (a) Tauri, because WebKitGTK has documented rendering faults on NVIDIA and is a second browser engine to support; (b) a native GTK or Qt app, because it is a third interface to maintain.
-- **Unchanged:** D-NAT-001. The iPhone and Mac apps stay native Swift.
-- **Plan:** [34](34-linux-app.md).
 ### D-1294. A bot finds out which real thing the person means before it acts, and asks when nobody knows (BK, 2026-12-30, amends D-1163)
 
 - **Why:** a person asked for a service appointment for their car. The bot took the brand in the request as the car, found old quotes for another model in email, described the car from an outdated About you line and asked to make a phone call. It never opened the booking page. Another bot had the right car and registration in a private note. Dreaming had read that note, saved a different fact from it, skipped the car and never read the note again.
@@ -9358,3 +9347,15 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
 - **Options rejected:** (a) an update of old chats at startup, because it rewrites saved conversations during a release rehearsal and holds the release; (b) a chip in the composer, because the menu already shows the level and D-661 keeps that row for what changed about the model.
 - **Not built:** the iPhone and Mac apps follow the saved level but have no control for it yet.
 - **See:** `server/identity/chat-thinking.ts`, `server/conversation/turn/admission-delivery.ts`, `web/src/chat/ComposerTools.tsx`, `test/conversation/chat-thinking.test.ts`, `web/test/chat/thinking-level.test.tsx`, [13](13-models-and-providers.md).
+
+### D-1297. Linux gets an Electron shell around the web app (BK, 2026-12-30, amends [25](25-ios-app.md)'s desktop non-goal)
+
+- **Why:** Linux has no Botroom app. The installed web app gives a window, but it has no tray icon and no global shortcut.
+- **Rules:**
+  1. The shell opens the web app from the person's own server. It adds a tray icon, a global shortcut and `botroom://` links, and it does not build a second interface.
+  2. The shell is a client. It never runs a bot or acts as a worker.
+  3. The server's page gets no Node.js access and no permission that the shell does not name.
+  4. A throwaway test on Hyprland, Wayland and NVIDIA comes first. If live calls or notifications from a hidden window fail and have no clean fix, the installed web app remains the answer for Linux.
+- **Options rejected:** (a) Tauri, because WebKitGTK has documented rendering faults on NVIDIA and is a second browser engine to support; (b) a native GTK or Qt app, because it is a third interface to maintain.
+- **Unchanged:** D-NAT-001. The iPhone and Mac apps stay native Swift.
+- **Plan:** [34](34-linux-app.md).
