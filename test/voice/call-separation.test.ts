@@ -1095,8 +1095,11 @@ test('new speech never inherits a previous confirmation', () => {
   assert.equal(speech.current(), 'Next');
 });
 test('slow action releases the conversation without cancelling the work', async () => {
-  const work = Promise.withResolvers<string>();
-  assert.match(await waitForLiveAction(work.promise, 5), /pending/);
-  work.resolve('Approval required');
-  assert.equal(await waitForLiveAction(work.promise), 'Approval required');
+  let finish!: (value: string) => void;
+  const work = new Promise<string>((resolve) => {
+    finish = resolve;
+  });
+  assert.match(await waitForLiveAction(work, 5), /pending/);
+  finish('Approval required');
+  assert.equal(await waitForLiveAction(work), 'Approval required');
 });
