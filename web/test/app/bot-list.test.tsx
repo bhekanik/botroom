@@ -310,10 +310,8 @@ function expectValidLists() {
   const group = row(/Weekend/);
   fireEvent.keyDown(row(/^Home$/), { key: 'ArrowDown' });
   expect(document.activeElement).toBe(row(/^PA/));
-  fireEvent.keyDown(group, { key: 'ArrowDown' });
-  expect(document.activeElement).toBe(apps);
-  expect(apps.closest('ul')).toBeNull();
   expect(group.compareDocumentPosition(apps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  for (const place of [apps, logs]) expect(place.closest('[data-sidebar-list]')).toBeNull();
   expect(apps.compareDocumentPosition(logs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 }
 

@@ -13,7 +13,7 @@ import { DreamAllLine } from '@/dream';
 import { AccountMenu } from './AccountMenu';
 import { BotList } from './BotList';
 import { RailHeader, WideHeader } from './SidebarHeader';
-import { ConnectAppsEntry, DoctorEntry, HomeEntry, LogsEntry } from './SidebarPlaces';
+import { HomeEntry, PlaceButtons, PlaceRows } from './SidebarPlaces';
 import { Separator } from '@/components/ui/separator';
 
 type RosterPosition = {
@@ -130,20 +130,24 @@ export function Sidebar({
           )}
         >
           <BotList rail={rail} />
-          <Separator
-            aria-hidden
-            className={cn(
-              'my-2 bg-sidebar-border',
-              rail ? 'mx-auto data-horizontal:w-6' : 'mx-2 data-horizontal:w-auto',
-            )}
-          />
-          <ConnectAppsEntry rail={rail} />
-          <DoctorEntry rail={rail} />
-          <LogsEntry rail={rail} />
+          {main && (
+            <>
+              <Separator
+                aria-hidden
+                className="mx-2 my-2 bg-sidebar-border data-horizontal:w-auto"
+              />
+              <PlaceRows />
+            </>
+          )}
         </div>
       </div>
 
-      {main ? <WideHeader railHeld={railHeld} bottom /> : <AccountMenu rail={rail} />}
+      {rail && <PlaceButtons rail />}
+      {main ? (
+        <WideHeader railHeld={railHeld} bottom />
+      ) : (
+        <AccountMenu rail={rail}>{!rail && <PlaceButtons />}</AccountMenu>
+      )}
     </div>
   );
 }
