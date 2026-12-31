@@ -119,17 +119,19 @@ Step 1 had to handle these results:
 
 Built on 2026-12-30: the server address screen, password sign-in, the tray icon, notifications, links, external-link handling, and the shortcut that opens the main window. `linux/arch/PKGBUILD` makes the Arch Linux package.
 
-Checked with the packaged app against the repository's test server:
+Checked with the packaged app. All rows except the live server one used the repository's test server:
 
 | Where | What passed |
 |---|---|
 | Hyprland, on the test computer | Connect, sign in, close to the tray, an alert from the hidden window, a click on that alert, the `--message` command, links, and **Settings…** and **Quit** in the tray menu |
+| The installed package on Hyprland, with a live server, on 2026-12-31 | Start from the desktop entry, an alert from the hidden window, a click on an alert, the `--message` command with the cursor in the message box, a `botroom://chat` link, and **Quit** in the tray menu. The tray icon stayed plain, because nothing needed the person |
 | A hidden Sway session, and Ubuntu with Xvfb | `linux/test/packaged/app.test.ts`, which CI also runs |
 | A clean Arch Linux container | The package installs, finds its libraries and is removed again |
 
 Known limits:
 
-- The installed package has not run on a real desktop yet. The Hyprland checks used the same files from the build folder.
+- A start shows no alert for replies that already waited, so a reply that arrived while the app was closed shows only as unread in the bot list. Approvals, questions and failed tasks still alert at a start.
+- The waiting tray icon has been seen only with the test server. It counts what needs the person, so unread replies do not change it.
 - A real key press for the shortcut, a real call engine, a real microphone and speakers, suspend and resume, GNOME and KDE are not tested.
 - Passkeys do not work until step 2, so the app removes them from the page.
 - Electron crashes when the system stops all of the app's processes at the same moment, as a logout can. An Electron app with only one empty window does the same. **Quit**, and a stop signal to the main process, end the app normally.
