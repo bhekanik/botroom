@@ -3,6 +3,7 @@ import type {
   ConversationGoals,
   ProvenanceSource,
   RecentWork,
+  SentFile,
   WorkspaceState,
 } from '@/data';
 import type {
@@ -71,6 +72,7 @@ export type Row =
       anchor?: string;
       messageTarget?: MessageTarget;
       replyTo?: MessageQuote;
+      files?: readonly SentFile[];
     }
   | {
       kind: 'notification';

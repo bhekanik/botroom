@@ -15,7 +15,7 @@ import {
 import { cn } from '@/lib';
 import { renderReply } from './markdown';
 import { useKatex } from './math';
-import type { ProvenanceSource, DateInfo } from '@/data';
+import type { ProvenanceSource, DateInfo, SentFile } from '@/data';
 import { type MediaSignatures, type EntryId } from '@/transcript';
 import { Face } from '@/workspace-context';
 import { ProvenanceChip, FromMark } from '@/decision-cards';
@@ -28,6 +28,7 @@ import { useNerdView } from '@/workspace-context';
 import { useHow } from './how-context';
 import { MessageBody } from './MessageBody';
 import { SaveMemorySheet } from './SaveMemorySheet';
+import { SentFiles } from './SentFiles';
 import { useMessageActions } from './use-message-actions';
 import { Time } from './MessageTime';
 import { Button } from '@/components/ui/button';
@@ -118,6 +119,7 @@ export const UserMessage = memo(function UserMessage({
   entryId,
   messageTarget,
   replyTo,
+  files,
   anchor,
   superseded,
   edited,
@@ -132,6 +134,7 @@ export const UserMessage = memo(function UserMessage({
   entryId: EntryId | null;
   messageTarget?: MessageTarget;
   replyTo?: MessageQuote;
+  files?: readonly SentFile[];
   superseded: boolean;
   edited: boolean;
   latest: boolean;
@@ -182,6 +185,7 @@ export const UserMessage = memo(function UserMessage({
       data-superseded={superseded || undefined}
       {...(superseded ? {} : press)}
     >
+      <SentFiles files={files} />
       <UserBubble text={text} replyTo={replyTo} botName={api.botName} />
       {superseded ? (
         <Replaced text="Replaced by your edit" onShowNewer={onShowNewer} />
@@ -217,6 +221,7 @@ export function PendingUserMessage({
   accepted = false,
   day,
   replyTo,
+  files,
   botName,
 }: {
   text: string;
@@ -224,6 +229,7 @@ export function PendingUserMessage({
   accepted?: boolean;
   day: DateInfo | null;
   replyTo?: MessageQuote;
+  files?: readonly SentFile[];
   botName: string;
 }) {
   return (
@@ -234,6 +240,7 @@ export function PendingUserMessage({
         data-pending-message={started}
         className="flex flex-col items-end gap-1 pt-3"
       >
+        <SentFiles files={files} />
         <UserBubble text={text} replyTo={replyTo} botName={botName} />
         <p className="min-h-12 pr-1 text-xs text-muted-foreground pointer-coarse:min-h-16">
           {accepted ? 'Sent' : 'Sending…'}

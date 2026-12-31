@@ -6959,6 +6959,17 @@ export interface WorkspaceClientSource {
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema
+ * via the `definition` "WorkspaceClientSentFile".
+ */
+export interface WorkspaceClientSentFile {
+  id: string;
+  name: string;
+  mime: string;
+  status: string;
+  [k: string]: unknown;
+}
+/**
+ * This interface was referenced by `ApiSchemas`'s JSON-Schema
  * via the `definition` "WorkspaceClientDoctorView".
  */
 export interface WorkspaceClientDoctorView {
@@ -7295,6 +7306,13 @@ export interface WorkspaceClientEntry {
     owner: string | null;
     continues: boolean;
     after: string | null;
+    attachments?: {
+      id: string;
+      name: string;
+      mime: string;
+      status: string;
+      [k: string]: unknown;
+    }[];
     [k: string]: unknown;
   } | null;
   media?: {
@@ -7443,6 +7461,13 @@ export interface WorkspaceClientView {
       owner: string | null;
       continues: boolean;
       after: string | null;
+      attachments?: {
+        id: string;
+        name: string;
+        mime: string;
+        status: string;
+        [k: string]: unknown;
+      }[];
       [k: string]: unknown;
     } | null;
     media?: {
@@ -8965,6 +8990,13 @@ export interface WorkspaceClient {
         owner: string | null;
         continues: boolean;
         after: string | null;
+        attachments?: {
+          id: string;
+          name: string;
+          mime: string;
+          status: string;
+          [k: string]: unknown;
+        }[];
         [k: string]: unknown;
       } | null;
       media?: {
