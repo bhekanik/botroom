@@ -34,7 +34,7 @@ Without a name, Botroom uses the first match in this list:
 
 1. The bot whose message you replied to in WhatsApp (quoted text is forwarded to the bot).
 2. `Default bot for messages`, if you set one in `Settings > Tools > WhatsApp` or via `/default`.
-3. The last bot that used this WhatsApp chat.
+3. The last bot that used this WhatsApp chat. This is fixed when your message arrives, so a bot that speaks while your voice note is read does not get it.
 4. The first bot you own.
 
 The bot's name starts a message when a different bot speaks, or after six quiet hours.

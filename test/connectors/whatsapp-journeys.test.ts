@@ -497,4 +497,54 @@ describe('WhatsApp status and control', () => {
     assert.match((await desk.turn(1)).content, /^\/etc\/hosts/);
     await desk.close();
   });
+
+  it('keeps a voice note and a text with the bot they were sent to when another bot speaks', async () => {
+    let heard = () => {};
+    const desk = await createDesk({
+      burst: { quietMs: 60, mediaQuietMs: 0, maxMs: 200 },
+      voice: {
+        transcribe: async () => {
+          await new Promise<void>((resolve) => (heard = resolve));
+          return { text: 'Cancel my three o’clock meeting' };
+        },
+      },
+    });
+    desk.phone.say('a', '@Scout watch the prices');
+    desk.finish(await desk.turn(1), 'Watching.');
+    await until(() => desk.phone.sent.length === 1);
+    desk.phone.say('b', '@PA hello');
+    desk.finish(await desk.turn(2), 'Hello.');
+    await until(() => desk.phone.sent.length === 2);
+    await desk.follow();
+    const interrupt = async () => {
+      const before = desk.phone.sent.length;
+      desk.record('desk-bot-scout', null, `Price ${before} dropped.`, {
+        kind: 'outcome',
+        origin: 'schedule',
+      });
+      await desk.follow();
+      assert.equal(desk.phone.sent.length, before + 1);
+    };
+    desk.phone.say('v', '', {
+      media: {
+        kind: 'audio',
+        mime: 'audio/ogg',
+        fileName: null,
+        caption: '',
+        download: async () => Buffer.from('OggS'),
+      },
+    });
+    await sleep(10);
+    await interrupt();
+    heard();
+    const voice = await desk.turn(3);
+    assert.equal(voice.chatId, 'desk-bot-pa');
+    desk.finish(voice, 'Cancelled.');
+    await until(() => desk.phone.reactionsOn('v').at(-1) === '✅');
+    desk.phone.say('t', 'And the four o’clock one');
+    await sleep(10);
+    await interrupt();
+    assert.equal((await desk.turn(4)).chatId, 'desk-bot-pa');
+    await desk.close();
+  });
 });

@@ -9,7 +9,7 @@ import { aliasesByBot } from './whatsapp-replies.ts';
 export type BotRecord = { id: string; name: string };
 
 type RoutingDeps = {
-  whatsapp: Pick<WhatsAppService, 'findMessage' | 'defaultBotIdOf' | 'latestBotId'>;
+  whatsapp: Pick<WhatsAppService, 'findMessage' | 'defaultBotIdOf' | 'latestBotId' | 'store'>;
   store: { bots(): ReadonlyArray<BotRecord>; db: Store['db'] };
   privacy: Pick<Privacy, 'canSeeBot' | 'ownsBot'>;
 };
@@ -72,14 +72,21 @@ function directRoute(
   return bot ? { bot, text, explicit: false } : null;
 }
 
+const savedBotOf = (deps: RoutingDeps, { account, waMessageId }: WhatsAppOwnerInboundEvent) =>
+  deps.whatsapp.store.turn(account, waMessageId)?.botId ?? null;
+
 function usualBot(
   deps: RoutingDeps,
   visible: readonly BotRecord[],
   account: string,
+  saved: string | null,
+  companion: string | null = null,
 ): BotRecord | null {
   const find = (id: string | null) => visible.find((bot) => bot.id === id);
   return (
+    find(saved) ??
     find(deps.whatsapp.defaultBotIdOf(account)) ??
+    find(companion) ??
     find(deps.whatsapp.latestBotId(account)) ??
     visible.find((bot) => deps.privacy.ownsBot(account, bot.id)) ??
     visible[0] ??
@@ -90,11 +97,12 @@ function usualBot(
 export function routeWhatsAppBot(
   deps: RoutingDeps,
   event: WhatsAppOwnerInboundEvent,
+  companion: string | null = null,
 ): Route | null {
   const visible = visibleBots(deps, event.account);
   const direct = directRoute(deps, visible, event, event.text);
   if (direct) return direct;
-  const bot = usualBot(deps, visible, event.account);
+  const bot = usualBot(deps, visible, event.account, savedBotOf(deps, event), companion);
   return bot ? { bot, text: event.text, explicit: false } : null;
 }
 
@@ -104,7 +112,6 @@ export function groupByBot(
   items: readonly WhatsAppItem[],
 ): Array<{ bot: BotRecord; items: WhatsAppItem[] }> {
   const visible = visibleBots(deps, account);
-  const usual = usualBot(deps, visible, account);
   const direct = items.map((item) => directRoute(deps, visible, item.event, item.text));
   const groups: Array<{ bot: BotRecord; items: WhatsAppItem[] }> = [];
   for (const [index, item] of items.entries()) {
@@ -113,7 +120,7 @@ export function groupByBot(
       direct[index]?.bot ??
       direct.slice(0, index).findLast(Boolean)?.bot ??
       (captionless ? direct.slice(index + 1).find(Boolean)?.bot : undefined) ??
-      usual;
+      usualBot(deps, visible, account, savedBotOf(deps, item.event));
     if (!bot) return [];
     const routed = { ...item, text: direct[index]?.text ?? item.text };
     const last = groups.at(-1);

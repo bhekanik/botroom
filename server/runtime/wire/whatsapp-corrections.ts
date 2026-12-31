@@ -12,6 +12,7 @@ import { describeStored, readStored } from './whatsapp-stored.ts';
 
 const QUICK_TRIES = 4;
 const RETRY_STEP_MS = 3_000;
+const SIGNAL_RETRY_MS = 30_000;
 const RETRY_MAX_MS = 5 * 60_000;
 
 export function createWhatsAppCorrections(deps: {
@@ -130,44 +131,51 @@ export function createWhatsAppCorrections(deps: {
       react(account, turn.waMessageId, '❌');
       return;
     }
-    await deps.inTurn(account, () =>
-      arrive({
+    await deps.inTurn(account, async () => {
+      const latest = turns.turn(account, turn.waMessageId);
+      if (!latest || latest.status === 'done') return;
+      const { text } = readStored(latest.body) ?? stored;
+      await arrive({
         account,
         waMessageId: turn.waMessageId,
         senderJid: stored.jid,
         senderPhone: whatsapp.ownerPhoneOf(account) ?? '',
-        text: stored.text,
+        text,
         quotedMessageId: stored.quotedId ?? null,
         quotedText: stored.quoted,
         forwarded: stored.forwarded,
         media: null,
         sentAt: turn.sentAt,
         late: true,
-      }),
-    );
+      });
+    });
   }
 
-  async function recover(account: string): Promise<void> {
-    const unanswered = turns
+  const unanswered = (account: string): WhatsAppTurnRow[] =>
+    turns
       .openTurns(account, 'received')
       .concat(turns.openTurns(account, 'working').filter((turn) => !turn.rootRunId));
+
+  const held = (account: string): WhatsAppTurnRow[] =>
+    unanswered(account).filter((turn) => isHeld(account, turn));
+
+  async function recover(account: string): Promise<void> {
     const keyOf = (turn: WhatsAppTurnRow) => `${account}:${turn.waMessageId}`;
-    const open = new Set(unanswered.map(keyOf));
+    const open = new Set(unanswered(account).map(keyOf));
     for (const key of retries.keys())
       if (key.startsWith(`${account}:`) && !open.has(key)) retries.delete(key);
-    const waiting = unanswered.filter((turn) => !deps.isHandled(account, turn.waMessageId));
-    const workingAgainAt = Math.max(
-      turns.lastOutboundAt(account),
-      turns.getConnection(account)?.lastConnectedAt ?? 0,
-    );
+    const connectedAt = turns.getConnection(account)?.lastConnectedAt ?? 0;
+    const sentAt = turns.lastOutboundAt(account);
     let failure: unknown = null;
-    for (const turn of waiting) {
+    for (const turn of held(account)) {
       const { tried, triedAt, retryAt } = retries.get(keyOf(turn)) ?? {
         tried: 0,
         triedAt: 0,
         retryAt: 0,
       };
-      if (retryAt > now() && workingAgainAt <= triedAt) continue;
+      const worksAgain =
+        connectedAt > triedAt || (sentAt > triedAt && now() - triedAt >= SIGNAL_RETRY_MS);
+      if (retryAt > now() && !worksAgain) continue;
       const wait =
         tried < QUICK_TRIES
           ? 0
@@ -179,12 +187,6 @@ export function createWhatsAppCorrections(deps: {
     }
     if (failure) throw failure;
   }
-
-  const heldFor = (account: string, botId: string): string[] =>
-    turns
-      .openTurns(account, 'working')
-      .filter((turn) => turn.botId === botId && isHeld(account, turn))
-      .map((turn) => turn.waMessageId);
 
   async function vote(
     action: Extract<WhatsAppOwnerAction, { kind: 'vote' }>,
@@ -204,5 +206,5 @@ export function createWhatsAppCorrections(deps: {
     });
   }
 
-  return { edit, remove, recover, vote, heldFor };
+  return { edit, remove, recover, vote, held };
 }

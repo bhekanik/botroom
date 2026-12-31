@@ -246,6 +246,8 @@ export function createWhatsAppTurns(deps: WhatsAppTurnsDeps) {
     const { account, bot, chatId } = turns[0]!;
     const reason = error instanceof Error ? error.message : String(error);
     store.log(chatId, 'whatsapp', `Inbound WhatsApp turn failed: ${reason}`);
+    if (turns.every((turn) => turn.ids.every((id) => whatsapp.store.isFinished(account, id))))
+      return;
     const release = () => {
       for (const turn of turns) deps.release(account, turn.ids);
     };

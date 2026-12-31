@@ -298,13 +298,58 @@ describe('WhatsApp refuses a message', () => {
     await desk.close();
   });
 
-  it('picks a held message up as soon as WhatsApp accepts messages again', async () => {
+  it('picks a held message up soon after WhatsApp accepts messages again', async () => {
     const { desk, pass, unblock } = await heldMessage();
     unblock();
     desk.phone.say('h1', '/help');
     await until(() => desk.phone.sent.length > 0);
-    await pass(2);
+    await pass(11);
     assert.match((await desk.turn(1)).content, /Book the table/);
+    await desk.close();
+  });
+
+  it('drops a message on /stop when its first try never reached the bot', async () => {
+    let broken = true;
+    const desk = await createDesk({
+      desks: {
+        ensure: async (botId: string) => {
+          if (broken) throw new Error('desk {broken}');
+          return { id: `desk-${botId}` };
+        },
+      },
+    });
+    desk.phone.refuse(() => broken);
+    desk.phone.say('m1', 'Book the table');
+    await sleep(20);
+    broken = false;
+    desk.phone.say('s1', '/stop');
+    await until(() => desk.phone.sent.length === 1);
+    assert.match(desk.phone.last().text, /Stopped/);
+    for (let round = 0; round < 6; round++) {
+      await desk.follow();
+      await sleep(3);
+    }
+    assert.deepEqual(desk.turns, []);
+    assert.equal(desk.phone.reactionsOn('m1').at(-1), '⏹️');
+    await desk.close();
+  });
+
+  it('stays silent when a stopped message then fails to start', async () => {
+    let fail = () => {};
+    const desk = await createDesk({
+      submit: () =>
+        new Promise((_resolve, reject) => {
+          fail = () => reject(new Error('The spending limit is reached'));
+        }),
+    });
+    desk.phone.say('m1', 'Book the table');
+    await until(() => desk.whatsapp.store.openTurns('owner', 'working').length === 1);
+    await sleep(10);
+    desk.phone.act({ kind: 'delete', targetId: 'm1' });
+    await until(() => desk.whatsapp.store.isFinished('owner', 'm1'));
+    fail();
+    await sleep(30);
+    assert.deepEqual(desk.phone.sent, []);
     await desk.close();
   });
 

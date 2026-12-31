@@ -123,6 +123,14 @@ export class WhatsAppTurnStore {
       .run(this.seal(account, `turn:${waMessageId}`, body), account, waMessageId);
   }
 
+  routeTurn(account: string, waMessageId: string, botId: string): void {
+    this.db
+      .prepare(
+        "UPDATE whatsapp_turns SET botId=? WHERE account=? AND waMessageId=? AND status='received'",
+      )
+      .run(botId, account, waMessageId);
+  }
+
   isFinished(account: string, waMessageId: string): boolean {
     const row = this.db
       .prepare('SELECT status FROM whatsapp_turns WHERE account=? AND waMessageId=?')

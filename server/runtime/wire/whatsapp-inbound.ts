@@ -257,7 +257,10 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     const { id: chatId } = await desks.ensure(botId, account);
     const waiting = [
       ...waitingFor(account, botId).map(({ event }) => event.waMessageId),
-      ...corrections.heldFor(account, botId),
+      ...corrections
+        .held(account)
+        .filter((turn) => turn.botId === botId)
+        .map((turn) => turn.waMessageId),
     ];
     finish(account, waiting);
     for (const waMessageId of waiting) react(account, waMessageId, '⏹️');
@@ -312,11 +315,14 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     event: WhatsAppOwnerInboundEvent,
   ): Promise<{ emoji: string } | Arrival['target']> {
     const { account } = event;
-    const routed = routeWhatsAppBot({ whatsapp, store, privacy }, event);
+    const companion = bursts.waiting(account).at(-1)?.target.botId ?? null;
+    const routed = routeWhatsAppBot({ whatsapp, store, privacy }, event, companion);
+    if (routed) turnStore.routeTurn(account, event.waMessageId, routed.bot.id);
     if (!event.media) {
       const working =
         [...reading.values()].some((arrival) => arrival.event.account === account) ||
-        turnStore.openTurns(account, 'working').length > 0;
+        turnStore.openTurns(account, 'working').length > 0 ||
+        corrections.held(account).length > 0;
       if (/^stop[.!]?$/i.test(event.text) && working && !event.quotedMessageId) {
         await tryHandleWhatsAppCommand(
           commandDeps,
