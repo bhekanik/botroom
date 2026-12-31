@@ -254,11 +254,10 @@ export function createWhatsAppCorrections(deps: {
       );
       return;
     }
-    if (moved)
-      finish(
-        account,
-        started.map((version) => version.waMessageId),
-      );
+    finish(
+      account,
+      started.map((version) => version.waMessageId),
+    );
     const stored = readStored(versions[0]?.body);
     await arrive({
       account,

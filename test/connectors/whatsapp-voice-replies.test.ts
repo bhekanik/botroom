@@ -147,7 +147,7 @@ describe('WhatsApp voice replies', () => {
       'Two things today.\n\n- **Dentist** at 12:20\n- Read [the brief](https://example.org/brief)',
     );
     await chat.receive('audio');
-    assert.deepEqual(chat.spoken, ['Two things today. Dentist at 12:20. Read the brief.']);
+    assert.deepEqual(chat.spoken, ['PA here. Two things today. Dentist at 12:20. Read the brief.']);
     assert.equal(chat.media.length, 1);
     assert.equal(chat.media[0]!.kind, 'audio');
     assert.deepEqual(chat.texts, ['[PA]\nthe brief: https://example.org/brief']);

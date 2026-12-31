@@ -509,6 +509,7 @@ describe('WhatsAppService outbound media delivery', () => {
     assert.equal(res.fileName, 'voice-note.ogg');
     assert.equal(synthCount, 1);
     assert.equal(fake.sentMedia.length, 1);
+    assert.equal(speakCalls.at(-1)!.text, 'PA here. Here is your brief.');
     assert.equal(fake.sentMedia[0]!.media.kind, 'audio');
 
     await assert.rejects(

@@ -355,6 +355,11 @@ export class WhatsAppService {
     return this.delivery.sendText(account, input);
   }
 
+  introduction(account: string, bot: { id: string; name?: string | null }): string {
+    const name = this.delivery.nameFor(account, { botId: bot.id, botName: bot.name });
+    return name ? `${name} here. ` : '';
+  }
+
   async sendMediaToOwner(
     account: string,
     input: WhatsAppSendMediaInput,

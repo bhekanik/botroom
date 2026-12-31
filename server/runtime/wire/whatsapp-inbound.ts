@@ -164,10 +164,11 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
   }
 
   function quoteFor(account: string, waMessageId: string): WhatsAppQuote | null {
-    const stored = VOTE_ID.test(waMessageId) ? null : storedOf(account, waMessageId);
-    return stored
+    const target = originalId(waMessageId);
+    const stored = VOTE_ID.test(waMessageId) ? null : storedOf(account, target);
+    return stored && !stored.deleted
       ? {
-          waMessageId: originalId(waMessageId),
+          waMessageId: target,
           text: describeStored(stored),
         }
       : null;

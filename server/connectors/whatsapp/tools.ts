@@ -337,9 +337,10 @@ export function buildWhatsAppTools<Tool>({
               'Voice note synthesis is not available in this runtime. Check Settings → Voice.',
             );
           }
+          const introduction = whatsapp.introduction(account, bot);
           const synthesized = await synthesizeVoiceNote({
             account,
-            text: messageText,
+            text: `${introduction}${messageText}`,
             botId: bot.id,
             chatId: chat.id,
             signal: _ctx.abortSignal,
@@ -349,6 +350,7 @@ export function buildWhatsAppTools<Tool>({
             fileName: args.fileName?.trim() || synthesized.fileName,
             mime: synthesized.mime,
             caption: null,
+            introduced: Boolean(introduction),
             botId: bot.id,
             botName: bot.name,
             chatId: chat.id,

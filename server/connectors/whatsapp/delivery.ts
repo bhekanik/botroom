@@ -171,7 +171,7 @@ export class WhatsAppDelivery {
     if (oldest) this.labels.delete(oldest);
   }
 
-  private nameFor(
+  nameFor(
     account: string,
     input: { botId?: string | null; botName?: string | null },
   ): string | null {

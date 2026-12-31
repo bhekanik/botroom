@@ -6,6 +6,7 @@ import { hasPendingFollowThrough } from './whatsapp-replies.ts';
 import type { createWhatsAppReplyDeliverer } from './whatsapp-replies.ts';
 import { isOffline, whatsAppFailure } from './whatsapp-send-errors.ts';
 import { isVoiceNoteRequest } from './whatsapp-voice-replies.ts';
+import { NOTE_ID } from './whatsapp-stored.ts';
 
 type JournalRow = {
   seq: number;
@@ -149,10 +150,15 @@ export function createWhatsAppFollower(deps: WhatsAppFollowerDeps) {
       truncated: payload.truncated === true,
       spoken:
         preference === 'always' || (preference === 'auto' && isVoiceNoteRequest(root?.requestId)),
-      quote: turns.length ? deps.quoteFor(account, turns.at(-1)!.waMessageId) : null,
+      quote: quoteOf(account, turns),
     });
     finishTurns(account, open, '✅');
     return 'next';
+  }
+
+  function quoteOf(account: string, turns: readonly WhatsAppTurnRow[]): WhatsAppQuote | null {
+    const turn = turns.findLast(({ waMessageId }) => !NOTE_ID.test(waMessageId));
+    return turn ? deps.quoteFor(account, turn.waMessageId) : null;
   }
 
   async function giveUp(account: string, follow: Follow, row: JournalRow): Promise<boolean> {
@@ -321,7 +327,7 @@ export function createWhatsAppFollower(deps: WhatsAppFollowerDeps) {
           botName: name,
           chatId,
           runId: 'wa-note',
-          quote: deps.quoteFor(account, turns.at(-1)!.waMessageId),
+          quote: quoteOf(account, turns),
           includeLink: Boolean(chatUrl),
           priority: 'reply',
         })

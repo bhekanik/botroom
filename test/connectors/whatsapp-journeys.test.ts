@@ -575,7 +575,21 @@ describe('WhatsApp status and control', () => {
     desk.phone.say('d', '@Scout and hotels');
     desk.finish(await desk.turn(3), 'The Grand.');
     await until(() => desk.voiced.length === 3);
-    assert.deepEqual(desk.voiced, ['Hello.', 'Scout here. The 9:15.', 'The Grand.']);
+    assert.deepEqual(desk.voiced, ['PA here. Hello.', 'Scout here. The 9:15.', 'The Grand.']);
+    await desk.close();
+  });
+
+  it('quotes the corrected message itself, without the note that Botroom adds', async () => {
+    const desk = await createDesk();
+    desk.phone.say('m', '@Scout trains to Leads');
+    const trains = await desk.turn(1);
+    desk.phone.act({ kind: 'edit', targetId: 'm', text: '@Scout trains to Leeds' });
+    await desk.turn(2);
+    desk.phone.say('q', '@PA hello');
+    await desk.turn(3);
+    desk.finish(trains, 'The 9:15.');
+    await until(() => desk.phone.sent.length === 1);
+    assert.deepEqual(desk.phone.last().quote, { waMessageId: 'm', text: '@Scout trains to Leeds' });
     await desk.close();
   });
 
