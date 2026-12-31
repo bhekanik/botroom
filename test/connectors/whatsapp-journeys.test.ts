@@ -593,6 +593,34 @@ describe('WhatsApp status and control', () => {
     await desk.close();
   });
 
+  it('still delivers a waiting answer after another message of that work is withdrawn', async () => {
+    for (const action of [
+      { kind: 'delete' as const, targetId: 'm' },
+      { kind: 'edit' as const, targetId: 'm', text: '@Scout book a taxi' },
+    ]) {
+      const desk = await createDesk();
+      desk.phone.say('n', '@PA plan the trip');
+      const trip = await desk.turn(1);
+      desk.phone.say('m', '@PA and book a taxi');
+      await desk.turn(2);
+      let refusing = true;
+      desk.phone.refuse(({ text }) => refusing && /Planned/.test(text));
+      desk.finish(trip, 'Planned.');
+      await sleep(60);
+      desk.phone.act(action);
+      await desk.turn(3);
+      refusing = false;
+      await until(async () => {
+        await desk.follow();
+        return desk.phone.sent.some(({ text }) => /Planned/.test(text));
+      });
+      const planned = desk.phone.sent.filter(({ text }) => /Planned/.test(text));
+      assert.equal(planned.length, 1);
+      assert.equal(planned[0]!.quote?.waMessageId, 'n');
+      await desk.close();
+    }
+  });
+
   it('names the bot in the words after a map pin', async () => {
     const desk = await createDesk();
     desk.phone.say('a', '@PA hello');

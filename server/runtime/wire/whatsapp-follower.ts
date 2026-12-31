@@ -6,7 +6,7 @@ import { hasPendingFollowThrough } from './whatsapp-replies.ts';
 import type { createWhatsAppReplyDeliverer } from './whatsapp-replies.ts';
 import { isOffline, whatsAppFailure } from './whatsapp-send-errors.ts';
 import { isVoiceNoteRequest } from './whatsapp-voice-replies.ts';
-import { NOTE_ID } from './whatsapp-stored.ts';
+import { NOTE_ID, readStored } from './whatsapp-stored.ts';
 
 type JournalRow = {
   seq: number;
@@ -115,7 +115,10 @@ export function createWhatsAppFollower(deps: WhatsAppFollowerDeps) {
     const turns = turnsOf(account, root);
     const answered = turns.some(
       (turn) =>
-        turn.status === 'done' && turn.rootRunId === root?.id && row.createdAt <= turn.updatedAt,
+        turn.status === 'done' &&
+        turn.rootRunId === root?.id &&
+        row.createdAt <= turn.updatedAt &&
+        !readStored(turn.body)?.withdrawn,
     );
     if (answered && !(isReply && root && earlierOnly(account, root, row.runId!))) return 'next';
     const mark = (isReply && row.runId) || `journal-${follow.chatId}-${row.seq}`;
@@ -157,8 +160,10 @@ export function createWhatsAppFollower(deps: WhatsAppFollowerDeps) {
   }
 
   function quoteOf(account: string, turns: readonly WhatsAppTurnRow[]): WhatsAppQuote | null {
-    const turn = turns.findLast(({ waMessageId }) => !NOTE_ID.test(waMessageId));
-    return turn ? deps.quoteFor(account, turn.waMessageId) : null;
+    const quotes = turns
+      .filter((turn) => !NOTE_ID.test(turn.waMessageId) && !readStored(turn.body)?.withdrawn)
+      .map(({ waMessageId }) => deps.quoteFor(account, waMessageId));
+    return quotes.findLast(Boolean) ?? null;
   }
 
   async function giveUp(account: string, follow: Follow, row: JournalRow): Promise<boolean> {

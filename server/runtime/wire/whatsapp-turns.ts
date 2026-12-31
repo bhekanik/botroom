@@ -174,7 +174,8 @@ export function createWhatsAppTurns(deps: WhatsAppTurnsDeps) {
   const isWithdrawn = ({ account, ids }: Turn) =>
     ids.every((id) => whatsapp.store.isFinished(account, id));
 
-  const quotable = ({ ids }: Turn) => ids.some((id) => !NOTE_ID.test(id));
+  const anchorOf = ({ account, ids }: Turn) =>
+    ids.findLast((id) => !NOTE_ID.test(id) && deps.quoteFor(account, id));
 
   const settle = (turns: readonly Turn[], emoji: string) => {
     const first = new Map(turns.map((turn) => [turn.ids[0]!, turn]));
@@ -186,7 +187,7 @@ export function createWhatsAppTurns(deps: WhatsAppTurnsDeps) {
   };
 
   function quoteOf(turn: Turn): WhatsAppQuote | null {
-    const anchor = turn.ids.findLast((id) => !NOTE_ID.test(id));
+    const anchor = anchorOf(turn);
     if (!anchor) return null;
     const moved = whatsapp.store.messagesSince(turn.account, anchor) > 0;
     return moved || now() - turn.startedAt > QUOTE_AFTER_MS
@@ -230,7 +231,7 @@ export function createWhatsAppTurns(deps: WhatsAppTurnsDeps) {
       await work?.stop();
       if (!sliceIds) return;
       const last =
-        flight.turns.findLast((turn) => !isWithdrawn(turn) && quotable(turn)) ??
+        flight.turns.findLast((turn) => !isWithdrawn(turn) && anchorOf(turn)) ??
         flight.turns.at(-1)!;
       const outcome = await deliverer.deliverRunReply({
         account,

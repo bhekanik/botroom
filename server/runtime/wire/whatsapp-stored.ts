@@ -10,6 +10,7 @@ export type StoredMessage = {
   heard?: string;
   quotedFile?: boolean;
   deleted?: boolean;
+  withdrawn?: boolean;
   forBot?: string;
   jid: string;
 };
