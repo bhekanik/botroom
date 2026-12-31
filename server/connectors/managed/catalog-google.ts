@@ -125,7 +125,7 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
     app: 'gmail',
     slug: 'GMAIL_SEND_EMAIL',
     words: 'send an email from your connected Gmail',
-    description: `Send one email, with no attachments, from a connected Gmail account. Pass brief for a structured editorial brief rendered into clean mobile-friendly HTML with styled pill buttons and exact counts (body may be omitted), or pass body with optional isHtml: true and inlineImages (svg or pngBase64, up to 6) referenced in HTML as <img src="cid:NAME">. At most 20 recipients in all, a subject of 200 characters and a body of 32 KiB. ${writeShared}`,
+    description: `Send one plain-text email, with no attachments, from a connected Gmail account. Set isHtml to true when sending formatted HTML email, or pass brief for a structured editorial brief rendered into clean mobile-friendly HTML with styled pill buttons and exact counts (body may be omitted), and optionally pass inlineImages (svg or pngBase64, up to 6) referenced in HTML as <img src="cid:NAME">. At most 20 recipients in all, a subject of 200 characters and a body of 32 KiB. ${writeShared}`,
     input: gmailSendInput(Account),
     change: (v) =>
       defined({
@@ -160,7 +160,7 @@ export const GOOGLE_WRITES: readonly WriteTool[] = Object.freeze([
     app: 'gmail',
     slug: 'GMAIL_CREATE_EMAIL_DRAFT',
     words: 'save a draft email in your connected Gmail',
-    description: `Create a draft email in a connected Gmail account without sending it. Pass brief for a structured editorial brief rendered into clean mobile-friendly HTML with styled pill buttons, or pass body with optional isHtml: true and inlineImages (svg or pngBase64, up to 6) referenced in HTML as <img src="cid:NAME">. ${writeShared}`,
+    description: `Create a plain-text draft in a connected Gmail account without sending it. Set isHtml to true for formatted HTML drafts, or pass brief for a structured editorial brief rendered into clean mobile-friendly HTML with styled pill buttons (body may be omitted), and optionally pass inlineImages (svg or pngBase64, up to 6) referenced in HTML as <img src="cid:NAME">. ${writeShared}`,
     input: gmailSendInput(Account),
     change: (v) =>
       defined({
