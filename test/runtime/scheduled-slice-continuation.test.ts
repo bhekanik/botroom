@@ -6,11 +6,30 @@ import type {
   ScheduledTask,
 } from '../../server/conversation/turn/run-tracking-deps.ts';
 
-function makeSlicesHarness(options: { scheduled: boolean; eligible: boolean; sliceCount: number }) {
+function makeSlicesHarness(options: {
+  scheduled: boolean;
+  eligible: boolean;
+  sliceCount: number;
+  submit?: (...args: Parameters<RunTrackingDeps['submit']>) => Promise<void>;
+}) {
   const deps = {
     store: {
       thread: () => ({ kind: 'task' }),
-      slicesOf: () => Array.from({ length: options.sliceCount }, (_, i) => ({ id: `r${i}` })),
+      sliceNumber: () => options.sliceCount,
+      sliceToolCalls: () => 1,
+      slicesOf: () => [
+        ...Array.from({ length: options.sliceCount }, (_, i) => ({
+          id: i === 0 ? 'root-1' : `r${i}`,
+          rootRunId: 'root-1',
+          chatId: 'task-1',
+          created: Date.now() - 600_000,
+        })),
+        ...Array.from({ length: 4 }, (_, i) => ({
+          id: `child-${i}`,
+          chatId: `child-chat-${i}`,
+          created: Date.now(),
+        })),
+      ],
       db: { prepare: () => ({ get: () => null }) },
     },
     endedSlices: new Map(),
@@ -41,7 +60,7 @@ function makeSlicesHarness(options: { scheduled: boolean; eligible: boolean; sli
           : null,
     },
     scheduleEligible: () => options.eligible,
-    submit: async () => {},
+    submit: options.submit ?? (async () => {}),
     isBusy: async () => false,
     policy: { cards: () => [] },
     execution: { approvals: () => [] },
@@ -64,10 +83,10 @@ function makeSlicesHarness(options: { scheduled: boolean; eligible: boolean; sli
     ownWords: () => false,
     continuations: { open: () => false },
   } as unknown as RunTrackingDeps<ScheduledTask>;
-  return createRunSlices(deps);
+  return { ...createRunSlices(deps), deps };
 }
 
-test('continuesAtSliceEnd allows eligible scheduled task runs up to 4 slices', () => {
+test('continuesAtSliceEnd allows four scheduled slices even with four delegated child runs', () => {
   const chat = { id: 'task-1', parentId: 'desk-1' };
   const run = { rootRunId: 'root-1' };
   assert.equal(
@@ -106,3 +125,35 @@ test('continuesAtSliceEnd allows eligible scheduled task runs up to 4 slices', (
     false,
   );
 });
+
+for (const scheduled of [true, false])
+  test(`${scheduled ? 'scheduled' : 'call summary'} continuation gets a new deadline after the previous slice expires`, async () => {
+    const now = Date.now();
+    const seen: number[] = [];
+    const h = makeSlicesHarness({
+      scheduled,
+      eligible: true,
+      sliceCount: 3,
+      submit: async (_chat, _content, requestId, parent, options) => {
+        assert.equal(requestId, 'slice-root-1-3');
+        assert.equal(options?.endedSlice, 'r2');
+        seen.push(parent!.deadline!);
+      },
+    });
+    h.deps.endedSlices.set('r2', 'deadline');
+    await h.startNextSlice(
+      'task-1',
+      {
+        id: 'r2',
+        chatId: 'task-1',
+        rootRunId: 'root-1',
+        requestId: scheduled ? 'schedule-1' : 'call_summary_1',
+        created: now - 600000,
+        deadline: now - 1,
+        status: 'completed',
+      },
+      0,
+    );
+    assert.equal(seen.length, 1);
+    assert.ok(seen[0]! >= now + 600000 && seen[0]! <= Date.now() + 600000);
+  });

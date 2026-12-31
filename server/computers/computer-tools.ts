@@ -61,6 +61,8 @@ type ToolSetInput =
   | undefined;
 type ToolUndoInput = { workerId?: unknown; id: number } | null | undefined;
 
+const PERSONAL_WORKSPACE = 'workspace:personal';
+const personalTools = new Set(['ms-todo']);
 const TOOL = /^tool:([a-zA-Z0-9_.-]{1,120})$/;
 const toolNames = (capabilities: readonly string[] | null | undefined) =>
   [
@@ -122,6 +124,25 @@ export class ComputerTools {
     db.exec(`CREATE TABLE IF NOT EXISTS computer_tool_changes (id INTEGER PRIMARY KEY AUTOINCREMENT, workerId TEXT NOT NULL, account TEXT NOT NULL,
       before TEXT NOT NULL, after TEXT NOT NULL, actor TEXT NOT NULL, created INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS computer_tool_changes_worker ON computer_tool_changes(workerId, id);`);
+    if (
+      !db
+        .prepare('PRAGMA table_info(computer_tool_changes)')
+        .all()
+        .some((row) => row.name === 'managedPersonal')
+    )
+      db.exec(
+        'ALTER TABLE computer_tool_changes ADD COLUMN managedPersonal INTEGER NOT NULL DEFAULT 0',
+      );
+  }
+
+  private managedPersonal(workerId: string, beforeId?: number) {
+    return (
+      this.db
+        .prepare(
+          'SELECT managedPersonal FROM computer_tool_changes WHERE workerId=? AND (? IS NULL OR id<?) ORDER BY id DESC LIMIT 1',
+        )
+        .get(workerId, beforeId ?? null, beforeId ?? null)?.managedPersonal === 1
+    );
   }
 
   revision(workerId: string): number {
@@ -195,6 +216,7 @@ export class ComputerTools {
       this.of(worker).on,
       JSON.parse((row as ToolChangeRow).before) as string[],
       'undo',
+      this.managedPersonal(worker.id, input.id),
     );
   }
 
@@ -204,17 +226,30 @@ export class ComputerTools {
     before: string[],
     after: string[],
     actor: 'owner' | 'undo',
+    restorePersonal?: boolean,
   ): ToolChangeResult {
-    if (JSON.stringify(before) === JSON.stringify(after))
+    const managed = this.managedPersonal(worker.id);
+    const needsPersonal = after.some((tool) => personalTools.has(tool));
+    const hasPersonal = worker.capabilities.includes(PERSONAL_WORKSPACE);
+    const managePersonal =
+      restorePersonal ??
+      (needsPersonal &&
+        (managed ||
+          (!hasPersonal && worker.inventory?.capabilities?.includes(PERSONAL_WORKSPACE) === true)));
+    if (JSON.stringify(before) === JSON.stringify(after) && managed === managePersonal)
       return { changed: false, worker: this.view(worker.id) };
     const removed = before.filter((t) => !after.includes(t)),
       added = after.filter((t) => !before.includes(t));
     const kept = worker.capabilities.filter((c) => {
-      const [kind, ...rest] = c.split(':') as [string, ...string[]];
-      return !(['tool', 'auth'].includes(kind) && removed.includes(rest.join(':')));
+      if (c === PERSONAL_WORKSPACE && managed && !managePersonal) return false;
+      return !removed.some((tool) => c === `tool:${tool}` || c === `auth:${tool}`);
     });
     const capabilities = [
-      ...new Set([...kept, ...added.flatMap((t) => [`tool:${t}`, `auth:${t}`])]),
+      ...new Set([
+        ...kept,
+        ...(managePersonal ? [PERSONAL_WORKSPACE] : []),
+        ...added.flatMap((t) => [`tool:${t}`, `auth:${t}`]),
+      ]),
     ];
     let id: number;
     this.db.exec('BEGIN IMMEDIATE');
@@ -225,10 +260,17 @@ export class ComputerTools {
       id = Number(
         this.db
           .prepare(
-            'INSERT INTO computer_tool_changes(workerId,account,before,after,actor,created) VALUES (?,?,?,?,?,?)',
+            'INSERT INTO computer_tool_changes(workerId,account,before,after,actor,created,managedPersonal) VALUES (?,?,?,?,?,?,?)',
           )
-          .run(worker.id, account, JSON.stringify(before), JSON.stringify(after), actor, this.now())
-          .lastInsertRowid,
+          .run(
+            worker.id,
+            account,
+            JSON.stringify(before),
+            JSON.stringify(after),
+            actor,
+            this.now(),
+            Number(managePersonal),
+          ).lastInsertRowid,
       );
       this.execution.access.record({
         event: 'tools',

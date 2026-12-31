@@ -145,12 +145,23 @@ export function connectorTools<Tool>({
         }),
         async (args, api, _context, chat, bot) => {
           if (suppliedLocalTools) return suppliedLocalTools.readTodos(args);
-          const operation = (await todoOperations.start(
-            args,
-            chat,
-            api.taskId,
-            store.run(chat.id)!,
-          ))!;
+          const run = store.run(chat.id)!;
+          const root = run.rootRunId;
+          if (
+            (scheduledRoot(root) ||
+              initiativeRoot(root) ||
+              heartbeatRoot?.(root) ||
+              trustOfRoot(root).unattended) &&
+            !execution.canReadTodos(accountOf(chat), chat.id, bot.id, chat.lineage)
+          ) {
+            return {
+              status: 'unavailable',
+              code: 'no_online_worker',
+              notice:
+                'Microsoft To Do is unavailable. No authorised computer is online and signed in. Continue without these tasks and note the gap.',
+            };
+          }
+          const operation = (await todoOperations.start(args, chat, api.taskId, run))!;
           if (operation.status === 'completed') {
             deps.continuations.inlineExternal('todo', operation.id);
             return operation.result;

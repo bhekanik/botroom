@@ -36,14 +36,23 @@ export function impossibleRequirements(ex: Execution, job: Job) {
   const uncovered = job.requirements.filter((c) => perWorker.every((m) => m.includes(c)));
   return uncovered.length ? uncovered : perWorker.reduce((a, b) => (b.length < a.length ? b : a));
 }
-export function homeJob(ex: Execution, job: Job) {
+type DispatchRequest = Pick<
+  Job,
+  'input' | 'mode' | 'requirements' | 'principals' | 'botId' | 'chatId' | 'requester'
+>;
+export function homeJob(ex: Execution, job: DispatchRequest) {
   return (
     job.input.kind === 'shell' ||
     (!['connector', 'browser_tabs', 't3_code'].includes(job.input.kind) &&
       job.input.workspaceId === HOME_WORKSPACE)
   );
 }
-export function granted(ex: Execution, worker: WorkerRecord, capability: string, job: Job) {
+export function granted(
+  ex: Execution,
+  worker: WorkerRecord,
+  capability: string,
+  job: DispatchRequest,
+) {
   if (
     ex.homeJob(job) &&
     worker.access !== 'off' &&
@@ -68,7 +77,7 @@ export function granted(ex: Execution, worker: WorkerRecord, capability: string,
     return true;
   return worker.capabilities.includes(capability);
 }
-export function workerAllows(ex: Execution, worker: WorkerRecord, job: Job) {
+export function workerAllows(ex: Execution, worker: WorkerRecord, job: DispatchRequest) {
   const principals = (JSON.parse(job.principals) as string[]).filter((id) => id !== SYSTEM_BOT);
   if (!principals.length && job.chatId !== SYSTEM_CHAT) principals.push(job.botId);
   if (worker.account !== job.requester) return false;

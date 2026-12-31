@@ -20,6 +20,7 @@ export type CallsOptions = {
   log?: (chatId: string | null, kind: string, message: string) => void;
   ringingDeadlineMs?: number;
   ringTimeoutMs?: number;
+  audioLostMs?: number;
 };
 
 export type RingCallInput = {

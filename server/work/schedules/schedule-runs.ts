@@ -4,7 +4,7 @@ import type { RunRow } from '../../store/index.ts';
 import type { Timestamp } from '../units.ts';
 
 const RUN_OPEN = ['prepared', 'running', 'delivered', 'quiet', 'awaiting_outcome'] as const;
-const SETTLED = ['delivered', 'quiet', 'cancelled', 'awaiting_outcome'] as const;
+const SETTLED = ['failed', 'delivered', 'quiet', 'cancelled', 'awaiting_outcome'] as const;
 export const scheduleRunTransitions = Object.freeze({
   admit: Object.freeze({ from: RUN_OPEN, to: ['running'] as const }),
   settle: Object.freeze({ from: RUN_OPEN, to: SETTLED }),
@@ -15,7 +15,7 @@ export const scheduleDeliveryTransitions = Object.freeze({
     from: ['running', 'ready', 'delivered', 'quiet', 'cancelled', 'awaiting_outcome'] as const,
     to: ['ready'] as const,
   }),
-  settle: Object.freeze({ from: ['running', 'ready'] as const, to: SETTLED }),
+  settle: Object.freeze({ from: ['running', 'ready', 'awaiting_outcome'] as const, to: SETTLED }),
   cancel: Object.freeze({ from: ['running', 'ready'] as const, to: ['cancelled'] as const }),
 });
 export type ScheduleRunEvent = keyof typeof scheduleRunTransitions;
@@ -87,7 +87,7 @@ export function scheduleRunEligible<Row extends { status: string }>(
   closing: unknown,
   guards: Record<ScheduleEligibilityGuard, (row: Row) => unknown>,
 ): boolean {
-  if (!row || row.status === 'cancelled' || closing) return false;
+  if (!row || row.status === 'cancelled' || row.status === 'failed' || closing) return false;
   try {
     return SCHEDULE_ELIGIBILITY_GUARDS.every((name) => guards[name](row));
   } catch {
@@ -190,7 +190,10 @@ export class ScheduleRuns {
   pendingDeliveries(): RunRow[] {
     return this.db
       .prepare(
-        "SELECT r.* FROM schedule_deliveries d JOIN runs r ON r.id=d.runId WHERE d.status IN ('running','ready') ORDER BY r.created,r.rowid",
+        `SELECT r.* FROM schedule_deliveries d JOIN runs r ON r.id=d.runId
+        WHERE d.status IN ('running','ready') OR (d.status='awaiting_outcome' AND EXISTS (
+          SELECT 1 FROM schedule_runs s WHERE s.requestId=d.requestId AND s.runId=d.runId AND s.status='awaiting_outcome'
+        )) ORDER BY r.created,r.rowid`,
       )
       .all() as RunRow[];
   }
@@ -266,7 +269,8 @@ export class ScheduleRuns {
   }
   admitted(requestId: string, runId: string, supersededRunId: string | null = null): void {
     const row = this.get(requestId);
-    if (!row || row.status === 'cancelled') throw new Error('This scheduled occurrence stopped.');
+    if (!row || row.status === 'cancelled' || row.status === 'failed')
+      throw new Error('This scheduled occurrence stopped.');
     if (supersededRunId && supersededRunId !== runId)
       this.move(
         'schedule_deliveries',
@@ -322,7 +326,7 @@ export class ScheduleRuns {
       [requestId, runId, runId],
       { entryId: placed, delivered: status === 'delivered' ? Date.now() : null },
     );
-    if (moved && (status === 'delivered' || status === 'cancelled'))
+    if (moved && (status === 'delivered' || status === 'cancelled' || status === 'failed'))
       writeDeliveryReceipt(this.db, {
         source: 'schedule',
         sourceId: requestId,
@@ -330,8 +334,8 @@ export class ScheduleRuns {
         targetEntryId: placed,
         ...(status === 'cancelled'
           ? { failure: 'stopped' }
-          : failure
-            ? { failure }
+          : status === 'failed' || failure
+            ? { failure: failure ?? 'run_failed' }
             : { result: 'delivered' }),
         now: Date.now(),
       });

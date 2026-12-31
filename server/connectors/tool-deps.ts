@@ -51,7 +51,10 @@ export type ConnectorToolDeps = {
       run: RunRow,
     ): Promise<TodoOperation | null>;
   };
-  execution: { job(jobId: string): { status: string } | null | undefined };
+  execution: {
+    canReadTodos(account: string, chatId: string, botId: string, lineage: string[]): boolean;
+    job(jobId: string): { status: string } | null | undefined;
+  };
   store: { run(chatId: string): RunRow | undefined };
   zone: () => string;
   connectors: Pick<Connectors, 'read' | 'servesNow'>;

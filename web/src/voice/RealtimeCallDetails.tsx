@@ -3,6 +3,8 @@ import { ChevronDown, ChevronUp, Loader2, MessageSquareText } from 'lucide-react
 import { Button } from '@/components/ui/button';
 import type { LiveCallTurn } from './voice-mode-store';
 
+const FOLLOW_DISTANCE_PX = 24;
+
 function formatElapsed(startedAt: number, now: number): string {
   const secs = Math.max(0, Math.floor((now - startedAt) / 1000));
   const mins = Math.floor(secs / 60);
@@ -37,9 +39,11 @@ export function RealtimeCallDetails({
 }) {
   const [open, setOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
 
   useEffect(() => {
-    if (!open || !listRef.current) return;
+    if (!open) following.current = true;
+    if (!open || !following.current || !listRef.current) return;
     listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [open, turns]);
 
@@ -86,6 +90,10 @@ export function RealtimeCallDetails({
       {open && (
         <div
           ref={listRef}
+          onScroll={({ currentTarget: list }) => {
+            following.current =
+              list.scrollHeight - list.scrollTop - list.clientHeight <= FOLLOW_DISTANCE_PX;
+          }}
           role="log"
           aria-live="polite"
           aria-label="Live call transcript"

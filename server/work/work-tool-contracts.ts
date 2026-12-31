@@ -1,3 +1,4 @@
+import type { PiEntry } from '../conversation/index.ts';
 import type { Context } from '@earendil-works/chord/context';
 import type { Type as TypeBuilder, Static, TSchema } from 'typebox';
 import type { Tx } from '@earendil-works/pi-durable';
@@ -123,7 +124,7 @@ type WorkToolsDeps = {
     label(chatId: string, botId: string, account: string, source: ArrivalSource): string;
     check(chatId: string, spec: ArrivalWatchSpec, account: string): unknown;
   };
-  monitor: (chatId: string) => Promise<{ entries: { model?: { role: string }[] | null }[] }>;
+  monitor: (chatId: string) => Promise<{ entries: Pick<PiEntry, 'kind' | 'data' | 'model'>[] }>;
   conversation: (chatId: string) => Promise<{
     commit<Result>(change: (tx: Tx) => Result | Promise<Result>, context: Context): Promise<Result>;
   }>;

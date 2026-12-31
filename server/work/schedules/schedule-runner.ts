@@ -178,7 +178,12 @@ export function createScheduleRunner(deps: ScheduleRunnerDeps) {
   function deliverSchedule(run: RunRow) {
     const row = scheduleRuns.forTask(run.chatId),
       delivery = scheduleRuns.delivery(run.id);
-    if (!row || !delivery || !['running', 'ready'].includes(delivery.status))
+    if (!row || !delivery) return Promise.resolve();
+    const unfinishedRepair =
+      delivery.status === 'awaiting_outcome' &&
+      row.status === 'awaiting_outcome' &&
+      row.runId === run.id;
+    if (!unfinishedRepair && !['running', 'ready'].includes(delivery.status))
       return Promise.resolve();
     if (scheduleDeliveries.has(run.id)) return scheduleDeliveries.get(run.id)!;
     const before = scheduleDeliveryQueues.get(row.requestId) ?? Promise.resolve();
@@ -243,6 +248,15 @@ export function createScheduleRunner(deps: ScheduleRunnerDeps) {
     const said =
       run.status === 'completed' && outcome && recurring ? withoutHandoffTail(reply) : reply;
     const token = silentOk(said);
+    const missingOutcome = !reminder && !outcome && run.status === 'completed';
+    const failedRun = run.status !== 'completed' || missingOutcome;
+    const failure = failedRun
+      ? missingOutcome
+        ? 'missing_outcome'
+        : (deps.runFailure(run.id)?.kind ?? 'run_failed')
+      : undefined;
+    const spec = deps.automation.state(row.scheduleId)?.spec;
+    const call = spec && spec.type !== 'arrival_watch' && spec.delivery === 'call';
     const suppressDuplicateBlocker =
       recurring &&
       token &&
@@ -251,6 +265,7 @@ export function createScheduleRunner(deps: ScheduleRunnerDeps) {
         isDuplicateBlocker(outcome.reason, scheduleRuns.recentReplies(row)));
     const suppressMetaReply = recurring && !token && isMetaOnlyReply(said);
     if (
+      !failedRun &&
       delivery.status !== 'ready' &&
       !reminder &&
       !explicitRun &&
@@ -263,44 +278,43 @@ export function createScheduleRunner(deps: ScheduleRunnerDeps) {
       return;
     }
     if (!delivery.message) {
-      const missingOutcome = !reminder && !outcome && run.status === 'completed';
-      if (missingOutcome && !(explicitRun && run.requestId.endsWith('-outcome'))) {
-        finish(run.requestId.endsWith('-outcome') ? 'quiet' : 'awaiting_outcome');
+      if (
+        missingOutcome &&
+        delivery.status === 'running' &&
+        run.id === run.rootRunId &&
+        run.deadline > Date.now() + 100
+      ) {
+        finish('awaiting_outcome');
         return;
       }
       const explicitWait = explicitRun && outcome?.outcome === 'wait';
-      const failedRun = !missingOutcome && run.status !== 'completed';
       if (failedRun && !delivery.reply) {
         const recentFailure = store.db
           .prepare(
-            "SELECT 1 FROM schedule_runs s JOIN delivery_receipts r ON r.source='schedule' AND r.sourceId=s.requestId WHERE s.scheduleId=? AND s.requestId<>? AND s.status='delivered' AND r.failure IS NOT NULL AND s.delivered>? LIMIT 1",
+            "SELECT 1 FROM schedule_runs s JOIN delivery_receipts r ON r.source='schedule' AND r.sourceId=s.requestId WHERE s.scheduleId=? AND s.requestId<>? AND s.status IN ('delivered','failed') AND r.failure IS NOT NULL AND r.targetEntryId IS NOT NULL AND r.createdAt>? LIMIT 1",
           )
           .get(row.scheduleId, row.requestId, Date.now() - 10 * 60_000);
         if (recentFailure) {
-          finish('quiet', null, deps.runFailure(run.id)?.kind ?? 'run_failed');
+          finish('failed', null, failure);
           return;
         }
       }
-      const failureMeta = failedRun ? deps.runFailure(run.id) : null;
-      const failureReason = failureMeta
-        ? failureMeta.kind
-        : run.status === 'expired'
-          ? 'deadline expired'
-          : run.status;
-      const scheduleTitle =
-        String(row.prompt ?? '')
-          .split('\n')[0]
-          ?.trim()
-          .slice(0, 120) || 'Scheduled check';
+      const notice = call
+        ? 'I couldn’t prepare your scheduled call, so I didn’t ring.'
+        : 'I couldn’t finish your scheduled task.';
+      const reason =
+        run.status === 'expired' || run.deadline <= Date.now()
+          ? 'I ran out of time.'
+          : missingOutcome
+            ? 'I couldn’t confirm the result.'
+            : 'The run stopped before I could confirm the result.';
       const text =
         delivery.reply ??
-        (missingOutcome
-          ? `${scheduleTitle} ended without a confirmed outcome. Check the run before retrying.`
-          : failedRun
-            ? `${scheduleTitle} did not finish (${failureReason}).`
-            : explicitWait
-              ? outcome.reason || 'Checked: nothing new.'
-              : (token ? '' : said) || outcome?.reason);
+        (failedRun
+          ? `${notice} ${reason} Check the activity before retrying to avoid repeating any completed steps.`
+          : explicitWait
+            ? outcome.reason || 'Checked: nothing new.'
+            : (token ? '' : said) || outcome?.reason);
       if (!text) {
         finish('quiet');
         return;
@@ -360,13 +374,8 @@ export function createScheduleRunner(deps: ScheduleRunnerDeps) {
       piEntryId: String(placed.entry),
       origin: 'schedule',
     });
-    finish(
-      'delivered',
-      placed.entry,
-      run.status === 'completed' ? undefined : (deps.runFailure(run.id)?.kind ?? 'run_failed'),
-    );
-    const spec = deps.automation.state(row.scheduleId)?.spec;
-    if (spec && spec.type !== 'arrival_watch' && spec.delivery === 'call' && deps.onScheduleCall) {
+    finish(failedRun ? 'failed' : 'delivered', placed.entry, failure);
+    if (!failedRun && call && deps.onScheduleCall) {
       try {
         const deliveryChat = store.chat(row.deliveryChatId);
         const deliveryBot = store.bot(deliveryChat.botId);

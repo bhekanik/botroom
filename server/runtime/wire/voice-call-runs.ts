@@ -103,15 +103,28 @@ export function createVoiceCallRuns<Model = unknown>(deps: VoiceCallRunsDeps<Mod
   async function postCallSummary(input: PostCallSummaryInput): Promise<void> {
     if (!input.turns.some((turn) => turn.role === 'user' && turn.text.trim().length > 0)) return;
     const desk = store.chat(input.deskChatId);
-    const wrapUpChatId = await startVoiceCallChat(desk.id, input.account, 'Call summary');
-    const prompt = buildPostCallWrapUpPrompt(input);
     const requestId = `${CALL_SUMMARY_REQUEST_PREFIX}${input.callId}`;
-    await submit(wrapUpChatId, prompt, requestId, null, {
-      source: 'owner',
-      words: 'person',
-      account: input.account,
-      model: preferences.chatModel(desk.id).effective,
-    });
+    try {
+      const wrapUpChatId = await startVoiceCallChat(desk.id, input.account, 'Call summary');
+      await submit(wrapUpChatId, buildPostCallWrapUpPrompt(input), requestId, null, {
+        source: 'owner',
+        words: 'person',
+        account: input.account,
+        model: preferences.chatModel(desk.id).effective,
+      });
+    } catch (error) {
+      await deskMessage()(desk.id, {
+        id: `call-summary-failed-${input.callId}`,
+        text:
+          input.transcriptSaved === false
+            ? 'I could not start the summary for our call, and the transcript was not saved. No follow-ups from the call have been done. Please tell me again what you need.'
+            : 'I could not start the summary for our call, so no follow-ups from it have been done. The transcript is saved. Ask me to go through it and I will pick them up.',
+        origin: 'call',
+        callId: input.callId,
+      });
+      live.touch();
+      throw error;
+    }
   }
 
   function entriesForRun(entries: readonly PiEntry[], run: RunRow): PiEntry[] {

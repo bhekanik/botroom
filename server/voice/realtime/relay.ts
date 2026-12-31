@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -17,13 +16,15 @@ import { createOpenAiCompatibleRealtimeDriver } from './openai-realtime.ts';
 import { createStreamingCascadeDriver } from './streaming-cascade.ts';
 import { resolveCallEngineChain, type ResolvedCallEngine } from './resolve-engine.ts';
 import { collectRecentCallContext } from './background-lookups.ts';
+import { ACTION_NOT_STARTED, callerAskedForActionNow } from './action-authority.ts';
+import { createCallRecord } from './call-record.ts';
 import { createRelayTurnRunner, waitForLiveAction } from './relay-turn.ts';
+import { createSpokenTurns } from './spoken-turn.ts';
 import {
   buildVoiceSystemPrompt,
   buildVoiceToolPrompt,
   DEFAULT_TOOL_CALL_TIMEOUT_MS,
   resolveScheduledOpening,
-  TOOL_TIMEOUT_HANDOFF,
   type RealtimeVoiceRuntime,
 } from './call-context.ts';
 
@@ -122,63 +123,19 @@ export class RealtimeVoiceRelay {
     let closed = false;
     let muted = false;
     let clientInputRate = CLIENT_INPUT_RATE;
-    let activeEngine = 'call-cascade';
-    let resolvedBotName = 'Assistant';
-    let resolvedPersonName: string | null = null;
-    let openingText: string | undefined;
     let activeCallId: string | null = null;
-    let transcriptSaved = false;
+    let hungUp = false;
     let hangupCloseTimer: ReturnType<typeof setTimeout> | null = null;
-    const startedAt = Date.now();
-    const transcriptTurns: Array<{ role: 'user' | 'assistant'; text: string; at: number }> = [];
-    const liveActions = new Map<string, string>();
-    const inflightLookups = new Map<string, string>();
+    const calls = this.runtime.calls;
+    const record = createCallRecord({
+      runtime: this.runtime,
+      account: params.account,
+      botId,
+      deskChatId: params.chatId,
+    });
     const earlyAudio: Buffer[] = [];
     let earlyAudioBytes = 0;
     const toolCalls = new Set<AbortController>();
-
-    const saveTranscriptOnce = () => {
-      if (transcriptSaved) return;
-      transcriptSaved = true;
-      if (transcriptTurns.length === 0) return;
-      const endedAt = Date.now();
-      let savedCallId: string | null = activeCallId;
-      try {
-        const persisted = this.runtime.calls?.saveTranscript?.({
-          account: params.account,
-          callId: activeCallId,
-          botId,
-          botName: resolvedBotName,
-          chatId: params.chatId,
-          engine: activeEngine,
-          startedAt,
-          endedAt,
-          turns: transcriptTurns,
-        });
-        if (typeof persisted === 'string' && persisted.trim()) savedCallId = persisted;
-      } catch {}
-      if (
-        this.runtime.postCallSummary &&
-        transcriptTurns.some((turn) => turn.role === 'user' && turn.text.trim().length > 0)
-      ) {
-        const durationSec = Math.max(1, Math.round((endedAt - startedAt) / 1000));
-        void this.runtime
-          .postCallSummary({
-            deskChatId: params.chatId,
-            account: params.account,
-            callId: savedCallId ?? randomUUID(),
-            botId,
-            botName: resolvedBotName,
-            personName: resolvedPersonName,
-            durationSec,
-            opening: openingText ?? null,
-            liveActions: [...liveActions.values()],
-            unresolvedLookups: [...inflightLookups.values()],
-            turns: [...transcriptTurns],
-          })
-          .catch(() => {});
-      }
-    };
 
     const sendJson = (payload: Record<string, unknown>) => {
       if (client.readyState === WebSocket.OPEN) {
@@ -212,7 +169,8 @@ export class RealtimeVoiceRelay {
           driver?.close();
         } catch {}
         driver = null;
-        saveTranscriptOnce();
+        record.finish();
+        if (activeCallId) calls?.liveness?.detached(params.account, activeCallId, hungUp);
         try {
           if (client.readyState === WebSocket.OPEN || client.readyState === WebSocket.CONNECTING) {
             client.close(code, reason);
@@ -268,6 +226,7 @@ export class RealtimeVoiceRelay {
       } else if (msg.type === 'commit') {
         driver?.commit();
       } else if (msg.type === 'end') {
+        hungUp = true;
         session.close(1000, 'Call ended.');
       }
     });
@@ -287,16 +246,18 @@ export class RealtimeVoiceRelay {
       prompt: systemPrompt,
       latestAssistantText,
     } = await buildVoiceSystemPrompt(this.runtime, params.account, params.chatId, botId);
-    resolvedBotName = botName;
-    resolvedPersonName = personName;
+    record.details.botName = botName;
+    record.details.personName = personName;
     if (closed) return;
 
-    const call = this.runtime.calls?.active(params.account);
+    const call = calls?.active(params.account);
     if (call && call.chatId === params.chatId && call.botId === botId && call.id) {
       activeCallId = call.id;
+      record.details.callId = call.id;
+      calls?.liveness?.attached(call.id);
     }
     const opening = resolveScheduledOpening(call, params.chatId, botId, latestAssistantText);
-    openingText = opening;
+    record.details.opening = opening ?? null;
     const openingKind: OpeningKind | undefined = opening
       ? call?.trigger === 'schedule'
         ? 'briefing'
@@ -314,15 +275,17 @@ export class RealtimeVoiceRelay {
       return;
     }
 
-    const recordTurn = (role: 'user' | 'assistant', text: string) => {
-      const clean = text.trim();
-      if (!clean) return;
-      transcriptTurns.push({ role, text: clean, at: Date.now() });
-    };
+    const spokenTurns = createSpokenTurns({
+      runTurn: runBotroomTurn,
+      record,
+      opening,
+      openingKind,
+      isClosed: () => closed,
+    });
 
     const makeCallbacks = (): RealtimeCallbacks => ({
       onReady: (info) => {
-        activeEngine = info.engine;
+        record.details.engine = info.engine;
         sendJson({ type: 'session.ready', ...info });
       },
       onPhase: (phase) => sendJson({ type: 'phase', phase }),
@@ -331,53 +294,42 @@ export class RealtimeVoiceRelay {
       onAudioDone: () => sendJson({ type: 'audio.done' }),
       onUserTranscript: (text, final) => {
         sendJson({ type: 'transcript.user', text, final });
-        if (final) recordTurn('user', text);
+        if (final) record.recordTurn('user', text);
       },
       onAssistantTranscript: (text, final) => {
         sendJson({ type: 'transcript.assistant', text, final });
-        if (final) recordTurn('assistant', text);
+        if (final) record.recordTurn('assistant', text);
       },
       onToolStatus: (label) => sendJson({ type: 'tool.status', label }),
       onToolCall: async (call) => {
         if (call.executeNow && call.callerTranscript === '')
           return 'The latest speech was unclear. Ask the caller to confirm the action before proceeding.';
+        const { recentUser, recentDialogue } = collectRecentCallContext(record.turns, Date.now());
+        const executeNow = call.executeNow === true;
+        if (executeNow && !callerAskedForActionNow(record.turns, call.callerTranscript, recentUser))
+          return ACTION_NOT_STARTED;
         const ac = new AbortController();
         toolCalls.add(ac);
-        const { recentUser, recentDialogue } = collectRecentCallContext(
-          transcriptTurns,
-          Date.now(),
-        );
-        const executeNow = call.executeNow === true;
         const prompt = buildVoiceToolPrompt(
           call.request,
           call.callerTranscript ?? recentUser,
           recentDialogue,
-          { executeNow, opening: openingText ?? null },
+          { executeNow, opening: opening ?? null },
         );
-        if (executeNow)
-          liveActions.set(call.id, JSON.stringify({ request: call.request, result: null }));
-        else inflightLookups.set(call.id, call.request.slice(0, 200));
-        const work = runBotroomTurn(
-          prompt,
-          () => {},
-          ac.signal,
-          this.toolTimeoutMs,
-          executeNow ? 'act' : 'lookup',
-        );
-        const tracked = work
-          .then((result) => {
-            if (!executeNow && result && result !== TOOL_TIMEOUT_HANDOFF) {
-              inflightLookups.delete(call.id);
-            }
-            if (executeNow && result && result !== TOOL_TIMEOUT_HANDOFF) {
-              liveActions.set(call.id, JSON.stringify({ request: call.request, result }));
-            }
-            return result;
-          })
+        const mode = executeNow ? 'act' : 'lookup';
+        const tracked = record
+          .track(
+            mode,
+            call.id,
+            call.request,
+            runBotroomTurn(prompt, () => {}, ac.signal, this.toolTimeoutMs, mode),
+          )
           .finally(() => toolCalls.delete(ac));
         if (!executeNow) return await tracked;
         return waitForLiveAction(tracked);
       },
+      onLookupsSpoken: (ids) => record.lookupsSpoken(ids),
+      onTurnSpoken: (turn) => spokenTurns.spoken(turn),
       onEndCall: (reason) => {
         if (closed || hangupCloseTimer) return;
         sendJson({ type: 'call.end', ...(reason ? { reason } : {}) });
@@ -385,7 +337,7 @@ export class RealtimeVoiceRelay {
           hangupCloseTimer = null;
           if (activeCallId) {
             try {
-              this.runtime.calls?.end?.(params.account, activeCallId, 'completed');
+              calls?.end?.(params.account, activeCallId, 'completed');
             } catch {}
           }
           session.close(1000, reason?.slice(0, 120) || 'Call ended.');
@@ -414,13 +366,13 @@ export class RealtimeVoiceRelay {
       };
       const callbacks = makeCallbacks();
       if (this.createDriverOverride) {
-        return this.createDriverOverride(resolved, cfg, callbacks, runBotroomTurn);
+        return this.createDriverOverride(resolved, cfg, callbacks, spokenTurns.run);
       }
       if (resolved.engine === 'gemini-live') {
         return createGeminiLiveDriver(cfg, callbacks);
       }
       if (resolved.engine === 'fish-live') {
-        return createFishDuplexDriver(cfg, callbacks, runBotroomTurn);
+        return createFishDuplexDriver(cfg, callbacks, spokenTurns.run);
       }
       if (
         resolved.engine === 'openai-live' ||
@@ -436,7 +388,7 @@ export class RealtimeVoiceRelay {
         botVoice,
         config: cfg,
         callbacks,
-        runTurn: runBotroomTurn,
+        runTurn: spokenTurns.run,
       });
     };
 

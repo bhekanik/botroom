@@ -353,8 +353,10 @@ struct ActiveCallBanner: View {
 
 struct CallEndedSummaryCard: View {
   let summary: EndedCallSummary
+  let room: RoomStore
   let onCallAgain: () -> Void
   let onDismiss: () -> Void
+  @State private var transcript: CallTranscriptTarget?
 
   private var durationText: String {
     let minutes = summary.durationSeconds / 60
@@ -390,6 +392,9 @@ struct CallEndedSummaryCard: View {
           .font(Typography.caption)
           .foregroundStyle(Palette.muted)
           .lineLimit(1)
+        ProfileAction("View transcript", identifier: "call.summary.transcript") {
+          transcript = CallTranscriptTarget(id: summary.callId, botName: summary.botName)
+        }
       }
 
       Spacer(minLength: 4)
@@ -429,6 +434,7 @@ struct CallEndedSummaryCard: View {
     )
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("call.summary")
+    .sheet(item: $transcript) { CallTranscriptSheet(target: $0, room: room) }
   }
 }
 

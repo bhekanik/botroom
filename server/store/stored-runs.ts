@@ -92,8 +92,8 @@ export function storeBeginRun(
       now,
     );
   store.db
-    .prepare('INSERT INTO run_slices SELECT ?, COUNT(*) FROM runs WHERE rootRunId=?')
-    .run(id, parentRun?.rootRunId || id);
+    .prepare('INSERT INTO run_slices SELECT ?, COUNT(*) FROM runs WHERE rootRunId=? AND chatId=?')
+    .run(id, parentRun?.rootRunId || id, chatId);
   store.onRunChange?.(chatId);
   return store.db.prepare('SELECT * FROM runs WHERE id=?').get(id) as RunRow;
 }

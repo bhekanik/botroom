@@ -199,9 +199,14 @@ export function createScriptRuns(deps: ScriptRunsDeps) {
             withAbortSignal(closing.signal, BACKGROUND_CONTEXT),
           );
           const value = called.ok ? asRecord(called.value) : null;
-          return value?.status === 'pending' && value.operationId
-            ? { ok: false, error: `${name} did not finish in time, so it returned no data.` }
-            : called;
+          if (value?.status === 'pending' && value.operationId)
+            return { ok: false, error: `${name} did not finish in time, so it returned no data.` };
+          if (value?.status === 'unavailable' && value.code === 'no_online_worker')
+            return {
+              ok: false,
+              error: `${name} has no authorised computer online, so it returned no data.`,
+            };
+          return called;
         },
         signal: closing.signal,
         now,

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { nextScheduledDeadline } from '../../server/conversation/turn/scheduled-slices.ts';
 import { SLICE_MS } from '../../server/store/store.ts';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -212,9 +213,13 @@ async function workspace(t: TestContext, options?: ScriptOptions) {
     'owner',
   );
   const desk = await runtime.desks.ensure(bot.id, 'owner');
-  const due = () => {
+  const due = (delivery?: 'call') => {
     const schedule = runtime.automation.create(
-      { chatId: desk.id, prompt: 'Prepare the report.', spec: { type: 'interval', minutes: 5 } },
+      {
+        chatId: desk.id,
+        prompt: 'Prepare the report.',
+        spec: { type: 'interval', minutes: 5, ...(delivery ? { delivery } : {}) },
+      },
       { reviewed: true, account: 'owner' },
     );
     runtime.store.db
@@ -749,6 +754,45 @@ test(
 );
 
 test(
+  'an expired scheduled slice with four children can use all three continuations and deliver',
+  { timeout: 30000 },
+  async (t) => {
+    const h = await workspace(t, { outcome: 'wait', reply: SILENT_OK });
+    h.due();
+    await h.runtime.automation.tick();
+    await until(() => binding(h.runtime)?.status === 'quiet');
+    const task = binding(h.runtime)!.taskChatId;
+    const store = h.runtime.store;
+    const root = store.latestRun(task)!;
+    for (let i = 0; i < 4; i++) {
+      const child = store.addChat(randomUUID(), `specialist-${i}`, 'Specialist', task);
+      const run = store.beginRun(child.id, `delegate-${i}`, root);
+      store.finishRun(run.id, 'completed');
+    }
+    for (let i = 1; i <= 3; i++) {
+      const previous = store.latestRun(task)!;
+      store.db.prepare('UPDATE runs SET deadline=? WHERE id=?').run(Date.now() - 1, previous.id);
+      const deadline = nextScheduledDeadline(store.slicesOf(root.id), task);
+      assert.ok(deadline && deadline > Date.now());
+      if (i === 3) h.models.streamSimple = scripted({ reply: 'Report ready.' }).models.streamSimple;
+      await (
+        await h.runtime.submit(
+          task,
+          'Scheduled task follow-up: Prepare the report.',
+          `slice-${root.id}-${i}`,
+          { rootRunId: root.id, deadline },
+          { source: 'internal', account: 'owner', endedSlice: previous.id },
+        )
+      ).wait(ctx);
+      await until(() => binding(h.runtime)?.status === (i === 3 ? 'delivered' : 'quiet'));
+      assert.equal(store.sliceNumber(store.latestRun(task)!.id), i + 1);
+    }
+    assert.equal(nextScheduledDeadline(store.slicesOf(root.id), task), null);
+    assert.equal(replies((await h.runtime.transcript(h.desk.id)).entries).length, 1);
+  },
+);
+
+test(
   'a run whose model left the catalog before it answered still tells the conversation',
   { timeout: 20000 },
   async (t) => {
@@ -757,16 +801,39 @@ test(
     const getModel = h.models.getModel.bind(h.models);
     h.models.getModel = () => undefined;
     await h.runtime.automation.tick();
-    await until(() => binding(h.runtime)?.status === 'delivered');
+    await until(() => binding(h.runtime)?.status === 'failed');
     h.models.getModel = getModel;
     const [told] = replies((await h.runtime.transcript(h.desk.id)).entries);
-    assert.match(told!.model[0].content[0].text ?? '', /did not finish \(/);
-    assert.doesNotMatch(
-      told!.model[0].content[0].text ?? '',
-      /could not finish this scheduled responsibility/,
-    );
+    assert.match(told!.model[0].content[0].text ?? '', /couldn’t finish your scheduled task/);
+    assert.doesNotMatch(told!.model[0].content[0].text ?? '', /unknown|existing permissions only/);
     const { provider, model } = told!.model[0] as unknown as Record<string, string>;
     assert.deepEqual([provider, model], ['openai', 'gpt-4.1']);
+  },
+);
+
+test(
+  'failed call preparation posts one desk notice and never rings',
+  { timeout: 20000 },
+  async (t) => {
+    const h = await workspace(t);
+    const ring = t.mock.method(h.runtime.calls, 'ringCall', async () => {
+      throw Error('unexpected call');
+    });
+    h.due('call');
+    h.models.getModel = () => undefined;
+    await h.runtime.automation.tick();
+    await until(() => binding(h.runtime)?.status === 'failed');
+    const notices = replies((await h.runtime.transcript(h.desk.id)).entries);
+    assert.equal(notices.length, 1);
+    assert.match(
+      notices[0]!.model[0].content[0].text ?? '',
+      /couldn’t prepare your scheduled call/,
+    );
+    assert.equal(ring.mock.callCount(), 0);
+    assert.equal(
+      h.runtime.store.db.prepare('SELECT delivered FROM schedule_runs').get()?.delivered,
+      null,
+    );
   },
 );
 
@@ -1088,8 +1155,8 @@ for (const revoke of ['stop', 'policy'])
   );
 
 test(
-  'a missing scheduled outcome stays an operator issue after its one nudge',
-  { timeout: 15000 },
+  'a missing scheduled outcome reports failure after its one nudge',
+  { timeout: 30000 },
   async (t) => {
     const { runtime, desk, due } = await workspace(t, {
       notification: true,
@@ -1107,16 +1174,13 @@ test(
             .get() as { n: number }
         ).n === 1,
     );
-    await until(
-      () => !(['running', 'prepared'] as (string | undefined)[]).includes(binding(runtime)?.status),
-    );
+    await until(() => binding(runtime)?.status === 'failed');
     const entries = (await runtime.transcript(desk.id)).entries;
-    assert.equal(
-      replies(entries).length,
-      0,
-      'The coordinator must not turn a missing run_outcome into a failure message to the person.',
+    assert.equal(replies(entries).length, 1);
+    assert.match(
+      replies(entries)[0]!.model[0].content[0].text ?? '',
+      /couldn’t confirm the result/,
     );
-    assert.equal(binding(runtime)!.status, 'quiet');
     const runs = runtime.store.db.prepare('SELECT status FROM runs').all() as { status: string }[];
     assert.deepEqual(
       runs.map((run) => run.status),
@@ -1136,6 +1200,22 @@ test(
       2,
       'no second nudge',
     );
+  },
+);
+
+test(
+  'a restart before the outcome nudge reports the missing result once without rerunning work',
+  { timeout: 30000 },
+  async (t) => {
+    const h = await workspace(t, { notification: true, reply: 'I checked the responsibility.' });
+    h.due();
+    await h.runtime.automation.tick();
+    await until(() => binding(h.runtime)?.status === 'awaiting_outcome');
+    const runtime = await h.restart();
+    await until(() => binding(runtime)?.status === 'failed');
+    assert.equal(replies((await runtime.transcript(h.desk.id)).entries).length, 1);
+    assert.equal(runtime.store.db.prepare('SELECT COUNT(*) AS n FROM runs').get()?.n, 1);
+    assert.deepEqual(new ScheduleRuns(runtime.store).pendingDeliveries(), []);
   },
 );
 

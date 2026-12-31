@@ -28,6 +28,7 @@ import {
   assertTodoContinuation,
   createInputContinuationGuard,
 } from './admission-input-continuation.ts';
+import { scheduledBudgetAllows } from './scheduled-slices.ts';
 import { createAdmittedDelivery } from './admission-delivery.ts';
 import { capturePrivateAdmission } from './admission-private.ts';
 
@@ -379,9 +380,6 @@ export function createPerformSubmission<
       if (!parentRun) requesters.recordRun(run.rootRunId, account);
       privateAdmission.record(run);
       if (scheduleBinding) {
-        const original = store.db
-          .prepare('SELECT id,deadline FROM runs WHERE chatId=? AND requestId=?')
-          .get(id, scheduleBinding.requestId) as Pick<RunRow, 'id' | 'deadline'> | undefined;
         const blockedRecovery =
           source === 'internal' && requestId.startsWith('action-result-blocked-');
         if (blockedRecovery)
@@ -390,12 +388,10 @@ export function createPerformSubmission<
             id,
             parentRun,
           );
-        if (
-          requesters.root(run.rootRunId) !== scheduleBinding.account ||
-          !original ||
-          run.rootRunId !== original.id ||
-          (!blockedRecovery && !inputContinuation && run.deadline > original.deadline)
-        )
+        const recovery = Boolean(blockedRecovery || inputContinuation);
+        const binding = scheduleBinding.requestId;
+        const valid = scheduledBudgetAllows(store.db, run, binding, source, endedSlice, recovery);
+        if (requesters.root(run.rootRunId) !== scheduleBinding.account || !valid)
           throw new Error('The scheduled continuation changed its requester, root or budget.');
       }
       if (!parentRun && source === 'owner' && words === 'person')

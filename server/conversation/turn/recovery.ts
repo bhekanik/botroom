@@ -264,7 +264,9 @@ export function createRecovery<Scheduled extends ScheduledTask>(deps: RecoveryDe
         )
           continue;
         endedSlices.set(run.id, 'restart');
-        void startNextSlice(run.chatId, run, stopEpochs.get(run.chatId) || 0);
+        const restart = startNextSlice(run.chatId, run, stopEpochs.get(run.chatId) || 0);
+        if (scheduleRuns.forTask(run.chatId)) await restart;
+        else void restart;
       } catch {}
     }
     for (const row of scheduleRuns.pending()) {

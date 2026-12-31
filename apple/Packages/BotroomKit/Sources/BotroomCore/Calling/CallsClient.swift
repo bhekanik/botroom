@@ -32,6 +32,17 @@ public struct CallsClient: Sendable {
     ).map(\.data.call)
   }
 
+  public func readDetail(callId: String, at address: BotroomAddress, cookie: String) async -> Result<CallDetail, NotificationsFailure> {
+    await notifications.send(
+      "GET",
+      "/api/v1/calls/\(NotificationsClient.segment(callId))",
+      body: Optional<Components.Schemas.CallDeviceInput>.none,
+      address: address,
+      cookie: cookie,
+      as: Components.Schemas.CallReadEnvelope.self
+    ).map { CallDetail($0.data) }
+  }
+
   public func start(botId: String, chatId: String? = nil, deviceId: String? = nil, at address: BotroomAddress, cookie: String) async -> Result<Components.Schemas.CallRecord, NotificationsFailure> {
     await notifications.send(
       "POST",

@@ -378,6 +378,7 @@ export function createRunTracking<Scheduled extends ScheduledTask>(
             'Scheduled run ended without run_outcome. It may have stopped after a summary.',
           );
           if (
+            result.status === 'done' &&
             run.id === run.rootRunId &&
             /^(?:schedule|wake|mail-watch)-/.test(run.requestId) &&
             !String(run.requestId).endsWith('-outcome') &&
@@ -399,7 +400,13 @@ export function createRunTracking<Scheduled extends ScheduledTask>(
                 `${run.requestId}-outcome`,
                 scheduled ? { rootRunId: run.rootRunId, deadline: run.deadline } : null,
                 { source: 'internal', account: requester, workParentRunId: run.id },
-              ).catch(() => {});
+              ).catch((error: Error) => {
+                if (!scheduled || deps.closing || (stopEpochs.get(id) || 0) !== epoch) return;
+                store.log(id, 'error', `Could not confirm the scheduled outcome: ${error.message}`);
+                void deliverSchedule({ ...run, status: 'completed' }).catch((failure: Error) =>
+                  store.log(id, 'error', failure.message),
+                );
+              });
             }, 100).unref?.();
           }
         }

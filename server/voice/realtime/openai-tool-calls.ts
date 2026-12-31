@@ -19,16 +19,14 @@ import {
 export type OpenAiToolCallHost = {
   config: RealtimeSessionConfig;
   callbacks: RealtimeCallbacks;
-  isFish: boolean;
   toolWaitGate: ToolWaitGate;
   callerSpeech: ReturnType<typeof createCallerTranscriptTracker>;
   backgroundLookups: BackgroundLookupQueue;
   isClosed: () => boolean;
   isSpeaking: () => boolean;
-  isUserSpeaking: () => boolean;
-  isResponseInFlight: () => boolean;
   hasSpokenSinceUser: () => boolean;
-  sendJson: (payload: unknown) => void;
+  offerLookupResults: () => void;
+  requestReply: () => void;
   sendToolOutputNow: (callId: string, output: string) => void;
   deliverToolOutput: (callId: string, output: string) => void;
   scheduleEndCall: (reason: string, awaitingGoodbye: boolean, delayMs: number) => void;
@@ -49,16 +47,14 @@ export async function handleOpenAiFunctionCall(
   const {
     config,
     callbacks,
-    isFish,
     toolWaitGate,
     callerSpeech,
     backgroundLookups,
     isClosed,
     isSpeaking,
-    isUserSpeaking,
-    isResponseInFlight,
     hasSpokenSinceUser,
-    sendJson,
+    offerLookupResults,
+    requestReply,
     sendToolOutputNow,
     deliverToolOutput,
     scheduleEndCall,
@@ -83,7 +79,7 @@ export async function handleOpenAiFunctionCall(
       return;
     }
     sendToolOutputNow(id, END_CALL_ACK);
-    if (!isFish) sendJson({ type: 'response.create' });
+    requestReply();
     scheduleEndCall(reason, true, 4_500);
     return;
   }
@@ -93,11 +89,7 @@ export async function handleOpenAiFunctionCall(
     backgroundLookups.started(id, statusLabel);
     callbacks.onToolStatus(statusLabel);
     await callerSpeech.waitForFinal(250, isClosed);
-    if (isClosed()) {
-      if (backgroundLookups.finished(id) && !toolWaitGate.hasActiveTool())
-        callbacks.onToolStatus(null);
-      return;
-    }
+    if (isClosed()) return;
     const callerTranscript = callerSpeech.current();
     deliverToolOutput(id, backgroundLookupAck(statusLabel));
     runBackgroundLookup({
@@ -110,9 +102,8 @@ export async function handleOpenAiFunctionCall(
         urgentSummary: statusLabel,
         callerTranscript: callerTranscript ?? '',
       },
-      statusLabel,
       isClosed,
-      canFlushNow: () => !isSpeaking() && !isUserSpeaking() && !isResponseInFlight(),
+      offerResults: offerLookupResults,
       hasOtherActiveTools: () => toolWaitGate.hasActiveTool(),
     });
     return;

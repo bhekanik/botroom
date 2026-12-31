@@ -22,7 +22,7 @@ class Socket extends EventEmitter {
   }
 }
 
-function setup(t: TestContext) {
+function setup(t: TestContext, capabilities = ['workspace:home', 'tool:ms-todo', 'auth:ms-todo']) {
   const db = new DatabaseSync(':memory:');
   const execution = new Execution(db);
   const tools = new ComputerTools(db, execution);
@@ -31,7 +31,7 @@ function setup(t: TestContext) {
     db.close();
   });
   const { code } = execution.createEnrollment({
-    capabilities: ['workspace:home', 'tool:ms-todo', 'auth:ms-todo'],
+    capabilities,
     botIds: ['*'],
     access: 'off',
   });
@@ -45,6 +45,7 @@ function setup(t: TestContext) {
       inventory: {
         capabilities: [
           'workspace:home',
+          'workspace:personal',
           'tool:ms-todo',
           'auth:ms-todo',
           'tool:gog',
@@ -113,4 +114,60 @@ test('turning a tool off fences a waiting job that needed it', (t) => {
   assert.equal(job.status, 'running');
   tools.set('owner', { workerId, tools: ['ms-todo'], expectedRevision: id });
   assert.ok(['cancelling', 'cancelled'].includes(execution.job(job.id)!.status));
+});
+
+test('enabling To Do grants its advertised workspace and undo removes only added grants', (t) => {
+  const { tools, execution, worker, workerId } = setup(t, ['workspace:home']);
+  const canRead = () => execution.canReadTodos('owner', 'desk', 'bot', []);
+  assert.equal(canRead(), false);
+  const enabled = tools.set('owner', {
+    workerId,
+    tools: ['ms-todo'],
+    expectedRevision: 0,
+  });
+  assert.ok(enabled.changed);
+  assert.deepEqual(worker().capabilities, [
+    'workspace:home',
+    'workspace:personal',
+    'tool:ms-todo',
+    'auth:ms-todo',
+  ]);
+  assert.equal(canRead(), true);
+  assert.equal(execution.canReadTodos('other', 'desk', 'bot', []), false);
+  const disabled = tools.set('owner', {
+    workerId,
+    tools: [],
+    expectedRevision: enabled.id,
+  });
+  assert.ok(disabled.changed);
+  assert.deepEqual(worker().capabilities, ['workspace:home']);
+  const restored = tools.undo('owner', { workerId, id: disabled.id });
+  assert.ok(restored.changed);
+  assert.equal(canRead(), true);
+  tools.undo('owner', { workerId, id: restored.id });
+  assert.deepEqual(worker().capabilities, ['workspace:home']);
+});
+test('a pre-existing personal workspace survives To Do disable', (t) => {
+  const { tools, worker, workerId } = setup(t, ['workspace:personal']);
+  const enabled = tools.set('owner', {
+    workerId,
+    tools: ['ms-todo'],
+    expectedRevision: 0,
+  });
+  assert.ok(enabled.changed);
+  tools.set('owner', { workerId, tools: [], expectedRevision: enabled.id });
+  assert.deepEqual(worker().capabilities, ['workspace:personal']);
+});
+
+test('saving an already enabled To Do tool repairs its missing workspace and a disconnected worker is ineligible', (t) => {
+  const { tools, execution, workerId } = setup(t);
+  const canRead = () => execution.canReadTodos('owner', 'desk', 'bot', []);
+  assert.equal(canRead(), false);
+  assert.equal(
+    tools.set('owner', { workerId, tools: ['ms-todo'], expectedRevision: 0 }).changed,
+    true,
+  );
+  assert.equal(canRead(), true);
+  execution.connections.delete(workerId);
+  assert.equal(canRead(), false);
 });

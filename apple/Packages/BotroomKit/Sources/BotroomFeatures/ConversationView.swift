@@ -336,6 +336,7 @@ struct ConversationView<Composer: View>: View {
           if !activeCalls.isCallActive, let summary = activeCalls.lastEndedCall, summary.botId == bot.id {
             CallEndedSummaryCard(
               summary: summary,
+              room: room,
               onCallAgain: {
                 Task {
                   _ = await activeCalls.startOutgoingCall(botId: bot.id, botName: bot.name, chatId: room.chatIds[bot.id])

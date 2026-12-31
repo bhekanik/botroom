@@ -1,3 +1,4 @@
+import { BRIEF_BYTES } from './brief-email.ts';
 function escapeHtml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
@@ -51,18 +52,24 @@ export function withBotroomEmailFooter(
   options: { botName?: string | null; chatUrl?: string | null },
 ): Record<string, unknown> {
   const body = typeof change.body === 'string' ? change.body : '';
-  if (!body || /\bvia\s+botroom\b/i.test(body)) return change;
+  const brief = body.startsWith('<!doctype html>') && body.includes('<div class="brief"');
+  if (!body || (brief ? body.includes('class="botroom-footer"') : /\bvia\s+botroom\b/i.test(body)))
+    return change;
   const botLabel = options.botName?.trim() || 'Botroom';
   const chatUrl = options.chatUrl?.trim() || null;
   if (change.isHtml) {
     const safeBot = escapeHtml(botLabel);
     const link = chatUrl
-      ? ` &middot; <a href="${escapeHtml(chatUrl)}" style="color:#1a5fb4;text-decoration:none;">Open ${safeBot} in Botroom</a>`
+      ? ` &middot; <a href="${escapeHtml(chatUrl)}" style="color:#1a5fb4;text-decoration:underline;">Open ${safeBot} in Botroom</a>`
       : '';
-    const footer = `<div style="max-width:560px;margin:16px auto 0;padding:12px 16px 0;border-top:1px solid #e2e2de;color:#777;font-size:12px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;">Sent by ${safeBot} via Botroom${link}</div>`;
-    const nextBody = /<\/body>/i.test(body)
-      ? body.replace(/<\/body>/i, `${footer}</body>`)
+    const footer = `<div class="botroom-footer" style="max-width:600px;margin:16px auto 0;padding:12px 16px 0;border-top:1px solid #e2e2de;color:#52525B;font-size:12px;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;">Sent by ${safeBot} via Botroom${link}</div>`;
+    let nextBody = /<\/body>/i.test(body)
+      ? body.replace(/<\/body>/i, () => `${footer}</body>`)
       : `${body}\n${footer}`;
+    if (brief && Buffer.byteLength(nextBody) >= BRIEF_BYTES) {
+      const compact = `<div class="botroom-footer" style="max-width:600px;margin:16px auto;color:#52525B;">Sent via Botroom</div>`;
+      nextBody = body.replace(/<\/body>/i, () => `${compact}</body>`);
+    }
     return { ...change, body: nextBody };
   }
   const footerLines = [

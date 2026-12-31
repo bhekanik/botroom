@@ -51,7 +51,12 @@ export type RealtimeVoiceRuntime = {
       startedAt: number;
       endedAt?: number;
       turns: Array<{ role: 'user' | 'assistant'; text: string; at: number }>;
+      inProgress?: boolean;
     }) => string | void;
+    liveness?: {
+      attached: (callId: string) => void;
+      detached: (account: string, callId: string, hungUp: boolean) => void;
+    };
   } | null;
   startVoiceCallChat?: (deskChatId: string, account: string, title?: string) => Promise<string>;
   postCallSummary?: (input: PostCallSummaryInput) => Promise<void>;
@@ -60,6 +65,8 @@ export type RealtimeVoiceRuntime = {
     bot: (botId: string) => { id: string; name: string; instructions?: string | null } | undefined;
     bots?: () => Array<{ id: string; name: string }>;
     chats?: () => Array<{ id: string; botId: string; kind?: string | null }>;
+    run?: (chatId: string) => unknown;
+    log?: (chatId: string | null, kind: string, text: string) => void;
   };
   privacy?: {
     canSeeBot?: (account: string, botId: string) => boolean;

@@ -235,8 +235,30 @@ export class Execution {
   granted(...args: Rest<typeof dispatch.granted>) {
     return dispatch.granted(this, ...args);
   }
-  workerAllows(...args: Rest<typeof dispatch.workerAllows>) {
-    return dispatch.workerAllows(this, ...args);
+  canReadTodos(requester: string, chatId: string, botId: string, lineage: string[]) {
+    return this.workers().some(
+      (worker) =>
+        worker.online &&
+        !worker.revoked &&
+        dispatch.workerAllows(this, worker, {
+          requester,
+          chatId,
+          botId,
+          mode: 'command',
+          principals: JSON.stringify([...lineage, botId]),
+          input: {
+            kind: 'command',
+            command: 'ms-todo',
+            args: [],
+            workspaceId: 'personal',
+            requiresAuth: true,
+          },
+          requirements: ['workspace:personal', 'tool:ms-todo', 'auth:ms-todo'],
+        }),
+    );
+  }
+  workerAllows(worker: Parameters<typeof dispatch.workerAllows>[1], job: Job) {
+    return dispatch.workerAllows(this, worker, job);
   }
   dispatch(...args: Rest<typeof dispatch.dispatch>) {
     return dispatch.dispatch(this, ...args);

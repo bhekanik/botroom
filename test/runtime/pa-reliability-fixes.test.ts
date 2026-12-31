@@ -14,7 +14,7 @@ test('inlineChildDeadline reserves parent synthesis room and caps long inline ch
   assert.equal(inlineChildDeadline(now + 120_000, now), now + 96_000);
   assert.equal(inlineChildDeadline(now + 300_000, now), now + 240_000);
   assert.equal(inlineChildDeadline(now + 20_000, now), now + 16_000);
-  assert.equal(inlineChildDeadline(now + 500, now), now + 500);
+  assert.equal(inlineChildDeadline(now + 500, now), now);
 });
 
 test('hasInteractiveApproval declaratively classifies approval-capable tools', () => {

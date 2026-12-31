@@ -420,7 +420,7 @@ test('RealtimeVoiceRelay isolates live lookups from desk chat and triggers post-
   });
 
   const submissions: Array<{ chatId: string; requestId: string; content: string }> = [];
-  const savedTranscripts: Array<{ turns: number }> = [];
+  const savedTranscripts: Array<{ turns: number; inProgress: boolean }> = [];
   const postCallInputs: PostCallSummaryInput[] = [];
   let driverCallbacks: RealtimeCallbacks | null = null;
 
@@ -441,7 +441,10 @@ test('RealtimeVoiceRelay isolates live lookups from desk chat and triggers post-
           reason: 'Noon brief: onboarding paperwork and domain renewal.',
         }),
         saveTranscript: (input) => {
-          savedTranscripts.push({ turns: input.turns.length });
+          savedTranscripts.push({
+            turns: input.turns.length,
+            inProgress: input.inProgress === true,
+          });
           return input.callId ?? 'generated-call-id';
         },
       },
@@ -557,7 +560,19 @@ test('RealtimeVoiceRelay isolates live lookups from desk chat and triggers post-
   client.close();
   await until(() => postCallInputs.length === 1);
 
-  assert.equal(savedTranscripts.length, 1);
+  assert.deepEqual(savedTranscripts, [
+    { turns: 1, inProgress: true },
+    { turns: 2, inProgress: true },
+    { turns: 3, inProgress: true },
+    { turns: 3, inProgress: false },
+  ]);
+  assert.deepEqual(postCallInputs[0]?.unspokenLookups, [
+    {
+      request: 'Check provider email for template',
+      answer: 'Both download buttons are in the email.',
+    },
+  ]);
+  assert.deepEqual(postCallInputs[0]?.unresolvedLookups, []);
   assert.equal(postCallInputs[0]?.deskChatId, 'desk-1');
   assert.equal(postCallInputs[0]?.callId, 'call-99');
   assert.equal(postCallInputs[0]?.liveActions?.length, 1);
@@ -779,6 +794,7 @@ test('OpenAI Realtime blocks end_call while background lookups are running or un
 
   let resolveLookup: ((value: string) => void) | null = null;
   const endReasons: string[] = [];
+  const spokenLookups: string[] = [];
   let audioChunks = 0;
 
   const driver = createOpenAiCompatibleRealtimeDriver(
@@ -809,6 +825,9 @@ test('OpenAI Realtime blocks end_call while background lookups are running or un
         return new Promise<string>((resolve) => {
           resolveLookup = resolve;
         });
+      },
+      onLookupsSpoken(ids) {
+        spokenLookups.push(...ids);
       },
       onEndCall(reason) {
         endReasons.push(reason ?? '');
@@ -906,6 +925,37 @@ test('OpenAI Realtime blocks end_call while background lookups are running or un
   assert.match(JSON.stringify(blockedUnreported.results), /Both templates are ready to download/);
   assert.equal(endReasons.length, 0);
 
+  const outputOf = (callId: string) => {
+    const item = received
+      .map((msg) => msg.item as { call_id?: string; output?: string } | undefined)
+      .find((entry) => entry?.call_id === callId);
+    return JSON.parse(item?.output ?? '{}');
+  };
+  upstreamSocket!.send(
+    JSON.stringify({
+      type: 'response.function_call_arguments.done',
+      call_id: 'end_blocked_silent_retry',
+      name: 'end_call',
+      arguments: JSON.stringify({ reason: 'Wrapping up', caller_allowed_end: true }),
+    }),
+  );
+  await until(() => outputOf('end_blocked_silent_retry').status !== undefined);
+  assert.equal(outputOf('end_blocked_silent_retry').reason, 'unreported_lookup_results');
+  assert.deepEqual(spokenLookups, []);
+
+  upstreamSocket!.send(JSON.stringify({ type: 'response.created' }));
+  upstreamSocket!.send(
+    JSON.stringify({
+      type: 'response.output_audio.delta',
+      delta: Buffer.from([1, 2, 3, 4]).toString('base64'),
+    }),
+  );
+  upstreamSocket!.send(
+    JSON.stringify({ type: 'response.done', response: { status: 'completed' } }),
+  );
+  await until(() => audioChunks >= 2);
+  await new Promise((resolve) => setTimeout(resolve, 25));
+
   upstreamSocket!.send(
     JSON.stringify({
       type: 'response.function_call_arguments.done',
@@ -938,6 +988,7 @@ test('OpenAI Realtime blocks end_call while background lookups are running or un
   );
   await until(() => endReasons.length === 1);
   assert.deepEqual(endReasons, ['Caller said put it in chat']);
+  assert.deepEqual(spokenLookups, ['lookup_pending']);
 
   const wrapPrompt = buildPostCallWrapUpPrompt({
     deskChatId: 'desk-1',
