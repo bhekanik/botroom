@@ -153,6 +153,7 @@ export function buildOpenAiCompatibleSessionUpdate(
       audio: {
         input: {
           format: { type: 'audio/pcm', rate: CLIENT_OUTPUT_RATE },
+          noise_reduction: { type: 'near_field' },
           transcription: {
             model: 'gpt-4o-transcribe',
             language: baseLang,
@@ -161,9 +162,9 @@ export function buildOpenAiCompatibleSessionUpdate(
           },
           turn_detection: {
             type: 'server_vad',
-            threshold: 0.5,
-            prefix_padding_ms: 300,
-            silence_duration_ms: 400,
+            threshold: 0.65,
+            prefix_padding_ms: 400,
+            silence_duration_ms: 850,
             create_response: true,
             interrupt_response: true,
           },

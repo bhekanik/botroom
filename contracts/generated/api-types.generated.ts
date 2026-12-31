@@ -620,6 +620,10 @@ export interface CallRecord {
   ringingAt: number | null;
   answeredAt: number | null;
   endedAt: number | null;
+  engine?: string | null;
+  durationSec?: number | null;
+  turnCount?: number;
+  hasTranscript?: boolean;
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema
@@ -627,6 +631,11 @@ export interface CallRecord {
  */
 export interface CallRead {
   call: CallRecord;
+  transcript?: {
+    role: "user" | "assistant";
+    text: string;
+    at: number;
+  }[];
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema
@@ -7306,6 +7315,8 @@ export interface WorkspaceClientEntry {
     owner: string | null;
     continues: boolean;
     after: string | null;
+    callId: string | null;
+    origin: string | null;
     attachments?: {
       id: string;
       name: string;
@@ -7461,6 +7472,8 @@ export interface WorkspaceClientView {
       owner: string | null;
       continues: boolean;
       after: string | null;
+      callId: string | null;
+      origin: string | null;
       attachments?: {
         id: string;
         name: string;
@@ -8990,6 +9003,8 @@ export interface WorkspaceClient {
         owner: string | null;
         continues: boolean;
         after: string | null;
+        callId: string | null;
+        origin: string | null;
         attachments?: {
           id: string;
           name: string;

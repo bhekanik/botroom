@@ -64,9 +64,9 @@ export function createCallsApplication(deps: CallsApplicationDependencies) {
     },
     async readCall(principal: Principal, callId: string) {
       await session(principal);
-      const call = deps.calls.read(principal.account, validCallId(callId));
-      if (!call) throw new ApplicationFailure('not_found', 'Call not found.');
-      return CallRead.parse({ call });
+      const detail = deps.calls.readDetail(principal.account, validCallId(callId));
+      if (!detail) throw new ApplicationFailure('not_found', 'Call not found.');
+      return CallRead.parse(detail);
     },
     async startCall(principal: Principal, input: unknown) {
       await session(principal);

@@ -114,6 +114,7 @@ function ConversationMessageRow({
           messageTarget={row.messageTarget}
           rowKey={row.key}
           anchor={row.anchor}
+          callSummaryId={row.callSummaryId}
           botId={bot!.id}
           botName={bot!.name}
           chatId={chatId}

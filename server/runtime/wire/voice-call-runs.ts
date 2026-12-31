@@ -150,12 +150,23 @@ export function createVoiceCallRuns<Model = unknown>(deps: VoiceCallRunsDeps<Mod
         'I could not finish the post-call summary and follow-up automatically. Check the call transcript or ask me to retry.';
     }
     if (!text) return;
+    const rawRequestId = run.requestId?.startsWith(CALL_SUMMARY_REQUEST_PREFIX)
+      ? run.requestId
+      : (
+          store.db.prepare('SELECT requestId FROM runs WHERE id=?').get(run.rootRunId) as
+            | { requestId?: string | null }
+            | undefined
+        )?.requestId;
+    const callId = rawRequestId?.startsWith(CALL_SUMMARY_REQUEST_PREFIX)
+      ? rawRequestId.slice(CALL_SUMMARY_REQUEST_PREFIX.length) || null
+      : null;
     await deskMessage()(deskChatId, {
       id: `call-summary-${run.id}`,
       text,
       origin: 'call',
       runId: run.id,
       taskChatId: run.chatId,
+      callId,
     });
     live.touch();
   }

@@ -19,7 +19,6 @@ struct LiveCallScreen: View {
     if calls.isConnecting { return "Connecting…" }
     if calls.isMuted { return "Muted" }
     if store.asking { return "Microphone permission needed" }
-    if let toolStatus = store.toolStatus, !toolStatus.isEmpty { return toolStatus }
     switch store.state.phase {
     case .speaking: return "Speaking"
     case .thinking: return "Thinking…"
@@ -27,6 +26,13 @@ struct LiveCallScreen: View {
     case .paused: return "Paused"
     case .idle, .transcribing, .sending: return "Connecting…"
     }
+  }
+
+  private var activeLookupLabel: String? {
+    guard let label = store.toolStatus?.trimmingCharacters(in: .whitespacesAndNewlines), !label.isEmpty else {
+      return nil
+    }
+    return label
   }
 
   private var pose: VoicePose? {
@@ -123,6 +129,25 @@ struct LiveCallScreen: View {
               .lineLimit(2)
               .multilineTextAlignment(.center)
               .accessibilityIdentifier("call.screen.status")
+          }
+
+          if let lookup = activeLookupLabel {
+            HStack(spacing: 6) {
+              ProgressView()
+                .controlSize(.mini)
+                .accessibilityHidden(true)
+              Text(lookup)
+                .font(Typography.caption)
+                .foregroundStyle(Palette.foreground)
+                .lineLimit(1)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(Palette.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(Palette.border, lineWidth: 1))
+            .padding(.top, 4)
+            .accessibilityLabel("Checking in background: \(lookup)")
+            .accessibilityIdentifier("call.screen.lookup")
           }
 
           if let summary = calls.context.summary, calls.context.trigger != .userCall {

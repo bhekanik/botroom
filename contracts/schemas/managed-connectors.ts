@@ -77,8 +77,15 @@ const GmailFields = z.strictObject({
     ),
   isHtml: z.boolean().optional(),
 });
-const fitsRecipientLimit = ({ to, cc, bcc }: z.infer<typeof GmailFields>) =>
-  to.length + (cc?.length ?? 0) + (bcc?.length ?? 0) <= 20;
+const fitsRecipientLimit = ({
+  to,
+  cc,
+  bcc,
+}: {
+  to: readonly string[];
+  cc?: readonly string[];
+  bcc?: readonly string[];
+}) => to.length + (cc?.length ?? 0) + (bcc?.length ?? 0) <= 20;
 export const GmailSendEdit = GmailFields.refine(
   fitsRecipientLimit,
   'At most 20 recipients in all.',
@@ -118,9 +125,79 @@ export const GmailInlineImage = z
     (value) => Boolean(value.svg) !== Boolean(value.pngBase64),
     'Provide either svg or pngBase64 for each inline image, not both.',
   );
+const BriefLink = z.strictObject({
+  label: z.string().trim().min(1).max(48),
+  url: z
+    .string()
+    .trim()
+    .url()
+    .max(2048)
+    .refine((value) => /^https?:\/\//i.test(value), 'Use an http or https URL.'),
+  primary: z.boolean().optional(),
+});
+
+const BriefUrgentItem = z.strictObject({
+  title: z.string().trim().min(1).max(160),
+  detail: z.string().trim().max(320).optional(),
+  tag: z.enum(['clash', 'overdue', 'security', 'today', 'decision', 'soon']).optional(),
+  due: z.string().trim().max(60).optional(),
+  links: z.array(BriefLink).max(4).optional(),
+});
+
+const BriefUpcomingItem = z.strictObject({
+  when: z.string().trim().min(1).max(40),
+  title: z.string().trim().min(1).max(140),
+  detail: z.string().trim().max(200).optional(),
+  links: z.array(BriefLink).max(2).optional(),
+});
+
+const BriefFyiItem = z.strictObject({
+  topic: z.string().trim().min(1).max(80),
+  detail: z.string().trim().min(1).max(260),
+  links: z.array(BriefLink).max(2).optional(),
+});
+
+const BriefDiaryEvent = z.strictObject({
+  time: z.string().trim().min(1).max(32),
+  title: z.string().trim().min(1).max(140),
+  note: z.string().trim().max(120).optional(),
+  protected: z.boolean().optional(),
+  clash: z.boolean().optional(),
+  url: z
+    .string()
+    .trim()
+    .url()
+    .max(2048)
+    .refine((value) => /^https?:\/\//i.test(value), 'Use an http or https URL.')
+    .optional(),
+});
+
+const BriefDiaryDay = z.strictObject({
+  day: z.string().trim().min(1).max(40),
+  events: z.array(BriefDiaryEvent).max(20),
+});
+
+export const EditorialBriefInput = z.strictObject({
+  title: z.string().trim().min(1).max(80),
+  subtitle: z.string().trim().min(1).max(140),
+  sunset: z.string().trim().max(80).optional(),
+  urgent: z.array(BriefUrgentItem).max(12),
+  upcoming: z.array(BriefUpcomingItem).max(20).optional(),
+  fyi: z.array(BriefFyiItem).max(15).optional(),
+  diary: z.array(BriefDiaryDay).max(5).optional(),
+  coverage: z.string().trim().max(260).optional(),
+  quietNote: z.string().trim().max(260).optional(),
+  emptyUrgentMessage: z.string().trim().max(160).optional(),
+});
+export type EditorialBriefInputValue = z.infer<typeof EditorialBriefInput>;
+
 export const gmailSendInput = (account: z.ZodOptional<z.ZodString>) =>
   GmailFields.extend({
     account,
+    body: GmailFields.shape.body.optional(),
+    brief: EditorialBriefInput.optional().describe(
+      'Structured editorial brief rendered by Botroom into clean mobile-friendly HTML with styled pill action buttons and auto-computed counts. When provided, body may be omitted and isHtml is set automatically.',
+    ),
     subject: z
       .string()
       .trim()
@@ -139,9 +216,10 @@ export const gmailSendInput = (account: z.ZodOptional<z.ZodString>) =>
       ),
   })
     .refine(fitsRecipientLimit, 'At most 20 recipients in all.')
+    .refine((value) => Boolean(value.body) || Boolean(value.brief), 'Provide either body or brief.')
     .refine(
-      (value) => !value.inlineImages?.length || value.isHtml === true,
-      'inlineImages requires isHtml: true.',
+      (value) => !value.inlineImages?.length || value.isHtml === true || Boolean(value.brief),
+      'inlineImages requires isHtml: true or brief.',
     )
     .refine(
       (value) =>

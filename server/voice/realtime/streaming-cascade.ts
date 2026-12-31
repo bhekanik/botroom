@@ -14,6 +14,7 @@ import {
 } from './protocol.ts';
 import { readSpeechCredential } from './resolve-engine.ts';
 import { createStreamingTtsPlayer } from './streaming-tts.ts';
+import { isExplicitCallerHangup } from './caller-hangup.ts';
 
 export type CascadeTurnRunner = (
   userText: string,
@@ -192,6 +193,10 @@ export function createStreamingCascadeDriver(options: StreamingCascadeOptions): 
         if (finalReply.trim()) callbacks.onAssistantTranscript(finalReply.trim(), true);
         if (ttsError) callbacks.onError(ttsError, false);
         callbacks.onAudioDone();
+        if (isExplicitCallerHangup(clean)) {
+          callbacks.onEndCall?.('Caller asked to end the call.');
+          return;
+        }
         callbacks.onPhase('listening');
       }
     } catch (error) {

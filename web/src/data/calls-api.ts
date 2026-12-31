@@ -5,15 +5,20 @@ import type {
   BotCallsUpdated,
   BotVoiceUpdated,
   CallActiveRead,
+  CallRead,
   CallRecord,
   CallStarted,
   CallUpdated,
 } from '../../../contracts/generated/api-types.generated.ts';
 
-export type { CallRecord };
+export type CallTranscriptTurn = NonNullable<CallRead['transcript']>[number];
+export type { CallRead, CallRecord };
 
 export const readActiveCall = async (): Promise<CallActiveRead> =>
   (await getV1('/api/v1/calls/active')) as CallActiveRead;
+
+export const readBotCall = async (callId: string): Promise<CallRead> =>
+  (await getV1(`/api/v1/calls/${encodeURIComponent(callId)}`)) as CallRead;
 
 export const startBotCall = async (botId: string, chatId?: string): Promise<CallStarted> =>
   (await postV1('/api/v1/calls/start', {

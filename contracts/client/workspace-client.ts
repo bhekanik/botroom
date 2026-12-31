@@ -277,6 +277,8 @@ export const EntrySchema = z.looseObject({
       owner: optText,
       continues: bool,
       after: optText,
+      callId: optText,
+      origin: optText,
       attachments: z.array(SentFileSchema).optional().catch(undefined),
     }),
   ),

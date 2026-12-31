@@ -7431,6 +7431,30 @@
         "properties": {
           "call": {
             "$ref": "#/components/schemas/CallRecord"
+          },
+          "transcript": {
+            "items": {
+              "properties": {
+                "at": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "role",
+                "text",
+                "at"
+              ],
+              "type": "object"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -7508,6 +7532,11 @@
             "minimum": -9007199254740991,
             "type": "integer"
           },
+          "durationSec": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
           "endReason": {
             "enum": [
               "declined",
@@ -7526,6 +7555,15 @@
             "maximum": 9007199254740991,
             "minimum": -9007199254740991,
             "type": "integer"
+          },
+          "engine": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hasTranscript": {
+            "type": "boolean"
           },
           "id": {
             "format": "uuid",
@@ -7552,6 +7590,11 @@
           },
           "trigger": {
             "type": "string"
+          },
+          "turnCount": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
           }
         },
         "required": [
@@ -44163,11 +44206,23 @@
                           },
                           "type": "array"
                         },
+                        "callId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "continues": {
                           "type": "boolean"
                         },
                         "edited": {
                           "type": "boolean"
+                        },
+                        "origin": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "owner": {
                           "type": [
@@ -46454,11 +46509,23 @@
                 },
                 "type": "array"
               },
+              "callId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
               "continues": {
                 "type": "boolean"
               },
               "edited": {
                 "type": "boolean"
+              },
+              "origin": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "owner": {
                 "type": [
@@ -48480,11 +48547,23 @@
                       },
                       "type": "array"
                     },
+                    "callId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "continues": {
                       "type": "boolean"
                     },
                     "edited": {
                       "type": "boolean"
+                    },
+                    "origin": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "owner": {
                       "type": [

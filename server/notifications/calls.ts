@@ -21,6 +21,7 @@ import {
   insertQueuedCall,
   matchesRingSecret,
   migrateCallTables,
+  parseCallTranscript,
   readCallById,
   readCallRow,
   recentBotCallRows,
@@ -128,6 +129,18 @@ export class Calls {
   read(account: string, callId: string): CallRecordValue | null {
     const row = this.row(account, callId);
     return row ? toCallRecord(row) : null;
+  }
+
+  readDetail(
+    account: string,
+    callId: string,
+  ): { call: CallRecordValue; transcript: ReturnType<typeof parseCallTranscript> } | null {
+    const row = this.row(account, callId);
+    if (!row) return null;
+    return {
+      call: toCallRecord(row),
+      transcript: parseCallTranscript(row.transcriptJson),
+    };
   }
 
   active(account: string): CallRecordValue | null {
