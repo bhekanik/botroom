@@ -290,6 +290,7 @@ export function buildTranscript(
         replyTo: msg.replyTo,
         superseded: msg.superseded,
         edited: msg.edited,
+        ...(msg.sentFiles ? { files: msg.sentFiles } : {}),
         ...(msg.anchor ? { anchor: msg.anchor } : {}),
       });
       if (recentWork && msg.runId === recentWork.runId) {

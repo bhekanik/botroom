@@ -44136,6 +44136,33 @@
                             "null"
                           ]
                         },
+                        "attachments": {
+                          "items": {
+                            "additionalProperties": {},
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "mime": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "mime",
+                              "status"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "continues": {
                           "type": "boolean"
                         },
@@ -46400,6 +46427,33 @@
                   "null"
                 ]
               },
+              "attachments": {
+                "items": {
+                  "additionalProperties": {},
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "mime": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "mime",
+                    "status"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
               "continues": {
                 "type": "boolean"
               },
@@ -47980,6 +48034,31 @@
         ],
         "type": "object"
       },
+      "WorkspaceClientSentFile": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": {},
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mime",
+          "status"
+        ],
+        "type": "object"
+      },
       "WorkspaceClientSettingCard": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -48373,6 +48452,33 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "attachments": {
+                      "items": {
+                        "additionalProperties": {},
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "mime": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "mime",
+                          "status"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "continues": {
                       "type": "boolean"

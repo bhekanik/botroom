@@ -92,6 +92,7 @@ function ConversationMessageRow({
           rowKey={row.key}
           messageTarget={row.messageTarget}
           replyTo={row.replyTo}
+          files={row.files}
           anchor={row.anchor}
           text={row.text}
           date={row.date}

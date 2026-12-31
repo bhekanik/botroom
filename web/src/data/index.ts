@@ -333,6 +333,7 @@ export {
   type PolicyCard,
   type PreferenceAudit,
   type ProvenanceSource,
+  type SentFile,
   type RecentWork,
   type ReminderRequest,
   type ScheduleChange,

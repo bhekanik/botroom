@@ -126,14 +126,15 @@ export function useComposerSend({
         drafts.delete(composerKey(scope.chatId));
       const input = files.prepare(scope, content);
       const replyTo = input.replyTo ? files.draft(scope.chatId).replyTo : undefined;
-      setSending({ ...outgoing, chatId: scope.chatId, replyTo });
+      const sentFiles = files.files(scope.chatId);
+      setSending({ ...outgoing, chatId: scope.chatId, replyTo, files: sentFiles });
       if (input.replyTo) await sendReply(input);
       else await sendMessage(input);
       const sameQuote =
         JSON.stringify(files.draft(scope.chatId).replyTo?.target) === JSON.stringify(input.replyTo);
       files.sent(scope, input);
       if (!fresh && words === undefined && mounted.current) {
-        acceptSend(scope.chatId, { started, text: content, replyTo });
+        acceptSend(scope.chatId, { started, text: content, replyTo, files: sentFiles });
       }
       const target = composerKey(scope.chatId);
       const rest = draftAfterSend({

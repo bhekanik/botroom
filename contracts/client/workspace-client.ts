@@ -264,6 +264,7 @@ export const SourceSchema = z.looseObject({
     .catch(undefined),
 });
 export type ProvenanceSource = z.output<typeof SourceSchema>;
+export const SentFileSchema = z.looseObject({ id: text, name: text, mime: text, status: text });
 export const EntrySchema = z.looseObject({
   id: z.union([z.number(), z.string()]),
   model: list(MessageSchema),
@@ -276,6 +277,7 @@ export const EntrySchema = z.looseObject({
       owner: optText,
       continues: bool,
       after: optText,
+      attachments: z.array(SentFileSchema).optional().catch(undefined),
     }),
   ),
   media: MediaSignaturesSchema,
@@ -914,6 +916,7 @@ export function parseState(raw: unknown): WorkspaceState {
 export const WORKSPACE_VIEW_OUTPUTS = {
   WorkspaceClientModelRef: ModelRefSchema,
   WorkspaceClientSource: SourceSchema,
+  WorkspaceClientSentFile: SentFileSchema,
   WorkspaceClientDoctorView: DoctorViewSchema,
   WorkspaceClientDoctorSettings: DoctorSettingsSchema,
   WorkspaceClientActivity: ActivitySchema,

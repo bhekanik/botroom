@@ -50,7 +50,7 @@ export const subscribeCarried = (listener: () => void) => {
   };
 };
 
-export type AcceptedSend = Pick<Sending, 'started' | 'replyTo'> & { text: string };
+export type AcceptedSend = Pick<Sending, 'started' | 'replyTo' | 'files'> & { text: string };
 const accepted = new Map<string, readonly AcceptedSend[]>();
 const acceptedListeners = new Set<() => void>();
 const NONE: readonly AcceptedSend[] = [];
