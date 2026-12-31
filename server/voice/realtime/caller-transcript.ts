@@ -15,6 +15,7 @@ export function createCallerTranscriptTracker(maxAgeMs = 20_000) {
     speechStarted(): void {
       interim = '';
       lastInterim = '';
+      lastFinal = '';
       awaitingFinal = true;
     },
     delta(chunk: string): string {
@@ -48,9 +49,13 @@ export function createCallerTranscriptTracker(maxAgeMs = 20_000) {
         waiters.add(done);
       });
     },
+    pending(): string {
+      return lastInterim;
+    },
     current(): string | undefined {
+      if (lastInterim) return lastInterim;
       if (lastFinal && Date.now() - lastFinalAt <= maxAgeMs) return lastFinal;
-      return lastInterim || undefined;
+      return undefined;
     },
     reset(): void {
       resolveWaiters();

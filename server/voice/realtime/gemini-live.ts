@@ -94,7 +94,9 @@ export function createGeminiLiveDriver(
   }
 
   function flushUserTranscript(): void {
-    const text = callerSpeech.completed(callerSpeech.current() ?? '');
+    const pending = callerSpeech.pending();
+    if (!pending) return;
+    const text = callerSpeech.completed(pending);
     if (text) callbacks.onUserTranscript(text, true);
   }
 

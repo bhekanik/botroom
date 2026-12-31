@@ -1,3 +1,5 @@
+import { createCallerTranscriptTracker } from '../../server/voice/realtime/caller-transcript.ts';
+import { waitForLiveAction } from '../../server/voice/realtime/relay-turn.ts';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import test from 'node:test';
@@ -126,7 +128,7 @@ test('voiceLookupToolRefusal allows read-only tools and blocks all writes, memor
     withVoiceCallSection(baseMessages, true, actionRun)[0]?.sections?.voice_call ?? '',
   );
   assert.match(lookupPrompt, /silent read-only background lookup/i);
-  assert.match(actPrompt, /explicitly asked you to carry out this action immediately/i);
+  assert.match(actPrompt, /Verify immediate authorisation from their own words/i);
 });
 
 test('OpenAI Realtime runs default botroom_act lookups in the background and injects results at idle, while execute_now runs synchronously', async (t) => {
@@ -530,6 +532,17 @@ test('RealtimeVoiceRelay isolates live lookups from desk chat and triggers post-
   assert.match(submissions[0]?.content ?? '', /<recent_call_dialogue>/);
   assert.match(submissions[0]?.content ?? '', /<call_briefing_context>/);
 
+  assert.match(
+    await driverCallbacks!.onToolCall({
+      id: 'unclear',
+      name: 'botroom_act',
+      request: 'Dismiss the reminder',
+      executeNow: true,
+      callerTranscript: '',
+    }),
+    /confirm/,
+  );
+  assert.equal(submissions.length, 1);
   driverCallbacks!.onUserTranscript('Cancel domain renewal right now.', true);
   await driverCallbacks!.onToolCall({
     id: 'tc-2',
@@ -547,7 +560,7 @@ test('RealtimeVoiceRelay isolates live lookups from desk chat and triggers post-
   assert.equal(savedTranscripts.length, 1);
   assert.equal(postCallInputs[0]?.deskChatId, 'desk-1');
   assert.equal(postCallInputs[0]?.callId, 'call-99');
-  assert.equal(postCallInputs[0]?.executedLive?.length, 1);
+  assert.equal(postCallInputs[0]?.liveActions?.length, 1);
   assert.equal(postCallInputs[0]?.turns.length, 3);
   assert.equal(
     submissions.some((entry) => entry.chatId === 'desk-1'),
@@ -688,7 +701,7 @@ test('createVoiceCallRuns creates linked hidden task chats, builds wrap-up promp
     personName: 'Alex',
     durationSec: 185,
     opening: 'Noon brief notes',
-    executedLive: ['Turn off lights -> Done'],
+    liveActions: ['Turn off lights -> Done'],
     turns: [
       { role: 'assistant', text: 'Ready for your brief?', at: 1798632127000 },
       {
@@ -703,7 +716,7 @@ test('createVoiceCallRuns creates linked hidden task chats, builds wrap-up promp
   assert.equal(submitted[0]?.chatId, 'task-2');
   assert.equal(submitted[0]?.requestId, 'call_summary_call-42');
   assert.equal(submitted[0]?.source, 'owner');
-  assert.match(submitted[0]?.content ?? '', /Already executed live during the call/);
+  assert.match(submitted[0]?.content ?? '', /Live attempts, not proof of completion/);
   assert.match(submitted[0]?.content ?? '', /<call_transcript>/);
   assert.match(
     formatCallTranscript([{ role: 'user', text: 'Hello', at: 1798632132000 }], {
@@ -1067,4 +1080,23 @@ test('Gemini Live blocks end_call while a background lookup is still running unl
     'ending_call',
   );
   assert.equal(typeof allowed, 'object');
+});
+
+test('new speech never inherits a previous confirmation', () => {
+  const speech = createCallerTranscriptTracker();
+  speech.completed('Yes');
+  speech.speechStarted();
+  assert.equal(speech.current(), undefined);
+  speech.delta('No');
+  assert.equal(speech.current(), 'No');
+  speech.completed('No');
+  assert.equal(speech.pending(), '');
+  speech.delta('Next');
+  assert.equal(speech.current(), 'Next');
+});
+test('slow action releases the conversation without cancelling the work', async () => {
+  const work = Promise.withResolvers<string>();
+  assert.match(await waitForLiveAction(work.promise, 5), /pending/);
+  work.resolve('Approval required');
+  assert.equal(await waitForLiveAction(work.promise), 'Approval required');
 });
