@@ -184,7 +184,7 @@ These four tables are the reason a dropped response is recoverable. The identity
 | `schedule_occurrences` | `id` PK = `schedule-<scheduleId>-<due>`, `scheduleId`, `due`, `status`, `error` | PK | `automation.ts` |
 | `schedule_runs` | `requestId` PK, `scheduleId`, `deliveryChatId`, `taskChatId`, `account`, `scope`, `scheduleState` (JSON), `prompt`, `model` (JSON), `status`, `runId`, `entryId`, `created`, `delivered`, `botId`, `chatId` | PK; unique task chat | `schedule-runs.ts` |
 | `schedule_deliveries` | `runId` PK, `requestId`, `botId`, `chatId`, `status`, `piRequestId`, `entryId`, `reply`, `replyAt`, `message` (JSON), `submissionId` (JSON) | PK; unique Pi request key | `schedule-runs.ts` |
-| `schedule_proposals` | `id` PK, `chatId`, `prompt`, `spec`, `status` | PK; ≤20 pending | `automation.ts` |
+| `schedule_proposals` | `id` PK, `chatId`, `prompt`, `spec`, `status`, `proposedAt` (when a bot proposed it; WhatsApp orders its cards by it) | PK; ≤20 pending | `automation.ts` |
 | `schedule_requests` | `requestId` PK, `scheduleId`, `fingerprint`, `created` | PK | `automation.ts` |
 | `schedule_trash` | `id` PK, `botId`, `chatId`, `row` (JSON), `deleted` | PK | `automation.ts` |
 | `schedule_changes` | `id` PK, `chatId`, `requestKey` unique, `fingerprint`, `botId`, `account`, `changes`, `note`, `status`, `created`, `decided` | unique request key | `automation.ts` |
