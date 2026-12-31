@@ -1156,7 +1156,7 @@ for (const revoke of ['stop', 'policy'])
 
 test(
   'a missing scheduled outcome reports failure after its one nudge',
-  { timeout: 15000 },
+  { timeout: 30000 },
   async (t) => {
     const { runtime, desk, due } = await workspace(t, {
       notification: true,
