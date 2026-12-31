@@ -26,7 +26,7 @@ export type Outgoing = {
 
 export async function until(check: () => unknown, what = 'the expected state'): Promise<void> {
   const deadline = Date.now() + 4_000;
-  while (!check()) {
+  while (!(await check())) {
     if (Date.now() > deadline) throw new Error(`Timed out waiting for ${what}.`);
     await sleep(3);
   }

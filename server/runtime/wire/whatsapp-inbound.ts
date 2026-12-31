@@ -395,7 +395,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
       item,
       dropped,
       drop,
-      follows: precededBy(account),
+      follows: botId ? null : precededBy(account),
       carried: null,
       botId: null,
       arrivedAt: now(),

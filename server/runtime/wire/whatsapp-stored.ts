@@ -7,6 +7,7 @@ export type StoredMessage = {
   forwarded?: boolean;
   media: string | null;
   quotedFile?: boolean;
+  deleted?: boolean;
   jid: string;
 };
 
