@@ -255,7 +255,10 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
 
   async function stopBot(account: string, botId: string): Promise<boolean> {
     const { id: chatId } = await desks.ensure(botId, account);
-    const waiting = waitingFor(account, botId).map(({ event }) => event.waMessageId);
+    const waiting = [
+      ...waitingFor(account, botId).map(({ event }) => event.waMessageId),
+      ...corrections.heldFor(account, botId),
+    ];
     finish(account, waiting);
     for (const waMessageId of waiting) react(account, waMessageId, '⏹️');
     const latest = store.latestRun?.(chatId);

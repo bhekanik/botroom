@@ -249,6 +249,65 @@ describe('WhatsApp refuses a message', () => {
     await desk.close();
   });
 
+  async function heldMessage() {
+    let clock = Date.now();
+    let submitted = 0;
+    let blocked = true;
+    const desk = await createDesk({
+      now: () => clock,
+      beforeSubmit: () => {
+        submitted++;
+        if (blocked) throw new Error('The spending limit is reached');
+      },
+    });
+    desk.phone.refuse(() => blocked);
+    desk.phone.say('m1', 'Book the table');
+    await until(() => submitted === 1);
+    const pass = async (times: number) => {
+      for (let count = 0; count < times; count++) {
+        clock += 3_000;
+        await desk.follow();
+        await sleep(2);
+      }
+    };
+    await pass(60);
+    return { desk, pass, unblock: () => (blocked = false) };
+  }
+
+  it('drops a held message on /stop', async () => {
+    const { desk, pass, unblock } = await heldMessage();
+    unblock();
+    desk.phone.say('s1', '/stop');
+    await until(() => desk.phone.texts().some((text) => /Stopped/.test(text)));
+    assert.equal(desk.phone.reactionsOn('m1').at(-1), '⏹️');
+    await pass(150);
+    assert.deepEqual(desk.turns, []);
+    await desk.close();
+  });
+
+  it('sends a held message once, with its corrected words, when it is edited', async () => {
+    const { desk, pass, unblock } = await heldMessage();
+    unblock();
+    desk.phone.act({ kind: 'edit', targetId: 'm1', text: 'Book the table for six' });
+    await pass(3);
+    const turn = await desk.turn(1);
+    await pass(150);
+    assert.equal(desk.turns.length, 1);
+    assert.match(turn.content, /Book the table for six/);
+    assert.doesNotMatch(turn.content, /edited my earlier/);
+    await desk.close();
+  });
+
+  it('picks a held message up as soon as WhatsApp accepts messages again', async () => {
+    const { desk, pass, unblock } = await heldMessage();
+    unblock();
+    desk.phone.say('h1', '/help');
+    await until(() => desk.phone.sent.length > 0);
+    await pass(2);
+    assert.match((await desk.turn(1)).content, /Book the table/);
+    await desk.close();
+  });
+
   it('gives one secret notice for old results, and another for each later one', async () => {
     let clock = Date.now();
     const desk = await createDesk({ now: () => clock });
