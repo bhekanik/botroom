@@ -8,10 +8,12 @@ export type StoredMessage = {
   media: string | null;
   quotedFile?: boolean;
   deleted?: boolean;
+  forBot?: string;
   jid: string;
 };
 
 export const EDIT_ID = /^(?:edit|deleted)-(.+)-\d+$/;
+export const NOTE_ID = /^deleted-/;
 export const VOTE_ID = /^vote-/;
 
 const MEDIA_LABELS: Readonly<Record<string, string>> = {
@@ -28,6 +30,7 @@ export const storedMessage = (event: WhatsAppOwnerInboundEvent): StoredMessage =
   forwarded: event.forwarded ?? false,
   media: event.media?.kind ?? null,
   quotedFile: Boolean(event.quotedMedia),
+  forBot: event.forBot,
   jid: event.senderJid,
 });
 

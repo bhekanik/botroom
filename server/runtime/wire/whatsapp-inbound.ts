@@ -249,7 +249,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
       .filter((waMessageId) => turnStore.turn(account, waMessageId)?.botId === botId);
 
   const precededBy = (account: string) =>
-    precedingArrival(whatsapp, account, bursts.waiting(account).at(-1), beingRead(account).at(-1));
+    precedingArrival(whatsapp, account, bursts.waiting(account), beingRead(account));
 
   async function stopBot(account: string, botId: string): Promise<boolean> {
     const { id: chatId } = await desks.ensure(botId, account);
@@ -311,7 +311,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     const companion = before && turnStore.turn(account, before.event.waMessageId)?.botId;
     const routed = routeWhatsAppBot(routing, event, companion);
     if (routed) turnStore.routeTurn(account, event.waMessageId, routed.bot.id);
-    if (!event.media) {
+    if (!event.media && !event.forBot) {
       const working =
         [...reading.values()].some((arrival) => arrival.event.account === account) ||
         turnStore.openTurns(account, 'working').length > 0 ||
@@ -344,7 +344,8 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
       routedChatId: chat.id,
       onContinued: continued,
     };
-    if (!event.media && (await approvals.tryHandleReply(event, options))) return { emoji: '✅' };
+    if (!event.media && !event.forBot && (await approvals.tryHandleReply(event, options)))
+      return { emoji: '✅' };
     return { botId: routed.bot.id, chatId: chat.id };
   }
 
@@ -395,7 +396,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
       item,
       dropped,
       drop,
-      follows: botId ? null : precededBy(account),
+      follows: botId || event.forBot ? null : precededBy(account),
       carried: null,
       botId: null,
       arrivedAt: now(),

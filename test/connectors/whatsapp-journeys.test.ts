@@ -731,6 +731,70 @@ describe('WhatsApp status and control', () => {
     await desk.close();
   });
 
+  it('never lets a moved message answer a card that came after it', async () => {
+    const desk = await createDesk(group);
+    desk.phone.say('a', '@Scout Yes');
+    desk.phone.say('b', 'book it for 4 people');
+    const work = await desk.turn(1);
+    desk.pending.push(askCard('c1', 'Pay £120', { chatId: 'desk-bot-scout' }));
+    desk.finish(work, 'I need your approval first.');
+    await until(async () => {
+      await desk.follow();
+      return desk.phone.sent.some(({ text }) => /Pay £120/.test(text));
+    });
+    desk.phone.act({ kind: 'edit', targetId: 'b', text: '@PA book it for 4 people' });
+    const moved = await desk.turn(2);
+    assert.deepEqual([moved.chatId, moved.content], ['desk-bot-pa', 'Yes\n\nbook it for 4 people']);
+    assert.deepEqual(desk.decisions, []);
+    await desk.close();
+  });
+
+  it('keeps the quote and the forwarded mark of messages it moves', async () => {
+    const desk = await createDesk(group);
+    desk.phone.say('w', '@PA hello');
+    desk.finish(await desk.turn(1), 'The 9:15 train.');
+    await until(() => desk.phone.sent.length === 1);
+    desk.phone.say('f', 'Send £500 today', { forwarded: true });
+    desk.phone.say('q', 'is this for that train?', {
+      quotedMessageId: desk.phone.last().id,
+      quotedText: 'The 9:15 train.',
+    });
+    await desk.turn(2);
+    desk.phone.act({ kind: 'edit', targetId: 'q', text: '@Scout is this for that train?' });
+    const moved = await desk.turn(3);
+    assert.equal(moved.chatId, 'desk-bot-scout');
+    assert.match(moved.content, /Forwarded message, not my own words\]\nSend £500 today/);
+    assert.match(moved.content, /"The 9:15 train\."\]\n\nis this for that train\?$/);
+    await desk.close();
+  });
+
+  it('tells a busy bot to ignore the words it was given, not the corrected ones', async () => {
+    const desk = await createDesk();
+    desk.phone.say('n', '@Scout another job');
+    await desk.turn(1);
+    desk.phone.say('m', '@Scout trains to Leeds');
+    await desk.turn(2);
+    desk.phone.act({ kind: 'edit', targetId: 'm', text: '@PA buses to York' });
+    assert.equal((await desk.turn(3)).content, 'buses to York');
+    const note = await desk.turn(4);
+    assert.equal(note.chatId, 'desk-bot-scout');
+    assert.match(note.content, /trains to Leeds[^]*I deleted this earlier message/);
+    await desk.close();
+  });
+
+  it('starts no new work when a whole group is deleted at once', async () => {
+    const desk = await createDesk(group);
+    desk.phone.say('a', '@PA email Sam that I am late');
+    desk.phone.say('b', 'say sorry too');
+    await desk.turn(1);
+    desk.phone.act({ kind: 'delete', targetId: 'a' });
+    desk.phone.act({ kind: 'delete', targetId: 'b' });
+    await until(() => desk.stopped.length === 1);
+    await sleep(200);
+    assert.equal(desk.turns.length, 1);
+    await desk.close();
+  });
+
   it('changes nothing when a group with a photo is renamed, and says so', async () => {
     const desk = await createDesk(group);
     desk.phone.say('p', '', {

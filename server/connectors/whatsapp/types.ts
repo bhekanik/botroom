@@ -204,6 +204,7 @@ export type WhatsAppOwnerInboundEvent = {
   media: WhatsAppInboundMedia | null;
   sentAt?: number;
   late?: boolean;
+  forBot?: string;
 };
 
 export type WhatsAppDisconnectKind =

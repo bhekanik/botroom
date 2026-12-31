@@ -1,6 +1,7 @@
 import type { WhatsAppOwnerInboundEvent, WhatsAppService } from '../../connectors/index.ts';
 import type { WhatsAppItem } from './whatsapp-media.ts';
 import type { Place } from './whatsapp-routing.ts';
+import { NOTE_ID } from './whatsapp-stored.ts';
 
 export type Arrival = Place & {
   arrivedAt: number;
@@ -15,9 +16,12 @@ export type Arrival = Place & {
 export function precedingArrival(
   whatsapp: Pick<WhatsAppService, 'defaultBotIdOf' | 'store'>,
   account: string,
-  together: Arrival | undefined,
-  newest: Arrival | undefined,
+  waiting: readonly Arrival[],
+  reading: readonly Arrival[],
 ): Arrival | null {
+  const written = ({ event }: Arrival) => !NOTE_ID.test(event.waMessageId);
+  const together = waiting.findLast(written);
+  const newest = reading.findLast(written);
   if (together || whatsapp.defaultBotIdOf(account)) return together ?? null;
   return newest && whatsapp.store.lastBotMessageAt(account) <= newest.arrivedAt ? newest : null;
 }
