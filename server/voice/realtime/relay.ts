@@ -17,7 +17,7 @@ import { createOpenAiCompatibleRealtimeDriver } from './openai-realtime.ts';
 import { createStreamingCascadeDriver } from './streaming-cascade.ts';
 import { resolveCallEngineChain, type ResolvedCallEngine } from './resolve-engine.ts';
 import { collectRecentCallContext } from './background-lookups.ts';
-import { createRelayTurnRunner } from './relay-turn.ts';
+import { createRelayTurnRunner, waitForLiveAction } from './relay-turn.ts';
 import {
   buildVoiceSystemPrompt,
   buildVoiceToolPrompt,
@@ -131,7 +131,7 @@ export class RealtimeVoiceRelay {
     let hangupCloseTimer: ReturnType<typeof setTimeout> | null = null;
     const startedAt = Date.now();
     const transcriptTurns: Array<{ role: 'user' | 'assistant'; text: string; at: number }> = [];
-    const executedLive: string[] = [];
+    const liveActions = new Map<string, string>();
     const inflightLookups = new Map<string, string>();
     const earlyAudio: Buffer[] = [];
     let earlyAudioBytes = 0;
@@ -172,7 +172,7 @@ export class RealtimeVoiceRelay {
             personName: resolvedPersonName,
             durationSec,
             opening: openingText ?? null,
-            executedLive: [...executedLive],
+            liveActions: [...liveActions.values()],
             unresolvedLookups: [...inflightLookups.values()],
             turns: [...transcriptTurns],
           })
@@ -339,6 +339,8 @@ export class RealtimeVoiceRelay {
       },
       onToolStatus: (label) => sendJson({ type: 'tool.status', label }),
       onToolCall: async (call) => {
+        if (call.executeNow && call.callerTranscript === '')
+          return 'The latest speech was unclear. Ask the caller to confirm the action before proceeding.';
         const ac = new AbortController();
         toolCalls.add(ac);
         const { recentUser, recentDialogue } = collectRecentCallContext(
@@ -352,25 +354,29 @@ export class RealtimeVoiceRelay {
           recentDialogue,
           { executeNow, opening: openingText ?? null },
         );
-        if (!executeNow) inflightLookups.set(call.id, call.request.slice(0, 200));
-        try {
-          const result = await runBotroomTurn(
-            prompt,
-            () => {},
-            ac.signal,
-            this.toolTimeoutMs,
-            executeNow ? 'act' : 'lookup',
-          );
-          if (!executeNow && result && result !== TOOL_TIMEOUT_HANDOFF) {
-            inflightLookups.delete(call.id);
-          }
-          if (executeNow && result && result !== TOOL_TIMEOUT_HANDOFF) {
-            executedLive.push(`${call.request.slice(0, 160)} -> ${result.slice(0, 220)}`);
-          }
-          return result;
-        } finally {
-          toolCalls.delete(ac);
-        }
+        if (executeNow)
+          liveActions.set(call.id, JSON.stringify({ request: call.request, result: null }));
+        else inflightLookups.set(call.id, call.request.slice(0, 200));
+        const work = runBotroomTurn(
+          prompt,
+          () => {},
+          ac.signal,
+          this.toolTimeoutMs,
+          executeNow ? 'act' : 'lookup',
+        );
+        const tracked = work
+          .then((result) => {
+            if (!executeNow && result && result !== TOOL_TIMEOUT_HANDOFF) {
+              inflightLookups.delete(call.id);
+            }
+            if (executeNow && result && result !== TOOL_TIMEOUT_HANDOFF) {
+              liveActions.set(call.id, JSON.stringify({ request: call.request, result }));
+            }
+            return result;
+          })
+          .finally(() => toolCalls.delete(ac));
+        if (!executeNow) return await tracked;
+        return waitForLiveAction(tracked);
       },
       onEndCall: (reason) => {
         if (closed || hangupCloseTimer) return;

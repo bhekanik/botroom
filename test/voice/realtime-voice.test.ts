@@ -3036,6 +3036,7 @@ test('Gemini Live passes caller transcript to botroom_act and voice prompt cover
   assert.deepEqual(openaiUpdate.session.output_modalities, ['audio']);
   assert.equal(openaiUpdate.session.voice, undefined);
   assert.equal(openaiUpdate.session.audio.input.format.rate, 24_000);
+  assert.equal(openaiUpdate.session.audio.input.transcription.model, 'gpt-4o-transcribe');
   assert.equal(openaiUpdate.session.audio.input.transcription.language, 'en');
   assert.equal(openaiUpdate.session.audio.output.voice, 'marin');
 });

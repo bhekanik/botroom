@@ -153,7 +153,12 @@ export function buildOpenAiCompatibleSessionUpdate(
       audio: {
         input: {
           format: { type: 'audio/pcm', rate: CLIENT_OUTPUT_RATE },
-          transcription: { model: 'gpt-4o-mini-transcribe', language: baseLang },
+          transcription: {
+            model: 'gpt-4o-transcribe',
+            language: baseLang,
+            prompt:
+              'Transcribe short replies, corrections and names in the spoken language. Preserve negations and who is doing each task.',
+          },
           turn_detection: {
             type: 'server_vad',
             threshold: 0.5,

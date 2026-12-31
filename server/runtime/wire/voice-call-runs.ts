@@ -142,7 +142,9 @@ export function createVoiceCallRuns<Model = unknown>(deps: VoiceCallRunsDeps<Mod
       const entries = (await monitor(run.chatId)).entries ?? [];
       const turnEntries = entriesForRun(entries, run);
       const selected = selectTurnReply(turnEntries, new Map());
-      text = selected?.text?.trim() ?? '';
+      text =
+        selected?.text?.trim() ||
+        'The call ended without a summary. Check the transcript and verify pending actions before retrying.';
     } else if (run.id === run.rootRunId) {
       text =
         'I could not finish the post-call summary and follow-up automatically. Check the call transcript or ask me to retry.';

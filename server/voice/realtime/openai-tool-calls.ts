@@ -108,7 +108,7 @@ export async function handleOpenAiFunctionCall(
         name,
         request,
         urgentSummary: statusLabel,
-        ...(callerTranscript ? { callerTranscript } : {}),
+        callerTranscript: callerTranscript ?? '',
       },
       statusLabel,
       isClosed,
@@ -135,7 +135,7 @@ export async function handleOpenAiFunctionCall(
       request,
       urgentSummary: statusLabel,
       executeNow: true,
-      ...(callerTranscript ? { callerTranscript } : {}),
+      callerTranscript: callerTranscript ?? '',
     });
   } catch (error) {
     output = `Error: ${error instanceof Error ? error.message : 'Action failed.'}`;

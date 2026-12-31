@@ -27,7 +27,7 @@ Calls stay separate from your chat thread. While you speak, nothing is posted in
 
 - **Silent background lookups:** If the bot needs to check a live fact during the call (such as an email, calendar, task list, or memory), it runs a silent read-only lookup off-chat while the call moves on to the next item, and reports back as soon as the result arrives. The bot will not end the call while a promised lookup is still running or unreported unless you explicitly tell it to hang up and leave the answer in chat.
 - **Actions wait until after hangup (unless you ask now):** Decisions, dismissals, deferrals, and follow-up tasks are gathered during the call without launching mid-call writes, unless you explicitly say to do an action right now on the call.
-- **Post-call summary and follow-up:** When the call finishes, the server keeps the full call transcript separately for 30 days on `calls.transcriptJson`, and the bot reads that complete transcript to post one clean call summary in chat and carry out the gathered actions.
+- **Post-call summary and follow-up:** When the call finishes, the server keeps the full call transcript separately for 30 days on `calls.transcriptJson`, and the bot reads that complete transcript to post one clean call summary in chat and carry out the gathered actions. If an immediate action takes more than eight seconds, the conversation can continue while it runs. The summary distinguishes confirmed results from attempts that still need verification. Moving to the next topic leaves earlier requests assigned to the bot unless you say otherwise.
 
 During a call, the bot only lists items that are waiting on you. Botroom leaves out the bot's own checks, scheduled follow-ups and items that wait only on a company or another bot.
 

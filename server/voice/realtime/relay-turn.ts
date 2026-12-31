@@ -91,10 +91,33 @@ export function createRelayTurnRunner(options: {
       }
       const after = await runtime.transcript(targetChatId);
       const committed = extractReplyAfterRun(after.entries, admitted.runId ?? accepted.id);
-      return committed || latestLive || 'Done.';
+      return committed || 'No final answer was recorded. Report the result as unconfirmed.';
     } finally {
       stopPolling();
       signal.removeEventListener('abort', stopPolling);
     }
   };
+}
+
+export async function waitForLiveAction(
+  tracked: Promise<string>,
+  timeoutMs = 8_000,
+): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      tracked,
+      new Promise<string>((resolve) => {
+        timer = setTimeout(
+          () =>
+            resolve(
+              'The action is still pending. Tell the caller once that you will follow up in chat and continue the conversation. Do not retry or claim success.',
+            ),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
