@@ -3,6 +3,7 @@ export { keyed } from './keyed';
 export { haptic, useHaptics } from './haptics';
 export { lazyDialog } from './lazy-dialog';
 export { lazyView } from './lazy-view';
+export { linuxApp, type LinuxApp } from './linux-app';
 export { mulberry32 } from './mulberry32';
 export { runInOrder } from './run-in-order';
 export { prefersReducedMotion, useTheme, type ThemeChoice } from './theme';

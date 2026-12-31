@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { linuxApp } from '@/lib';
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -21,6 +22,7 @@ const listeners = new Set<() => void>();
 function detectInstalled(): boolean {
   if (typeof window === 'undefined') return false;
   return (
+    linuxApp() !== undefined ||
     window.matchMedia?.('(display-mode: standalone)').matches === true ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true
   );

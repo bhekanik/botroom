@@ -311,6 +311,6 @@ The rung's done-when includes the design review from [03](03-design-concept.md) 
 
 - **Home Screen widgets.** No rung builds one, and there is no widget beyond the Live Activity, because the widget runtime cannot run the face engine (Q124).
 - **Remote control of a bot's computer from the phone.** The desktop viewer and Take over are a desktop surface (D-381); a thumb on a remote desktop is a bad control surface.
-- **iPad and Mac native apps.** The web app is the iPad and Mac client. Only iOS was unbanned; a native desktop app stays a non-goal.
+- **iPad and Mac native apps.** The web app is the iPad and Mac client. Only iOS was unbanned; a native desktop app stays a non-goal. Replaced for the Mac by D-NAT-002 and for Linux by D-1298 ([34](34-linux-app.md)).
 - **Creating groups, editing grants, managing computers, models and skills.** These open the web app, because a phone is the wrong place to read a capability's scope.
 - **A second client's own E2E suite beyond Maestro flows.** The shared core's tests are the web's tests, and the native flows cover the screens, not the contract.

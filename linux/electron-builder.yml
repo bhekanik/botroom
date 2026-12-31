@@ -1,0 +1,19 @@
+appId: xyz.planetaryescape.Botroom
+directories:
+  output: dist/packages
+files:
+  - dist/app/**
+  - package.json
+electronLanguages:
+  - en-GB
+  - en-US
+linux:
+  target:
+    - dir
+  executableName: botroom-app
+  icon: ../web/public/icons/icon-512.png
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true

@@ -16,13 +16,14 @@ import {
   supportsWorkspaceTransitions,
   workspaceTransition,
 } from './workspace-transition';
-import { useTheme } from '@/lib';
+import { linuxApp, useTheme } from '@/lib';
 import { CrashPage } from './CrashPage';
 import { NotFoundPage } from './NotFoundPage';
 import { search } from '@/routes';
 import { logsPageParams } from '@/activity';
 import { searchPageParams } from '@/search';
 import { LiveProvider, refreshState } from '@/live';
+import { writeMessage } from '@/shortcuts';
 import { APP_SIGN_IN_PATH, AppSignIn, SignIn, signInHref, signInSearch } from '@/auth';
 
 function Root() {
@@ -59,6 +60,14 @@ function Root() {
     navigator.serviceWorker.addEventListener('message', onMessage);
     return () => navigator.serviceWorker.removeEventListener('message', onMessage);
   }, [navigate, queryClient]);
+  useEffect(() => linuxApp()?.onOpenPath((path) => void navigate({ href: path })), [navigate]);
+  useEffect(
+    () =>
+      linuxApp()?.onWriteMessage((path) =>
+        writeMessage(path ? () => void navigate({ href: path }) : null),
+      ),
+    [navigate],
+  );
   return (
     <LiveProvider enabled={signedIn} onSignedOut={toSignIn}>
       <Outlet />

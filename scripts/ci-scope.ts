@@ -2,15 +2,17 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 
 const SERVER_TESTS = 'Server tests';
-const APPS_AND_WORDS = [/^apple\//, /^docs\//, /^site\//, /^[^/]+\.md$/, /^LICENSE$/];
+const APPS_AND_WORDS = [/^apple\//, /^linux\//, /^docs\//, /^site\//, /^[^/]+\.md$/, /^LICENSE$/];
+const IN_THE_LINUX_APP = [/^linux\//, /^web\//, /^\.github\/workflows\//];
 const OUTSIDE_THE_IMAGE = [...APPS_AND_WORDS, /^evals\//, /^ops\//, /^test\/(?!support\/)/];
 
 export interface Scope {
   server: 'all' | 'readers' | 'none';
   image: boolean;
+  linux: boolean;
 }
 
-const EVERYTHING: Scope = { server: 'all', image: true };
+const EVERYTHING: Scope = { server: 'all', image: true, linux: true };
 const matches = (rules: readonly RegExp[], file: string) => rules.some((rule) => rule.test(file));
 
 export function pullRequestScope(files: readonly string[]): Scope {
@@ -18,6 +20,7 @@ export function pullRequestScope(files: readonly string[]): Scope {
   return {
     server: files.some((file) => !matches(APPS_AND_WORDS, file)) ? 'all' : 'readers',
     image: files.some((file) => !matches(OUTSIDE_THE_IMAGE, file)),
+    linux: files.some((file) => matches(IN_THE_LINUX_APP, file)),
   };
 }
 
@@ -34,7 +37,7 @@ export function pushScope(tree: string, tested: string | null, runs: readonly Ch
       run.conclusion === 'success' &&
       run.app?.slug === 'github-actions',
   );
-  return { server: tested === tree && passed ? 'none' : 'all', image: true };
+  return { server: tested === tree && passed ? 'none' : 'all', image: true, linux: true };
 }
 
 const read = (command: string, args: string[]) =>
@@ -68,7 +71,7 @@ if (import.meta.main) {
   } catch (error) {
     console.error('Could not read the change, so every job runs.', error);
   }
-  const lines = `server=${scope.server}\nimage=${scope.image}\n`;
+  const lines = `server=${scope.server}\nimage=${scope.image}\nlinux=${scope.linux}\n`;
   process.stdout.write(lines);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, lines);
 }

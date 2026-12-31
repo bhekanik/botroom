@@ -32,3 +32,4 @@ web/dist/
 test-results/
 playwright-report/
 .playwright-mcp/
+linux/dist/

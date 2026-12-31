@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import { createKeybindingsHandler } from 'tinykeys';
 import { GLOBAL_IDS, SHORTCUTS, type ShortcutId } from './catalog';
-import { contextOf, isComposing, mayRun, type KeyContext } from './policy';
+import { contextOf, isComposing, layerOpen, mayRun, type KeyContext } from './policy';
 
 type Claim = { run: (event: KeyboardEvent) => void };
 const claims = new Map<ShortcutId, Claim[]>();
@@ -26,6 +26,26 @@ export function dispatch(
   event.preventDefault();
   top.run(event);
   return true;
+}
+
+const runTop = (id: ShortcutId) => {
+  const top = claims.get(id)?.at(-1);
+  top?.run(new KeyboardEvent('keydown'));
+  return !!top;
+};
+
+let composerWanted = false;
+export function takeComposerRequest(): boolean {
+  const wanted = composerWanted;
+  composerWanted = false;
+  return wanted;
+}
+
+export function writeMessage(openConversation: (() => void) | null) {
+  if (layerOpen() || runTop('composer')) return;
+  composerWanted = true;
+  if (openConversation) openConversation();
+  else runTop('search');
 }
 
 export function createHandler() {

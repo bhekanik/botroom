@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Botroom
+Comment=Talk to your Botroom bots
+Exec=/usr/bin/botroom-app %u
+Icon=xyz.planetaryescape.Botroom
+Terminal=false
+Categories=Network;Chat;
+MimeType=x-scheme-handler/botroom;
+StartupWMClass=xyz.planetaryescape.Botroom
+Keywords=bot;chat;assistant;
+Actions=message;
+
+[Desktop Action message]
+Name=Message a bot
+Exec=/usr/bin/botroom-app --message
