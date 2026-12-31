@@ -15,8 +15,11 @@ export type LiveCallTurn = {
   final: boolean;
 };
 
+export type CallOutcome = 'completed' | 'failed';
+
 export type VoiceModeView = {
   wanted: boolean;
+  outcome: CallOutcome;
   realtime: boolean;
   callStartedAt: number | null;
   toolStatus: string | null;
@@ -40,6 +43,7 @@ const IDLE: SessionState = {
 class VoiceModeStore {
   private view: VoiceModeView = {
     wanted: false,
+    outcome: 'completed',
     realtime: false,
     callStartedAt: null,
     toolStatus: null,
@@ -63,9 +67,10 @@ class VoiceModeStore {
     for (const listener of this.listeners) listener();
   }
 
-  request(wanted: boolean) {
+  request(wanted: boolean, outcome: CallOutcome = 'completed') {
     this.set({
       wanted,
+      ...(this.view.wanted === wanted ? {} : { outcome }),
       ...(wanted
         ? { notice: null }
         : { realtime: false, callStartedAt: null, toolStatus: null, liveTranscript: [] }),

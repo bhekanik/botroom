@@ -1,9 +1,21 @@
 import type { CallTranscriptTurn } from './post-call.ts';
 import type { RealtimeCallbacks, RealtimeToolCall } from './protocol.ts';
 
+export { isImmediateActionRequest } from './action-authority.ts';
+
 export type BackgroundLookupResult = {
   label: string;
   output: string;
+  cutOff?: boolean;
+};
+
+type TrackedLookup = {
+  label: string;
+  output: string;
+  state: 'running' | 'completed_unspoken';
+  delivery: 'held' | 'sent' | 'in_reply' | 'playing';
+  heardAt: number;
+  cutOff: boolean;
 };
 
 export const END_CALL_ACK = JSON.stringify({
@@ -47,49 +59,117 @@ export function formatBackgroundLookupResults(
   const followUp = afterUserSpeech
     ? 'IMPORTANT: You promised the caller you would look this up. Make sure you report this finding clearly in 1 to 2 short spoken sentences in this reply so it is not forgotten, as well as addressing what the caller just said.'
     : 'You promised the caller you would look this up. Report this finding clearly in 1 to 2 short spoken sentences right now, then continue where you left off.';
-  return `${lines.join('\n')}\n${followUp}`;
+  const cutOff = items.some((item) => item.cutOff)
+    ? ' You may have been cut off while reporting this, so do not repeat what the caller already heard.'
+    : '';
+  return `${lines.join('\n')}\n${followUp}${cutOff}`;
 }
 
 export function createBackgroundLookupQueue(
   onDeliver: (text: string, triggerResponse: boolean) => void,
+  onSpoken: (ids: string[]) => void = () => {},
+  now: () => number = Date.now,
 ) {
-  const pending: BackgroundLookupResult[] = [];
-  const active = new Map<string, string>();
+  const lookups = new Map<string, TrackedLookup>();
+  let replyOpen = false;
+  let replySpoke = false;
+
+  const completed = () =>
+    [...lookups.values()].filter((lookup) => lookup.state === 'completed_unspoken');
+
+  const settlePlayback = (): void => {
+    const spoken = [...lookups]
+      .filter(([, lookup]) => lookup.delivery === 'playing' && lookup.heardAt <= now())
+      .map(([id]) => id);
+    if (spoken.length === 0) return;
+    for (const id of spoken) lookups.delete(id);
+    onSpoken(spoken);
+  };
+
+  const unreported = () => {
+    settlePlayback();
+    return completed().filter(
+      (lookup) =>
+        lookup.delivery === 'held' ||
+        lookup.delivery === 'sent' ||
+        (lookup.delivery === 'in_reply' && !replySpoke),
+    );
+  };
+
+  const openReply = (): void => {
+    replyOpen = true;
+    replySpoke = false;
+    for (const lookup of completed()) if (lookup.delivery === 'sent') lookup.delivery = 'in_reply';
+  };
+
+  const hasActive = () => [...lookups.values()].some((lookup) => lookup.state === 'running');
 
   return {
     started(id: string, label: string): void {
-      active.set(id, label);
+      lookups.set(id, {
+        label,
+        output: '',
+        state: 'running',
+        delivery: 'held',
+        heardAt: 0,
+        cutOff: false,
+      });
     },
-    finished(id: string): boolean {
-      active.delete(id);
-      return active.size === 0;
+    completed(id: string, output: string): void {
+      const lookup = lookups.get(id);
+      if (!lookup) return;
+      lookup.state = 'completed_unspoken';
+      lookup.output = output.trim() || 'No answer came back.';
     },
-    hasActive(): boolean {
-      return active.size > 0;
-    },
+    hasActive,
     activeLabels(): string[] {
-      return [...active.values()];
+      return [...lookups.values()]
+        .filter((lookup) => lookup.state === 'running')
+        .map((lookup) => lookup.label);
     },
-    enqueue(label: string, output: string): void {
-      const clean = output.trim();
-      if (!clean) return;
-      pending.push({ label, output: clean });
+    hasUnreported(): boolean {
+      return unreported().length > 0;
     },
-    hasPending(): boolean {
-      return pending.length > 0;
-    },
-    drainPending(): BackgroundLookupResult[] {
-      return pending.splice(0);
+    sendUnreported(): BackgroundLookupResult[] {
+      const batch = unreported();
+      for (const lookup of batch) lookup.delivery = 'sent';
+      return batch.map(({ label, output, cutOff }) => ({ label, output, cutOff }));
     },
     flush(triggerResponse: boolean): boolean {
-      if (pending.length === 0) return false;
-      const batch = pending.splice(0);
+      const batch = completed().filter((lookup) => lookup.delivery === 'held');
+      if (batch.length === 0) return false;
+      for (const lookup of batch) lookup.delivery = 'sent';
       onDeliver(formatBackgroundLookupResults(batch, !triggerResponse), triggerResponse);
       return true;
     },
-    clear(): void {
-      pending.length = 0;
-      active.clear();
+    replyStarted: openReply,
+    replyAudio(): void {
+      if (!replyOpen) openReply();
+      replySpoke = true;
+    },
+    replyFinished(reply: { completed: boolean; remainingMs: number }): void {
+      if (!replyOpen) return;
+      replyOpen = false;
+      const heard = reply.completed && replySpoke;
+      for (const lookup of completed()) {
+        if (lookup.delivery !== 'in_reply') continue;
+        lookup.delivery = heard ? 'playing' : 'held';
+        lookup.heardAt = now() + reply.remainingMs;
+      }
+      settlePlayback();
+    },
+    interrupted(): void {
+      settlePlayback();
+      replyOpen = false;
+      for (const lookup of completed()) {
+        if (lookup.delivery !== 'in_reply' && lookup.delivery !== 'playing') continue;
+        lookup.delivery = 'held';
+        lookup.cutOff = true;
+      }
+    },
+    close(): void {
+      settlePlayback();
+      lookups.clear();
     },
   };
 }
@@ -100,15 +180,15 @@ export function checkEndCallAgainstLookups(
   queue: BackgroundLookupQueue,
   callerAllowedEnd: boolean,
 ): { blocked: true; output: string } | { blocked: false } {
-  if (queue.hasPending()) {
-    const batch = queue.drainPending();
+  if (queue.hasUnreported()) {
+    const batch = queue.sendUnreported();
     return {
       blocked: true,
       output: JSON.stringify({
         ok: false,
         status: 'cannot_end_yet',
         reason: 'unreported_lookup_results',
-        results: batch,
+        results: batch.map(({ label, output }) => ({ label, output })),
         instruction:
           'Do NOT end the call yet. You have finished lookup results that you promised to check and have not reported to the caller yet. Report these findings briefly now and ask if they need anything else before hanging up.',
       }),
@@ -134,39 +214,29 @@ export function runBackgroundLookup(options: {
   queue: BackgroundLookupQueue;
   callbacks: Pick<RealtimeCallbacks, 'onToolCall' | 'onToolStatus'>;
   call: RealtimeToolCall;
-  statusLabel: string;
   isClosed: () => boolean;
-  canFlushNow: () => boolean;
+  offerResults: () => void;
   hasOtherActiveTools?: () => boolean;
 }): void {
-  const { queue, callbacks, call, statusLabel, isClosed, canFlushNow, hasOtherActiveTools } =
-    options;
+  const { queue, callbacks, call, isClosed, offerResults, hasOtherActiveTools } = options;
   void callbacks
     .onToolCall({ ...call, executeNow: false })
     .then(
       (output) => {
         if (isClosed()) return;
-        queue.enqueue(statusLabel, output);
-        if (canFlushNow()) queue.flush(true);
+        queue.completed(call.id, output);
       },
       (error) => {
         if (isClosed()) return;
         const detail = error instanceof Error ? error.message : 'Lookup failed.';
-        queue.enqueue(statusLabel, `Lookup error: ${detail}`);
-        if (canFlushNow()) queue.flush(true);
+        queue.completed(call.id, `Lookup error: ${detail}`);
       },
     )
-    .finally(() => {
-      if (queue.finished(call.id) && !hasOtherActiveTools?.()) {
-        callbacks.onToolStatus(null);
-      }
+    .then(() => {
+      if (isClosed()) return;
+      if (!queue.hasActive() && !hasOtherActiveTools?.()) callbacks.onToolStatus(null);
+      offerResults();
     });
-}
-
-export function isImmediateActionRequest(text: string): boolean {
-  return /\b(?:do (?:that|it|this) (?:right )?now|handle (?:that|it|this) (?:right )?now|send (?:that|it|this) (?:right )?now|cancel (?:that|it|this) (?:right )?now|right now|immediately)\b/i.test(
-    text,
-  );
 }
 
 export function collectRecentCallContext(

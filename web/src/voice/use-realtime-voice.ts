@@ -115,7 +115,7 @@ export function useRealtimeVoiceMode({ chatId }: { chatId: string | null }) {
         const needsVoiceSettings = /key|configured|settings/i.test(message);
         voiceMode.setNotice({ message, settings: needsVoiceSettings ? 'voice' : false });
         if (fatal) {
-          voiceMode.request(false);
+          voiceMode.request(false, 'failed');
         }
       },
       onClosed: () => {
@@ -138,7 +138,7 @@ export function useRealtimeVoiceMode({ chatId }: { chatId: string | null }) {
         voiceMode.setNotice({ message: errorMessage(error), settings: false });
         voiceMode.setRealtime(false);
         voiceMode.publish(IDLE_STATE);
-        voiceMode.request(false);
+        voiceMode.request(false, 'failed');
       });
 
     return () => {

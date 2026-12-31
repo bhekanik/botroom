@@ -8,6 +8,8 @@ import {
   parseRealtimeActArgs,
   runBackgroundLookup,
 } from './background-lookups.ts';
+import { createHangupTimer } from './hangup-timer.ts';
+import { createPlaybackClock } from './playback-clock.ts';
 import {
   BOTROOM_ACT_TOOL,
   END_CALL_TOOL,
@@ -64,10 +66,10 @@ export function createGeminiLiveDriver(
   let assistantTranscriptBuffer = '';
   let speaking = false;
   let spokeSinceUser = false;
-  let hangupReason: string | null = null;
-  let awaitingGoodbyeSpeech = false;
-  let hangupTriggered = false;
-  let hangupTimer: ReturnType<typeof setTimeout> | null = null;
+  const playback = createPlaybackClock();
+  const hangup = createHangupTimer((reason) => {
+    if (!closed) callbacks.onEndCall?.(reason);
+  });
   let pendingToolFlushTimer: ReturnType<typeof setTimeout> | null = null;
   const pendingToolResponses: Array<{ id: string; name: string; response: { output: string } }> =
     [];
@@ -80,7 +82,7 @@ export function createGeminiLiveDriver(
         turnComplete: triggerResponse,
       },
     });
-  });
+  }, callbacks.onLookupsSpoken);
 
   const modelOrder = [
     config.model,
@@ -107,21 +109,10 @@ export function createGeminiLiveDriver(
   }
 
   function clearTimers(): void {
-    if (hangupTimer) clearTimeout(hangupTimer);
-    hangupTimer = null;
+    hangup.cancel();
     if (pendingToolFlushTimer) clearTimeout(pendingToolFlushTimer);
     pendingToolFlushTimer = null;
-    backgroundLookups.clear();
-  }
-
-  function triggerHangup(): void {
-    if (closed || hangupTriggered) return;
-    hangupTriggered = true;
-    if (hangupTimer) clearTimeout(hangupTimer);
-    hangupTimer = null;
-    const reason = hangupReason ?? undefined;
-    hangupReason = null;
-    callbacks.onEndCall?.(reason);
+    backgroundLookups.close();
   }
 
   function flushPendingToolResponses(): void {
@@ -168,20 +159,16 @@ export function createGeminiLiveDriver(
           functionResponses.push({ id, name, response: { output: guard.output } });
           continue;
         }
-        hangupReason =
+        const reason =
           typeof call.args?.reason === 'string' && call.args.reason.trim()
             ? call.args.reason.trim().slice(0, 140)
             : 'Call ended by assistant.';
         if (speaking || spokeSinceUser) {
-          awaitingGoodbyeSpeech = false;
-          hangupTimer = setTimeout(() => triggerHangup(), speaking ? 6_000 : 400);
-          hangupTimer.unref?.();
+          hangup.schedule(reason, false, speaking ? 6_000 : 400);
           continue;
         }
-        awaitingGoodbyeSpeech = true;
         functionResponses.push({ id, name, response: { output: END_CALL_ACK } });
-        hangupTimer = setTimeout(() => triggerHangup(), 4_500);
-        hangupTimer.unref?.();
+        hangup.schedule(reason, true, 4_500);
         continue;
       }
       const { request, executeNow, statusLabel } = parseRealtimeActArgs(
@@ -207,9 +194,10 @@ export function createGeminiLiveDriver(
             urgentSummary: statusLabel,
             ...(callerTranscript ? { callerTranscript } : {}),
           },
-          statusLabel,
           isClosed: () => closed,
-          canFlushNow: () => !speaking,
+          offerResults: () => {
+            if (!speaking) backgroundLookups.flush(true);
+          },
         });
         continue;
       }
@@ -339,10 +327,12 @@ export function createGeminiLiveDriver(
         if (content.interrupted) {
           speaking = false;
           spokeSinceUser = false;
+          playback.clear();
+          hangup.cancel();
+          backgroundLookups.interrupted();
           flushAssistantTranscript();
           callbacks.onAudioClear();
           flushPendingToolResponses();
-          if (pendingToolResponses.length === 0) backgroundLookups.flush(true);
           callbacks.onPhase('listening');
         }
 
@@ -370,7 +360,10 @@ export function createGeminiLiveDriver(
                 speaking = true;
                 callbacks.onPhase('speaking');
               }
-              callbacks.onAudioOut(Buffer.from(data, 'base64'));
+              const audio = Buffer.from(data, 'base64');
+              playback.add(audio.length);
+              backgroundLookups.replyAudio();
+              callbacks.onAudioOut(audio);
             }
           }
         }
@@ -379,17 +372,13 @@ export function createGeminiLiveDriver(
           flushUserTranscript();
           flushAssistantTranscript();
           const wasSpeaking = speaking;
+          const remainingMs = playback.remainingMs();
+          backgroundLookups.replyFinished({ completed: !content.interrupted, remainingMs });
           if (speaking) {
             speaking = false;
             callbacks.onAudioDone();
           }
-          if (
-            hangupReason !== null &&
-            (wasSpeaking || (!awaitingGoodbyeSpeech && spokeSinceUser))
-          ) {
-            triggerHangup();
-            return;
-          }
+          if (hangup.replyFinished({ spokeNow: wasSpeaking, spokeSinceUser, remainingMs })) return;
           flushPendingToolResponses();
           if (pendingToolResponses.length === 0) backgroundLookups.flush(true);
           callbacks.onPhase('listening');
@@ -471,6 +460,8 @@ export function createGeminiLiveDriver(
     bargeIn() {
       if (closed) return;
       speaking = false;
+      playback.clear();
+      backgroundLookups.interrupted();
       callbacks.onAudioClear();
       flushPendingToolResponses();
       callbacks.onPhase('listening');

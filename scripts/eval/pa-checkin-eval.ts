@@ -241,8 +241,7 @@ async function run(): Promise<void> {
   queue.started('l1', 'Checking email');
   const blockedRunning = checkEndCallAgainstLookups(queue, false);
   const allowedRunning = checkEndCallAgainstLookups(queue, true);
-  queue.finished('l1');
-  queue.enqueue('Checking email', 'Invoice paid.');
+  queue.completed('l1', 'Invoice paid.');
   const blockedUnreported = checkEndCallAgainstLookups(queue, true);
 
   const d4: Dimension = {

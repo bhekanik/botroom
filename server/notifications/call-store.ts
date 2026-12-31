@@ -6,6 +6,7 @@ import type {
   CallStatusValue,
   CallTriggerValue,
 } from '../../contracts/index.ts';
+import { CALL_OMITTED_MARKER, keepCallEnds } from '../voice/index.ts';
 
 export const CALL_RINGING_DEADLINE_MS = 20_000;
 export const CALL_RING_TIMEOUT_MS = 45_000;
@@ -144,20 +145,27 @@ export function migrateCallTables(db: DatabaseSync, now: number) {
 
 export function serializeCallTranscript(turns: CallTranscriptTurn[]): string | null {
   const clean: CallTranscriptTurn[] = [];
-  let chars = 0;
-  for (const turn of turns.slice(-CALL_TRANSCRIPT_MAX_TURNS)) {
+  for (const turn of turns) {
     const text = turn.text.trim();
     if (!text) continue;
-    const bounded = text.slice(0, 2000);
-    if (chars + bounded.length > CALL_TRANSCRIPT_MAX_CHARS) break;
-    chars += bounded.length;
     clean.push({
       role: turn.role === 'user' ? 'user' : 'assistant',
-      text: bounded,
+      text: text.slice(0, 2000),
       at: Number.isFinite(turn.at) ? Math.floor(turn.at) : Date.now(),
     });
   }
-  return clean.length > 0 ? JSON.stringify(clean) : null;
+  if (clean.length === 0) return null;
+  const { opening, closing, omitted } = keepCallEnds(clean, (turn) => turn.text.length, {
+    maxChars: CALL_TRANSCRIPT_MAX_CHARS,
+    maxTurns: CALL_TRANSCRIPT_MAX_TURNS - 1,
+  });
+  if (omitted === 0) return JSON.stringify(opening);
+  const marker: CallTranscriptTurn = {
+    role: 'assistant',
+    text: CALL_OMITTED_MARKER,
+    at: opening.at(-1)?.at ?? closing[0]?.at ?? Date.now(),
+  };
+  return JSON.stringify([...opening, marker, ...closing]);
 }
 
 export type SaveCallTranscriptInput = {
@@ -170,7 +178,11 @@ export type SaveCallTranscriptInput = {
   startedAt: number;
   endedAt?: number;
   turns: CallTranscriptTurn[];
+  inProgress?: boolean;
 };
+
+const pruneEndedCalls = (db: DatabaseSync, now: number) =>
+  db.prepare("DELETE FROM calls WHERE status='ended' AND endedAt<?").run(now - CALL_RETENTION_MS);
 
 export function saveCallTranscriptRow(
   db: DatabaseSync,
@@ -178,21 +190,25 @@ export function saveCallTranscriptRow(
 ): string {
   const transcriptJson = serializeCallTranscript(input.turns);
   const engine = input.engine.trim().slice(0, 64) || null;
+  const endReason: CallEndReasonValue = input.inProgress ? 'failed' : 'completed';
   if (input.callId) {
     const updated = db
-      .prepare('UPDATE calls SET transcriptJson=?, engine=? WHERE id=? AND account=?')
-      .run(transcriptJson, engine, input.callId, input.account);
+      .prepare(
+        `UPDATE calls SET transcriptJson=?1, engine=?2,
+           endReason=CASE WHEN target='voice:' || id THEN ?3 ELSE endReason END,
+           endedAt=CASE WHEN target='voice:' || id THEN ?4 ELSE endedAt END
+         WHERE id=?5 AND account=?6`,
+      )
+      .run(transcriptJson, engine, endReason, input.endedAt, input.callId, input.account);
     if (updated.changes === 1) {
-      db.prepare("DELETE FROM calls WHERE status='ended' AND endedAt<?").run(
-        input.endedAt - CALL_RETENTION_MS,
-      );
+      if (!input.inProgress) pruneEndedCalls(db, input.endedAt);
       return input.callId;
     }
   }
   if (!transcriptJson) return input.callId ?? input.id;
   db.prepare(
     `INSERT INTO calls (id, account, botId, botName, chatId, trigger, target, status, endReason, createdAt, answeredAt, endedAt, transcriptJson, engine)
-     VALUES (?,?,?,?,?, 'user_call', ?, 'ended', 'completed', ?, ?, ?, ?, ?)`,
+     VALUES (?,?,?,?,?, 'user_call', ?, 'ended', ?, ?, ?, ?, ?, ?)`,
   ).run(
     input.id,
     input.account,
@@ -200,15 +216,14 @@ export function saveCallTranscriptRow(
     input.botName,
     input.chatId,
     `voice:${input.id}`,
+    endReason,
     input.startedAt,
     input.startedAt,
     input.endedAt,
     transcriptJson,
     engine,
   );
-  db.prepare("DELETE FROM calls WHERE status='ended' AND endedAt<?").run(
-    input.endedAt - CALL_RETENTION_MS,
-  );
+  if (!input.inProgress) pruneEndedCalls(db, input.endedAt);
   return input.id;
 }
 

@@ -46,6 +46,7 @@ type FishReply = {
   spoken: string;
   finalSent: boolean;
   interrupted: boolean;
+  turn: AbortSignal | null;
 };
 
 type PendingTurn = {
@@ -124,7 +125,7 @@ export function createFishDuplexDriver(
   const replyFor = (replyId: string): FishReply => {
     let reply = replies.get(replyId);
     if (!reply) {
-      reply = { text: '', spoken: '', finalSent: false, interrupted: false };
+      reply = { text: '', spoken: '', finalSent: false, interrupted: false, turn: null };
       replies.set(replyId, reply);
       if (replies.size > 8) {
         const oldest = replies.keys().next().value;
@@ -210,6 +211,7 @@ export function createFishDuplexDriver(
     const turn = currentTurn;
     if (!turn) return;
     turn.controller.abort();
+    if (pendingHangupReplyId === turn.replyId) pendingHangupReplyId = null;
     const reply = replies.get(turn.replyId);
     if (reply) reply.interrupted = true;
     send({ type: 'reply.cancel', reply_id: turn.replyId });
@@ -225,9 +227,10 @@ export function createFishDuplexDriver(
       controller: new AbortController(),
       firstFrameSent: false,
     };
-    if (isExplicitCallerHangup(text)) pendingHangupReplyId = turn.replyId;
+    pendingHangupReplyId = isExplicitCallerHangup(text) ? turn.replyId : null;
     currentTurn = turn;
     const reply = replyFor(turn.replyId);
+    reply.turn = turn.controller.signal;
     callbacks.onPhase('thinking');
 
     const onDelta = (fullSoFar: string): void => {
@@ -317,6 +320,7 @@ export function createFishDuplexDriver(
       if (event.final) return;
       const reply = event.reply_id ? replies.get(event.reply_id) : undefined;
       if (reply) reply.interrupted = true;
+      if (!event.reply_id || pendingHangupReplyId === event.reply_id) pendingHangupReplyId = null;
       if (currentTurn && (!event.reply_id || currentTurn.replyId === event.reply_id)) {
         currentTurn.controller.abort();
         currentTurn = null;
@@ -334,8 +338,11 @@ export function createFishDuplexDriver(
         callbacks.onAudioDone();
       }
       if (replyId) finishReply(replyId);
-      if (replyId && pendingHangupReplyId === replyId) {
-        pendingHangupReplyId = null;
+      const interrupted = reply?.interrupted === true || event.status === 'interrupted';
+      if (!interrupted && reply?.turn) callbacks.onTurnSpoken?.(reply.turn);
+      const hangup = replyId !== '' && pendingHangupReplyId === replyId;
+      if (hangup) pendingHangupReplyId = null;
+      if (hangup && !interrupted) {
         callbacks.onEndCall?.('Caller asked to end the call.');
         return;
       }

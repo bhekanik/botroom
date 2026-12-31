@@ -18,6 +18,7 @@ public enum LiveCallActivityPhase: String, Equatable, Sendable {
 }
 
 public struct EndedCallSummary: Equatable, Sendable {
+  public let callId: String
   public let botId: String
   public let botName: String
   public let chatId: String?
@@ -323,9 +324,10 @@ public final class CallCoordinator: NSObject {
     let phase = machine.phase
     let callId = phase.callId
     let callContext = context
-    if case .connected(_, let botId, let botName, let chatId) = phase, let started = callContext.connectedAt {
+    if case .connected(let endedCallId, let botId, let botName, let chatId) = phase, let started = callContext.connectedAt {
       let elapsed = max(1, Int(Date().timeIntervalSince(started).rounded()))
       lastEndedCall = EndedCallSummary(
+        callId: endedCallId,
         botId: botId,
         botName: botName,
         chatId: chatId,

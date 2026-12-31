@@ -11,6 +11,7 @@ struct BotActivityView: View {
   @State private var callsFailed = false
   private var recentCalls: [Components.Schemas.CallRecord] { room.callHistory[bot.id] ?? [] }
   @State private var capturingMeeting = false
+  @State private var transcript: CallTranscriptTarget?
   @Environment(\.dismiss) private var dismiss
 
   private var work: BotWorkStore { room.botProfiles.work(forBot: bot.id) }
@@ -52,6 +53,11 @@ struct BotActivityView: View {
                         .font(Typography.caption)
                         .foregroundStyle(Palette.muted)
                         .lineLimit(2)
+                    }
+                    if record.hasTranscript == true {
+                      ProfileAction("View transcript", identifier: "profile.call.transcript") {
+                        transcript = CallTranscriptTarget(id: record.id, botName: record.botName)
+                      }
                     }
                   }
                   Spacer(minLength: 8)
@@ -114,6 +120,7 @@ struct BotActivityView: View {
       .task(id: "\(bot.id):calls") {
         await refreshCalls()
       }
+      .sheet(item: $transcript) { CallTranscriptSheet(target: $0, room: room) }
       .sheet(isPresented: $capturingMeeting) {
         MeetingCaptureSheet(botId: bot.id, botName: name, room: room, recorder: MeetingRecorder.installed ?? MeetingRecorder())
       }

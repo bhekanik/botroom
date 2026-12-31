@@ -80,12 +80,19 @@ export async function startRealtimeVoiceClient(
   let outputSampleRate = 24_000;
   let closed = false;
   let muted = false;
+  let failed = false;
   let nextPlayTime = audio.currentTime;
   const scheduledSources = new Set<AudioBufferSourceNode>();
 
   const socket = new WebSocket(realtimeVoiceSocketUrl(chatId));
   socket.binaryType = 'arraybuffer';
   callbacks.onPhase('connecting');
+
+  const fail = (message: string) => {
+    if (closed || failed) return;
+    failed = true;
+    callbacks.onError(message, true);
+  };
 
   const clearPlayback = () => {
     for (const source of scheduledSources) {
@@ -201,7 +208,8 @@ export async function startRealtimeVoiceClient(
       } else if (type === 'call.end') {
         callbacks.onToolStatus('Ending call…');
       } else if (type === 'error' && typeof msg.message === 'string') {
-        callbacks.onError(msg.message, Boolean(msg.fatal));
+        if (msg.fatal) fail(msg.message);
+        else callbacks.onError(msg.message, false);
       }
       return;
     }
@@ -225,10 +233,9 @@ export async function startRealtimeVoiceClient(
     nextPlayTime = startAt + buffer.duration;
   };
 
-  socket.onerror = () => {
-    if (!closed) callbacks.onError('Live voice connection was interrupted.', true);
-  };
+  socket.onerror = () => fail('Live voice connection was interrupted.');
   socket.onclose = (ev) => {
+    if (ev.code !== 1000) fail('The call dropped.');
     cleanup(ev.reason || undefined);
   };
 

@@ -1098,6 +1098,14 @@ public final class RoomStore {
     return true
   }
 
+  public func readCallDetail(callId: String) async -> CallDetail? {
+    guard isCurrent(), !stopped, !sessionEnded else { return nil }
+    let started = generation
+    let result = await CallsClient(http: client.http).readDetail(callId: callId, at: profile.address, cookie: cookie)
+    guard isCurrent(), !stopped, generation == started, !Task.isCancelled, case .success(let detail) = result else { return nil }
+    return detail
+  }
+
   public func previewBotVoice(_ voice: String?, sample: String, botId: String) async -> ReadAloudAudio? {
     guard isCurrent(), !stopped, let context = accountContext else { return nil }
     return try? await VoiceClient(http: client.http).speak(

@@ -125,5 +125,27 @@ private final class CallTestTransport: RealtimeCallTransport, @unchecked Sendabl
     transport.handlers.onClosed(nil)
     try await wait("call ended after remote close") { !calls.isCallActive }
     #expect(transport.closed)
+    #expect(calls.lastEndedCall?.callId == "call-1")
+  }
+
+  @Test func readDetailReturnsTheSavedTranscriptAndReportsAMissingCall() async throws {
+    let address = try BotroomAddress.parse("https://botroom.example.com")
+    let http = CallTestHTTPClient()
+    let call = #""call":{"id":"call-1","botId":"pa","botName":"PA","chatId":"chat-1","trigger":"schedule","target":"s1","status":"ended","createdAt":1700000000000,"durationSec":75,"hasTranscript":true}"#
+    let meta = #""meta":{"requestId":"11111111-1111-4111-8111-111111111111","contractVersion":"1"}"#
+    http.set("GET /api/v1/calls/call-1", json: #"{"data":{\#(call),"transcript":[{"role":"assistant","text":"Ready for your briefing?","at":1700000001000},{"role":"user","text":"Yes.","at":0}]},\#(meta)}"#)
+    http.set("GET /api/v1/calls/call-2", json: #"{"data":{\#(call)},\#(meta)}"#)
+    let client = CallsClient(http: http)
+
+    let detail = try await client.readDetail(callId: "call-1", at: address, cookie: "session").get()
+    #expect(detail.durationSeconds == 75)
+    #expect(detail.turns.map(\.isPerson) == [false, true])
+    #expect(detail.turns.map(\.text) == ["Ready for your briefing?", "Yes."])
+    #expect(detail.turns.map(\.at) == [Date(timeIntervalSince1970: 1_700_000_001), nil])
+    #expect(try await client.readDetail(callId: "call-2", at: address, cookie: "session").get().turns.isEmpty)
+    guard case .failure = await client.readDetail(callId: "missing", at: address, cookie: "session") else {
+      Issue.record("A missing call must fail")
+      return
+    }
   }
 }

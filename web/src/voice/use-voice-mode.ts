@@ -256,7 +256,11 @@ export function useVoiceMode({
       const snapshot = current.snapshot();
       voiceMode.publish(snapshot);
       if (snapshot.phase === 'idle' && voiceMode.snapshot().wanted) {
-        voiceMode.request(false);
+        const reason = snapshot.stopped?.reason;
+        voiceMode.request(
+          false,
+          reason === 'error' || reason === 'send-failed' ? 'failed' : 'completed',
+        );
         if (snapshot.stopped?.message && !voiceMode.snapshot().notice)
           voiceMode.setNotice({ message: snapshot.stopped.message, settings: false });
       }
@@ -281,7 +285,7 @@ export function useVoiceMode({
       const problem = dictationProblem(settings, 'Voice mode');
       if (problem) {
         voiceMode.setNotice({ message: problem, settings: 'voice' });
-        voiceMode.request(false);
+        voiceMode.request(false, 'failed');
         return;
       }
       if (settings?.cap?.state === 'reached') {
@@ -290,7 +294,7 @@ export function useVoiceMode({
             'Your monthly speech limit is reached, so Botroom can’t transcribe. Raise it in Settings → Usage & limits.',
           settings: 'usage',
         });
-        voiceMode.request(false);
+        voiceMode.request(false, 'failed');
         return;
       }
       voiceMode.setNotice(null);

@@ -16,10 +16,15 @@ import {
   type RealtimeProviderVariant,
   type RealtimeServerEvent,
 } from './openai-session.ts';
+import { createToolOutputs } from './openai-tool-outputs.ts';
 import { createToolWaitGate } from './tool-wait-gate.ts';
 import { createCallerTranscriptTracker } from './caller-transcript.ts';
 import { createBackgroundLookupQueue } from './background-lookups.ts';
 import { handleOpenAiFunctionCall } from './openai-tool-calls.ts';
+import { createHangupTimer } from './hangup-timer.ts';
+import { createPlaybackClock } from './playback-clock.ts';
+
+const REPLY_WAIT_MS = 4_000;
 
 export function createOpenAiCompatibleRealtimeDriver(
   variant: RealtimeProviderVariant,
@@ -37,17 +42,22 @@ export function createOpenAiCompatibleRealtimeDriver(
   let spokeSinceUser = false;
   const callerSpeech = createCallerTranscriptTracker();
   let assistantTranscript = '';
-  let hangupReason: string | null = null;
-  let awaitingGoodbyeSpeech = false;
-  let hangupTriggered = false;
-  let hangupTimer: ReturnType<typeof setTimeout> | null = null;
-  let pendingToolFlushTimer: ReturnType<typeof setTimeout> | null = null;
-  const pendingToolOutputs: Array<{ callId: string; output: string }> = [];
+  let replyExpectedTimer: ReturnType<typeof setTimeout> | null = null;
+  const playback = createPlaybackClock();
+  const hangup = createHangupTimer((reason) => {
+    if (!closed) callbacks.onEndCall?.(reason);
+  });
   const pendingAudio: Buffer[] = [];
 
   const { isGrok, isFish, providerName, missingKeyMessage, wsBase, uniqueModels } =
     resolveOpenAiCompatibleProvider(variant, config.model);
   const toolWaitGate = createToolWaitGate(isFish);
+  const toolOutputs = createToolOutputs({
+    sendJson,
+    requestReply,
+    isClosed: () => closed,
+    mustHold: () => speaking || (responseInFlight && !isFish),
+  });
   const backgroundLookups = createBackgroundLookupQueue((text, triggerResponse) => {
     if (closed) return;
     sendJson({
@@ -58,10 +68,8 @@ export function createOpenAiCompatibleRealtimeDriver(
         content: [{ type: 'input_text', text }],
       },
     });
-    if (triggerResponse && !isFish && !speaking && !userSpeaking && !responseInFlight) {
-      sendJson({ type: 'response.create' });
-    }
-  });
+    if (triggerResponse) requestReply();
+  }, callbacks.onLookupsSpoken);
 
   function sendJson(payload: unknown): void {
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -69,13 +77,41 @@ export function createOpenAiCompatibleRealtimeDriver(
     }
   }
 
+  function replySettled(): void {
+    if (replyExpectedTimer) clearTimeout(replyExpectedTimer);
+    replyExpectedTimer = null;
+  }
+
+  function expectReply(): void {
+    replySettled();
+    replyExpectedTimer = setTimeout(() => {
+      replyExpectedTimer = null;
+      offerLookupResults();
+    }, REPLY_WAIT_MS);
+    replyExpectedTimer.unref?.();
+  }
+
+  function requestReply(): void {
+    if (isFish) return;
+    sendJson({ type: 'response.create' });
+    expectReply();
+  }
+
+  function offerLookupResults(): void {
+    if (closed) return;
+    if (userSpeaking) {
+      if (!isFish) backgroundLookups.flush(false);
+      return;
+    }
+    if (!speaking && !responseInFlight && !replyExpectedTimer) backgroundLookups.flush(true);
+  }
+
   function clearTimers(): void {
-    if (hangupTimer) clearTimeout(hangupTimer);
-    hangupTimer = null;
-    if (pendingToolFlushTimer) clearTimeout(pendingToolFlushTimer);
-    pendingToolFlushTimer = null;
+    hangup.cancel();
+    replySettled();
+    toolOutputs.stopTimer();
     callerSpeech.reset();
-    backgroundLookups.clear();
+    backgroundLookups.close();
   }
 
   function flushAssistantTranscript(): void {
@@ -84,60 +120,10 @@ export function createOpenAiCompatibleRealtimeDriver(
     if (text) callbacks.onAssistantTranscript(text, true);
   }
 
-  function triggerHangup(): void {
-    if (closed || hangupTriggered) return;
-    hangupTriggered = true;
-    if (hangupTimer) clearTimeout(hangupTimer);
-    hangupTimer = null;
-    const reason = hangupReason ?? undefined;
-    hangupReason = null;
-    callbacks.onEndCall?.(reason);
-  }
-
-  function sendToolOutputNow(callId: string, output: string): void {
-    if (closed) return;
-    sendJson({
-      type: 'conversation.item.create',
-      item: {
-        type: 'function_call_output',
-        call_id: callId,
-        output,
-      },
-    });
-  }
-
-  function flushPendingToolOutputs(): void {
-    if (pendingToolFlushTimer) clearTimeout(pendingToolFlushTimer);
-    pendingToolFlushTimer = null;
-    if (closed || pendingToolOutputs.length === 0) return;
-    const queued = pendingToolOutputs.splice(0);
-    for (const item of queued) {
-      sendToolOutputNow(item.callId, item.output);
-    }
-    if (!isFish) sendJson({ type: 'response.create' });
-  }
-
-  function deliverToolOutput(callId: string, output: string): void {
-    if (closed) return;
-    if (speaking || (responseInFlight && !isFish)) {
-      pendingToolOutputs.push({ callId, output });
-      if (!pendingToolFlushTimer) {
-        pendingToolFlushTimer = setTimeout(() => {
-          pendingToolFlushTimer = null;
-          flushPendingToolOutputs();
-        }, 6_000);
-        pendingToolFlushTimer.unref?.();
-      }
-      return;
-    }
-    sendToolOutputNow(callId, output);
-    if (!isFish) sendJson({ type: 'response.create' });
-  }
-
   function flushIdleOutputs(): void {
     if (responseInFlight) return;
-    flushPendingToolOutputs();
-    if (!userSpeaking && pendingToolOutputs.length === 0) backgroundLookups.flush(true);
+    toolOutputs.flush();
+    if (!userSpeaking) offerLookupResults();
   }
 
   function handleFunctionCall(event: RealtimeServerEvent): Promise<void> {
@@ -145,24 +131,17 @@ export function createOpenAiCompatibleRealtimeDriver(
       {
         config,
         callbacks,
-        isFish,
         toolWaitGate,
         callerSpeech,
         backgroundLookups,
         isClosed: () => closed,
         isSpeaking: () => speaking,
-        isUserSpeaking: () => userSpeaking,
-        isResponseInFlight: () => responseInFlight,
         hasSpokenSinceUser: () => spokeSinceUser,
-        sendJson,
-        sendToolOutputNow,
-        deliverToolOutput,
-        scheduleEndCall: (reason, awaitingGoodbye, delayMs) => {
-          hangupReason = reason;
-          awaitingGoodbyeSpeech = awaitingGoodbye;
-          hangupTimer = setTimeout(() => triggerHangup(), delayMs);
-          hangupTimer.unref?.();
-        },
+        offerLookupResults,
+        requestReply,
+        sendToolOutputNow: toolOutputs.sendNow,
+        deliverToolOutput: toolOutputs.deliver,
+        scheduleEndCall: hangup.schedule,
       },
       event,
     );
@@ -261,6 +240,8 @@ export function createOpenAiCompatibleRealtimeDriver(
 
         if (type === 'response.created') {
           responseInFlight = true;
+          replySettled();
+          backgroundLookups.replyStarted();
           toolWaitGate.responseCreated();
           return;
         }
@@ -271,12 +252,18 @@ export function createOpenAiCompatibleRealtimeDriver(
           callerSpeech.speechStarted();
           spokeSinceUser = false;
           toolWaitGate.resetOnBargeIn();
-          if (speaking) {
+          replySettled();
+          hangup.cancel();
+          backgroundLookups.interrupted();
+          const stillPlaying = playback.remainingMs() > 0;
+          playback.clear();
+          if (speaking || stillPlaying) {
             speaking = false;
             flushAssistantTranscript();
             callbacks.onAudioClear();
-            flushPendingToolOutputs();
+            toolOutputs.flush();
           }
+          offerLookupResults();
           callbacks.onPhase('listening');
           return;
         }
@@ -284,7 +271,7 @@ export function createOpenAiCompatibleRealtimeDriver(
         if (type === 'input_audio_buffer.speech_stopped') {
           userSpeaking = false;
           spokeSinceUser = false;
-          backgroundLookups.flush(false);
+          expectReply();
           callbacks.onPhase('thinking');
           return;
         }
@@ -311,7 +298,10 @@ export function createOpenAiCompatibleRealtimeDriver(
             speaking = true;
             callbacks.onPhase('speaking');
           }
-          callbacks.onAudioOut(Buffer.from(event.delta, 'base64'));
+          const audio = Buffer.from(event.delta, 'base64');
+          playback.add(audio.length);
+          backgroundLookups.replyAudio();
+          callbacks.onAudioOut(audio);
           return;
         }
 
@@ -332,7 +322,20 @@ export function createOpenAiCompatibleRealtimeDriver(
           type === 'response.audio.done' ||
           type === 'response.done'
         ) {
-          if (type === 'response.done') responseInFlight = false;
+          if (type === 'response.done') {
+            const status = event.response?.status;
+            responseInFlight = false;
+            if (status !== 'cancelled') replySettled();
+            backgroundLookups.replyFinished({
+              completed: !status || status === 'completed',
+              remainingMs: playback.remainingMs(),
+            });
+          } else if (isFish && !responseInFlight) {
+            backgroundLookups.replyFinished({
+              completed: true,
+              remainingMs: playback.remainingMs(),
+            });
+          }
           if (type === 'response.done' && event.response?.status === 'failed') {
             const detail =
               event.response.status_details?.error?.message?.trim() ||
@@ -352,12 +355,13 @@ export function createOpenAiCompatibleRealtimeDriver(
             callbacks.onAudioDone();
           }
           if (
-            hangupReason !== null &&
-            (wasSpeaking || (!awaitingGoodbyeSpeech && spokeSinceUser))
-          ) {
-            triggerHangup();
+            hangup.replyFinished({
+              spokeNow: wasSpeaking,
+              spokeSinceUser,
+              remainingMs: playback.remainingMs(),
+            })
+          )
             return;
-          }
           flushIdleOutputs();
           callbacks.onPhase(toolWaitGate.hasActiveTool() ? 'thinking' : 'listening');
           return;
@@ -446,15 +450,18 @@ export function createOpenAiCompatibleRealtimeDriver(
       if (closed || !ready) return;
       sendJson({ type: 'input_audio_buffer.commit' });
       sendJson({ type: 'response.create' });
+      expectReply();
       callbacks.onPhase('thinking');
     },
     bargeIn() {
       if (closed) return;
       speaking = false;
+      playback.clear();
+      backgroundLookups.interrupted();
       toolWaitGate.resetOnBargeIn();
       sendJson({ type: 'response.cancel' });
       callbacks.onAudioClear();
-      flushPendingToolOutputs();
+      toolOutputs.flush();
       callbacks.onPhase('listening');
     },
     close() {
@@ -462,7 +469,7 @@ export function createOpenAiCompatibleRealtimeDriver(
       ready = false;
       toolWaitGate.resetAll();
       clearTimers();
-      pendingToolOutputs.length = 0;
+      toolOutputs.clear();
       flushAssistantTranscript();
       try {
         ws?.close(1000, 'call_ended');

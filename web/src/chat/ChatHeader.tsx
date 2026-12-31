@@ -25,7 +25,7 @@ function HeaderCallButton({ bot, chatId }: { bot: Bot; chatId: string | null }) 
       const view = voiceMode.snapshot();
       if (!view.wanted && view.session.phase === 'idle') {
         activeCallId.current = null;
-        void endBotCall(callId, 'completed').catch(() => {});
+        void endBotCall(callId, view.outcome).catch(() => {});
       }
     });
   }, []);

@@ -100,6 +100,8 @@ export type RealtimeCallbacks = {
   onAssistantTranscript: (text: string, final: boolean) => void;
   onToolStatus: (label: string | null) => void;
   onToolCall: (call: RealtimeToolCall) => Promise<string>;
+  onLookupsSpoken?: (ids: string[]) => void;
+  onTurnSpoken?: (turn: AbortSignal) => void;
   onEndCall?: (reason?: string) => void;
   onError: (message: string, fatal?: boolean) => void;
 };

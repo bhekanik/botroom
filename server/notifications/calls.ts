@@ -32,6 +32,7 @@ import {
 } from './call-store.ts';
 import type { CallRow, SaveCallTranscriptInput } from './call-store.ts';
 import type { EventBus } from './events.ts';
+import { createCallLiveness, type CallLiveness } from './call-liveness.ts';
 
 export {
   CALL_FUSE_MAX,
@@ -52,6 +53,7 @@ export class Calls {
   declare ringingDeadlineMs: number;
   declare ringTimeoutMs: number;
   declare timers: Map<string, CallTimers>;
+  declare liveness: CallLiveness;
   declare closed: boolean;
 
   constructor({
@@ -64,6 +66,7 @@ export class Calls {
     log = () => {},
     ringingDeadlineMs = CALL_RINGING_DEADLINE_MS,
     ringTimeoutMs = CALL_RING_TIMEOUT_MS,
+    audioLostMs,
   }: CallsOptions) {
     this.db = db;
     this.apns = apns;
@@ -76,12 +79,25 @@ export class Calls {
     this.ringTimeoutMs = ringTimeoutMs;
     this.timers = new Map();
     this.closed = false;
+    this.liveness = createCallLiveness({
+      db,
+      now,
+      audioLostMs,
+      onStale: (account) => this.endStaleCalls(account),
+    });
     migrateCallTables(this.db, this.now());
   }
 
   close() {
     this.closed = true;
     for (const callId of [...this.timers.keys()]) this.clearTimers(callId);
+    this.liveness.close();
+  }
+
+  private endStaleCalls(account: string) {
+    if (this.closed) return;
+    for (const { callId, endedAt, reason } of this.liveness.stale(account))
+      this.transitionEnd(account, callId, reason, false, endedAt);
   }
 
   accountCallsOn(account: string): boolean {
@@ -144,6 +160,7 @@ export class Calls {
   }
 
   active(account: string): CallRecordValue | null {
+    this.endStaleCalls(account);
     const row = activeCallRow(this.db, account);
     return row ? toCallRecord(row) : null;
   }
@@ -195,6 +212,7 @@ export class Calls {
         finishCallRow(this.db, input.account, input.existingCallId, 'calls_off', this.now());
       return none('muted');
     }
+    this.endStaleCalls(input.account);
     if (hasLiveCallRow(this.db, input.account, input.existingCallId)) return none('busy');
     if (
       recentRingCount(this.db, input.account, this.now() - CALL_FUSE_WINDOW_MS) >= CALL_FUSE_MAX
@@ -410,13 +428,15 @@ export class Calls {
     callId: string,
     reason: CallEndReasonValue,
     sendFallback: boolean,
+    endedAt = this.now(),
   ): { changed: boolean; call: CallRecordValue } | null {
     const row = this.row(account, callId);
     if (!row) return null;
     if (row.status === 'ended') return { changed: false, call: toCallRecord(row) };
     const timer = this.timers.get(callId);
     this.clearTimers(callId);
-    const changed = finishCallRow(this.db, account, callId, reason, this.now());
+    this.liveness.forget(callId);
+    const changed = finishCallRow(this.db, account, callId, reason, endedAt);
     const updated = this.read(account, callId)!;
     if (changed) {
       this.publish(account, updated);

@@ -85,14 +85,14 @@ export function createStreamingCascadeDriver(options: StreamingCascadeOptions): 
     turnAbort = ac;
     turnRunning = true;
     callbacks.onPhase('speaking');
+    const text =
+      spokenOpening(config) ??
+      (config.personName?.trim()
+        ? `Hey ${config.personName.trim()}, what's up?`
+        : 'Hey, what can I do for you?');
+    callbacks.onAssistantTranscript(text, true);
     try {
-      await tts.speakChunk(
-        spokenOpening(config) ??
-          (config.personName?.trim()
-            ? `Hey ${config.personName.trim()}, what's up?`
-            : 'Hey, what can I do for you?'),
-        ac.signal,
-      );
+      await tts.speakChunk(text, ac.signal);
       if (!ac.signal.aborted && !closed) callbacks.onAudioDone();
     } catch (error) {
       if (!ac.signal.aborted && !closed) {
@@ -192,6 +192,7 @@ export function createStreamingCascadeDriver(options: StreamingCascadeOptions): 
         }
         if (finalReply.trim()) callbacks.onAssistantTranscript(finalReply.trim(), true);
         if (ttsError) callbacks.onError(ttsError, false);
+        else callbacks.onTurnSpoken?.(ac.signal);
         callbacks.onAudioDone();
         if (isExplicitCallerHangup(clean)) {
           callbacks.onEndCall?.('Caller asked to end the call.');

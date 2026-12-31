@@ -208,6 +208,7 @@ test('RealtimeVoiceRelay connects over WebSocket and completes session.ready + c
 
   const relay = new RealtimeVoiceRelay({
     voice,
+    startVoiceCallChat: async () => 'call-chat-1',
     store: {
       chat: (id) => (id === 'chat-1' ? { id: 'chat-1', botId: 'bot-1', title: 'PA' } : undefined),
       bot: (id) =>
@@ -273,6 +274,7 @@ async function fakeCall(
   const relay = new RealtimeVoiceRelay(
     {
       voice,
+      startVoiceCallChat: async () => 'call-chat-1',
       store: {
         chat: (id) => (id === 'chat-1' ? { id: 'chat-1', botId: 'bot-1', title: 'PA' } : undefined),
         bot: (id) =>
@@ -966,6 +968,7 @@ test('RealtimeVoiceRelay with fish-live extracts numeric byTaskId reply and skip
   const relay = new RealtimeVoiceRelay(
     {
       voice,
+      startVoiceCallChat: async () => 'call-chat-1',
       store: {
         chat: (id) => (id === 'chat-1' ? { id: 'chat-1', botId: 'bot-1', title: 'PA' } : undefined),
         bot: (id) =>
@@ -1103,6 +1106,7 @@ test('RealtimeVoiceRelay finds the final answer by admitted runId when submissio
   const relay = new RealtimeVoiceRelay(
     {
       voice,
+      startVoiceCallChat: async () => 'call-chat-1',
       store: {
         chat: (id) => (id === 'chat-1' ? { id: 'chat-1', botId: 'bot-1', title: 'PA' } : undefined),
         bot: (id) =>
@@ -1418,6 +1422,7 @@ test('RealtimeVoiceRelay never writes spoken call turns into chat during fish-re
   const relay = new RealtimeVoiceRelay(
     {
       voice,
+      startVoiceCallChat: async () => 'call-chat-1',
       store: {
         chat: (id) => (id === 'chat-1' ? { id: 'chat-1', botId: 'bot-1', title: 'PA' } : undefined),
         bot: (id) =>
@@ -1661,7 +1666,7 @@ test('Fish Audio Realtime1-Mini defers tool output until speaking finishes, accu
   driver.close();
 });
 
-test('RealtimeVoiceRelay saves retained call transcript on hangup and handles bot end_call', async (t) => {
+test('RealtimeVoiceRelay saves the transcript after every final turn, then on hangup, and handles bot end_call', async (t) => {
   const keyCheck = http.createServer((_req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ items: [] }));
@@ -1684,12 +1689,14 @@ test('RealtimeVoiceRelay saves retained call transcript on hangup and handles bo
     callId?: string | null;
     engine: string;
     turns: Array<{ role: string; text: string }>;
+    inProgress: boolean;
   }> = [];
   const endedCalls: Array<[string, string, string | undefined]> = [];
 
   const relay = new RealtimeVoiceRelay(
     {
       voice,
+      startVoiceCallChat: async () => 'call-chat-1',
       calls: {
         active: () => ({
           id: 'call-99',
@@ -1707,6 +1714,7 @@ test('RealtimeVoiceRelay saves retained call transcript on hangup and handles bo
             callId: input.callId,
             engine: input.engine,
             turns: input.turns.map(({ role, text }) => ({ role, text })),
+            inProgress: input.inProgress === true,
           });
         },
       },
@@ -1766,17 +1774,15 @@ test('RealtimeVoiceRelay saves retained call transcript on hangup and handles bo
   await new Promise<void>((resolve) => client.on('open', () => resolve()));
 
   await until(() => events.some((event) => event.type === 'call.end'));
-  await until(() => saved.length === 1 && endedCalls.length === 1);
+  await until(() => saved.at(-1)?.inProgress === false && endedCalls.length === 1);
   assert.deepEqual(endedCalls, [[ACCOUNT, 'call-99', 'completed']]);
+  const heard = { role: 'user', text: 'Thanks, bye!' };
+  const said = { role: 'assistant', text: 'Bye for now!' };
+  const call = { callId: 'call-99', engine: 'fish-realtime' };
   assert.deepEqual(saved, [
-    {
-      callId: 'call-99',
-      engine: 'fish-realtime',
-      turns: [
-        { role: 'user', text: 'Thanks, bye!' },
-        { role: 'assistant', text: 'Bye for now!' },
-      ],
-    },
+    { ...call, turns: [heard], inProgress: true },
+    { ...call, turns: [heard, said], inProgress: true },
+    { ...call, turns: [heard, said], inProgress: false },
   ]);
 });
 
@@ -2217,6 +2223,7 @@ test('RealtimeVoiceRelay hands off slow botroom_act calls before toolTimeoutMs w
   const relay = new RealtimeVoiceRelay(
     {
       voice,
+      startVoiceCallChat: async () => 'call-chat-1',
       store: {
         chat: (id) => (id === 'chat-1' ? { id: 'chat-1', botId: 'bot-1', title: 'PA' } : undefined),
         bot: (id) =>
