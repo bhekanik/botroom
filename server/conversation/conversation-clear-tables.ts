@@ -57,6 +57,10 @@ export const CLEARED = Object.freeze({
   meetings: 'Meeting captures processed in the cleared conversation.',
   outbound_calls: 'Outbound phone calls placed from the cleared conversation.',
   whatsapp_messages: 'WhatsApp reply-routing ids for messages in the cleared conversation.',
+  whatsapp_turns:
+    'Encrypted WhatsApp messages of the cleared conversation and whether they were answered.',
+  whatsapp_follow: 'How far WhatsApp has read the cleared conversation.',
+  whatsapp_asks: 'Approvals and questions of the cleared conversation that were sent to WhatsApp.',
   failure_seen: 'Which failures of cleared runs a person saw.',
   doctor_cases: 'Doctor cases of cleared runs.',
   doctor_judgements: 'Doctor judgements of cleared runs.',

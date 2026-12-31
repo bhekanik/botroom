@@ -1,10 +1,14 @@
 import { buildOutboundMediaPlan } from './media-mime.ts';
 import { chunkWhatsAppText, formatWhatsAppMessage, toWhatsAppJid } from './phone.ts';
+import { BOT_POLL, partMark } from './run-marks.ts';
 import type { WhatsAppSessionManager } from './session-manager.ts';
 import type { WhatsAppStore } from './store.ts';
 import { WhatsAppError } from './types.ts';
 import type {
+  WhatsAppCard,
   WhatsAppConnectionStatus,
+  WhatsAppPoll,
+  WhatsAppPollInput,
   WhatsAppSendInput,
   WhatsAppSendMediaInput,
   WhatsAppSendMediaResult,
@@ -16,6 +20,22 @@ import type {
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_TOOL_SENDS = 6;
 const RATE_MAX_REPLY_SENDS = 12;
+const MAX_LABELS = 200;
+const NAME_REPEAT_MS = 6 * 60 * 60_000;
+
+type SendTarget = Pick<
+  WhatsAppSendInput,
+  'botId' | 'botName' | 'chatId' | 'runId' | 'priority' | 'quote'
+>;
+
+function sendFailure(error: unknown): WhatsAppError {
+  if (error instanceof WhatsAppError) return error;
+  const detail = error instanceof Error ? error.message : String(error);
+  return new WhatsAppError(`WhatsApp did not accept the message: ${detail}`, {
+    status: 503,
+    code: 'send_failed',
+  });
+}
 
 export class WhatsAppDelivery {
   private readonly store: WhatsAppStore;
@@ -25,6 +45,8 @@ export class WhatsAppDelivery {
   private readonly now: () => number;
   private readonly toolSendLog = new Map<string, number[]>();
   private readonly replySendLog = new Map<string, number[]>();
+  private readonly labels = new Map<string, string>();
+  private readonly unnamed = new Map<string, string>();
   private readonly sendChains = new Map<string, Promise<void>>();
 
   constructor(options: {
@@ -47,6 +69,118 @@ export class WhatsAppDelivery {
 
   sendMedia(account: string, input: WhatsAppSendMediaInput): Promise<WhatsAppSendMediaResult> {
     return this.enqueue(account, () => this.sendMediaSerialized(account, input));
+  }
+
+  sendPoll(
+    account: string,
+    poll: WhatsAppPollInput,
+  ): Promise<{ id: string; message: string } | null> {
+    return this.enqueue(account, async () => {
+      const row = this.requireOwner(account);
+      const session = await this.ensureLiveSession(account, row.status);
+      if (!session.sendPoll) return null;
+      this.checkRateLimit(account, poll.priority ?? 'reply');
+      const label = this.nameFor(account, poll);
+      const sent = await this.deliverWithReconnect(
+        account,
+        async (live) =>
+          (await live.sendPoll?.(toWhatsAppJid(row.ownerPhone), {
+            question: label ? `[${label}] ${poll.question}` : poll.question,
+            options: poll.options,
+          })) ?? null,
+      );
+      if (sent) this.recordOutbound(account, sent.id, poll);
+      return sent;
+    });
+  }
+
+  private async sendBotPoll(
+    account: string,
+    poll: WhatsAppPoll,
+    input: SendTarget,
+  ): Promise<{ status: 'sent'; to: string; messageIds: string[] }> {
+    const sent = await this.sendPoll(account, { priority: 'tool', ...poll, ...input });
+    if (!sent)
+      throw new WhatsAppError('This WhatsApp connection cannot send a poll. Ask in text.', {
+        status: 501,
+        code: 'unsupported',
+      });
+    this.store.recordAsk(
+      account,
+      {
+        waMessageId: sent.id,
+        askKey: `${BOT_POLL}${sent.id}`,
+        chatId: input.chatId ?? '',
+        body: poll.question,
+        poll: sent.message,
+      },
+      this.now(),
+    );
+    return { status: 'sent', to: this.requireOwner(account).ownerPhone, messageIds: [sent.id] };
+  }
+
+  sendCard(
+    account: string,
+    card: WhatsAppCard,
+    input: SendTarget,
+  ): Promise<{ status: 'sent'; to: string; messageIds: string[] }> {
+    if ('poll' in card) return this.sendBotPoll(account, card.poll, input);
+    return this.enqueue(account, async () => {
+      const row = this.requireOwner(account);
+      await this.ensureLiveSession(account, row.status);
+      this.checkRateLimit(account, input.priority ?? 'tool');
+      const jid = toWhatsAppJid(row.ownerPhone);
+      const name = this.nameFor(account, input);
+      const id = await this.deliverWithReconnect(account, async (live) => {
+        const sending =
+          'place' in card
+            ? live.sendLocation?.(jid, card.place)
+            : live.sendContact?.(jid, card.contact);
+        if (!sending)
+          throw new WhatsAppError('This WhatsApp transport cannot send that card.', {
+            status: 501,
+            code: 'unsupported',
+          });
+        return sending;
+      });
+      this.recordOutbound(account, id, input, Boolean(name));
+      return { status: 'sent', to: row.ownerPhone, messageIds: id ? [id] : [] };
+    });
+  }
+
+  editText(account: string, waMessageId: string, message: string): Promise<void> {
+    return this.enqueue(account, async () => {
+      const row = this.requireOwner(account);
+      const live = this.sessions.accounts.get(account);
+      if (!live?.session?.editText || live.status !== 'connected') return;
+      await live.session.editText(
+        toWhatsAppJid(row.ownerPhone),
+        waMessageId,
+        formatWhatsAppMessage(message, {
+          botName: this.labels.get(waMessageId),
+          includeLink: false,
+        }),
+      );
+    });
+  }
+
+  private rememberLabel(waMessageId: string | null, text: string, botName?: string | null): void {
+    if (!waMessageId || !botName || !text.startsWith(`[${botName}]`)) return;
+    this.labels.set(waMessageId, botName);
+    const oldest = this.labels.size > MAX_LABELS ? this.labels.keys().next().value : undefined;
+    if (oldest) this.labels.delete(oldest);
+  }
+
+  nameFor(
+    account: string,
+    input: { botId?: string | null; botName?: string | null },
+  ): string | null {
+    if (!input.botName || !input.botId) return input.botName ?? null;
+    if (this.unnamed.get(account) === input.botId) return input.botName;
+    const last = this.store.latestOutboundBot(account);
+    return last?.botId === input.botId && this.now() - last.createdAt < NAME_REPEAT_MS
+      ? null
+      : input.botName;
   }
 
   private enqueue<T>(account: string, task: () => Promise<T>): Promise<T> {
@@ -105,20 +239,18 @@ export class WhatsAppDelivery {
     const row = this.requireOwner(account);
     const text = typeof input.message === 'string' ? input.message.trim() : '';
     if (!text) {
-      throw new WhatsAppError('Message text is required.', { status: 400, code: 'invalid_input' });
+      throw new WhatsAppError('Message text is required.', {
+        status: 400,
+        code: 'invalid_input',
+      });
     }
     await this.ensureLiveSession(account, row.status);
     this.checkRateLimit(account, input.priority ?? 'tool');
-    const formatted = formatWhatsAppMessage(text, {
-      botName: input.botName,
-      chatUrl: input.chatUrl,
-      includeLink: input.includeLink,
-    });
-    const chunks = chunkWhatsAppText(formatted);
-    const messageIds = await this.deliverChunks(
+    const formatted = this.formatFor(account, text, input);
+    const { chunks, messageIds } = await this.deliverChunks(
       account,
       toWhatsAppJid(row.ownerPhone),
-      chunks,
+      formatted,
       input,
     );
     this.store.upsertConnection(
@@ -130,7 +262,7 @@ export class WhatsAppDelivery {
       status: 'sent',
       to: row.ownerPhone,
       from: row.botPhone ?? null,
-      chunks: chunks.length,
+      chunks,
       messageIds,
     };
   }
@@ -140,7 +272,9 @@ export class WhatsAppDelivery {
     input: WhatsAppSendMediaInput,
   ): Promise<WhatsAppSendMediaResult> {
     const row = this.requireOwner(account);
-    const plan = buildOutboundMediaPlan(input);
+    const botName = this.nameFor(account, input);
+    const plan = buildOutboundMediaPlan({ ...input, botName });
+    const nameless = Boolean(botName) && plan.payload.kind === 'audio' && !input.introduced;
     const session = await this.ensureLiveSession(account, row.status);
     if (!session.sendMedia) {
       throw new WhatsAppError('This WhatsApp transport does not support sending files.', {
@@ -150,26 +284,32 @@ export class WhatsAppDelivery {
     }
     this.checkRateLimit(account, input.priority ?? 'tool');
     const jid = toWhatsAppJid(row.ownerPhone);
-    const waId = await this.deliverWithReconnect(account, (live) => {
-      if (!live.sendMedia) {
-        throw new WhatsAppError('This WhatsApp transport does not support sending files.', {
-          status: 501,
-          code: 'unsupported',
-        });
-      }
-      return live.sendMedia(jid, plan.payload);
-    });
     const messageIds: string[] = [];
-    if (waId) messageIds.push(waId);
-    this.recordOutbound(account, waId, input);
+    const mark = input.runId && plan.followUpText ? partMark(input.runId, 'media', 0) : input.runId;
+    const onlyWordsLeft =
+      input.runId &&
+      mark !== input.runId &&
+      this.store.hasOutboundForRun(account, mark!) &&
+      !this.store.hasOutboundForRun(account, input.runId);
+    if (!onlyWordsLeft) {
+      const waId = await this.deliverWithReconnect(account, (live) => {
+        if (!live.sendMedia) {
+          throw new WhatsAppError('This WhatsApp transport does not support sending files.', {
+            status: 501,
+            code: 'unsupported',
+          });
+        }
+        return live.sendMedia(jid, plan.payload, input.quote);
+      });
+      if (waId) messageIds.push(waId);
+      this.recordOutbound(account, waId, { ...input, runId: mark }, nameless);
+    }
     if (plan.followUpText) {
-      const extraIds = await this.deliverChunks(
-        account,
-        jid,
-        chunkWhatsAppText(plan.followUpText),
-        input,
-      );
-      messageIds.push(...extraIds);
+      const extra = await this.deliverChunks(account, jid, plan.followUpText, {
+        ...input,
+        quote: null,
+      });
+      messageIds.push(...extra.messageIds);
     }
     this.store.upsertConnection(
       account,
@@ -188,16 +328,30 @@ export class WhatsAppDelivery {
     };
   }
 
+  private formatFor(account: string, text: string, input: WhatsAppSendInput): string {
+    const format = (botName: string | null) =>
+      formatWhatsAppMessage(text, {
+        botName,
+        chatUrl: input.chatUrl,
+        includeLink: input.includeLink,
+      });
+    const { runId } = input;
+    const started = runId
+      ? [format(input.botName ?? null), format(null)].find((message) =>
+          this.store.hasOutboundForRun(account, partMark(runId, message, 0)),
+        )
+      : undefined;
+    return started ?? format(this.nameFor(account, input));
+  }
+
   private recordOutbound(
     account: string,
     waId: string | null,
-    input: {
-      botId?: string | null;
-      chatId?: string | null;
-      runId?: string | null;
-      priority?: WhatsAppSendPriority;
-    },
+    input: SendTarget,
+    nameless = false,
   ): void {
+    if (input.botId && nameless) this.unnamed.set(account, input.botId);
+    else if (input.botId) this.unnamed.delete(account);
     this.store.recordMessage({
       account,
       botId: input.botId ?? null,
@@ -212,32 +366,33 @@ export class WhatsAppDelivery {
   private async deliverChunks(
     account: string,
     jid: string,
-    chunks: string[],
-    input: {
-      botId?: string | null;
-      chatId?: string | null;
-      runId?: string | null;
-      priority?: WhatsAppSendPriority;
-    },
-  ): Promise<string[]> {
+    text: string,
+    input: SendTarget,
+  ): Promise<{ chunks: number; messageIds: string[] }> {
+    const chunks = chunkWhatsAppText(text);
     const messageIds: string[] = [];
+    const isDone = Boolean(input.runId && this.store.hasOutboundForRun(account, input.runId));
     for (let index = 0; index < chunks.length; index++) {
+      const last = index === chunks.length - 1;
+      const mark = input.runId && !last ? partMark(input.runId, text, index) : input.runId;
+      if (mark && !last && !isDone && this.store.hasOutboundForRun(account, mark)) continue;
       if (index > 0 && this.chunkDelayMs > 0) {
         await new Promise((resolve) => setTimeout(resolve, this.chunkDelayMs));
       }
       const waId = await this.deliverWithReconnect(account, (live) =>
-        live.sendText(jid, chunks[index]!),
+        live.sendText(jid, chunks[index]!, index === 0 ? input.quote : null),
       );
       if (waId) messageIds.push(waId);
-      this.recordOutbound(account, waId, input);
+      this.recordOutbound(account, waId, { ...input, runId: mark });
+      this.rememberLabel(waId, chunks[index]!, input.botName);
     }
-    return messageIds;
+    return { chunks: chunks.length, messageIds };
   }
 
-  private async deliverWithReconnect(
+  private async deliverWithReconnect<T>(
     account: string,
-    action: (session: WhatsAppTransportSession) => Promise<string | null>,
-  ): Promise<string | null> {
+    action: (session: WhatsAppTransportSession) => Promise<T>,
+  ): Promise<T> {
     const session = await this.ensureLiveSession(account, 'disconnected');
     try {
       return await action(session);
@@ -247,10 +402,12 @@ export class WhatsAppDelivery {
         await this.sessions.waitForOpen(current, this.reconnectWaitMs);
         const recovered = this.sessions.accounts.get(account);
         if (recovered?.session && recovered.status === 'connected') {
-          return await action(recovered.session);
+          return await action(recovered.session).catch((again) => {
+            throw sendFailure(again);
+          });
         }
       }
-      throw error;
+      throw sendFailure(error);
     }
   }
 

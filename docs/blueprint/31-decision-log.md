@@ -9367,3 +9367,41 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
 - **Options rejected:** (a) Tauri, because WebKitGTK has documented rendering faults on NVIDIA and is a second browser engine to support; (b) a native GTK or Qt app, because it is a third interface to maintain.
 - **Unchanged:** D-NAT-001. The iPhone and Mac apps stay native Swift.
 - **Plan:** [34](34-linux-app.md).
+
+### D-1300. WhatsApp answers come from the desk's record (BK, 2026-12-31, amends D-1252, D-1268)
+
+- **Why:** a reply reached WhatsApp only while one in-memory wait was alive. A longer task, a restart, a dropped connection or a separate result run lost it. A real answer was lost this way on 28 December.
+- **Rules:**
+  1. A follower reads each desk's journal from a saved position and sends what has not been sent. The quick reply path stays, and each locks its request so that an answer goes out once.
+  2. It sends the bot's replies and results. It never sends a `job` or `decision` outcome, because those hold an internal prompt.
+  3. An answer to a WhatsApp message always goes to WhatsApp. Other results go there only if the person's last message in that desk came from WhatsApp, updates are on and the bot is not muted.
+  4. A failed send because WhatsApp is disconnected or rate limited keeps its place. Another failed send is tried ten times, for about 15 minutes, and after three tries the results behind it go first. The saved position never moves past an answer that has not arrived, so a restart tries it again. If WhatsApp still refuses it, the person gets a link to it. If that link is refused too, both are tried every five minutes for a day. Anything older than 24 hours is skipped. A long answer continues at the part that failed.
+  5. What a bot sends with `whatsapp_send` is not its answer. The final reply still goes out, unless it only says that something was sent.
+  6. A turn that ends without an answer says why. No placeholder reply exists.
+- **Options rejected:** (a) a longer wait, because a restart still loses the answer; (b) an outbox of messages, because the journal is already the durable record.
+- **See:** `server/runtime/wire/whatsapp-follower.ts`, `test/connectors/whatsapp-journeys.test.ts`.
+
+### D-1301. A WhatsApp message is saved before it is read (BK, 2026-12-31, amends D-1268)
+
+- **Rules:** each message from the owner is stored, encrypted, when it arrives. After a restart Botroom submits it again under the same request ID, or asks for a photo or voice note again. A message that is late is answered, and the bot is told how late. Over 12 hours, Botroom does not act on it and says so. This replaces the 15-minute limit.
+- **History is not read:** a message sent before the number was linked is ignored.
+
+### D-1302. Messages in a row are one request, and edits and deletions count (BK, 2026-12-31)
+
+- **Rules:** Botroom waits 1.2 seconds after text and 2.5 seconds after media, up to 10 seconds. Consecutive messages for one bot become one request. An edit changes the waiting message, or reaches the bot as a correction. A deletion drops the message, or stops the work if that message started it. `stop` also drops messages that no bot has started, and it never counts as a no to a card.
+- **No wait:** commands and typed decisions act at once.
+
+### D-1303. WhatsApp decisions use reactions, polls and words, bound to one card (BK, 2026-12-31, amends D-1268)
+
+- **Rules:** a reaction or a poll vote decides only the card in that exact message, also after a restart. A typed word decides only when one card waits, WhatsApp has shown that card, and the word was sent after it. A loose word (`yes`, `ok`, `no`) also needs that card to be the last message Botroom sent, notices and other cards included; after that it goes to the bot. `approve` and `deny` do not. A swipe-reply to another message decides nothing. A typed answer in the person's own words goes to the bot, which matches it to its open question, as in Botroom's own chat. A voice note can answer a question but never approve an action. A forwarded message decides nothing. Only the owner's number counts. A card that is decided elsewhere closes in WhatsApp. A card from work that used a secret shows no details and is decided in Botroom.
+- **Unchanged:** D-1295. A phone call needs a decision on its exact card.
+
+### D-1304. Bots read and send every common WhatsApp type (BK, 2026-12-31, amends D-1268)
+
+- **Rules:** a video becomes six frames, its spoken words and the file. A sticker or WebP becomes a PNG. A location, contact, poll, event or invite becomes text. `whatsapp_send` can also send a map pin, a contact card, a playable video and a poll, to the owner only. A tap on that poll arrives as the person's next message. It never decides a card.
+- **ffmpeg reads untrusted files,** so it accepts only named media formats and the `file` protocol. A playlist cannot make it open another file.
+- **HEIC is passed on as a file,** because the ffmpeg in use returns one tile of an iPhone photo instead of the picture.
+
+### D-1305. The person chooses voice replies and later updates (BK, 2026-12-31, amends D-1292)
+
+- **Rules:** voice replies are automatic, always or never. Later updates are on or off. Both are in the web, iPhone and Mac settings and in WhatsApp (`/voice`, `/updates`).

@@ -2,6 +2,7 @@ import type { SurfaceInput } from './surface-options.ts';
 import { wireSnapshot } from './surface-snapshot.ts';
 import { wireClose } from './surface-close.ts';
 import { wireWhatsAppInbound } from './whatsapp-inbound.ts';
+import { ffmpegMediaReader } from './whatsapp-media-read.ts';
 import { createWhatsAppVoiceNoteSynthesizer } from '../../connectors/index.ts';
 import { WORKSPACE_OWNER } from '../../access/index.ts';
 import { inferBotProfile } from '../../../contracts/index.ts';
@@ -181,6 +182,14 @@ export function wireSurface(before: SurfaceInput, late: Late) {
     interactions,
     automation,
     stopTree,
+    reader: ffmpegMediaReader,
+    muted: (account, botId) => botNotifications.muted(account, botId),
+    progress: (chatId, runId) => late.statusNarrator?.current(chatId, runId) ?? null,
+    runFailure: (runId) => modelFallback.failure(runId),
+    stillWorking: (rootRunId, chatId) =>
+      late.continuations.waitingFor(chatId, rootRunId) ||
+      before.delegatedRuns.open(rootRunId) ||
+      helpers.waitingFor(chatId, rootRunId, rootRunId),
     wakeContinuations: () => {
       void late.continuations.tickExternal().catch(() => {});
     },

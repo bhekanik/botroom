@@ -49,4 +49,5 @@ export type {
   ThreadRow,
 } from './rows.ts';
 export type { RunSliceEvent, RunSliceVerdict, RunStatus } from './run-slices.ts';
-export { DELETE, KEEP, KEPT, PARTIAL, dataTables } from './table-classification.ts';
+export { DELETE, KEEP, PARTIAL, dataTables } from './table-classification.ts';
+export { KEPT } from './conversation-kept-tables.ts';

@@ -1,12 +1,22 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { WhatsAppConnectionRow, WhatsAppConnectionStatus } from './types.ts';
+import { TOOL_MARK } from './run-marks.ts';
+import { WhatsAppTurnStore } from './turn-store.ts';
+import type {
+  WhatsAppConnectionRow,
+  WhatsAppConnectionStatus,
+  WhatsAppVoiceReplies,
+} from './types.ts';
 
 type ConnectionPatch = {
   ownerPhone?: string;
   botPhone?: string | null;
   botJid?: string | null;
   defaultBotId?: string | null;
+  voiceReplies?: WhatsAppVoiceReplies;
+  followUps?: boolean;
+  linkedAt?: number | null;
+  welcomedAt?: number | null;
   status?: WhatsAppConnectionStatus;
   lastError?: string | null;
   lastConnectedAt?: number | null;
@@ -24,11 +34,9 @@ export type WhatsAppMessageRow = {
   createdAt: number;
 };
 
-export class WhatsAppStore {
-  readonly db: DatabaseSync;
-
-  constructor(db: DatabaseSync) {
-    this.db = db;
+export class WhatsAppStore extends WhatsAppTurnStore {
+  constructor(db: DatabaseSync, dataKey: Buffer | null = null) {
+    super(db, dataKey);
     this.db.exec(`CREATE TABLE IF NOT EXISTS whatsapp_connections (
       account TEXT PRIMARY KEY,
       ownerPhone TEXT NOT NULL,
@@ -47,6 +55,14 @@ export class WhatsAppStore {
     }>;
     if (!connCols.some((col) => col.name === 'defaultBotId')) {
       this.db.exec('ALTER TABLE whatsapp_connections ADD COLUMN defaultBotId TEXT');
+    }
+    if (!connCols.some((col) => col.name === 'voiceReplies')) {
+      this.db
+        .exec(`ALTER TABLE whatsapp_connections ADD COLUMN voiceReplies TEXT NOT NULL DEFAULT 'auto';
+        ALTER TABLE whatsapp_connections ADD COLUMN followUps INTEGER NOT NULL DEFAULT 1;
+        ALTER TABLE whatsapp_connections ADD COLUMN linkedAt INTEGER;
+        ALTER TABLE whatsapp_connections ADD COLUMN welcomedAt INTEGER;
+        UPDATE whatsapp_connections SET linkedAt=createdAt, welcomedAt=updatedAt;`);
     }
     this.db.exec(`CREATE TABLE IF NOT EXISTS whatsapp_auth_state (
       account TEXT NOT NULL,
@@ -81,6 +97,9 @@ export class WhatsAppStore {
       'CREATE INDEX IF NOT EXISTS idx_whatsapp_messages_account_created ON whatsapp_messages(account, createdAt DESC)',
     );
     this.db.exec(
+      'CREATE INDEX IF NOT EXISTS idx_whatsapp_messages_run ON whatsapp_messages(account, runId)',
+    );
+    this.db.exec(
       'CREATE INDEX IF NOT EXISTS idx_whatsapp_messages_chat_dir_created ON whatsapp_messages(account, chatId, direction, createdAt)',
     );
   }
@@ -88,16 +107,18 @@ export class WhatsAppStore {
   getConnection(account: string): WhatsAppConnectionRow | null {
     const row = this.db
       .prepare('SELECT * FROM whatsapp_connections WHERE account=?')
-      .get(account) as WhatsAppConnectionRow | undefined;
-    return row ?? null;
+      .get(account) as
+      | (Omit<WhatsAppConnectionRow, 'followUps'> & { followUps: number })
+      | undefined;
+    return row ? { ...row, followUps: row.followUps !== 0 } : null;
   }
 
-  listAutoConnectAccounts(): WhatsAppConnectionRow[] {
+  listAutoConnectAccounts(): Array<{ account: string }> {
     return this.db
       .prepare(
-        "SELECT c.* FROM whatsapp_connections c WHERE c.status IN ('connected','connecting','reconnecting') AND EXISTS (SELECT 1 FROM whatsapp_auth_state a WHERE a.account=c.account AND a.key='creds')",
+        "SELECT c.account FROM whatsapp_connections c WHERE (c.status IN ('connected','connecting','reconnecting') OR (c.status='error' AND c.lastError NOT LIKE 'Another session replaced%')) AND EXISTS (SELECT 1 FROM whatsapp_auth_state a WHERE a.account=c.account AND a.key='creds')",
       )
-      .all() as WhatsAppConnectionRow[];
+      .all() as Array<{ account: string }>;
   }
 
   resetStalePairing(now: number): number {
@@ -118,6 +139,11 @@ export class WhatsAppStore {
       botJid: patch.botJid !== undefined ? patch.botJid : (existing?.botJid ?? null),
       defaultBotId:
         patch.defaultBotId !== undefined ? patch.defaultBotId : (existing?.defaultBotId ?? null),
+      voiceReplies: patch.voiceReplies ?? existing?.voiceReplies ?? 'auto',
+      followUps: patch.followUps ?? existing?.followUps ?? true,
+      linkedAt: patch.linkedAt !== undefined ? patch.linkedAt : (existing?.linkedAt ?? null),
+      welcomedAt:
+        patch.welcomedAt !== undefined ? patch.welcomedAt : (existing?.welcomedAt ?? null),
       status: patch.status ?? existing?.status ?? 'disconnected',
       lastError: patch.lastError !== undefined ? patch.lastError : (existing?.lastError ?? null),
       lastConnectedAt:
@@ -132,13 +158,17 @@ export class WhatsAppStore {
     this.db
       .prepare(
         `INSERT INTO whatsapp_connections (
-          account, ownerPhone, botPhone, botJid, defaultBotId, status, lastError, lastConnectedAt, lastMessageAt, createdAt, updatedAt
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?)
+          account, ownerPhone, botPhone, botJid, defaultBotId, voiceReplies, followUps, linkedAt, welcomedAt, status, lastError, lastConnectedAt, lastMessageAt, createdAt, updatedAt
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(account) DO UPDATE SET
           ownerPhone=excluded.ownerPhone,
           botPhone=excluded.botPhone,
           botJid=excluded.botJid,
           defaultBotId=excluded.defaultBotId,
+          voiceReplies=excluded.voiceReplies,
+          followUps=excluded.followUps,
+          linkedAt=excluded.linkedAt,
+          welcomedAt=excluded.welcomedAt,
           status=excluded.status,
           lastError=excluded.lastError,
           lastConnectedAt=excluded.lastConnectedAt,
@@ -151,6 +181,10 @@ export class WhatsAppStore {
         next.botPhone,
         next.botJid,
         next.defaultBotId,
+        next.voiceReplies,
+        next.followUps ? 1 : 0,
+        next.linkedAt,
+        next.welcomedAt,
         next.status,
         next.lastError,
         next.lastConnectedAt,
@@ -223,6 +257,25 @@ export class WhatsAppStore {
     return row ?? null;
   }
 
+  latestOutboundBot(account: string): { botId: string; createdAt: number } | null {
+    const row = this.db
+      .prepare(
+        "SELECT botId, createdAt FROM whatsapp_messages WHERE account=? AND direction='outbound' AND botId IS NOT NULL ORDER BY createdAt DESC, rowid DESC LIMIT 1",
+      )
+      .get(account) as { botId: string; createdAt: number } | undefined;
+    return row ?? null;
+  }
+
+  messagesSince(account: string, waMessageId: string): number {
+    const row = this.db
+      .prepare(
+        `SELECT COUNT(*) AS count FROM whatsapp_messages WHERE account=? AND direction='inbound'
+         AND rowid > (SELECT MAX(rowid) FROM whatsapp_messages WHERE account=? AND waMessageId=?)`,
+      )
+      .get(account, account, waMessageId) as { count: number };
+    return Number(row.count);
+  }
+
   latestBotId(account: string): string | null {
     const row = this.db
       .prepare(
@@ -232,32 +285,74 @@ export class WhatsAppStore {
     return row?.botId ?? null;
   }
 
-  hasOutboundSince(account: string, chatId: string, sinceMs: number): boolean {
-    const row = this.db
-      .prepare(
-        "SELECT 1 AS found FROM whatsapp_messages WHERE account=? AND chatId=? AND direction='outbound' AND createdAt>=? LIMIT 1",
-      )
-      .get(account, chatId, sinceMs) as { found: number } | undefined;
-    return Boolean(row?.found);
+  hasOutboundForRun(account: string, runId: string): boolean {
+    return Boolean(
+      this.db
+        .prepare(
+          "SELECT 1 AS found FROM whatsapp_messages WHERE account=? AND runId=? AND direction='outbound' LIMIT 1",
+        )
+        .get(account, runId),
+    );
   }
 
-  hasOutboundForRun(account: string, chatId: string, runId: string, sinceMs?: number): boolean {
-    const row =
-      sinceMs !== undefined
-        ? (this.db
-            .prepare(
-              "SELECT 1 AS found FROM whatsapp_messages WHERE account=? AND chatId=? AND direction='outbound' AND (runId=? OR (runId IS NULL AND createdAt>=?)) LIMIT 1",
-            )
-            .get(account, chatId, runId, sinceMs) as { found: number } | undefined)
-        : (this.db
-            .prepare(
-              "SELECT 1 AS found FROM whatsapp_messages WHERE account=? AND chatId=? AND direction='outbound' AND runId=? LIMIT 1",
-            )
-            .get(account, chatId, runId) as { found: number } | undefined);
-    return Boolean(row?.found);
+  lastOutboundAt(account: string): number {
+    const row = this.db
+      .prepare(
+        "SELECT COALESCE(MAX(createdAt),0) AS at FROM whatsapp_messages WHERE account=? AND direction='outbound'",
+      )
+      .get(account) as { at: number };
+    return Number(row.at);
+  }
+
+  lastBotMessageAt(account: string): number {
+    const row = this.db
+      .prepare(
+        "SELECT COALESCE(MAX(createdAt),0) AS at FROM whatsapp_messages WHERE account=? AND direction='outbound' AND botId IS NOT NULL",
+      )
+      .get(account) as { at: number };
+    return Number(row.at);
+  }
+
+  lastOutboundForRun(account: string, runId: string): number {
+    const row = this.db
+      .prepare(
+        "SELECT COALESCE(MAX(createdAt),0) AS at FROM whatsapp_messages WHERE account=? AND runId=? AND direction='outbound'",
+      )
+      .get(account, runId) as { at: number };
+    return Number(row.at);
+  }
+
+  toolMarksOf(account: string, runId: string): string[] {
+    const prefix = `${runId}${TOOL_MARK}`;
+    return (
+      this.db
+        .prepare(
+          "SELECT DISTINCT runId FROM whatsapp_messages WHERE account=? AND direction='outbound' AND runId>=? AND runId<?",
+        )
+        .all(account, prefix, `${prefix}~`) as Array<{ runId: string }>
+    ).map((row) => row.runId);
+  }
+
+  saidAfterAsk(account: string, askKey: string): boolean {
+    return Boolean(
+      this.db
+        .prepare(
+          `SELECT 1 AS found FROM whatsapp_messages
+           WHERE account=? AND direction='outbound'
+             AND rowid > (
+               SELECT COALESCE(MAX(message.rowid),0) FROM whatsapp_messages message
+               JOIN whatsapp_asks ask ON ask.account=message.account AND ask.waMessageId=message.waMessageId
+               WHERE ask.account=? AND ask.askKey=?
+             )
+           LIMIT 1`,
+        )
+        .get(account, account, askKey),
+    );
   }
 
   pruneMessages(cutoffMs: number): number {
+    this.db.prepare('DELETE FROM whatsapp_asks WHERE createdAt < ?').run(cutoffMs);
+    this.db.prepare('DELETE FROM whatsapp_turns WHERE updatedAt < ?').run(cutoffMs);
     const info = this.db
       .prepare(
         `DELETE FROM whatsapp_messages

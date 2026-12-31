@@ -4,6 +4,8 @@ import { Row, SelectField } from '@/forms';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import type { WhatsAppSettings } from './whatsapp-api';
 
 function normalizeDigits(value: string): string {
   return value.replace(/[^0-9]/g, '');
@@ -345,6 +347,69 @@ export function WhatsAppDefaultBotRow({
           ...bots.map((bot) => ({ value: bot.id, label: bot.name })),
         ]}
         className="w-48"
+      />
+    </Row>
+  );
+}
+
+const VOICE_REPLY_OPTIONS = [
+  { value: 'auto', label: 'When I send a voice note' },
+  { value: 'always', label: 'Always' },
+  { value: 'never', label: 'Never' },
+] as const;
+
+export function WhatsAppVoiceRepliesRow({
+  voiceReplies,
+  busy,
+  onChange,
+}: {
+  voiceReplies: WhatsAppSettings['voiceReplies'];
+  busy: boolean;
+  onChange: (voiceReplies: WhatsAppSettings['voiceReplies']) => void;
+}) {
+  const selectId = useId();
+  return (
+    <Row
+      label="Voice replies"
+      help="Tables, code and very long answers still arrive as text."
+      className="border-t border-border"
+    >
+      <SelectField
+        id={selectId}
+        label="When bots answer with a voice note"
+        value={voiceReplies}
+        saving={busy}
+        onChange={(next) => {
+          const chosen = VOICE_REPLY_OPTIONS.find((option) => option.value === next);
+          if (chosen) onChange(chosen.value);
+        }}
+        options={[...VOICE_REPLY_OPTIONS]}
+        className="w-48"
+      />
+    </Row>
+  );
+}
+
+export function WhatsAppFollowUpsRow({
+  followUps,
+  busy,
+  onChange,
+}: {
+  followUps: boolean;
+  busy: boolean;
+  onChange: (followUps: boolean) => void;
+}) {
+  return (
+    <Row
+      label="Send later updates"
+      help="Reminders, scheduled results and follow-ups from bots you talk to on WhatsApp arrive there too."
+      className="border-t border-border"
+    >
+      <Switch
+        aria-label="Send later updates to WhatsApp"
+        checked={followUps}
+        disabled={busy}
+        onCheckedChange={onChange}
       />
     </Row>
   );

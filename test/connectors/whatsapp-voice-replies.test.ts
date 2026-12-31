@@ -29,6 +29,9 @@ async function setup(
 ) {
   const db = new DatabaseSync(':memory:');
   db.exec('CREATE TABLE bot_aliases (name TEXT NOT NULL, botId TEXT NOT NULL)');
+  db.exec(
+    'CREATE TABLE journal_entries (seq INTEGER, chatId TEXT, kind TEXT, authorKind TEXT, runId TEXT, payloadJson TEXT, createdAt INTEGER)',
+  );
   const texts: string[] = [];
   const media: WhatsAppOutboundMediaPayload[] = [];
   const spoken: string[] = [];
@@ -65,6 +68,7 @@ async function setup(
 
   let finished: () => void = () => {};
   wireWhatsAppInbound({
+    burst: { quietMs: 0, mediaQuietMs: 0, maxMs: 0 },
     whatsapp,
     store: {
       bots: () => [{ id: 'bot-pa', name: 'PA' }],
@@ -143,7 +147,7 @@ describe('WhatsApp voice replies', () => {
       'Two things today.\n\n- **Dentist** at 12:20\n- Read [the brief](https://example.org/brief)',
     );
     await chat.receive('audio');
-    assert.deepEqual(chat.spoken, ['Two things today. Dentist at 12:20. Read the brief.']);
+    assert.deepEqual(chat.spoken, ['PA here. Two things today. Dentist at 12:20. Read the brief.']);
     assert.equal(chat.media.length, 1);
     assert.equal(chat.media[0]!.kind, 'audio');
     assert.deepEqual(chat.texts, ['[PA]\nthe brief: https://example.org/brief']);

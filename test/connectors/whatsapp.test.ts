@@ -1,3 +1,4 @@
+import { toolMark } from '../../server/connectors/index.ts';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -28,10 +29,8 @@ import type {
   WhatsAppTransportHandlers,
 } from '../../server/connectors/whatsapp/types.ts';
 import type { NativeAdmission } from '../../server/conversation/index.ts';
-import {
-  routeWhatsAppBot,
-  wireWhatsAppInbound,
-} from '../../server/runtime/wire/whatsapp-inbound.ts';
+import { wireWhatsAppInbound } from '../../server/runtime/wire/whatsapp-inbound.ts';
+import { routeWhatsAppBot } from '../../server/runtime/wire/whatsapp-routing.ts';
 
 function admission(chatId: string, requestId: string, runId: string): NativeAdmission {
   return {
@@ -56,6 +55,7 @@ import {
   initiativeAllows,
   toolEffect,
 } from '../../server/policy/index.ts';
+import { until } from './fixtures/whatsapp-desk.ts';
 
 type SentRecord = { jid: string; text: string };
 
@@ -315,7 +315,7 @@ describe('WhatsAppService lifecycle and isolation', () => {
       statusCode: 515,
       reason: 'Stream Errored (restart required)',
     });
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await until(() => fake.connects.length > 1);
     assert.equal(fake.connects.length, 2);
 
     fake.connects[1]!.handlers.onOpen({
@@ -718,6 +718,9 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
   it('routes swipe-replies, @mentions, defaultBotId, and echoes replies without duplicating whatsapp_send', async () => {
     const db = new DatabaseSync(':memory:');
     db.exec('CREATE TABLE bot_aliases (name TEXT NOT NULL, botId TEXT NOT NULL)');
+    db.exec(
+      'CREATE TABLE journal_entries (seq INTEGER, chatId TEXT, kind TEXT, authorKind TEXT, runId TEXT, payloadJson TEXT, createdAt INTEGER)',
+    );
     db.prepare('INSERT INTO bot_aliases (name, botId) VALUES (?, ?)').run('Kitchen', 'bot-chef');
 
     const fake = createFakeTransport();
@@ -776,6 +779,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
             botId: chatId.replace('desk-', ''),
             botName: 'PA',
             chatId,
+            runId: toolMark(`run-${submitted.length}`, 'Already sent via tool.'),
           });
         }
         return {
@@ -842,7 +846,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
     });
     assert.equal(defaultRoute?.bot.id, 'bot-pa');
 
-    wireWhatsAppInbound(deps);
+    wireWhatsAppInbound({ ...deps, burst: { quietMs: 0, mediaQuietMs: 0, maxMs: 0 } });
     fake.connects[0]!.handlers.onInboundMessage!({
       waMessageId: 'wa-in-1',
       senderJid: '447700900123@s.whatsapp.net',
@@ -851,7 +855,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
       quotedMessageId: null,
       timestampMs: clock,
     });
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await until(() => fake.presences.at(-1)?.state === 'paused' && fake.sent.length > 1);
 
     assert.equal(submitted.length, 1);
     assert.equal(submitted[0]!.chatId, 'desk-bot-chef');
@@ -864,7 +868,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
     );
 
     alsoCallWhatsappSend = true;
-    nextReply = 'Duplicate echo that should be suppressed.';
+    nextReply = 'I’ve sent you the reminder.';
     clock += 1_000;
     fake.connects[0]!.handlers.onInboundMessage!({
       waMessageId: 'wa-in-2',
@@ -874,9 +878,23 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
       quotedMessageId: null,
       timestampMs: clock,
     });
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await until(() => fake.sent.length > 2);
     assert.equal(fake.sent.length, 3);
     assert.match(fake.sent[2]!.text, /Already sent via tool\./);
+
+    nextReply = 'The meeting moved to Thursday. Bring the lease.';
+    clock += 1_000;
+    fake.connects[0]!.handlers.onInboundMessage!({
+      waMessageId: 'wa-in-3',
+      senderJid: '447700900123@s.whatsapp.net',
+      senderPhone: '+447700900123',
+      text: 'And the meeting?',
+      quotedMessageId: null,
+      timestampMs: clock,
+    });
+    await until(() => fake.sent.length > 4);
+    assert.equal(fake.sent.length, 5);
+    assert.match(fake.sent[4]!.text, /moved to Thursday/);
 
     await whatsapp.close();
   });
@@ -884,6 +902,9 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
   it('marks the message read, keeps typing, sends the bot’s own opening line, then the answer', async () => {
     const db = new DatabaseSync(':memory:');
     db.exec('CREATE TABLE bot_aliases (name TEXT NOT NULL, botId TEXT NOT NULL)');
+    db.exec(
+      'CREATE TABLE journal_entries (seq INTEGER, chatId TEXT, kind TEXT, authorKind TEXT, runId TEXT, payloadJson TEXT, createdAt INTEGER)',
+    );
     const fake = createFakeTransport();
     const whatsapp = new WhatsAppService({
       db,
@@ -903,6 +924,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
     });
     const bots = [{ id: 'bot-pa', name: 'PA' }];
     wireWhatsAppInbound({
+      burst: { quietMs: 0, mediaQuietMs: 0, maxMs: 0 },
       whatsapp,
       store: { bots: () => bots, db, log: () => {} },
       privacy: { canSeeBot: () => true, ownsBot: () => true },
@@ -954,7 +976,10 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
       quotedMessageId: null,
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    await until(
+      () =>
+        fake.sent.length > 0 && fake.presences.filter((p) => p.state === 'composing').length >= 3,
+    );
 
     assert.deepEqual(fake.reads, [{ jid: '447700900123@s.whatsapp.net', id: 'wa-in-slow' }]);
     assert.equal(fake.sent.length, 1);
@@ -962,9 +987,9 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
     assert.ok(fake.presences.filter((p) => p.state === 'composing').length >= 3);
 
     finish();
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await until(() => fake.sent.length > 1 && fake.presences.at(-1)?.state === 'paused');
     assert.equal(fake.sent.length, 2);
-    assert.equal(fake.sent[1]!.text, '[PA]\nPay the invoice today.');
+    assert.equal(fake.sent[1]!.text, 'Pay the invoice today.');
     assert.equal(fake.presences.at(-1)!.state, 'paused');
     await whatsapp.close();
   });

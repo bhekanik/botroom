@@ -1,159 +1,35 @@
-import type { Privacy } from '../../access/index.ts';
-import type { WhatsAppOwnerInboundEvent, WhatsAppService } from '../../connectors/index.ts';
-import type { AttentionItem } from '../../notifications/index.ts';
-import type { Store } from '../../store/index.ts';
+import { BOT_POLL } from '../../connectors/index.ts';
+import type { WhatsAppOwnerInboundEvent } from '../../connectors/index.ts';
+import type { AskContinued, WhatsAppApprovalsDeps } from './whatsapp-approvals-deps.ts';
+import {
+  APPROVE_REACTION,
+  APPROVE_RE,
+  CANCEL_RE,
+  DENY_REACTION,
+  DENY_RE,
+  DIRECT_RE,
+  formatPendingAsk,
+  formatPrivateAsk,
+  isPollable,
+  parseAttentionTarget,
+} from './whatsapp-ask-text.ts';
+import type { PendingWhatsAppAsk } from './whatsapp-ask-text.ts';
+import { isOffline, plainReason } from './whatsapp-send-errors.ts';
 
-export type PendingAskKind =
-  | 'policy'
-  | 'approval'
-  | 'schedule'
-  | 'schedule-change'
-  | 'intent'
-  | 'credential'
-  | 'setting'
-  | 'reconnect'
-  | 'chatgpt';
-
-export type PendingWhatsAppAsk = {
-  key: string;
-  kind: PendingAskKind;
-  id: string;
-  chatId: string;
-  botId: string;
-  botName: string;
-  body: string;
-  options: string[];
-  decidable: boolean;
-  createdAt: number;
+type DecisionOptions = {
+  routedChatId?: string;
+  spoken?: boolean;
+  onContinued?: (input: AskContinued) => void;
 };
 
-type TrackedAsk = {
-  kind: PendingAskKind;
-  id: string;
-  chatId: string;
-  botId: string;
-  botName: string;
-};
-
-export type WhatsAppApprovalsDeps = {
-  whatsapp: WhatsAppService;
-  store: {
-    bots(): ReadonlyArray<{ id: string; name: string }>;
-    chat?: (chatId: string) => { id: string; botId: string };
-    latestRun?: (
-      chatId: string,
-    ) => { id: string; rootRunId: string; status: string } | null | undefined;
-    log: Store['log'];
-  };
-  privacy: Pick<Privacy, 'canSeeBot' | 'ownsBot'>;
-  attention?: { pending: () => AttentionItem[] };
-  policy?: {
-    card: (id: string) => { id: string; fingerprint: string; status: string } | null;
-    decideCard: (
-      input: { id: string; fingerprint: string; decision: 'allow' | 'deny' },
-      account?: string,
-    ) => unknown;
-  };
-  execution?: {
-    approval: (id: string) => { id: string; fingerprint: string; status: string } | null;
-    decideApproval: (input: {
-      id: string;
-      fingerprint: string;
-      decision: 'approve' | 'deny';
-    }) => unknown;
-  };
-  interactions?: {
-    question: (id: string) => {
-      id: string;
-      chatId: string;
-      status: string;
-      fingerprint: string;
-      revision: number;
-      step: number;
-      questions: Array<{ question: string; options?: Array<string | { label?: string }> }>;
-    } | null;
-    updateQuestion: (input: {
-      id: string;
-      chatId: string;
-      fingerprint: string;
-      expectedRevision: number;
-      action: 'answer' | 'cancel';
-      answer?: string;
-    }) => unknown;
-  };
-  automation?: {
-    decide: (id: string, approved: boolean, account: string) => unknown;
-    decideChanges: (input: { id: string; approved: boolean; account: string }) => unknown;
-  };
-  wakeContinuations?: () => void;
-  botUrl: (botId: string) => string | null;
-};
-
-const APPROVE_RE = /^(?:approve|approved|allow|yes|y|ok|okay|confirm|go ahead|do it)\.?$/i;
-const DENY_RE = /^(?:deny|denied|reject|rejected|no|n|cancel|decline|don't|dont|stop)\.?$/i;
-const CANCEL_RE = /^(?:cancel|skip|nevermind|never mind)\.?$/i;
-const MAX_TRACKED_ASKS = 500;
-
-function parseAttentionTarget(target: string): { kind: PendingAskKind; id: string } | null {
-  const prefixes: Array<[string, PendingAskKind]> = [
-    ['policy-', 'policy'],
-    ['approval-', 'approval'],
-    ['schedule-change-', 'schedule-change'],
-    ['schedule-', 'schedule'],
-    ['intent-', 'intent'],
-    ['credential-', 'credential'],
-    ['setting-', 'setting'],
-    ['reconnect-', 'reconnect'],
-    ['chatgpt-', 'chatgpt'],
-  ];
-  for (const [prefix, kind] of prefixes) {
-    if (target.startsWith(prefix)) {
-      const id = target.slice(prefix.length);
-      if (id) return { kind, id };
-    }
-  }
-  return null;
-}
-
-export function formatPendingAsk(ask: PendingWhatsAppAsk, chatUrl: string | null): string {
-  if (ask.kind === 'policy') {
-    return [
-      `*Approval needed:* ${ask.body}`,
-      'Reply *approve* or *deny* (or swipe-reply to this message).',
-    ].join('\n');
-  }
-  if (ask.kind === 'approval') {
-    return [
-      `*Computer approval needed:* ${ask.body}`,
-      'Reply *approve* or *deny* (or swipe-reply to this message).',
-    ].join('\n');
-  }
-  if (ask.kind === 'schedule' || ask.kind === 'schedule-change') {
-    return [
-      `*Schedule confirmation:* ${ask.body}`,
-      'Reply *approve* or *deny* (or swipe-reply to this message).',
-    ].join('\n');
-  }
-  if (ask.kind === 'intent') {
-    const lines = [`*Question:* ${ask.body}`];
-    if (ask.options.length) {
-      lines.push('');
-      ask.options.forEach((opt, index) => lines.push(`${index + 1}. ${opt}`));
-      lines.push('');
-      lines.push('Reply with a number, your answer, or *cancel*.');
-    } else {
-      lines.push('Swipe-reply with your answer, or reply *cancel*.');
-    }
-    return lines.join('\n');
-  }
-  return chatUrl
-    ? `*Action needed in Botroom:* ${ask.body}\nOpen ${ask.botName} in Botroom to complete this securely: ${chatUrl}`
-    : `*Action needed in Botroom:* ${ask.body}\nOpen Botroom to complete this securely.`;
-}
+const EDIT_WINDOW_MS = 14 * 60_000;
+const PRIVATE = '#private';
+const RETRY_STEP_MS = 3_000;
+const RETRY_MAX_MS = 5 * 60_000;
 
 export class WhatsAppApprovalBridge {
-  private readonly sentByMessageId = new Map<string, TrackedAsk>();
-  private readonly notifiedKeys = new Set<string>();
+  private readonly surfacing = new Set<string>();
+  private readonly refused = new Map<string, { chatId: string; tried: number; retryAt: number }>();
   private readonly deps: WhatsAppApprovalsDeps;
 
   constructor(deps: WhatsAppApprovalsDeps) {
@@ -195,8 +71,10 @@ export class WhatsAppApprovalBridge {
       const options = Array.isArray(raw.options)
         ? raw.options.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
         : [];
+      const step =
+        parsed.kind === 'intent' ? (this.deps.interactions?.question(parsed.id)?.step ?? 0) : 0;
       items.push({
-        key: `${parsed.kind}:${parsed.id}`,
+        key: `${parsed.kind}:${parsed.id}${step ? `:${step}` : ''}`,
         kind: parsed.kind,
         id: parsed.id,
         chatId: raw.chatId,
@@ -205,7 +83,7 @@ export class WhatsAppApprovalBridge {
         body,
         options,
         decidable,
-        createdAt: raw.at ?? 0,
+        createdAt: raw.at ?? raw.proposedAt ?? 0,
       });
     }
     return items.sort((a, b) => b.createdAt - a.createdAt);
@@ -215,242 +93,393 @@ export class WhatsAppApprovalBridge {
     account: string,
     chatId: string,
     existingKeys: ReadonlySet<string>,
+    { since = 0, until = Infinity }: { since?: number; until?: number } = {},
   ): Promise<PendingWhatsAppAsk[]> {
-    const current = this.listPending(account, chatId);
-    const fresh = current.filter(
-      (ask) => !existingKeys.has(ask.key) && !this.notifiedKeys.has(ask.key),
+    const { whatsapp } = this.deps;
+    const fresh = this.listPending(account, chatId).filter(
+      (ask) =>
+        ask.createdAt >= since &&
+        ask.createdAt <= until &&
+        !existingKeys.has(ask.key) &&
+        !whatsapp.store.hasAsk(account, ask.key) &&
+        !whatsapp.store.hasAsk(account, `${ask.key}${PRIVATE}`),
     );
-    for (const ask of fresh) {
-      this.notifiedKeys.add(ask.key);
-      const chatUrl = this.deps.botUrl(ask.botId);
-      const receipt = await this.deps.whatsapp.sendToOwner(account, {
-        message: formatPendingAsk(ask, chatUrl),
-        botId: ask.botId,
-        botName: ask.botName,
-        chatId: ask.chatId,
-        runId: `wa-ask-${ask.kind}-${ask.id}`,
-        includeLink: false,
-        priority: 'reply',
-      });
-      for (const waId of receipt.messageIds) {
-        this.rememberSentAsk(waId, ask);
+    for (const ask of fresh.toReversed()) await this.trySend(account, ask);
+    return fresh;
+  }
+
+  private async trySend(account: string, ask: PendingWhatsAppAsk): Promise<boolean> {
+    const key = `${account}:${ask.key}`;
+    const refused = this.refused.get(key);
+    if (this.surfacing.has(key) || (refused && refused.retryAt > this.now())) return false;
+    this.surfacing.add(key);
+    try {
+      await this.sendAsk(account, ask);
+      this.refused.delete(key);
+      return true;
+    } catch (error) {
+      if (isOffline(error)) throw error;
+      const tried = (refused?.tried ?? 0) + 1;
+      const wait = Math.min(RETRY_MAX_MS, RETRY_STEP_MS * 2 ** (tried - 1));
+      this.refused.set(key, { chatId: ask.chatId, tried, retryAt: this.now() + wait });
+      this.deps.store.log(
+        ask.chatId,
+        'whatsapp',
+        `WhatsApp did not accept a request card (try ${tried}): ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return false;
+    } finally {
+      this.surfacing.delete(key);
+    }
+  }
+
+  isRetrying(account: string, chatId: string): boolean {
+    return [...this.refused].some(
+      ([key, card]) => card.chatId === chatId && key.startsWith(`${account}:`),
+    );
+  }
+
+  private now(): number {
+    return this.deps.now?.() ?? Date.now();
+  }
+
+  async resend(account: string, ask: PendingWhatsAppAsk, since: number): Promise<boolean> {
+    const { store } = this.deps.whatsapp;
+    const shown = store.askShown(account, ask.key) ?? store.askShown(account, ask.key + PRIVATE);
+    return (shown && shown.last >= since) || this.trySend(account, ask);
+  }
+
+  private isPrivate(account: string, ask: PendingWhatsAppAsk): boolean {
+    const { store, whatsapp } = this.deps;
+    if (whatsapp.store.hasAsk(account, ask.key + PRIVATE)) return true;
+    const raisedBy = store.db
+      .prepare(
+        'SELECT rootRunId FROM runs WHERE chatId=? AND created<=? ORDER BY created DESC, rowid DESC LIMIT 1',
+      )
+      .get(ask.chatId, ask.createdAt || Date.now()) as { rootRunId: string } | undefined;
+    return [raisedBy, store.latestRun?.(ask.chatId)].some(
+      (run) => run && store.readLabels?.(run.rootRunId)?.confidentiality === 'secret',
+    );
+  }
+
+  private async sendAsk(account: string, ask: PendingWhatsAppAsk): Promise<void> {
+    const { whatsapp } = this.deps;
+    const target = {
+      botId: ask.botId,
+      botName: ask.botName,
+      chatId: ask.chatId,
+      runId: `wa-ask-${ask.kind}-${ask.id}`,
+    };
+    const hidden = this.isPrivate(account, ask);
+    const body = (hidden ? formatPrivateAsk : formatPendingAsk)(ask, this.deps.botUrl(ask.botId));
+    const remember = (waMessageId: string, poll: string | null) =>
+      whatsapp.store.recordAsk(
+        account,
+        {
+          waMessageId,
+          askKey: hidden ? `${ask.key}${PRIVATE}` : ask.key,
+          chatId: ask.chatId,
+          body,
+          poll,
+        },
+        Date.now(),
+      );
+    if (!hidden && isPollable(ask)) {
+      const poll = await whatsapp
+        .sendPollToOwner(account, { question: ask.body, options: ask.options, ...target })
+        .catch((error: unknown) => {
+          if (isOffline(error)) throw error;
+          return null;
+        });
+      if (poll) {
+        remember(poll.id, poll.message);
+        return;
       }
     }
-    return fresh;
+    const receipt = await whatsapp.sendToOwner(account, {
+      message: body,
+      ...target,
+      includeLink: false,
+      priority: 'reply',
+    });
+    for (const waMessageId of receipt.messageIds) remember(waMessageId, null);
+  }
+
+  async retireDecidedAsks(account: string): Promise<void> {
+    const { whatsapp } = this.deps;
+    const open = whatsapp.store.openAsks(account);
+    if (!open.length && !this.refused.size) return;
+    const pending = new Set(this.listPending(account).map((ask) => ask.key));
+    for (const key of this.refused.keys())
+      if (key.startsWith(`${account}:`) && !pending.has(key.slice(account.length + 1)))
+        this.refused.delete(key);
+    for (const row of open) {
+      if (pending.has(row.askKey.replace(PRIVATE, ''))) continue;
+      whatsapp.store.settleAsk(account, row.askKey);
+      if (row.poll || !row.body || Date.now() - row.createdAt > EDIT_WINDOW_MS) continue;
+      await this.closeAskMessage(account, row.waMessageId, row.body, 'No longer waiting.');
+    }
+  }
+
+  private async closeAskMessage(
+    account: string,
+    waMessageId: string,
+    body: string,
+    outcome: string,
+  ): Promise<void> {
+    await this.deps.whatsapp
+      .editMessage(account, waMessageId, `${body.split('\n')[0]}\n*${outcome}*`)
+      .catch(() => {});
+  }
+
+  private askOf(account: string, waMessageId: string): PendingWhatsAppAsk | null {
+    const row = this.deps.whatsapp.store.ask(account, waMessageId);
+    if (!row) return null;
+    return (
+      this.listPending(account, row.chatId).find(
+        (ask) => ask.decidable && ask.key === row.askKey,
+      ) ?? null
+    );
+  }
+
+  isAskMessage(account: string, waMessageId: string): boolean {
+    const row = this.deps.whatsapp.store.ask(account, waMessageId);
+    return Boolean(row && !row.askKey.startsWith(BOT_POLL));
+  }
+
+  async tryReaction(
+    account: string,
+    waMessageId: string,
+    emoji: string,
+    onContinued?: (input: AskContinued) => void,
+  ): Promise<boolean> {
+    const approve = APPROVE_REACTION.test(emoji);
+    if (!approve && !DENY_REACTION.test(emoji)) return false;
+    const target = this.askOf(account, waMessageId);
+    if (!target) return this.explainClosed(account, waMessageId);
+    if (target.kind === 'intent') {
+      await this.deps.whatsapp.sendToOwner(account, {
+        message: 'That one is a question. Tap an option, or swipe-reply with your answer.',
+        priority: 'reply',
+        includeLink: false,
+      });
+      return true;
+    }
+    await this.decide(account, target, { approve }, onContinued);
+    return true;
+  }
+
+  private async explainClosed(account: string, waMessageId: string): Promise<boolean> {
+    const row = this.deps.whatsapp.store.ask(account, waMessageId);
+    if (!row || row.askKey.startsWith(BOT_POLL)) return false;
+    const key = row.askKey.replace(PRIVATE, '');
+    const open = this.listPending(account, row.chatId).find((ask) => ask.key === key);
+    const url = open ? this.deps.botUrl(open.botId) : null;
+    const where = url ? `Open Botroom to finish it: ${url}` : 'Open Botroom to finish it.';
+    const why = row.askKey.endsWith(PRIVATE) ? 'It involves secret information. ' : '';
+    await this.deps.whatsapp.sendToOwner(account, {
+      message: open
+        ? `That one cannot be decided in WhatsApp. ${why}${where}`
+        : 'That one is already settled, so nothing changed.',
+      priority: 'reply',
+      includeLink: false,
+    });
+    return true;
+  }
+
+  async tryVote(
+    account: string,
+    waMessageId: string,
+    options: readonly string[],
+    onContinued?: (input: AskContinued) => void,
+  ): Promise<boolean> {
+    const target = this.askOf(account, waMessageId);
+    const answer = options[0];
+    if (target?.kind !== 'intent' || !answer || !target.options.includes(answer)) return false;
+    await this.decide(account, target, { answer }, onContinued);
+    return true;
   }
 
   async tryHandleReply(
     event: WhatsAppOwnerInboundEvent,
-    options: {
-      routedChatId?: string;
-      onContinued?: (input: {
-        account: string;
-        chatId: string;
-        botId: string;
-        botName: string;
-        priorRunId: string | null;
-      }) => void;
-    } = {},
+    options: DecisionOptions = {},
   ): Promise<boolean> {
     const text = event.text.trim();
-    if (!text) return false;
+    if (!text || event.forwarded) return false;
+    const quoted = event.quotedMessageId ? this.askOf(event.account, event.quotedMessageId) : null;
+    const sentAt = event.sentAt ?? Infinity;
+    const { store } = this.deps.whatsapp;
+    const shown = (ask: PendingWhatsAppAsk) => store.askShown(event.account, ask.key);
+    const isLast = (ask: PendingWhatsAppAsk) =>
+      (shown(ask)?.last ?? Infinity) <= sentAt && !store.saidAfterAsk(event.account, ask.key);
+    const candidates = this.listPending(event.account).filter(
+      (ask) => ask.decidable && (shown(ask)?.first ?? Infinity) <= sentAt,
+    );
+    const isBinary = APPROVE_RE.test(text) || DENY_RE.test(text);
+    const optionOf = (ask: PendingWhatsAppAsk): string | null => {
+      if (/^[1-9]\d*$/.test(text)) return ask.options[Number(text) - 1] ?? null;
+      const said = text.replace(/[.!]$/, '').toLowerCase();
+      return ask.options.find((option) => option.toLowerCase() === said) ?? null;
+    };
 
-    const quotedTracked = event.quotedMessageId
-      ? (this.sentByMessageId.get(event.quotedMessageId) ?? null)
-      : null;
-
-    const pendingAll = this.listPending(event.account);
-    const decidableAll = pendingAll.filter((ask) => ask.decidable);
-    if (!decidableAll.length) return false;
-
-    let target: PendingWhatsAppAsk | null = null;
-    if (quotedTracked) {
-      target =
-        decidableAll.find(
-          (ask) => ask.kind === quotedTracked.kind && ask.id === quotedTracked.id,
-        ) ?? null;
-    }
-
-    const isBinaryDecision = APPROVE_RE.test(text) || DENY_RE.test(text);
-    const isCancel = CANCEL_RE.test(text);
-    const isOptionNumber = /^[1-9]\d*$/.test(text);
-
+    let target = quoted;
+    if (!quoted && event.quotedMessageId)
+      return isBinary && this.explainClosed(event.account, event.quotedMessageId);
     if (!target) {
-      const scoped = options.routedChatId
-        ? decidableAll.filter((ask) => ask.chatId === options.routedChatId)
-        : [];
-      const candidates = scoped.length ? scoped : decidableAll;
+      if (event.late || !candidates.length) return false;
       if (candidates.length === 1) {
         const only = candidates[0]!;
-        if (only.kind === 'intent') {
-          if (isCancel || (isOptionNumber && Number(text) <= only.options.length)) {
-            target = only;
-          }
-        } else if (isBinaryDecision) {
-          target = only;
-        }
-      } else if (candidates.length > 1 && isBinaryDecision) {
-        const lines = [
-          'You have more than one pending approval. Swipe-reply to the one you mean, or send */pending* to see them:',
-          ...candidates.slice(0, 5).map((ask, idx) => `${idx + 1}. [${ask.botName}] ${ask.body}`),
-        ];
+        const current = isLast(only);
+        const answers =
+          only.kind === 'intent'
+            ? current && (CANCEL_RE.test(text) || optionOf(only) !== null)
+            : isBinary && (current || DIRECT_RE.test(text));
+        if (answers) target = only;
+      } else if (isBinary && !options.spoken && (DIRECT_RE.test(text) || candidates.some(isLast))) {
         await this.deps.whatsapp.sendToOwner(event.account, {
-          message: lines.join('\n'),
+          message: [
+            'More than one thing is waiting for you. Swipe-reply to the one you mean:',
+            ...candidates.slice(0, 5).map((ask) => `- ${ask.botName}: ${ask.body}`),
+          ].join('\n'),
           priority: 'reply',
           includeLink: false,
         });
         return true;
       }
     }
-
     if (!target) return false;
+    if (target.kind !== 'intent') {
+      if (options.spoken || !isBinary) return false;
+      await this.decide(
+        event.account,
+        target,
+        { approve: APPROVE_RE.test(text) },
+        options.onContinued,
+      );
+      return true;
+    }
+    await this.decide(
+      event.account,
+      target,
+      CANCEL_RE.test(text) ? { cancel: true } : { answer: optionOf(target) ?? text },
+      options.onContinued,
+    );
+    return true;
+  }
 
+  private async decide(
+    account: string,
+    target: PendingWhatsAppAsk,
+    decision: { approve?: boolean; answer?: string; cancel?: boolean },
+    onContinued?: (input: AskContinued) => void,
+  ): Promise<void> {
     const priorRunId = this.deps.store.latestRun?.(target.chatId)?.id ?? null;
 
-    try {
-      let continued = false;
-      let confirmation = '';
-      if (target.kind === 'intent') {
-        const question = this.deps.interactions?.question(target.id);
-        if (!question || question.status !== 'pending') {
-          await this.deps.whatsapp.sendToOwner(event.account, {
-            message: 'That question is no longer pending.',
-            botId: target.botId,
-            botName: target.botName,
-            priority: 'reply',
-            includeLink: false,
-          });
-          return true;
-        }
-        if (isCancel) {
-          this.deps.interactions!.updateQuestion({
-            id: question.id,
-            chatId: question.chatId,
-            fingerprint: question.fingerprint,
-            expectedRevision: question.revision,
-            action: 'cancel',
-          });
-          confirmation = 'Question cancelled.';
-        } else {
-          let answer = text;
-          if (isOptionNumber) {
-            const idx = Number(text) - 1;
-            if (idx >= 0 && idx < target.options.length) {
-              answer = target.options[idx]!;
-            }
-          }
-          this.deps.interactions!.updateQuestion({
-            id: question.id,
-            chatId: question.chatId,
-            fingerprint: question.fingerprint,
-            expectedRevision: question.revision,
-            action: 'answer',
-            answer,
-          });
-          continued = true;
-          confirmation = `Answered “${answer}”. Continuing now...`;
-        }
-      } else {
-        if (!isBinaryDecision) return false;
-        const approved = APPROVE_RE.test(text);
-        if (target.kind === 'policy') {
-          const card = this.deps.policy?.card(target.id);
-          if (!card || card.status !== 'pending') {
-            await this.deps.whatsapp.sendToOwner(event.account, {
-              message: 'That approval is no longer pending.',
-              botId: target.botId,
-              botName: target.botName,
-              priority: 'reply',
-              includeLink: false,
-            });
-            return true;
-          }
-          this.deps.policy!.decideCard(
-            { id: card.id, fingerprint: card.fingerprint, decision: approved ? 'allow' : 'deny' },
-            event.account,
-          );
-        } else if (target.kind === 'approval') {
-          const approval = this.deps.execution?.approval(target.id);
-          if (!approval || approval.status !== 'pending') {
-            await this.deps.whatsapp.sendToOwner(event.account, {
-              message: 'That computer approval is no longer pending.',
-              botId: target.botId,
-              botName: target.botName,
-              priority: 'reply',
-              includeLink: false,
-            });
-            return true;
-          }
-          this.deps.execution!.decideApproval({
-            id: approval.id,
-            fingerprint: approval.fingerprint,
-            decision: approved ? 'approve' : 'deny',
-          });
-        } else if (target.kind === 'schedule') {
-          this.deps.automation?.decide(target.id, approved, event.account);
-        } else if (target.kind === 'schedule-change') {
-          this.deps.automation?.decideChanges({
-            id: target.id,
-            approved,
-            account: event.account,
-          });
-        }
-        continued = approved && (target.kind === 'policy' || target.kind === 'approval');
-        confirmation = approved
-          ? continued
-            ? 'Approved. Continuing now...'
-            : 'Approved.'
-          : 'Denied.';
-      }
-
-      this.notifiedKeys.delete(target.key);
-      this.deps.wakeContinuations?.();
-      await this.deps.whatsapp.sendToOwner(event.account, {
-        message: confirmation,
+    const say = (message: string, link = false) =>
+      this.deps.whatsapp.sendToOwner(account, {
+        message,
         botId: target.botId,
         botName: target.botName,
         chatId: target.chatId,
         runId: `wa-decision-${target.kind}-${target.id}`,
-        priority: 'ack',
-        includeLink: false,
+        chatUrl: link ? this.deps.botUrl(target.botId) : null,
+        includeLink: link,
+        priority: 'reply',
       });
-      if (continued) {
-        options.onContinued?.({
-          account: event.account,
+    try {
+      const outcome = this.apply(account, target, decision);
+      if (!outcome) {
+        await say(
+          target.kind === 'intent'
+            ? 'That question is no longer waiting for an answer.'
+            : 'That approval is no longer waiting for you.',
+        );
+        return;
+      }
+      const rows = this.deps.whatsapp.store
+        .openAsks(account)
+        .filter((row) => row.askKey === target.key);
+      this.deps.whatsapp.store.settleAsk(account, target.key);
+      this.deps.wakeContinuations?.();
+      const editable = rows.filter(
+        (row) => row.body && !row.poll && Date.now() - row.createdAt <= EDIT_WINDOW_MS,
+      );
+      for (const row of editable)
+        await this.closeAskMessage(account, row.waMessageId, row.body!, outcome.label);
+      if (!editable.length && !rows.some((row) => row.poll))
+        await say(`*${outcome.label}:* ${target.body}`).catch(() => {});
+      if (outcome.continues)
+        onContinued?.({
+          account,
           chatId: target.chatId,
           botId: target.botId,
           botName: target.botName,
           priorRunId,
         });
-      }
-      return true;
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       this.deps.store.log(target.chatId, 'whatsapp', `WhatsApp card decision failed: ${detail}`);
-      await this.deps.whatsapp.sendToOwner(event.account, {
-        message: `Could not apply that decision: ${detail}`,
-        botId: target.botId,
-        botName: target.botName,
-        chatId: target.chatId,
-        chatUrl: this.deps.botUrl(target.botId),
-        includeLink: true,
-        priority: 'reply',
-      });
-      return true;
+      await say(
+        `Could not apply that decision: ${plainReason(detail) ?? 'Open Botroom and decide it there.'}`,
+        true,
+      );
     }
   }
 
-  private rememberSentAsk(waMessageId: string, ask: PendingWhatsAppAsk): void {
-    this.sentByMessageId.set(waMessageId, {
-      kind: ask.kind,
-      id: ask.id,
-      chatId: ask.chatId,
-      botId: ask.botId,
-      botName: ask.botName,
-    });
-    if (this.sentByMessageId.size > MAX_TRACKED_ASKS) {
-      const oldest = this.sentByMessageId.keys().next().value;
-      if (oldest) this.sentByMessageId.delete(oldest);
+  private apply(
+    account: string,
+    target: PendingWhatsAppAsk,
+    {
+      approve = false,
+      answer,
+      cancel = false,
+    }: { approve?: boolean; answer?: string; cancel?: boolean },
+  ): { label: string; continues: boolean } | null {
+    if (target.kind === 'intent') {
+      const question = this.deps.interactions?.question(target.id);
+      if (!question || question.status !== 'pending') return null;
+      this.deps.interactions!.updateQuestion({
+        id: question.id,
+        chatId: question.chatId,
+        fingerprint: question.fingerprint,
+        expectedRevision: question.revision,
+        ...(cancel ? { action: 'cancel' as const } : { action: 'answer' as const, answer }),
+      });
+      return cancel
+        ? { label: 'Cancelled', continues: false }
+        : { label: `Answered: ${answer}`, continues: true };
     }
+    if (target.kind === 'policy') {
+      const card = this.deps.policy?.card(target.id);
+      if (!card || card.status !== 'pending') return null;
+      this.deps.policy!.decideCard(
+        {
+          id: card.id,
+          fingerprint: card.fingerprint,
+          decision: approve ? 'allow' : 'deny',
+        },
+        account,
+      );
+    } else if (target.kind === 'approval') {
+      const approval = this.deps.execution?.approval(target.id);
+      if (!approval || approval.status !== 'pending') return null;
+      this.deps.execution!.decideApproval({
+        id: approval.id,
+        fingerprint: approval.fingerprint,
+        decision: approve ? 'approve' : 'deny',
+      });
+    } else if (target.kind === 'schedule') {
+      this.deps.automation?.decide(target.id, approve, account);
+    } else {
+      this.deps.automation?.decideChanges({
+        id: target.id,
+        approved: approve,
+        account,
+      });
+    }
+    return {
+      label: approve ? 'Approved' : 'Denied',
+      continues: approve && (target.kind === 'policy' || target.kind === 'approval'),
+    };
   }
 }

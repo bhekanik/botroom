@@ -3,6 +3,7 @@ import { phoneDigits, toWhatsAppJid } from './phone.ts';
 import type { WhatsAppStore } from './store.ts';
 import type {
   WhatsAppConnectionStatus,
+  WhatsAppInboundAction,
   WhatsAppInboundMessage,
   WhatsAppPairingMode,
   WhatsAppTransport,
@@ -39,6 +40,9 @@ export class WhatsAppSessionManager {
   private readonly now: () => number;
   private readonly emit: (account: string) => void;
   private readonly onInbound: (account: string, message: WhatsAppInboundMessage) => void;
+  private readonly onAction: (account: string, action: WhatsAppInboundAction) => void;
+  private readonly onOpened: (account: string) => void;
+  private readonly loadMessage: (account: string, waMessageId: string) => string | null;
   private readonly makeError: (message: string, status: number, code?: string) => Error;
   private readonly log: (message: string) => void;
   private closed = false;
@@ -50,6 +54,9 @@ export class WhatsAppSessionManager {
     now: () => number;
     emit: (account: string) => void;
     onInbound: (account: string, message: WhatsAppInboundMessage) => void;
+    onAction: (account: string, action: WhatsAppInboundAction) => void;
+    onOpened: (account: string) => void;
+    loadMessage: (account: string, waMessageId: string) => string | null;
     makeError: (message: string, status: number, code?: string) => Error;
     log?: (message: string) => void;
   }) {
@@ -59,6 +66,9 @@ export class WhatsAppSessionManager {
     this.now = options.now;
     this.emit = options.emit;
     this.onInbound = options.onInbound;
+    this.onAction = options.onAction;
+    this.onOpened = options.onOpened;
+    this.loadMessage = options.loadMessage;
     this.makeError = options.makeError;
     this.log = options.log ?? (() => {});
   }
@@ -160,6 +170,7 @@ export class WhatsAppSessionManager {
         saveCreds: authBundle.saveCreds,
         pairingPhoneDigits:
           options.pairing && options.pairingBotPhone ? phoneDigits(options.pairingBotPhone) : null,
+        loadMessage: (waMessageId) => this.loadMessage(account, waMessageId),
         handlers: {
           onQr: (qr) => {
             if (this.closed || rt.generation !== generation) return;
@@ -209,7 +220,12 @@ export class WhatsAppSessionManager {
               this.store.clearAuthState(account);
               this.store.upsertConnection(
                 account,
-                { status: 'error', botPhone: null, botJid: null, lastError: selfMsg },
+                {
+                  status: 'error',
+                  botPhone: null,
+                  botJid: null,
+                  lastError: selfMsg,
+                },
                 this.now(),
               );
               this.rejectWaiters(rt, this.makeError(selfMsg, 400, 'self_pairing'));
@@ -237,6 +253,7 @@ export class WhatsAppSessionManager {
             );
             this.resolveWaiters(rt);
             this.emit(account);
+            this.onOpened(account);
             if (existing?.ownerPhone) {
               void rt.session?.warmLid?.(toWhatsAppJid(existing.ownerPhone)).catch(() => {});
             }
@@ -266,6 +283,10 @@ export class WhatsAppSessionManager {
           onInboundMessage: (message) => {
             if (this.closed || rt.generation !== generation) return;
             this.onInbound(account, message);
+          },
+          onInboundAction: (action) => {
+            if (this.closed || rt.generation !== generation) return;
+            this.onAction(account, action);
           },
         },
       });
@@ -355,7 +376,12 @@ export class WhatsAppSessionManager {
       const message = 'WhatsApp logged out this linked device. Pair it again in Settings.';
       this.store.upsertConnection(
         account,
-        { status: 'logged_out', botPhone: null, botJid: null, lastError: message },
+        {
+          status: 'logged_out',
+          botPhone: null,
+          botJid: null,
+          lastError: message,
+        },
         this.now(),
       );
       this.rejectWaiters(rt, this.makeError(message, 503));

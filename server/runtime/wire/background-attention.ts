@@ -83,7 +83,7 @@ export function wireAttention(before: BackgroundInput, late: Late, extra: Extra)
         const view = interactions.question(row.id);
         if (view?.status === 'pending') {
           const current = view.questions?.[view.step] ?? view.questions?.[0];
-          const options = extractQuestionOptions(current?.options);
+          const options = extractQuestionOptions(current?.options, { count: 12, chars: 100 });
           pending.push({
             id: row.id,
             chatId: row.chatId,
@@ -250,6 +250,7 @@ export function wireAttention(before: BackgroundInput, late: Late, extra: Extra)
             chatId: row.chatId,
             kind: 'input',
             target: `schedule-${row.id}`,
+            ...(row.proposedAt ? { proposedAt: row.proposedAt } : {}),
             body: formatNotificationBody(row.prompt) ?? null,
             expiresAt:
               occurrences.length === 1 && Number.isFinite(occurrences[0])

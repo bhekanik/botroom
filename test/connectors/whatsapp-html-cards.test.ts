@@ -170,7 +170,6 @@ describe('WhatsApp show_html visual card delivery', () => {
       now: () => Date.now(),
       multiSlicePollMs: 5,
       multiSliceMaxWaitMs: 50,
-      continuationWaitMs: 50,
     });
 
     await deliverer.deliverRunReply({
@@ -180,7 +179,6 @@ describe('WhatsApp show_html visual card delivery', () => {
       rootRunId: 'run-duck',
       primaryRunId: 'run-duck',
       sliceIds: ['run-duck'],
-      startedAt: Date.now() - 1000,
       preAskKeys: new Set(),
     });
 
@@ -237,7 +235,6 @@ describe('WhatsApp show_html visual card delivery', () => {
       now: () => Date.now(),
       multiSlicePollMs: 5,
       multiSliceMaxWaitMs: 50,
-      continuationWaitMs: 50,
     });
 
     await interactiveDeliverer.deliverRunReply({
@@ -247,7 +244,6 @@ describe('WhatsApp show_html visual card delivery', () => {
       rootRunId: 'run-calc',
       primaryRunId: 'run-calc',
       sliceIds: ['run-calc'],
-      startedAt: Date.now() - 1000,
       preAskKeys: new Set(),
     });
     assert.equal(interactive.fake.sentMedia.length, 0);
@@ -295,7 +291,6 @@ describe('WhatsApp show_html visual card delivery', () => {
       now: () => Date.now(),
       multiSlicePollMs: 5,
       multiSliceMaxWaitMs: 50,
-      continuationWaitMs: 50,
     });
     await fallbackDeliverer.deliverRunReply({
       account: 'owner',
@@ -304,7 +299,6 @@ describe('WhatsApp show_html visual card delivery', () => {
       rootRunId: 'run-fb',
       primaryRunId: 'run-fb',
       sliceIds: ['run-fb'],
-      startedAt: Date.now() - 1000,
       preAskKeys: new Set(),
     });
     assert.equal(failing.fake.sentText.length, 1);
@@ -334,7 +328,6 @@ describe('WhatsApp show_html visual card delivery', () => {
       now: () => Date.now(),
       multiSlicePollMs: 5,
       multiSliceMaxWaitMs: 50,
-      continuationWaitMs: 50,
     });
     const deliver = () =>
       deliverer.deliverRunReply({
@@ -344,18 +337,13 @@ describe('WhatsApp show_html visual card delivery', () => {
         rootRunId: 'run-ack',
         primaryRunId: 'run-ack',
         sliceIds: ['run-ack'],
-        startedAt: Date.now() - 1000,
         preAskKeys: new Set(),
         acknowledgement: line,
       });
-    await deliver();
-    assert.equal(fake.sentText.length, 0);
+    assert.equal(await deliver(), 'asked');
     asked = 0;
-    await deliver();
-    assert.deepEqual(
-      fake.sentText.map((sent) => sent.text),
-      ['[PA]\nDone. Open Botroom to review.'],
-    );
+    assert.equal(await deliver(), 'nothing');
+    assert.equal(fake.sentText.length, 0);
     await whatsapp.close();
   });
 

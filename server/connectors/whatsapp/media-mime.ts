@@ -86,6 +86,7 @@ export function classifyWhatsAppMediaKind(
   const base = mime.split(';')[0]!.trim().toLowerCase();
   if (IMAGE_MIMES.has(base) && byteLength <= WHATSAPP_MAX_IMAGE_BYTES) return 'image';
   if (AUDIO_MIMES.has(base)) return 'audio';
+  if (base === 'video/mp4' && byteLength <= WHATSAPP_MAX_IMAGE_BYTES) return 'video';
   return 'document';
 }
 

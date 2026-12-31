@@ -65,6 +65,7 @@ test('a missing-timezone card survives service recreation and saves/continues in
     timezone: 'Europe/London',
   });
   assert.equal(f.automation.proposals()[0]!.prompt, 'Brush my teeth');
+  assert.ok(Number.isFinite(f.automation.proposals()[0]!.proposedAt));
   assert.equal(result.proposalId, f.automation.proposals()[0]!.id);
   assert.equal(
     f.cards.answer({ id: card.id, chatId: 'one', timezone: 'Europe/London' }).proposalId,

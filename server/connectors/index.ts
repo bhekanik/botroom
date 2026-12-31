@@ -17,8 +17,11 @@ export {
   markdownToWhatsApp,
   normalizeWhatsAppPhone,
   resolveBotAddressing,
+  toWhatsAppJid,
 } from './whatsapp/phone.ts';
 export type { BotAddressCandidate } from './whatsapp/phone.ts';
+export { acknowledgementMark, BOT_POLL, runOfMark, toolMark } from './whatsapp/run-marks.ts';
+export type { WhatsAppTurnRow } from './whatsapp/turn-store.ts';
 export type {
   WhatsAppConnectionStatus,
   WhatsAppInboundMedia,
@@ -26,8 +29,10 @@ export type {
   WhatsAppOptions,
   WhatsAppOutboundMediaKind,
   WhatsAppOutboundMediaPayload,
+  WhatsAppOwnerAction,
   WhatsAppOwnerInboundEvent,
   WhatsAppPairingMode,
+  WhatsAppQuote,
   WhatsAppSendInput,
   WhatsAppSendMediaInput,
   WhatsAppSendMediaResult,
@@ -36,6 +41,7 @@ export type {
   WhatsAppSettingsView,
   WhatsAppTransport,
   WhatsAppTransportConnectOptions,
+  WhatsAppVoiceReplies,
   WhatsAppTransportHandlers,
   WhatsAppTransportSession,
 } from './whatsapp/types.ts';

@@ -15,7 +15,7 @@ import {
   PARTIAL,
   unclassifiedTables,
 } from '../../server/conversation/conversation-clear.ts';
-import { KEPT } from '../../server/store/table-classification.ts';
+import { KEPT } from '../../server/store/conversation-kept-tables.ts';
 import { ctx, LUNA, scripted, until } from '../support/message-actions-fixture.ts';
 import { fake } from '../support/fake.ts';
 import type { AddressInfo } from 'node:net';

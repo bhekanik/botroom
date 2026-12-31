@@ -8,6 +8,8 @@ public struct WhatsAppSettings: Equatable, Sendable, Decodable {
   public let ownerPhone: String?
   public let botPhone: String?
   public let defaultBotId: String?
+  public let voiceReplies: String?
+  public let followUps: Bool?
   public let qr: String?
   public let pairingCode: String?
   public let pairingMode: String?
@@ -151,6 +153,14 @@ private struct WhatsAppDefaultBotBody: Encodable, Sendable {
   }
 }
 
+private struct WhatsAppVoiceRepliesBody: Encodable, Sendable {
+  let voiceReplies: String
+}
+
+private struct WhatsAppFollowUpsBody: Encodable, Sendable {
+  let followUps: Bool
+}
+
 private struct WhatsAppDisconnectBody: Encodable, Sendable {
   let logout: Bool
 }
@@ -161,6 +171,8 @@ public final class WhatsAppStore {
     public static let pair = "pair"
     public static let recipient = "recipient"
     public static let defaultBot = "defaultBot"
+    public static let voiceReplies = "voiceReplies"
+    public static let followUps = "followUps"
     public static let test = "test"
     public static let disconnect = "disconnect"
   }
@@ -221,6 +233,28 @@ public final class WhatsAppStore {
       .service("/api/v1/whatsapp/recipient", WhatsAppDefaultBotBody(defaultBotId: target))
     ) { _, now in
       now.defaultBotId == target
+    }
+  }
+
+  @discardableResult
+  public func updateVoiceReplies(_ choice: String) async -> Bool {
+    testSentMessage = nil
+    return await page.change(
+      Key.voiceReplies,
+      .service("/api/v1/whatsapp/recipient", WhatsAppVoiceRepliesBody(voiceReplies: choice))
+    ) { _, now in
+      now.voiceReplies == choice
+    }
+  }
+
+  @discardableResult
+  public func updateFollowUps(_ enabled: Bool) async -> Bool {
+    testSentMessage = nil
+    return await page.change(
+      Key.followUps,
+      .service("/api/v1/whatsapp/recipient", WhatsAppFollowUpsBody(followUps: enabled))
+    ) { _, now in
+      now.followUps == enabled
     }
   }
 

@@ -57,7 +57,11 @@ export function jidToPhone(jid: string | null | undefined): string | null {
 
 export function formatWhatsAppMessage(
   text: string,
-  options: { botName?: string | null; chatUrl?: string | null; includeLink?: boolean },
+  options: {
+    botName?: string | null;
+    chatUrl?: string | null;
+    includeLink?: boolean;
+  },
 ): string {
   const formattedBody = markdownToWhatsApp(text);
   const botLabel = options.botName?.trim() || '';
@@ -93,8 +97,8 @@ export function resolveBotAddressing(
   for (const entry of entries) {
     if (lower.startsWith(`@${entry.lower}`)) {
       const boundary = trimmed.slice(1 + entry.name.length);
-      if (!boundary || /^[\s,:;-]/.test(boundary)) {
-        const cleaned = boundary.replace(/^[\s,:;-]+/, '').trim();
+      if (!boundary || /^[\s,.:;!?-]/.test(boundary)) {
+        const cleaned = boundary.replace(/^[\s,.:;!?-]+/, '').trim();
         return { botId: entry.id, text: cleaned || trimmed };
       }
     }

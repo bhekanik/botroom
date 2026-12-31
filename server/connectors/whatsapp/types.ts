@@ -25,12 +25,33 @@ export type WhatsAppConnectionStatus =
 
 export type WhatsAppPairingMode = 'qr' | 'code';
 
+export type WhatsAppVoiceReplies = 'auto' | 'always' | 'never';
+
+export type WhatsAppQuote = { waMessageId: string; text: string };
+
+export type WhatsAppPlace = {
+  latitude: number;
+  longitude: number;
+  name?: string | null;
+  address?: string | null;
+};
+
+export type WhatsAppContactCard = {
+  name: string;
+  phone: string;
+  organization?: string | null;
+};
+
 export type WhatsAppConnectionRow = {
   account: string;
   ownerPhone: string;
   botPhone: string | null;
   botJid: string | null;
   defaultBotId: string | null;
+  voiceReplies: WhatsAppVoiceReplies;
+  followUps: boolean;
+  linkedAt: number | null;
+  welcomedAt: number | null;
   status: WhatsAppConnectionStatus;
   lastError: string | null;
   lastConnectedAt: number | null;
@@ -46,6 +67,8 @@ export type WhatsAppSettingsView = {
   ownerPhone: string | null;
   botPhone: string | null;
   defaultBotId: string | null;
+  voiceReplies: WhatsAppVoiceReplies;
+  followUps: boolean;
   qr: string | null;
   pairingCode: string | null;
   pairingMode: WhatsAppPairingMode | null;
@@ -65,9 +88,10 @@ export type WhatsAppSendInput = {
   includeLink?: boolean;
   runId?: string | null;
   priority?: WhatsAppSendPriority;
+  quote?: WhatsAppQuote | null;
 };
 
-export type WhatsAppOutboundMediaKind = 'image' | 'document' | 'audio';
+export type WhatsAppOutboundMediaKind = 'image' | 'document' | 'audio' | 'video';
 
 export type WhatsAppOutboundMediaPayload = {
   kind: WhatsAppOutboundMediaKind;
@@ -89,6 +113,8 @@ export type WhatsAppSendMediaInput = {
   includeLink?: boolean;
   runId?: string | null;
   priority?: WhatsAppSendPriority;
+  quote?: WhatsAppQuote | null;
+  introduced?: boolean;
 };
 
 export type WhatsAppSendMediaResult = {
@@ -110,11 +136,28 @@ export type WhatsAppSendResult = {
   messageIds: string[];
 };
 
+export type WhatsAppPoll = { question: string; options: string[] };
+
+export type WhatsAppCard =
+  | { place: WhatsAppPlace }
+  | { contact: WhatsAppContactCard }
+  | { poll: WhatsAppPoll };
+
+export type WhatsAppPollInput = WhatsAppPoll & {
+  priority?: WhatsAppSendPriority;
+  botId?: string | null;
+  botName?: string | null;
+  chatId?: string | null;
+  runId?: string | null;
+};
+
 export type WhatsAppInboundMedia = {
-  kind: 'audio' | 'image' | 'document' | 'unsupported';
+  kind: 'audio' | 'image' | 'document' | 'video' | 'sticker' | 'unsupported';
   mime: string | null;
   fileName: string | null;
   caption: string;
+  seconds?: number | null;
+  preview?: Buffer | null;
   download?: () => Promise<Buffer>;
 };
 
@@ -125,8 +168,28 @@ export type WhatsAppInboundMessage = {
   text: string;
   quotedMessageId: string | null;
   quotedText?: string | null;
+  quotedMedia?: WhatsAppInboundMedia | null;
+  forwarded?: boolean;
   media?: WhatsAppInboundMedia | null;
   timestampMs: number | null;
+};
+
+export type WhatsAppInboundActionKind =
+  | { kind: 'reaction'; targetId: string; emoji: string }
+  | { kind: 'edit'; targetId: string; text: string }
+  | { kind: 'delete'; targetId: string }
+  | { kind: 'vote'; targetId: string; options: string[] }
+  | { kind: 'call'; callId: string };
+
+export type WhatsAppInboundAction = WhatsAppInboundActionKind & {
+  senderJid: string;
+  senderPhone: string | null;
+  timestampMs: number | null;
+};
+
+export type WhatsAppOwnerAction = WhatsAppInboundActionKind & {
+  account: string;
+  sentAt: number;
 };
 
 export type WhatsAppOwnerInboundEvent = {
@@ -137,7 +200,12 @@ export type WhatsAppOwnerInboundEvent = {
   text: string;
   quotedMessageId: string | null;
   quotedText: string | null;
+  quotedMedia?: WhatsAppInboundMedia | null;
+  forwarded?: boolean;
   media: WhatsAppInboundMedia | null;
+  sentAt?: number;
+  late?: boolean;
+  forBot?: string;
 };
 
 export type WhatsAppDisconnectKind =
@@ -159,11 +227,24 @@ export type WhatsAppTransportHandlers = {
   onDecryptError: () => void;
   onLog?: (text: string) => void;
   onInboundMessage?: (message: WhatsAppInboundMessage) => void;
+  onInboundAction?: (action: WhatsAppInboundAction) => void;
 };
 
 export type WhatsAppTransportSession = {
-  sendText: (jid: string, text: string) => Promise<string | null>;
-  sendMedia?: (jid: string, media: WhatsAppOutboundMediaPayload) => Promise<string | null>;
+  sendText: (jid: string, text: string, quote?: WhatsAppQuote | null) => Promise<string | null>;
+  sendMedia?: (
+    jid: string,
+    media: WhatsAppOutboundMediaPayload,
+    quote?: WhatsAppQuote | null,
+  ) => Promise<string | null>;
+  sendPoll?: (
+    jid: string,
+    poll: { question: string; options: string[] },
+  ) => Promise<{ id: string; message: string } | null>;
+  sendLocation?: (jid: string, place: WhatsAppPlace) => Promise<string | null>;
+  sendContact?: (jid: string, contact: WhatsAppContactCard) => Promise<string | null>;
+  declineCall?: (callId: string, from: string) => Promise<void>;
+  editText?: (jid: string, waMessageId: string, text: string) => Promise<void>;
   sendPresence?: (jid: string, state: 'composing' | 'paused') => Promise<void>;
   sendReaction?: (jid: string, waMessageId: string, emoji: string) => Promise<void>;
   markRead?: (jid: string, waMessageId: string) => Promise<void>;
@@ -177,6 +258,7 @@ export type WhatsAppTransportConnectOptions = {
   auth: AuthenticationState;
   saveCreds: () => Promise<void>;
   pairingPhoneDigits?: string | null;
+  loadMessage?: (waMessageId: string) => string | null;
   handlers: WhatsAppTransportHandlers;
 };
 

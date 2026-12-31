@@ -422,7 +422,7 @@ test('worker crash recovery marks durable receipt needs_review and never replays
   const marker = join(workspace, 'replayed');
   const input = job('crashed', [
     '-e',
-    `require('node:fs').appendFileSync(${JSON.stringify(marker)},'1');console.log('spawned');setTimeout(()=>{},500)`,
+    `require('node:fs').appendFileSync(${JSON.stringify(marker)},'1');console.log('spawned');setTimeout(()=>{},10_000)`,
   ]);
   const program = `import {WorkerAgent} from ${JSON.stringify(moduleUrl)};
     const w=new WorkerAgent(${JSON.stringify(config)},{send:m=>{if(m.eventType==='stdout')console.log('spawned')}});

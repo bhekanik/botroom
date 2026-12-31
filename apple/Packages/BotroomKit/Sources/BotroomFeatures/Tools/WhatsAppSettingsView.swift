@@ -113,6 +113,8 @@ struct WhatsAppSettingsView: View {
           WhatsAppStore.Key.pair,
           WhatsAppStore.Key.recipient,
           WhatsAppStore.Key.defaultBot,
+          WhatsAppStore.Key.voiceReplies,
+          WhatsAppStore.Key.followUps,
           WhatsAppStore.Key.test,
           WhatsAppStore.Key.disconnect,
         ]
@@ -311,6 +313,43 @@ struct WhatsAppSettingsView: View {
       .font(.footnote)
       .foregroundStyle(Palette.muted)
 
+      if let voiceReplies = value.voiceReplies {
+        Picker(
+          "Voice replies",
+          selection: Binding(
+            get: { voiceReplies },
+            set: { chosen in Task { await store.updateVoiceReplies(chosen) } }
+          )
+        ) {
+          Text("When I send a voice note").tag("auto")
+          Text("Always").tag("always")
+          Text("Never").tag("never")
+        }
+        .pickerStyle(.menu)
+        .disabled(mutating)
+        .accessibilityIdentifier("settings.whatsapp.voiceReplies")
+
+        Text("Tables, code and very long answers still arrive as text.")
+          .font(.footnote)
+          .foregroundStyle(Palette.muted)
+      }
+
+      if let followUps = value.followUps {
+        Toggle(
+          "Send later updates",
+          isOn: Binding(
+            get: { followUps },
+            set: { enabled in Task { await store.updateFollowUps(enabled) } }
+          )
+        )
+        .disabled(mutating)
+        .accessibilityIdentifier("settings.whatsapp.followUps")
+
+        Text("Reminders, scheduled results and follow-ups from bots you talk to on WhatsApp arrive there too.")
+          .font(.footnote)
+          .foregroundStyle(Palette.muted)
+      }
+
       if value.lastConnectedDate != nil || value.lastMessageDate != nil {
         VStack(alignment: .leading, spacing: 4) {
           if let connectedAt = value.lastConnectedDate {
@@ -343,7 +382,7 @@ struct WhatsAppSettingsView: View {
         Text("• Start with @BotName or swipe-reply to talk to a specific bot.")
         Text("• Send voice notes, photos, or documents straight from WhatsApp.")
         Text("• Reply approve or deny when a bot asks for confirmation.")
-        Text("• Send /bots, /pending, /default, /stop, or /help for quick controls.")
+        Text("• Send /help to see quick controls such as /stop, /pending, /voice and /updates.")
       }
       .font(.footnote)
       .foregroundStyle(Palette.muted)
