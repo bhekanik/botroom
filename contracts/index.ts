@@ -285,6 +285,7 @@ export type {
   CallEndReasonValue,
   CallRecordValue,
   CallStatusValue,
+  CallTranscriptTurnValue,
   CallTriggerValue,
 } from './schemas/calls.ts';
 export {
@@ -344,6 +345,7 @@ export {
 } from './schemas/knowledge.ts';
 export {
   APP_IDS,
+  EditorialBriefInput,
   GmailInlineImage,
   GoogleAccess,
   GoogleService,
@@ -353,6 +355,7 @@ export {
   ManagedConnections,
   gmailSendInput,
 } from './schemas/managed-connectors.ts';
+export type { EditorialBriefInputValue } from './schemas/managed-connectors.ts';
 export {
   McpHeaderEntry,
   McpServerChange,

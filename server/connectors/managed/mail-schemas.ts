@@ -133,7 +133,7 @@ export function gmailMatches(data: unknown): Matches {
       Object.entries(value).some(([key, inner]) =>
         key === 'nextPageToken' ? !!inner : token(inner),
       );
-  const messages = rows.slice(0, 25).map((raw) => {
+  const messages = rows.slice(0, 50).map((raw) => {
     const row = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
     return {
       id: GmailId.parse(row.messageId ?? row.id),
@@ -143,5 +143,5 @@ export function gmailMatches(data: unknown): Matches {
       date: clip(row.messageTimestamp ?? row.date, 100),
     };
   });
-  return { messages, hasMore: rows.length > 25 || token(data) };
+  return { messages, hasMore: rows.length > 50 || token(data) };
 }

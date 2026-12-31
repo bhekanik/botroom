@@ -65,6 +65,7 @@ export type {
 export { McpServerManager } from './mcp/mcp-servers.ts';
 export type { McpServersOptions } from './mcp/mcp-servers.ts';
 export { Mail } from './managed/mail.ts';
+export { renderEditorialBriefHtml } from './managed/brief-email.ts';
 export { GmailId } from './managed/mail-schemas.ts';
 export { MailQuery } from './managed/mxr-read.ts';
 export {
