@@ -42,22 +42,56 @@ export type CallRow = {
   engine?: string | null;
 };
 
-export const toCallRecord = (row: CallRow): CallRecordValue => ({
-  id: row.id,
-  botId: row.botId,
-  botName: row.botName,
-  chatId: row.chatId,
-  trigger: row.trigger,
-  target: row.target,
-  status: row.status,
-  endReason: row.endReason,
-  answeredDevice: row.answeredDevice,
-  reason: row.reason,
-  createdAt: row.createdAt,
-  ringingAt: row.ringingAt,
-  answeredAt: row.answeredAt,
-  endedAt: row.endedAt,
-});
+export function parseCallTranscript(raw: string | null | undefined): CallTranscriptTurn[] {
+  if (!raw?.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    const turns: CallTranscriptTurn[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object') continue;
+      const entry = item as Record<string, unknown>;
+      const text = typeof entry.text === 'string' ? entry.text.trim() : '';
+      if (!text) continue;
+      turns.push({
+        role: entry.role === 'user' ? 'user' : 'assistant',
+        text,
+        at: typeof entry.at === 'number' && Number.isFinite(entry.at) ? Math.floor(entry.at) : 0,
+      });
+    }
+    return turns;
+  } catch {
+    return [];
+  }
+}
+
+export const toCallRecord = (row: CallRow): CallRecordValue => {
+  const turns = parseCallTranscript(row.transcriptJson);
+  const durationSec =
+    row.answeredAt !== null && row.endedAt !== null && row.endedAt >= row.answeredAt
+      ? Math.max(1, Math.round((row.endedAt - row.answeredAt) / 1000))
+      : null;
+  return {
+    id: row.id,
+    botId: row.botId,
+    botName: row.botName,
+    chatId: row.chatId,
+    trigger: row.trigger,
+    target: row.target,
+    status: row.status,
+    endReason: row.endReason,
+    answeredDevice: row.answeredDevice,
+    reason: row.reason,
+    createdAt: row.createdAt,
+    ringingAt: row.ringingAt,
+    answeredAt: row.answeredAt,
+    endedAt: row.endedAt,
+    engine: row.engine ?? null,
+    durationSec,
+    turnCount: turns.length,
+    hasTranscript: turns.length > 0,
+  };
+};
 
 export function migrateCallTables(db: DatabaseSync, now: number) {
   db.exec(`CREATE TABLE IF NOT EXISTS calls (

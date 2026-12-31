@@ -8,6 +8,7 @@ type DeskMessage = {
   origin: string;
   runId?: string | null;
   taskChatId?: string | null;
+  callId?: string | null;
 };
 
 type DeskWrite = {
@@ -46,13 +47,20 @@ export function createDeskMessages({
 }: DeskMessageDeps) {
   return async (
     chatId: string,
-    { id, text, origin, runId = null, taskChatId = null }: DeskMessage,
+    { id, text, origin, runId = null, taskChatId = null, callId = null }: DeskMessage,
   ) => {
     const at = now();
     const target = await conversation(chatId);
     const entry = {
       kind: 'botroom.schedule-reply',
-      data: { runId, text, at, taskChatId },
+      data: {
+        runId,
+        text,
+        at,
+        taskChatId,
+        origin,
+        ...(callId ? { callId } : {}),
+      },
       model: [assistantMessage(chatId, text, at)],
     };
     for (let attempt = 1; attempt <= PLACE_ATTEMPTS; attempt++) {

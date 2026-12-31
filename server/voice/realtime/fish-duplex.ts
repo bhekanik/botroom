@@ -8,6 +8,7 @@ import {
   type RealtimeSessionConfig,
   spokenOpening,
 } from './protocol.ts';
+import { isExplicitCallerHangup } from './caller-hangup.ts';
 
 export type FishRunTurn = (
   promptText: string,
@@ -106,6 +107,7 @@ export function createFishDuplexDriver(
   let closed = false;
   let ready = false;
   let speaking = false;
+  let pendingHangupReplyId: string | null = null;
   let pump: ReturnType<typeof setInterval> | null = null;
   let currentTurn: PendingTurn | null = null;
   const replies = new Map<string, FishReply>();
@@ -223,6 +225,7 @@ export function createFishDuplexDriver(
       controller: new AbortController(),
       firstFrameSent: false,
     };
+    if (isExplicitCallerHangup(text)) pendingHangupReplyId = turn.replyId;
     currentTurn = turn;
     const reply = replyFor(turn.replyId);
     callbacks.onPhase('thinking');
@@ -331,6 +334,11 @@ export function createFishDuplexDriver(
         callbacks.onAudioDone();
       }
       if (replyId) finishReply(replyId);
+      if (replyId && pendingHangupReplyId === replyId) {
+        pendingHangupReplyId = null;
+        callbacks.onEndCall?.('Caller asked to end the call.');
+        return;
+      }
       callbacks.onPhase(currentTurn ? 'thinking' : 'listening');
       return;
     }

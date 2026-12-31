@@ -42,6 +42,13 @@ export const CallEndReason = z.enum([
 ]);
 export type CallEndReasonValue = z.infer<typeof CallEndReason>;
 
+export const CallTranscriptTurn = z.object({
+  role: z.enum(['user', 'assistant']),
+  text: z.string(),
+  at: z.number().int(),
+});
+export type CallTranscriptTurnValue = z.infer<typeof CallTranscriptTurn>;
+
 export const CallRecord = z.object({
   id: z.uuid(),
   botId: z.string().min(1),
@@ -57,10 +64,17 @@ export const CallRecord = z.object({
   ringingAt: z.number().int().nullable(),
   answeredAt: z.number().int().nullable(),
   endedAt: z.number().int().nullable(),
+  engine: z.string().nullable().optional(),
+  durationSec: z.number().int().nullable().optional(),
+  turnCount: z.number().int().optional(),
+  hasTranscript: z.boolean().optional(),
 });
 export type CallRecordValue = z.infer<typeof CallRecord>;
 
-export const CallRead = z.object({ call: CallRecord });
+export const CallRead = z.object({
+  call: CallRecord,
+  transcript: z.array(CallTranscriptTurn).optional(),
+});
 export const CallActiveRead = z.object({ call: CallRecord.nullable() });
 
 export const CallStart = z.strictObject({
