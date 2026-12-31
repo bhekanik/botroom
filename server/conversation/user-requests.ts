@@ -223,7 +223,8 @@ export class UserRequests {
         kind: 'schedule',
         response: 'decide',
         resource: 'user_requests',
-        rows: (chatId) => rows('schedule_proposals', chatId),
+        rows: (chatId) =>
+          rows('schedule_proposals', chatId).map((row) => ({ ...row, created: null })),
         read: (row: CardRow & { prompt: string; spec: string }) => ({
           ...row,
           title: row.prompt,
