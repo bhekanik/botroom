@@ -54,6 +54,8 @@ The bot's name starts a message when a different bot speaks, or after six quiet 
 | An edit | Your corrected message. If the bot already started, it gets the new version while it works |
 | A deleted message | Nothing, if the bot has not started. Later, Botroom stops the work that the message started. If the message joined other work, the bot is told to ignore it |
 
+Videos and stickers need `ffmpeg` on the server. Without it, a spoken reply also arrives as an audio file instead of a voice note. The Docker image includes it. On another server, install it with the package manager.
+
 Botroom declines WhatsApp calls from your number and sends you a text, because bots cannot take calls there.
 
 ## See what is happening
