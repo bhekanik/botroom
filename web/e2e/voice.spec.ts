@@ -540,7 +540,7 @@ test('voice mode: talking over the reply stops it, and the new words are sent', 
   expect(problems).toEqual([]);
 });
 
-test('a live call hears you, asks the bot through the chat, says the reply, and Esc hangs up with the microphone off', async ({
+test('a live call plays the reply outside desk chat and Esc closes the microphone', async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -553,6 +553,26 @@ test('a live call hears you, asks the bot through the chat, says the reply, and 
       })
     ).status(),
   ).toBe(200);
+  const turns: string[] = [];
+  page.on('websocket', (socket) => {
+    if (new URL(socket.url()).pathname !== '/api/v1/voice/realtime/ws') return;
+    socket.on('framereceived', ({ payload }) => {
+      if (typeof payload !== 'string') return;
+      const event = JSON.parse(payload);
+      if (event.final && ['transcript.user', 'transcript.assistant'].includes(event.type))
+        turns.push(event.text);
+    });
+  });
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args);
+      if (!this.loop && this.buffer?.getChannelData(0).some((sample) => sample !== 0))
+        this.addEventListener('ended', () => {
+          document.documentElement.dataset.replyPlayed = 'yes';
+        });
+    };
+  });
   await openChat(page, 'InvestBot');
   await micSilent(page);
   const replies = page.getByText(/report back\./);
@@ -563,10 +583,13 @@ test('a live call hears you, asks the bot through the chat, says the reply, and 
   await page.evaluate(() => (window as unknown as { __mic: Mic }).__mic.talk());
   await page.waitForTimeout(1_000);
   await page.evaluate(() => (window as unknown as { __mic: Mic }).__mic.pause());
-  await expect(page.getByText('Call the plumber about the leak.')).toBeVisible({
-    timeout: 20_000,
-  });
-  await expect.poll(() => replies.count(), { timeout: 20_000 }).toBeGreaterThan(before);
+  const heard = 'Call the plumber about the leak.';
+  await expect
+    .poll(() => turns, { timeout: 20_000 })
+    .toEqual([heard, expect.stringMatching(/report back\./)]);
+  await expect(page.locator('html')).toHaveAttribute('data-reply-played', 'yes');
+  await expect(page.getByText(heard)).toHaveCount(0);
+  await expect(replies).toHaveCount(before);
   await expect(strip(page, 'listening')).toBeVisible({ timeout: 10_000 });
   expect(await micOpen(page)).toBe(1);
   await page.keyboard.press('Escape');
