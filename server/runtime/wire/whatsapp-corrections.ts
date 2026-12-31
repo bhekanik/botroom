@@ -18,7 +18,9 @@ const RETRY_MAX_MS = 5 * 60_000;
 export function createWhatsAppCorrections(deps: {
   whatsapp: WhatsAppService;
   db: Store['db'];
-  arrive: (event: WhatsAppOwnerInboundEvent) => Promise<void>;
+  arrive: (event: WhatsAppOwnerInboundEvent, botId?: string | null) => Promise<void>;
+  addressed: (account: string, text: string) => { botId: string; text: string } | null;
+  reroute: (event: WhatsAppOwnerInboundEvent) => void;
   reread: (account: string, targetId: string, text: string) => boolean;
   isHandled: (account: string, waMessageId: string) => boolean;
   inTurn: (account: string, run: () => Promise<void>) => Promise<void>;
@@ -43,26 +45,46 @@ export function createWhatsAppCorrections(deps: {
     const stored = storedOf(account, targetId);
     if (!stored || stored.text === text) return;
     turns.rewriteTurn(account, targetId, JSON.stringify({ ...stored, text }));
-    if (deps.reread(account, targetId, text)) return;
     const turn = turns.turn(account, targetId);
-    if (turn && isHeld(account, turn)) {
+    const named = deps.addressed(account, text);
+    const event = {
+      account,
+      senderJid: stored.jid,
+      senderPhone: whatsapp.ownerPhoneOf(account) ?? '',
+      quotedMessageId: stored.quotedId ?? null,
+      quotedText: stored.quoted,
+      media: null,
+      sentAt,
+    };
+    const reading = deps.reread(account, targetId, text);
+    if (reading || (turn && isHeld(account, turn))) {
+      if (named?.botId !== deps.addressed(account, stored.text)?.botId)
+        deps.reroute({ ...event, waMessageId: targetId, text });
       retries.delete(`${account}:${targetId}`);
       return;
     }
-    const earlier = whatsapp.findMessage(account, targetId);
-    await arrive({
-      account,
-      waMessageId: `edit-${targetId}-${sentAt}`,
-      senderJid: stored.jid,
-      senderPhone: whatsapp.ownerPhoneOf(account) ?? '',
-      text: text.startsWith('/')
-        ? text
-        : `[I edited my earlier message. Use this version]\n${text}`,
-      quotedMessageId: earlier?.botId ? targetId : null,
-      quotedText: stored.text,
-      media: null,
-      sentAt,
-    });
+    const waMessageId = `edit-${targetId}-${sentAt}`;
+    if (named && turn?.botId && named.botId !== turn.botId) {
+      await withdraw(
+        account,
+        targetId,
+        'You changed who that message is for, so the first bot stopped working on it.',
+      );
+      await arrive({ ...event, waMessageId, text });
+      return;
+    }
+    await arrive(
+      {
+        ...event,
+        waMessageId,
+        text: text.startsWith('/')
+          ? text
+          : `[I edited my earlier message. Use this version]\n${named?.text ?? text}`,
+        quotedMessageId: whatsapp.findMessage(account, targetId)?.botId ? targetId : null,
+        quotedText: stored.text,
+      },
+      turn?.botId,
+    );
   }
 
   function startedWork(account: string, turn: WhatsAppTurnRow): boolean {
@@ -75,13 +97,10 @@ export function createWhatsAppCorrections(deps: {
     );
   }
 
-  async function remove({
-    account,
-    targetId,
-  }: {
-    account: string;
-    targetId: string;
-  }): Promise<void> {
+  const remove = ({ account, targetId }: { account: string; targetId: string }): Promise<void> =>
+    withdraw(account, targetId, 'You deleted that message, so I stopped working on it.');
+
+  async function withdraw(account: string, targetId: string, notice: string): Promise<void> {
     const turn = turns.turn(account, targetId);
     if (!turn || turn.status === 'done') return;
     if (turn.status === 'received' || !turn.rootRunId || !turn.chatId) {
@@ -91,21 +110,24 @@ export function createWhatsAppCorrections(deps: {
     if (deps.stopTree && startedWork(account, turn)) {
       finish(account, [targetId]);
       await deps.stopTree(turn.chatId);
-      await say(account, 'You deleted that message, so I stopped working on it.');
+      await say(account, notice);
       return;
     }
     const stored = readStored(turn.body);
-    await arrive({
-      account,
-      waMessageId: `edit-${targetId}-${now()}`,
-      senderJid: stored?.jid ?? '',
-      senderPhone: whatsapp.ownerPhoneOf(account) ?? '',
-      text: '[I deleted this earlier message. Ignore it]',
-      quotedMessageId: targetId,
-      quotedText: stored ? describeStored(stored) : null,
-      media: null,
-      sentAt: now(),
-    });
+    await arrive(
+      {
+        account,
+        waMessageId: `edit-${targetId}-${now()}`,
+        senderJid: stored?.jid ?? '',
+        senderPhone: whatsapp.ownerPhoneOf(account) ?? '',
+        text: '[I deleted this earlier message. Ignore it]',
+        quotedMessageId: targetId,
+        quotedText: stored ? describeStored(stored) : null,
+        media: null,
+        sentAt: now(),
+      },
+      turn.botId,
+    );
   }
 
   async function recoverTurn(account: string, turn: WhatsAppTurnRow): Promise<void> {

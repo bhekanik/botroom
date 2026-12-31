@@ -80,13 +80,13 @@ function usualBot(
   visible: readonly BotRecord[],
   account: string,
   saved: string | null,
-  companion: string | null = null,
+  companion?: string | null,
 ): BotRecord | null {
   const find = (id: string | null) => visible.find((bot) => bot.id === id);
   return (
     find(saved) ??
     find(deps.whatsapp.defaultBotIdOf(account)) ??
-    find(companion) ??
+    find(companion ?? null) ??
     find(deps.whatsapp.latestBotId(account)) ??
     visible.find((bot) => deps.privacy.ownsBot(account, bot.id)) ??
     visible[0] ??
@@ -97,7 +97,7 @@ function usualBot(
 export function routeWhatsAppBot(
   deps: RoutingDeps,
   event: WhatsAppOwnerInboundEvent,
-  companion: string | null = null,
+  companion?: string | null,
 ): Route | null {
   const visible = visibleBots(deps, event.account);
   const direct = directRoute(deps, visible, event, event.text);
@@ -106,19 +106,32 @@ export function routeWhatsAppBot(
   return bot ? { bot, text: event.text, explicit: false } : null;
 }
 
+export function addressedBot(
+  deps: RoutingDeps,
+  account: string,
+  text: string,
+): { botId: string; text: string } | null {
+  const visible = visibleBots(deps, account);
+  const route = directRoute(deps, visible, { account, quotedMessageId: null }, text);
+  return route && { botId: route.bot.id, text: route.text };
+}
+
+export type Place = { follows: Place | null; carried: string | null };
+
 export function groupByBot(
   deps: RoutingDeps,
   account: string,
-  items: readonly WhatsAppItem[],
+  placed: ReadonlyArray<{ item: WhatsAppItem; place: Place }>,
 ): Array<{ bot: BotRecord; items: WhatsAppItem[] }> {
   const visible = visibleBots(deps, account);
-  const direct = items.map((item) => directRoute(deps, visible, item.event, item.text));
+  const direct = placed.map(({ item }) => directRoute(deps, visible, item.event, item.text));
   const groups: Array<{ bot: BotRecord; items: WhatsAppItem[] }> = [];
-  for (const [index, item] of items.entries()) {
+  for (const [index, { item, place }] of placed.entries()) {
     const captionless = Boolean(item.event.media) && !item.event.text && !item.spoken;
+    place.carried = direct[index]?.bot.id ?? place.follows?.carried ?? null;
+    place.follows = null;
     const bot =
-      direct[index]?.bot ??
-      direct.slice(0, index).findLast(Boolean)?.bot ??
+      visible.find(({ id }) => id === place.carried) ??
       (captionless ? direct.slice(index + 1).find(Boolean)?.bot : undefined) ??
       usualBot(deps, visible, account, savedBotOf(deps, item.event));
     if (!bot) return [];

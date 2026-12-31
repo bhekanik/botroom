@@ -123,10 +123,10 @@ export class WhatsAppTurnStore {
       .run(this.seal(account, `turn:${waMessageId}`, body), account, waMessageId);
   }
 
-  routeTurn(account: string, waMessageId: string, botId: string): void {
+  routeTurn(account: string, waMessageId: string, botId: string | null): void {
     this.db
       .prepare(
-        "UPDATE whatsapp_turns SET botId=? WHERE account=? AND waMessageId=? AND status='received'",
+        "UPDATE whatsapp_turns SET botId=? WHERE account=? AND waMessageId=? AND status<>'done' AND rootRunId IS NULL",
       )
       .run(botId, account, waMessageId);
   }

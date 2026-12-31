@@ -319,7 +319,7 @@ describe('WhatsApp refuses a message', () => {
       },
     });
     desk.phone.refuse(() => broken);
-    desk.phone.say('m1', 'Book the table');
+    desk.phone.say('m1', '@Scout book the table');
     await sleep(20);
     broken = false;
     desk.phone.say('s1', '/stop');

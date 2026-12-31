@@ -547,4 +547,86 @@ describe('WhatsApp status and control', () => {
     assert.equal((await desk.turn(4)).chatId, 'desk-bot-pa');
     await desk.close();
   });
+
+  const pdf = (text: string, ready: Promise<void>) => ({
+    media: {
+      kind: 'document' as const,
+      mime: 'application/pdf',
+      fileName: 'report.pdf',
+      caption: text,
+      download: async () => {
+        await ready;
+        return Buffer.from('%PDF-1.4');
+      },
+    },
+  });
+
+  it('sends a follow-up to the bot whose voice note or file is still being read', async () => {
+    let heard = () => {};
+    const desk = await createDesk({
+      burst: { quietMs: 2, mediaQuietMs: 2, maxMs: 10 },
+      voice: {
+        transcribe: async () => {
+          await new Promise<void>((resolve) => (heard = resolve));
+          return { text: 'Hey Scout, is my train on time?' };
+        },
+      },
+    });
+    desk.phone.say('v', '', {
+      media: {
+        kind: 'audio',
+        mime: 'audio/ogg',
+        fileName: null,
+        caption: '',
+        download: async () => Buffer.from('OggS'),
+      },
+    });
+    await sleep(15);
+    desk.phone.say('t', 'The 9:15 one');
+    await sleep(15);
+    heard();
+    const voice = await desk.turn(1);
+    const text = await desk.turn(2);
+    assert.deepEqual([voice.chatId, text.chatId], ['desk-bot-scout', 'desk-bot-scout']);
+    await desk.close();
+  });
+
+  it('applies a corrected caption while the file is still being read', async () => {
+    let ready = () => {};
+    const downloaded = new Promise<void>((resolve) => (ready = resolve));
+    const desk = await createDesk();
+    desk.phone.say('p', '@Scout summarise this', pdf('@Scout summarise this', downloaded));
+    await sleep(15);
+    desk.phone.act({ kind: 'edit', targetId: 'p', text: '@Scout summarise section 2 only' });
+    await sleep(15);
+    ready();
+    const turn = await desk.turn(1);
+    await sleep(30);
+    assert.equal(desk.turns.length, 1);
+    assert.equal(turn.chatId, 'desk-bot-scout');
+    assert.match(turn.content, /summarise section 2 only/);
+    assert.equal(turn.attachments.length, 1);
+    await desk.close();
+  });
+
+  it('moves work to another bot when an edit changes the name', async () => {
+    const desk = await createDesk();
+    desk.phone.say('m', '@Scout find trains');
+    await desk.turn(1);
+    desk.phone.act({ kind: 'edit', targetId: 'm', text: '@PA find trains' });
+    const moved = await desk.turn(2);
+    assert.deepEqual([moved.chatId, moved.content], ['desk-bot-pa', 'find trains']);
+    assert.deepEqual(desk.stopped, ['desk-bot-scout']);
+    assert.match(desk.phone.last().text, /You changed who that message is for/);
+    await desk.close();
+  });
+
+  it('forgets a bot whose name an edit removes before the message starts', async () => {
+    const desk = await createDesk({ burst: { quietMs: 60, mediaQuietMs: 60, maxMs: 200 } });
+    desk.phone.say('m', '@Scout find trains');
+    await sleep(10);
+    desk.phone.act({ kind: 'edit', targetId: 'm', text: 'find trains' });
+    assert.equal((await desk.turn(1)).chatId, 'desk-bot-pa');
+    await desk.close();
+  });
 });
