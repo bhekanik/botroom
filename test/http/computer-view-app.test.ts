@@ -23,7 +23,13 @@ function bootstrap(document: string, nonce: string) {
   return document.slice(start, document.indexOf('</script>', start));
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+async function waitFor(ready: () => boolean, label: string, timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!ready()) {
+    if (Date.now() >= deadline) throw new Error(`Timed out waiting for ${label}.`);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
 
 type ViewerSocket = EventTarget & {
   readyState: number;
@@ -107,7 +113,7 @@ test('the app’s viewer keeps the web’s policy: no network, an opaque origin,
 
 test('the screen is decoded in the page, because a worker with an opaque origin has no VideoDecoder', async () => {
   const { heard, sockets } = await load('app');
-  await settle();
+  await waitFor(() => sockets.length === 1 && heard.length === 1, 'worker message');
   assert.equal(sockets.length, 1);
   assert.deepEqual(heard, [['hello', 'null', 'function']]);
   await assert.rejects(
@@ -118,13 +124,14 @@ test('the screen is decoded in the page, because a worker with an opaque origin 
 
 test('in the app, the viewer’s socket goes through the app’s bridge, one at a time, and the page never chooses where it goes', async () => {
   const { sent, sockets, page } = await load('app');
+  await waitFor(() => sockets.length === 1, 'worker socket constructor');
   const Socket = sockets[0]!;
   const first = open(Socket);
-  await settle();
+  await waitFor(() => sent.length === 1, 'initial connect message');
   assert.deepEqual(sent, [{ type: 'connect' }], 'the page names no address, job or mode');
 
   const second = open(Socket);
-  await settle();
+  await waitFor(() => second.got.length === 1, 'second socket close');
   assert.deepEqual(second.got, ['close'], 'a second socket is refused while one is open');
   assert.equal(sent.length, 1);
 
@@ -137,7 +144,10 @@ test('in the app, the viewer’s socket goes through the app’s bridge, one at 
   view.open();
   view.text('hello', 5);
   view.binary(Buffer.from([0, 1, 2, 255]).toString('base64'), 4);
-  await settle();
+  await waitFor(
+    () => first.got.length === 3 && sent.length === 3,
+    'open, text, and binary bridge messages',
+  );
   assert.equal(first.socket.readyState, 1);
   assert.deepEqual(first.got.slice(0, 2), ['open', 'hello']);
   assert.deepEqual(
@@ -154,7 +164,7 @@ test('in the app, the viewer’s socket goes through the app’s bridge, one at 
   first.socket.send(new Uint8Array([9, 8]).buffer);
   first.socket.send({ not: 'bytes' } as never);
   first.socket.close();
-  await settle();
+  await waitFor(() => sent.length === 4, 'forwarded text, binary, and close');
   assert.deepEqual(sent.splice(1), [
     { type: 'text', data: 'keys' },
     { type: 'binary', data: Buffer.from([9, 8]).toString('base64') },
@@ -162,13 +172,13 @@ test('in the app, the viewer’s socket goes through the app’s bridge, one at 
   ]);
 
   view.close();
-  await settle();
+  await waitFor(() => first.got.at(-1) === 'close', 'bridge close event');
   assert.equal(first.got.at(-1), 'close');
   const third = open(Socket);
-  await settle();
+  await waitFor(() => sent.length === 2, 'reopened socket connect');
   assert.deepEqual(sent.at(-1), { type: 'connect' }, 'after a close, the viewer can open again');
   view.open();
-  await settle();
+  await waitFor(() => third.got.length === 1, 'reopened socket open event');
   assert.deepEqual(third.got, ['open']);
 });
 

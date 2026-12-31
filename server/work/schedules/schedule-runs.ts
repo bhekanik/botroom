@@ -1,9 +1,10 @@
 import { ensureDeliveryReceipts, writeDeliveryReceipt } from '../delivery-receipts.ts';
 import type { DatabaseSync } from 'node:sqlite';
-import type { RunRow } from '../../store/index.ts';
+import { SLICE_MS, type RunRow } from '../../store/index.ts';
 import type { Timestamp } from '../units.ts';
 
 const RUN_OPEN = ['prepared', 'running', 'delivered', 'quiet', 'awaiting_outcome'] as const;
+const AWAITING_OUTCOME_RECOVERY_MS = 4 * SLICE_MS;
 const SETTLED = ['failed', 'delivered', 'quiet', 'cancelled', 'awaiting_outcome'] as const;
 export const scheduleRunTransitions = Object.freeze({
   admit: Object.freeze({ from: RUN_OPEN, to: ['running'] as const }),
@@ -187,15 +188,16 @@ export class ScheduleRuns {
       .prepare("SELECT * FROM schedule_runs WHERE status='prepared'")
       .all() as ScheduleRunRow[];
   }
-  pendingDeliveries(): RunRow[] {
+  pendingDeliveries(now = Date.now()): RunRow[] {
     return this.db
       .prepare(
         `SELECT r.* FROM schedule_deliveries d JOIN runs r ON r.id=d.runId
-        WHERE d.status IN ('running','ready') OR (d.status='awaiting_outcome' AND EXISTS (
-          SELECT 1 FROM schedule_runs s WHERE s.requestId=d.requestId AND s.runId=d.runId AND s.status='awaiting_outcome'
+        WHERE d.status IN ('running','ready') OR (d.status='awaiting_outcome' AND r.deadline>? AND EXISTS (
+          SELECT 1 FROM schedule_runs s
+          WHERE s.requestId=d.requestId AND s.runId=d.runId AND s.status='awaiting_outcome' AND s.created>=?
         )) ORDER BY r.created,r.rowid`,
       )
-      .all() as RunRow[];
+      .all(now - SLICE_MS, now - AWAITING_OUTCOME_RECOVERY_MS) as RunRow[];
   }
   delivery(runId: string): ScheduleDeliveryRow | undefined {
     return this.db.prepare('SELECT * FROM schedule_deliveries WHERE runId=?').get(runId) as

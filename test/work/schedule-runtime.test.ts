@@ -1220,6 +1220,36 @@ test(
 );
 
 test(
+  'a restart leaves old awaiting_outcome rows untouched with no message posted',
+  { timeout: 30000 },
+  async (t) => {
+    const h = await workspace(t, { notification: true, reply: 'I checked the responsibility.' });
+    h.due();
+    await h.runtime.automation.tick();
+    await until(() => binding(h.runtime)?.status === 'awaiting_outcome');
+    const staleCreated = Date.now() - 24 * 60 * 60 * 1000;
+    const staleDeadline = staleCreated + 10 * 60 * 1000;
+    h.runtime.store.db
+      .prepare('UPDATE runs SET created=?, deadline=?')
+      .run(staleCreated, staleDeadline);
+    h.runtime.store.db.prepare('UPDATE schedule_runs SET created=?').run(staleCreated);
+    const runtime = await h.restart();
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    assert.equal(binding(runtime)?.status, 'awaiting_outcome');
+    assert.equal(
+      (
+        runtime.store.db.prepare('SELECT status FROM schedule_deliveries LIMIT 1').get() as {
+          status: string;
+        }
+      ).status,
+      'awaiting_outcome',
+    );
+    assert.equal(replies((await runtime.transcript(h.desk.id)).entries).length, 0);
+    assert.deepEqual(new ScheduleRuns(runtime.store).pendingDeliveries(), []);
+  },
+);
+
+test(
   'Stop withdraws the one outcome nudge of a run that has already ended',
   { timeout: 15000 },
   async (t) => {
