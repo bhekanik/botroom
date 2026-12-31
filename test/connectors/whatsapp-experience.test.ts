@@ -12,6 +12,7 @@ import type { NativeAdmission } from '../../server/conversation/index.ts';
 import type { AttentionItem } from '../../server/notifications/index.ts';
 import { wireWhatsAppInbound } from '../../server/runtime/wire/whatsapp-inbound.ts';
 import type { RunRow } from '../../server/store/index.ts';
+import { until } from './fixtures/whatsapp-desk.ts';
 
 function admission(
   chatId: string,
@@ -86,14 +87,6 @@ async function setupConnectedWhatsApp() {
     botPhone: '+447700900456',
   });
   return { db, fake, whatsapp };
-}
-
-async function until(ready: () => boolean): Promise<void> {
-  const deadline = Date.now() + 5_000;
-  while (!ready()) {
-    assert.ok(Date.now() < deadline, 'the message never arrived');
-    await new Promise((resolve) => setTimeout(resolve, 5));
-  }
 }
 
 describe('WhatsApp channel prompt awareness', () => {
@@ -194,7 +187,7 @@ describe('WhatsApp voice notes, photos, documents, and unsupported media', () =>
       },
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    await until(() => fake.sent.length > 0);
     assert.equal(submitted.length, 1);
     assert.equal(submitted[0]!.content, '[Voice note transcript]: Book the dentist for Friday.');
     assert.equal(fake.sent[0]!.text, '[PA]\nHandled it.');
@@ -215,7 +208,7 @@ describe('WhatsApp voice notes, photos, documents, and unsupported media', () =>
       },
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    await until(() => fake.sent.length > 1);
     assert.match(fake.sent[1]!.text, /speech-to-text provider/i);
 
     fake.connects[0]!.handlers.onInboundMessage!({
@@ -233,7 +226,7 @@ describe('WhatsApp voice notes, photos, documents, and unsupported media', () =>
       },
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    await until(() => submitted.length > 1);
     assert.equal(uploaded.length, 1);
     assert.equal(uploaded[0]!.name, 'whatsapp-photo.jpg');
     assert.deepEqual(submitted[1]!.attachmentIds, ['att-1']);
@@ -253,7 +246,7 @@ describe('WhatsApp voice notes, photos, documents, and unsupported media', () =>
       },
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    await until(() => /can’t open/.test(fake.sent.at(-1)!.text));
     assert.match(fake.sent.at(-1)!.text, /can’t open that kind of WhatsApp message/i);
     await whatsapp.close();
   });
@@ -488,7 +481,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
       quotedMessageId: null,
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 25));
+    await until(() => fake.sent.length > 0);
     assert.match(fake.sent.at(-1)!.text, /\*Your bots\*/);
     assert.match(fake.sent.at(-1)!.text, /\*Chef\*/);
 
@@ -500,7 +493,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
       quotedMessageId: null,
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 25));
+    await until(() => fake.sent.length > 1);
     assert.equal(whatsapp.defaultBotIdOf('owner'), 'bot-chef');
 
     fake.connects[0]!.handlers.onInboundMessage!({
@@ -511,7 +504,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
       quotedMessageId: null,
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 25));
+    await until(() => fake.sent.length > 2);
     assert.match(fake.sent.at(-1)!.text, /Did you mean \*@Chef\*\?/);
 
     latestRunRow = {
@@ -531,7 +524,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
       quotedMessageId: null,
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 25));
+    await until(() => fake.sent.length > 3);
     assert.deepEqual(stoppedChats, ['desk-bot-chef']);
     latestRunRow = null;
 
@@ -543,7 +536,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
       quotedMessageId: null,
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    await until(() => fake.sent.length > 4);
     assert.match(fake.sent.at(-1)!.text, /\*Approval needed:\* Send email to vendor@example\.test/);
 
     fake.connects[0]!.handlers.onInboundMessage!({
@@ -554,7 +547,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
       quotedMessageId: null,
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 120));
+    await until(() => woke > 0 && latestRunRow?.id === 'run-cont-1');
     assert.equal(woke, 1);
     assert.equal(decisions.length, 1);
     db.prepare(
@@ -583,7 +576,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
       quotedMessageId: null,
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 40));
+    await until(() => decisions.length > 1);
     assert.equal(decisions.length, 2);
     assert.deepEqual((decisions[1] as { input: { answer: string } }).input.answer, 'Afternoon');
 

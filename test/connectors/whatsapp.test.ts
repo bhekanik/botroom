@@ -55,6 +55,7 @@ import {
   initiativeAllows,
   toolEffect,
 } from '../../server/policy/index.ts';
+import { until } from './fixtures/whatsapp-desk.ts';
 
 type SentRecord = { jid: string; text: string };
 
@@ -314,7 +315,7 @@ describe('WhatsAppService lifecycle and isolation', () => {
       statusCode: 515,
       reason: 'Stream Errored (restart required)',
     });
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await until(() => fake.connects.length > 1);
     assert.equal(fake.connects.length, 2);
 
     fake.connects[1]!.handlers.onOpen({
@@ -854,7 +855,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
       quotedMessageId: null,
       timestampMs: clock,
     });
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await until(() => fake.presences.at(-1)?.state === 'paused' && fake.sent.length > 1);
 
     assert.equal(submitted.length, 1);
     assert.equal(submitted[0]!.chatId, 'desk-bot-chef');
@@ -877,7 +878,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
       quotedMessageId: null,
       timestampMs: clock,
     });
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await until(() => fake.sent.length > 2);
     assert.equal(fake.sent.length, 3);
     assert.match(fake.sent[2]!.text, /Already sent via tool\./);
 
@@ -891,7 +892,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
       quotedMessageId: null,
       timestampMs: clock,
     });
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await until(() => fake.sent.length > 4);
     assert.equal(fake.sent.length, 5);
     assert.match(fake.sent[4]!.text, /moved to Thursday/);
 
@@ -975,7 +976,10 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
       quotedMessageId: null,
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    await until(
+      () =>
+        fake.sent.length > 0 && fake.presences.filter((p) => p.state === 'composing').length >= 3,
+    );
 
     assert.deepEqual(fake.reads, [{ jid: '447700900123@s.whatsapp.net', id: 'wa-in-slow' }]);
     assert.equal(fake.sent.length, 1);
@@ -983,7 +987,7 @@ describe('WhatsApp two-way inbound gating, routing, and auto-reply', () => {
     assert.ok(fake.presences.filter((p) => p.state === 'composing').length >= 3);
 
     finish();
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await until(() => fake.sent.length > 1 && fake.presences.at(-1)?.state === 'paused');
     assert.equal(fake.sent.length, 2);
     assert.equal(fake.sent[1]!.text, 'Pay the invoice today.');
     assert.equal(fake.presences.at(-1)!.state, 'paused');
