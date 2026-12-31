@@ -42,11 +42,14 @@ test('realtime VoiceModeBar renders elapsed timer, lookup pill, and user + assis
 
   expect(screen.getByText('Checking your calendar')).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByRole('log', { name: 'Live call transcript' })).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: /Transcript \(2\)/i }));
   expect(screen.getByRole('log', { name: 'Live call transcript' })).toBeTruthy();
   expect(screen.getByText('Hi, got a few minutes for your briefing?')).toBeTruthy();
   expect(screen.getByText('Yes, check my evening meetings too.')).toBeTruthy();
 
-  fireEvent.click(screen.getByRole('button', { name: /Transcript/i }));
+  fireEvent.click(screen.getByRole('button', { name: /Transcript \(2\)/i }));
   expect(screen.queryByRole('log', { name: 'Live call transcript' })).toBeNull();
 });
 

@@ -35,7 +35,7 @@ export function RealtimeCallDetails({
   toolStatus: string | null;
   turns: readonly LiveCallTurn[];
 }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
