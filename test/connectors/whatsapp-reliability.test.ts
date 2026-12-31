@@ -303,6 +303,9 @@ describe('WhatsApp security and lifecycle hardening', () => {
   it('blocks secret-tainted auto-replies, sends reactions, forwards quotedText, and preserves concurrent replies', async () => {
     const db = new DatabaseSync(':memory:');
     db.exec('CREATE TABLE bot_aliases (name TEXT NOT NULL, botId TEXT NOT NULL)');
+    db.exec(
+      'CREATE TABLE journal_entries (seq INTEGER, chatId TEXT, kind TEXT, authorKind TEXT, runId TEXT, payloadJson TEXT, createdAt INTEGER)',
+    );
     const fake = createFakeTransport();
     const whatsapp = new WhatsAppService({
       db,
@@ -324,6 +327,7 @@ describe('WhatsApp security and lifecycle hardening', () => {
     let seq = 0;
 
     wireWhatsAppInbound({
+      burst: { quietMs: 0, mediaQuietMs: 0, maxMs: 0 },
       whatsapp,
       store: {
         bots: () => [{ id: 'bot-pa', name: 'PA' }],
@@ -398,6 +402,7 @@ describe('WhatsApp security and lifecycle hardening', () => {
       quotedMessageId: null,
       timestampMs: Date.now(),
     });
+    await new Promise((resolve) => setTimeout(resolve, 20));
     fake.connects[0]!.handlers.onInboundMessage!({
       waMessageId: 'wa-c2',
       senderJid: '447700900123@s.whatsapp.net',
@@ -420,8 +425,8 @@ describe('WhatsApp security and lifecycle hardening', () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     assert.equal(fake.presences.at(-1)!.state, 'paused');
     assert.equal(fake.sent.length, 3);
-    assert.equal(fake.sent[1]!.text, '[PA]\nFirst answer.');
-    assert.equal(fake.sent[2]!.text, '[PA]\nSecond answer.');
+    assert.equal(fake.sent[1]!.text, 'First answer.');
+    assert.equal(fake.sent[2]!.text, 'Second answer.');
 
     replies.set('run-4', 'Long paragraph. '.repeat(900));
     fake.connects[0]!.handlers.onInboundMessage!({

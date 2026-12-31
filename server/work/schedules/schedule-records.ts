@@ -25,6 +25,7 @@ export type ProposalRow = {
   prompt: string;
   spec: string;
   status: ProposalStatus;
+  created?: Timestamp | null;
 };
 export type ScheduleProposal = Omit<ProposalRow, 'spec'> & { spec: ScheduleSpec };
 export type OccurrenceRow = {

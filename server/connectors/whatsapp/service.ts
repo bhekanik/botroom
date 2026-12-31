@@ -6,23 +6,30 @@ import { WhatsAppSessionManager } from './session-manager.ts';
 import { WhatsAppStore } from './store.ts';
 import { WhatsAppError } from './types.ts';
 import type {
+  WhatsAppCard,
   WhatsAppConnectionStatus,
+  WhatsAppInboundAction,
   WhatsAppInboundMessage,
   WhatsAppOptions,
+  WhatsAppOwnerAction,
   WhatsAppOwnerInboundEvent,
   WhatsAppPairingMode,
+  WhatsAppPollInput,
   WhatsAppSendInput,
   WhatsAppSendMediaInput,
   WhatsAppSendMediaResult,
   WhatsAppSendResult,
   WhatsAppSettingsView,
+  WhatsAppVoiceReplies,
 } from './types.ts';
 
 export { WhatsAppError };
 
 const SALT = Buffer.from('botroom whatsapp auth', 'utf8');
 const CONTEXT = Buffer.from('botroom/whatsapp-auth/v1 aes-256-gcm', 'utf8');
-const MAX_INBOUND_AGE_MS = 15 * 60_000;
+const LATE_AFTER_MS = 15 * 60_000;
+const CLOCK_SKEW_MS = 60_000;
+const FOLLOW_INTERVAL_MS = 3_000;
 const MESSAGE_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
 export class WhatsAppService {
@@ -36,13 +43,17 @@ export class WhatsAppService {
   private readonly onChange: (account: string) => void;
   private readonly onLog: (message: string) => void;
   private inboundHandler: ((event: WhatsAppOwnerInboundEvent) => Promise<void> | void) | null;
+  private actionHandler: ((action: WhatsAppOwnerAction) => Promise<void> | void) | null = null;
+  private follower: ((account: string) => Promise<void>) | null = null;
+  private followTimer: ReturnType<typeof setInterval> | null = null;
+  private readonly following = new Map<string, Promise<void>>();
   private readonly typingCounts = new Map<string, number>();
 
   constructor(options: WhatsAppOptions) {
-    this.store = new WhatsAppStore(options.db);
     this.dataKey = options.secret
       ? deriveDataKey(options.secret, { salt: SALT, context: CONTEXT })
       : null;
+    this.store = new WhatsAppStore(options.db, this.dataKey);
     this.rehearsal = options.rehearsal ?? false;
     this.autoConnect = this.rehearsal ? false : (options.autoConnect ?? true);
     this.now = options.now ?? Date.now;
@@ -56,6 +67,9 @@ export class WhatsAppService {
       now: this.now,
       emit: (account) => this.emit(account),
       onInbound: (account, message) => this.handleInbound(account, message),
+      onAction: (account, action) => this.handleAction(account, action),
+      onOpened: (account) => void this.runFollower(account),
+      loadMessage: (account, waMessageId) => this.store.ask(account, waMessageId)?.poll ?? null,
       makeError: (message, status, code) => new WhatsAppError(message, { status, code }),
       log: (message) => this.onLog(message),
     });
@@ -74,6 +88,34 @@ export class WhatsAppService {
 
   setInboundHandler(handler: (event: WhatsAppOwnerInboundEvent) => Promise<void> | void): void {
     this.inboundHandler = handler;
+  }
+
+  setActionHandler(handler: (action: WhatsAppOwnerAction) => Promise<void> | void): void {
+    this.actionHandler = handler;
+  }
+
+  setFollower(follower: (account: string) => Promise<void>): void {
+    this.follower = follower;
+    if (this.rehearsal || this.followTimer) return;
+    this.followTimer = setInterval(() => {
+      for (const account of this.sessions.accounts.keys()) void this.runFollower(account);
+    }, FOLLOW_INTERVAL_MS);
+    this.followTimer.unref();
+  }
+
+  runFollower(account: string): Promise<void> {
+    const current = this.following.get(account);
+    if (current) return current;
+    if (!this.follower || this.rehearsal || !this.isConnected(account)) return Promise.resolve();
+    const run = this.follower(account)
+      .catch((error) =>
+        this.onLog(
+          `WhatsApp follow-up failed for ${account}: ${error instanceof Error ? error.message : String(error)}`,
+        ),
+      )
+      .finally(() => this.following.delete(account));
+    this.following.set(account, run);
+    return run;
   }
 
   init(): void {
@@ -100,6 +142,8 @@ export class WhatsAppService {
       ownerPhone: row?.ownerPhone || null,
       botPhone: row?.botPhone ?? null,
       defaultBotId: row?.defaultBotId ?? null,
+      voiceReplies: row?.voiceReplies ?? 'auto',
+      followUps: row?.followUps ?? true,
       qr: status === 'pairing' ? (live?.qr ?? null) : null,
       pairingCode: status === 'pairing' ? (live?.pairingCode ?? null) : null,
       pairingMode: status === 'pairing' ? (live?.pairingMode ?? null) : null,
@@ -115,13 +159,14 @@ export class WhatsAppService {
     this.store.getConnection(account)?.ownerPhone || null;
   defaultBotIdOf = (account: string): string | null =>
     this.store.getConnection(account)?.defaultBotId ?? null;
+  voiceRepliesOf = (account: string): WhatsAppVoiceReplies =>
+    this.store.getConnection(account)?.voiceReplies ?? 'auto';
+  followUpsOf = (account: string): boolean => this.store.getConnection(account)?.followUps ?? true;
   findMessage = (account: string, waMessageId: string) =>
     this.store.findMessage(account, waMessageId);
   latestBotId = (account: string): string | null => this.store.latestBotId(account);
-  hasOutboundSince = (account: string, chatId: string, sinceMs: number): boolean =>
-    this.store.hasOutboundSince(account, chatId, sinceMs);
-  hasOutboundForRun = (account: string, chatId: string, runId: string, sinceMs?: number): boolean =>
-    this.store.hasOutboundForRun(account, chatId, runId, sinceMs);
+  hasOutboundForRun = (account: string, runId: string): boolean =>
+    this.store.hasOutboundForRun(account, runId);
   recordInboundRouting = (
     account: string,
     waMessageId: string,
@@ -133,7 +178,11 @@ export class WhatsAppService {
 
   async startPairing(
     account: string,
-    input: { ownerPhone: string; mode?: WhatsAppPairingMode; botPhone?: string },
+    input: {
+      ownerPhone: string;
+      mode?: WhatsAppPairingMode;
+      botPhone?: string;
+    },
   ): Promise<WhatsAppSettingsView> {
     this.assertNotRehearsal();
     if (!this.dataKey) {
@@ -157,7 +206,15 @@ export class WhatsAppService {
     this.store.clearAuthState(account);
     this.store.upsertConnection(
       account,
-      { ownerPhone, botPhone, botJid: null, status: 'pairing', lastError: null },
+      {
+        ownerPhone,
+        botPhone,
+        botJid: null,
+        status: 'pairing',
+        lastError: null,
+        linkedAt: this.now(),
+        welcomedAt: null,
+      },
       this.now(),
     );
     const rt = this.sessions.ensure(account);
@@ -170,13 +227,21 @@ export class WhatsAppService {
     rt.restartBurst = 0;
     rt.decryptErrors = 0;
     this.emit(account);
-    await this.sessions.connect(account, { pairing: true, pairingBotPhone: botPhone });
+    await this.sessions.connect(account, {
+      pairing: true,
+      pairingBotPhone: botPhone,
+    });
     return this.view(account);
   }
 
   updateOwnerPhone(
     account: string,
-    input: { ownerPhone?: string; defaultBotId?: string | null },
+    input: {
+      ownerPhone?: string;
+      defaultBotId?: string | null;
+      voiceReplies?: WhatsAppVoiceReplies;
+      followUps?: boolean;
+    },
   ): WhatsAppSettingsView {
     const existing = this.store.getConnection(account);
     const nextOwnerPhone =
@@ -198,9 +263,15 @@ export class WhatsAppService {
     const patch: {
       ownerPhone: string;
       defaultBotId?: string | null;
+      voiceReplies?: WhatsAppVoiceReplies;
+      followUps?: boolean;
       status?: WhatsAppConnectionStatus;
       lastError?: string | null;
-    } = { ownerPhone: nextOwnerPhone };
+    } = {
+      ownerPhone: nextOwnerPhone,
+      voiceReplies: input.voiceReplies,
+      followUps: input.followUps,
+    };
     if (input.defaultBotId !== undefined) {
       patch.defaultBotId = input.defaultBotId?.trim() || null;
     }
@@ -292,7 +363,32 @@ export class WhatsAppService {
     return this.delivery.sendMedia(account, input);
   }
 
+  async sendPollToOwner(
+    account: string,
+    poll: WhatsAppPollInput,
+  ): Promise<{ id: string; message: string } | null> {
+    this.assertNotRehearsal();
+    return this.delivery.sendPoll(account, poll);
+  }
+
+  async sendCardToOwner(
+    account: string,
+    card: WhatsAppCard,
+    input: Omit<WhatsAppSendInput, 'message'>,
+  ): Promise<{ status: 'sent'; to: string; messageIds: string[] }> {
+    this.assertNotRehearsal();
+    return this.delivery.sendCard(account, card, input);
+  }
+
+  async editMessage(account: string, waMessageId: string, message: string): Promise<void> {
+    if (this.rehearsal) return;
+    await this.delivery.editText(account, waMessageId, message);
+  }
+
   async close(): Promise<void> {
+    if (this.followTimer) clearInterval(this.followTimer);
+    this.followTimer = null;
+    this.follower = null;
     this.typingCounts.clear();
     await this.sessions.closeAll();
   }
@@ -314,7 +410,8 @@ export class WhatsAppService {
     const media = message.media ?? null;
     if (!text && !media) return;
     const now = this.now();
-    if (message.timestampMs !== null && now - message.timestampMs > MAX_INBOUND_AGE_MS) return;
+    const sentAt = message.timestampMs ?? now;
+    if (sentAt < (row.linkedAt ?? row.createdAt) - CLOCK_SKEW_MS) return;
     if (this.store.hasMessage(account, message.waMessageId)) return;
 
     const quoted = message.quotedMessageId
@@ -344,11 +441,35 @@ export class WhatsAppService {
         text,
         quotedMessageId: message.quotedMessageId,
         quotedText: message.quotedText ?? null,
+        quotedMedia: message.quotedMedia ?? null,
+        forwarded: message.forwarded ?? false,
         media,
+        sentAt,
+        late: now - sentAt > LATE_AFTER_MS,
       }),
     ).catch((error) => {
       this.onLog(
         `WhatsApp inbound failed for ${account}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    });
+  }
+
+  private handleAction(account: string, action: WhatsAppInboundAction): void {
+    const row = this.store.getConnection(account);
+    if (!row?.ownerPhone || action.senderPhone !== row.ownerPhone) return;
+    const now = this.now();
+    const { senderJid, senderPhone: _senderPhone, timestampMs, ...event } = action;
+    const sentAt = timestampMs ?? now;
+    if (sentAt < (row.linkedAt ?? row.createdAt) - CLOCK_SKEW_MS) return;
+    if (action.kind === 'call')
+      void this.sessions.accounts
+        .get(account)
+        ?.session?.declineCall?.(action.callId, senderJid)
+        .catch(() => {});
+    if (!this.actionHandler) return;
+    void Promise.resolve(this.actionHandler({ ...event, account, sentAt })).catch((error) => {
+      this.onLog(
+        `WhatsApp action failed for ${account}: ${error instanceof Error ? error.message : String(error)}`,
       );
     });
   }

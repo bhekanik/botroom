@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import type { WhatsAppInboundMedia } from '../../connectors/index.ts';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { plainReason } from './whatsapp-send-errors.ts';
+import type { WhatsAppInboundMedia, WhatsAppOwnerInboundEvent } from '../../connectors/index.ts';
 import { FILE_LIMITS } from '../../conversation/index.ts';
+import { KeyedLock } from '../../store/index.ts';
+import type { WhatsAppMediaReader } from './whatsapp-media-read.ts';
 
 export type WhatsAppMediaDeps = {
   voice?: {
@@ -30,15 +34,28 @@ export type WhatsAppMediaDeps = {
       principals: string[],
     ) => { decision: string };
   };
+  reader?: WhatsAppMediaReader;
   chatPrincipals?: (chatId: string, botId: string) => string[];
-  log?: (chatId: string, kind: string, text: string) => void;
+  log?: (chatId: string | null, kind: string, text: string) => void;
 };
 
-export type PreparedWhatsAppMedia =
-  | { kind: 'ready'; text: string; attachmentIds: string[] }
-  | { kind: 'reply'; message: string };
+type MediaTarget = { botId: string | null; chatId: string | null };
+
+export type WhatsAppFile = { name: string; mime: string; bytes: Buffer };
+
+export type WhatsAppItem = {
+  event: WhatsAppOwnerInboundEvent;
+  text: string;
+  files: WhatsAppFile[];
+  spoken: boolean;
+  words: string;
+  problem: string | null;
+};
 
 const MAX_DOWNLOAD_BYTES = 25 * 1024 * 1024;
+const LARGE_PHOTO_BYTES = 2 * 1024 * 1024;
+const TRANSCRIBE_RETRY_MS = 1_500;
+const TRANSCRIBE_ATTEMPTS = 12;
 const EXTENSION_BY_MIME: Readonly<Record<string, string>> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
@@ -49,173 +66,315 @@ const EXTENSION_BY_MIME: Readonly<Record<string, string>> = {
   'text/csv': 'csv',
   'application/json': 'json',
 };
+const DOWNLOAD_TIMEOUT_MS = 60_000;
+const TRANSCRIBE_TIMEOUT_MS = 3 * 60_000;
+const transcriptions = new KeyedLock();
+const VOICE_SETUP =
+  'Voice notes need a speech-to-text provider. Add one in Settings → Tools → Voice in Botroom, or send a text message.';
 
-function defaultFileName(media: WhatsAppInboundMedia): string {
+export const VOICE_TRANSCRIPT_MARK = '[Voice note transcript]:';
+
+class UnreadableMedia extends Error {}
+
+const baseMime = (media: WhatsAppInboundMedia, fallback: string) =>
+  (media.mime ?? fallback).split(';')[0]!.trim().toLowerCase();
+
+function fileNameOf(media: WhatsAppInboundMedia, mime: string): string {
   if (media.fileName?.trim()) return media.fileName.trim();
-  const baseMime = (media.mime ?? '').split(';')[0]!.trim().toLowerCase();
-  const ext = EXTENSION_BY_MIME[baseMime] ?? (media.kind === 'image' ? 'jpg' : 'bin');
+  const ext = EXTENSION_BY_MIME[mime] ?? (media.kind === 'image' ? 'jpg' : 'bin');
   return media.kind === 'image' ? `whatsapp-photo.${ext}` : `whatsapp-file.${ext}`;
 }
 
-function toArrayBufferNodeBuffer(bytes: Buffer): Buffer<ArrayBuffer> {
+function ownBuffer(bytes: Buffer): Buffer<ArrayBuffer> {
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
   return Buffer.from(copy.buffer);
 }
 
-export async function prepareWhatsAppMedia(
+async function inTime<T>(work: Promise<T>, limitMs: number): Promise<T> {
+  const stop = new AbortController();
+  try {
+    return await Promise.race([
+      work,
+      sleep(limitMs, undefined, { signal: stop.signal, ref: false }).then(() => {
+        throw new Error('It took too long.');
+      }),
+    ]);
+  } finally {
+    stop.abort();
+  }
+}
+
+async function download(deps: WhatsAppMediaDeps, media: WhatsAppInboundMedia): Promise<Buffer> {
+  let bytes: Buffer;
+  try {
+    if (!media.download) throw new Error('No download is available.');
+    bytes = await inTime(media.download(), DOWNLOAD_TIMEOUT_MS);
+  } catch (error) {
+    deps.log?.(
+      null,
+      'whatsapp',
+      `WhatsApp media download failed: ${error instanceof Error ? error.message : String(error)}`,
+    );
+    throw new UnreadableMedia('I couldn’t download that attachment. Please send it again.');
+  }
+  if (!bytes.length)
+    throw new UnreadableMedia('That attachment arrived empty. Please send it again.');
+  if (bytes.length > MAX_DOWNLOAD_BYTES)
+    throw new UnreadableMedia('That attachment is over the 25 MB limit. Send a smaller version.');
+  return bytes;
+}
+
+async function transcribe(
+  deps: WhatsAppMediaDeps,
+  account: string,
+  bytes: Buffer,
+  type: string,
+  target: MediaTarget,
+): Promise<string> {
+  const { voice } = deps;
+  if (!voice) throw new UnreadableMedia(VOICE_SETUP);
+  return transcriptions.run(account, async () => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const result = (await inTime(
+          Promise.resolve(voice.transcribe(account, { bytes: ownBuffer(bytes), type, ...target })),
+          TRANSCRIBE_TIMEOUT_MS,
+        )) as { text?: unknown } | null | undefined;
+        if (!result || typeof result !== 'object' || !('text' in result))
+          throw new UnreadableMedia(VOICE_SETUP);
+        return typeof result.text === 'string' ? result.text.trim() : '';
+      } catch (error) {
+        if (error instanceof UnreadableMedia) throw error;
+        const busy = (error as { code?: unknown } | null)?.code === 'busy';
+        if (busy && attempt < TRANSCRIBE_ATTEMPTS) {
+          await sleep(TRANSCRIBE_RETRY_MS);
+          continue;
+        }
+        const detail = error instanceof Error ? error.message : String(error);
+        deps.log?.(null, 'whatsapp', `WhatsApp voice transcription failed: ${detail}`);
+        throw new UnreadableMedia(
+          /not configured|no .*provider|key|enabled/i.test(detail)
+            ? VOICE_SETUP
+            : `I couldn’t turn that recording into words. ${plainReason(detail) ?? 'Send it again, or type it instead.'}`,
+        );
+      }
+    }
+  });
+}
+
+type ReadMedia = {
+  text: string;
+  files: WhatsAppFile[];
+  spoken: boolean;
+  words?: string;
+};
+
+async function readMedia(
+  deps: WhatsAppMediaDeps,
+  account: string,
+  media: WhatsAppInboundMedia,
+  text: string,
+  target: MediaTarget,
+): Promise<ReadMedia> {
+  if (media.kind === 'unsupported')
+    throw new UnreadableMedia(
+      'I can’t open that kind of WhatsApp message. Send it as text, a photo, a voice note, a video or a file instead.',
+    );
+  const bytes = await download(deps, media);
+  if (media.kind === 'audio') {
+    const words = await transcribe(deps, account, bytes, media.mime ?? 'audio/ogg', target);
+    if (!words)
+      throw new UnreadableMedia(
+        'I couldn’t hear any words in that voice note. Try again or send a text message.',
+      );
+    const transcript = `${VOICE_TRANSCRIPT_MARK} ${words}`;
+    return {
+      text: text ? `${text}\n\n${transcript}` : transcript,
+      files: [],
+      spoken: true,
+      words,
+    };
+  }
+  if (media.kind === 'sticker') {
+    const picture = (await deps.reader?.picture(bytes)) ?? media.preview ?? null;
+    if (!picture)
+      throw new UnreadableMedia('I couldn’t open that sticker. Tell me in words instead.');
+    return {
+      text: text || '[I sent a sticker. Read it as a reaction to the conversation.]',
+      files: [{ name: 'whatsapp-sticker.png', mime: 'image/png', bytes: picture }],
+      spoken: false,
+    };
+  }
+  if (media.kind === 'video') {
+    const [frames, sound] = await Promise.all([
+      deps.reader?.frames(bytes, media.seconds ?? null) ?? null,
+      deps.reader?.sound(bytes) ?? null,
+    ]);
+    const picture = frames ?? media.preview ?? null;
+    const words = sound
+      ? await transcribe(deps, account, sound, 'audio/ogg', target).catch(() => '')
+      : '';
+    const about = [
+      media.seconds ? `${media.seconds} seconds` : null,
+      frames
+        ? 'the picture shows frames in order'
+        : picture
+          ? 'the picture is the first frame'
+          : null,
+    ]
+      .filter(Boolean)
+      .join(', ');
+    return {
+      text: [
+        text || 'I sent a video via WhatsApp.',
+        `[Video${about ? `: ${about}` : ''}]`,
+        words ? `[What is said in the video]: ${words}` : null,
+      ]
+        .filter(Boolean)
+        .join('\n\n'),
+      files: [
+        ...(picture
+          ? [
+              {
+                name: 'whatsapp-video-frames.jpg',
+                mime: 'image/jpeg',
+                bytes: picture,
+              },
+            ]
+          : []),
+        {
+          name: fileNameOf(media, 'video/mp4'),
+          mime: baseMime(media, 'video/mp4'),
+          bytes,
+        },
+      ],
+      spoken: false,
+    };
+  }
+  let mime = baseMime(media, media.kind === 'image' ? 'image/jpeg' : 'application/octet-stream');
+  let content = bytes;
+  let name = fileNameOf(media, mime);
+  if (['image/jpeg', 'image/png'].includes(mime) && bytes.length > LARGE_PHOTO_BYTES) {
+    const photo = await deps.reader?.photo(bytes);
+    if (photo) {
+      content = photo;
+      mime = 'image/jpeg';
+      name = `${name.replace(/\.[^.]+$/, '')}.jpg`;
+    }
+  } else if (/^image\/(?:webp|gif|bmp|tiff)$/.test(mime)) {
+    const picture = await deps.reader?.picture(bytes);
+    if (picture) {
+      content = picture;
+      mime = 'image/png';
+      name = `${name.replace(/\.[^.]+$/, '')}.png`;
+    }
+  }
+  return {
+    text:
+      text ||
+      (media.kind === 'image'
+        ? 'I sent a photo via WhatsApp.'
+        : `I sent a file (${name}) via WhatsApp.`),
+    files: [{ name, mime, bytes: content }],
+    spoken: false,
+  };
+}
+
+export async function readWhatsAppItem(
+  deps: WhatsAppMediaDeps,
+  event: WhatsAppOwnerInboundEvent,
+  target: MediaTarget,
+): Promise<WhatsAppItem> {
+  const item: WhatsAppItem = {
+    event,
+    text: event.text,
+    files: [],
+    spoken: false,
+    words: '',
+    problem: null,
+  };
+  try {
+    if (event.media)
+      Object.assign(item, await readMedia(deps, event.account, event.media, event.text, target));
+    const { quotedMedia } = event;
+    if (quotedMedia && ['image', 'document', 'video', 'sticker'].includes(quotedMedia.kind)) {
+      const quoted = await readMedia(deps, event.account, quotedMedia, '', target).catch(
+        () => null,
+      );
+      if (quoted) item.files.push(...quoted.files);
+    }
+  } catch (error) {
+    if (!(error instanceof UnreadableMedia)) throw error;
+    item.problem = error.message;
+  }
+  return item;
+}
+
+function limitOf(mime: string): number {
+  if (mime === 'text/plain') return FILE_LIMITS.textBytes;
+  return ['image/png', 'image/jpeg'].includes(mime)
+    ? FILE_LIMITS.imageBytes
+    : FILE_LIMITS.fileBytes;
+}
+
+const sizeLabel = (bytes: number) =>
+  bytes < 1024 * 1024
+    ? `${Math.round(bytes / 1024)} KB`
+    : `${Math.round(bytes / (1024 * 1024))} MB`;
+
+export async function attachWhatsAppFiles(
   deps: WhatsAppMediaDeps,
   input: {
     account: string;
     chatId: string;
     botId: string;
-    text: string;
-    media: WhatsAppInboundMedia | null;
+    files: readonly WhatsAppFile[];
   },
-): Promise<PreparedWhatsAppMedia> {
-  const { media, text, account, chatId, botId } = input;
-  if (!media) return { kind: 'ready', text, attachmentIds: [] };
-
-  if (media.kind === 'unsupported') {
-    const label = media.fileName || media.mime || 'that media type';
+): Promise<{ ids: string[]; problems: string[] }> {
+  const { account, chatId, botId, files } = input;
+  const ids: string[] = [];
+  const problems: string[] = [];
+  if (!files.length) return { ids, problems };
+  if (!deps.attachments)
     return {
-      kind: 'reply',
-      message: `I received ${label} on WhatsApp, which isn’t supported yet. Send text, a voice note, a photo, or a document instead.`,
+      ids,
+      problems: ['Files can’t be opened in this setup. Upload the file in Botroom instead.'],
     };
-  }
-
-  if (!media.download) {
-    return {
-      kind: 'reply',
-      message:
-        'I received your attachment on WhatsApp, but it could not be downloaded. Try sending it again or upload it in Botroom.',
-    };
-  }
-
-  let bytes: Buffer;
-  try {
-    bytes = await media.download();
-  } catch (error) {
-    deps.log?.(
-      chatId,
-      'whatsapp',
-      `WhatsApp media download failed: ${error instanceof Error ? error.message : String(error)}`,
-    );
-    return {
-      kind: 'reply',
-      message:
-        'I couldn’t download that WhatsApp attachment. Please send it again or upload it in Botroom.',
-    };
-  }
-  if (!bytes.length || bytes.length > MAX_DOWNLOAD_BYTES) {
-    return {
-      kind: 'reply',
-      message: 'That WhatsApp attachment is empty or too large (limit 25 MB).',
-    };
-  }
-
-  if (media.kind === 'audio') {
-    if (!deps.voice) {
-      return {
-        kind: 'reply',
-        message:
-          'Voice note transcription isn’t enabled yet. Set up a speech-to-text provider in Settings → Voice, or send a text message.',
-      };
-    }
-    try {
-      const result = (await deps.voice.transcribe(account, {
-        bytes: toArrayBufferNodeBuffer(bytes),
-        type: media.mime ?? 'audio/ogg',
-        botId,
-        chatId,
-      })) as { text?: unknown } | null | undefined;
-      const hasText = Boolean(result && typeof result === 'object' && 'text' in result);
-      const transcript = typeof result?.text === 'string' ? result.text.trim() : '';
-      if (!transcript) {
-        return {
-          kind: 'reply',
-          message: hasText
-            ? 'I couldn’t hear any words in that voice note. Try again or send a text message.'
-            : 'Voice note transcription needs a server speech-to-text provider. Configure one in Settings → Voice, or send a text message.',
-        };
-      }
-      const combined = text
-        ? `${text}\n\n[Voice note transcript]: ${transcript}`
-        : `[Voice note transcript]: ${transcript}`;
-      return { kind: 'ready', text: combined, attachmentIds: [] };
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
-      deps.log?.(chatId, 'whatsapp', `WhatsApp voice transcription failed: ${detail}`);
-      return {
-        kind: 'reply',
-        message: /not configured|no .*provider|key|enabled/i.test(detail)
-          ? 'Voice note transcription isn’t configured yet. Add a speech-to-text provider in Settings → Voice, or send a text message.'
-          : `I couldn’t transcribe that voice note: ${detail}`,
-      };
-    }
-  }
-
-  if (!deps.attachments) {
-    return {
-      kind: 'reply',
-      message:
-        'Attachments aren’t available on WhatsApp in this setup yet. Upload the file in Botroom instead.',
-    };
-  }
-
   if (deps.policy && deps.chatPrincipals) {
-    const decision = deps.policy.decide(
+    const { decision } = deps.policy.decide(
       { action: 'inspect', resource: 'attachments' },
       deps.chatPrincipals(chatId, botId),
     );
-    if (decision.decision !== 'allow') {
+    if (decision !== 'allow')
       return {
-        kind: 'reply',
-        message: 'Attachments are blocked by this bot’s policy. Open Botroom to check access.',
+        ids,
+        problems: ['Files are turned off for this bot. Open Botroom to check its access.'],
       };
+  }
+  for (const { name, mime, bytes } of files) {
+    const limit = limitOf(mime);
+    if (bytes.length > limit) {
+      problems.push(`${name} is over the ${sizeLabel(limit)} limit, so I left it out.`);
+      continue;
+    }
+    try {
+      const uploaded = await deps.attachments.upload({
+        chatId,
+        accountId: account,
+        id: randomUUID(),
+        name,
+        mime,
+        bytes,
+      });
+      ids.push(uploaded.id);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      deps.log?.(chatId, 'whatsapp', `WhatsApp attachment upload failed: ${detail}`);
+      problems.push(
+        `I couldn’t open ${name}. ${plainReason(detail) ?? 'Send it again, or upload it in Botroom.'}`,
+      );
     }
   }
-
-  const mime = (media.mime ?? (media.kind === 'image' ? 'image/jpeg' : 'application/octet-stream'))
-    .split(';')[0]!
-    .trim()
-    .toLowerCase();
-  const limit =
-    mime === 'text/plain'
-      ? FILE_LIMITS.textBytes
-      : ['image/png', 'image/jpeg'].includes(mime)
-        ? FILE_LIMITS.imageBytes
-        : FILE_LIMITS.fileBytes;
-  if (bytes.length > limit) {
-    const limitMb = Math.max(1, Math.round(limit / (1024 * 1024)));
-    return {
-      kind: 'reply',
-      message: `That ${media.kind === 'image' ? 'photo' : 'file'} is larger than the ${limitMb} MB attachment limit.`,
-    };
-  }
-
-  const name = defaultFileName(media);
-  try {
-    const uploaded = await deps.attachments.upload({
-      chatId,
-      accountId: account,
-      id: randomUUID(),
-      name,
-      mime,
-      bytes,
-    });
-    const prompt =
-      text ||
-      (media.kind === 'image'
-        ? 'I sent a photo via WhatsApp.'
-        : `I sent a file (${name}) via WhatsApp.`);
-    return { kind: 'ready', text: prompt, attachmentIds: [uploaded.id] };
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error);
-    deps.log?.(chatId, 'whatsapp', `WhatsApp attachment upload failed: ${detail}`);
-    return {
-      kind: 'reply',
-      message: `I couldn’t attach ${name}: ${detail}`,
-    };
-  }
+  return { ids, problems };
 }

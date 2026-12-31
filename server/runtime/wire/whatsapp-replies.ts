@@ -1,4 +1,9 @@
-import type { SynthesizeWhatsAppVoiceNote, WhatsAppService } from '../../connectors/index.ts';
+import { toolMark } from '../../connectors/index.ts';
+import type {
+  SynthesizeWhatsAppVoiceNote,
+  WhatsAppQuote,
+  WhatsAppService,
+} from '../../connectors/index.ts';
 import { selectTurnReply } from '../../conversation/index.ts';
 import type { PiEntry, ResultLinks } from '../../conversation/index.ts';
 import type { RunRow, Store } from '../../store/index.ts';
@@ -6,7 +11,9 @@ import { extractReplyAfterRun } from '../../voice/index.ts';
 import type { TranscriptEntryLike } from '../../voice/index.ts';
 import type { WhatsAppApprovalBridge } from './whatsapp-approvals.ts';
 import { extractTurnHtmlCards, renderWhatsAppHtmlCards } from './whatsapp-html-cards.ts';
-import { isVoiceNoteRequest, prepareVoiceReply, speechFailure } from './whatsapp-voice-replies.ts';
+import type { TurnHtmlCard } from './whatsapp-html-cards.ts';
+import { isOffline } from './whatsapp-send-errors.ts';
+import { prepareVoiceReply, speechFailure } from './whatsapp-voice-replies.ts';
 
 const MAX_QUOTED_CONTEXT_CHARS = 500;
 const LONG_REPLY_LINK_THRESHOLD = 2_000;
@@ -56,8 +63,8 @@ export function prepareAutoReply(
   if (!reply) {
     return {
       message: chatUrl
-        ? `Open ${botName} in Botroom to review or continue: ${chatUrl}`
-        : 'Done. Open Botroom to review.',
+        ? `${botName} made something that opens in Botroom: ${chatUrl}`
+        : `${botName} made something that opens in Botroom.`,
       includeLink: false,
     };
   }
@@ -87,24 +94,39 @@ function withoutAcknowledgement(reply: string, acknowledgement?: string | null):
     : reply;
 }
 
+const SENT_THING =
+  '(?:(?:the|your|a|an) )?(?:(?:map|contact|pdf|voice|audio|full|whatsapp) )?(?:pin|map|location|contact|card|file|files|pdf|document|photo|photos|picture|pictures|image|images|video|note|audio|recording|poll|link|reminder)';
+const SENT_PLACE =
+  '(?: (?:to you|above|here|on whatsapp|over whatsapp|via whatsapp|as a voice note))+';
+const SENT_WHERE = SENT_PLACE.replace(/\+$/, '*');
+const DELIVERY_NOTE = new RegExp(
+  [
+    `(?:(?:ok|okay|all),? )?(?:done|sent|shared)(?: it| them| that| ${SENT_THING})?${SENT_WHERE}`,
+    `here(?:'s| is| are) ${SENT_THING}${SENT_WHERE}`,
+    'here (?:you go|it is|they are)',
+    `i(?:'ve| have)? (?:just |now )?(?:sent|shared|dropped|recorded)(?: it| them| that| you(?: it| them| that| ${SENT_THING}))${SENT_WHERE}`,
+    `i(?:'ve| have)? (?:just |now )?(?:sent|shared|dropped|recorded) ${SENT_THING}${SENT_PLACE}`,
+    `${SENT_THING} (?:is|are) (?:above|on its way|on the way)${SENT_WHERE}`,
+    `${SENT_THING} (?:is|are|was|were|has been|have been) sent${SENT_PLACE}`,
+  ]
+    .map((form) => `(?:${form})`)
+    .join('|')
+    .replace(/^/, '^(?:')
+    .replace(/$/, ')$'),
+);
+
+export function isDeliveryNote(reply: string): boolean {
+  const text = reply
+    .trim()
+    .toLowerCase()
+    .replaceAll('’', "'")
+    .replace(/[.!]+$/, '');
+  return !text || DELIVERY_NOTE.test(text);
+}
+
 export function isClosingRaceError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   return /closing|finishing|already ended|just finished/i.test(message);
-}
-
-export function friendlyWhatsAppError(botName: string, error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  if (/cancelled by stop/i.test(message)) return `Stopped working on that message for ${botName}.`;
-  if (/secret/i.test(message) && /message|vault/i.test(message)) {
-    return 'That message looks like it contains a saved secret, so Botroom blocked it for safety. Send it in Botroom instead.';
-  }
-  if (/budget|cap reached|spending limit/i.test(message)) {
-    return `${botName} paused because your usage budget was reached. Adjust limits in Botroom Settings.`;
-  }
-  if (/model|provider|api key|not configured|unavailable/i.test(message)) {
-    return `${botName} could not reach its model right now (${message}). Check Settings → Models in Botroom.`;
-  }
-  return `Could not deliver your message to ${botName}: ${message}`;
 }
 
 export function hasPendingFollowThrough(db: Store['db'], rootRunId: string): boolean {
@@ -180,7 +202,6 @@ export function createWhatsAppReplyDeliverer(deps: {
   now: () => number;
   multiSlicePollMs: number;
   multiSliceMaxWaitMs: number;
-  continuationWaitMs: number;
 }) {
   const {
     whatsapp,
@@ -193,7 +214,6 @@ export function createWhatsAppReplyDeliverer(deps: {
     now,
     multiSlicePollMs,
     multiSliceMaxWaitMs,
-    continuationWaitMs,
   } = deps;
 
   async function waitForRootSettle(
@@ -201,7 +221,7 @@ export function createWhatsAppReplyDeliverer(deps: {
     chatId: string,
     rootRunId: string,
     preAskKeys: ReadonlySet<string>,
-  ): Promise<string[]> {
+  ): Promise<string[] | null> {
     if (!store.slicesOf) return [rootRunId];
     const deadline = now() + multiSliceMaxWaitMs;
     while (now() < deadline) {
@@ -216,27 +236,44 @@ export function createWhatsAppReplyDeliverer(deps: {
       }
       await new Promise((resolve) => setTimeout(resolve, multiSlicePollMs));
     }
-    const finalSlices = store.slicesOf(rootRunId).filter((row) => row.chatId === chatId);
-    return finalSlices.length ? finalSlices.map((row) => row.id) : [rootRunId];
+    return null;
   }
 
-  async function sendVoiceReply(input: {
+  type AnswerTarget = {
     account: string;
     chatId: string;
     bot: { id: string; name: string };
     runId: string;
-    reply: string;
-  }): Promise<boolean> {
-    const { account, chatId, bot, runId, reply } = input;
+    quote?: WhatsAppQuote | null;
+  };
+
+  async function sendVoiceReply({
+    account,
+    chatId,
+    bot,
+    runId,
+    quote,
+    reply,
+  }: AnswerTarget & { reply: string }): Promise<boolean> {
     const voiceReply = synthesizeVoiceNote ? prepareVoiceReply(reply) : null;
     if (!synthesizeVoiceNote || !voiceReply) return false;
+    let audio;
     try {
-      const audio = await synthesizeVoiceNote({
+      audio = await synthesizeVoiceNote({
         account,
         text: voiceReply.spoken,
         botId: bot.id,
         chatId,
       });
+    } catch (error) {
+      store.log(
+        chatId,
+        'whatsapp',
+        `WhatsApp voice reply fell back to text: ${speechFailure(error)}`,
+      );
+      return false;
+    }
+    try {
       await whatsapp.sendMediaToOwner(account, {
         ...audio,
         caption: voiceReply.links,
@@ -245,10 +282,12 @@ export function createWhatsAppReplyDeliverer(deps: {
         botName: bot.name,
         chatId,
         runId,
+        quote,
         priority: 'reply',
       });
       return true;
     } catch (error) {
+      if (isOffline(error)) throw error;
       store.log(
         chatId,
         'whatsapp',
@@ -258,89 +297,62 @@ export function createWhatsAppReplyDeliverer(deps: {
     }
   }
 
-  async function deliverRunReply(input: {
-    account: string;
-    chatId: string;
-    bot: { id: string; name: string };
-    rootRunId: string;
-    primaryRunId: string;
-    sliceIds: string[];
-    startedAt: number;
-    preAskKeys: ReadonlySet<string>;
-    voiceNote?: boolean;
-    acknowledgement?: string | null;
-  }): Promise<void> {
-    const { account, chatId, bot, rootRunId, primaryRunId, sliceIds, startedAt, preAskKeys } =
-      input;
+  async function sendSecretNotice({ account, chatId, bot, runId, quote }: AnswerTarget) {
     const chatUrl = botUrl(bot.id);
-    if (rootRunId && store.readLabels?.(rootRunId)?.confidentiality === 'secret') {
-      store.log(
-        chatId,
-        'whatsapp',
-        'Blocked WhatsApp auto-reply because the run accessed secret data.',
-      );
-      await whatsapp.sendToOwner(account, {
-        message: chatUrl
-          ? `I finished your request, but the answer involves secret information so I cannot send it over WhatsApp. View it in Botroom: ${chatUrl}`
-          : 'I finished your request, but the answer involves secret information so I cannot send it over WhatsApp. Open Botroom to view it.',
-        botId: bot.id,
-        botName: bot.name,
-        chatId,
-        runId: primaryRunId,
-        priority: 'reply',
-        includeLink: false,
-      });
-      return;
-    }
-
-    const surfacedAsks = await approvals.surfaceNewAsks(account, chatId, preAskKeys);
-    const alreadySent =
-      sliceIds.some((id) => whatsapp.hasOutboundForRun(account, chatId, id, startedAt)) ||
-      whatsapp.hasOutboundForRun(account, chatId, rootRunId, startedAt);
-    if (alreadySent) return;
-
-    const after = await transcript(chatId);
-    const sliceSet = new Set([rootRunId, primaryRunId, ...sliceIds]);
-    const reply = withoutAcknowledgement(
-      extractReplyAcrossSlices(
-        after.entries,
-        sliceSet,
-        sliceIds.at(-1) ?? primaryRunId,
-        resultLinks?.removals(chatId),
-      ),
-      input.acknowledgement,
+    store.log(
+      chatId,
+      'whatsapp',
+      'Blocked WhatsApp auto-reply because the run accessed secret data.',
     );
-    const cards = extractTurnHtmlCards(after.entries, sliceSet);
-    if (!reply && !cards.length && surfacedAsks.length) return;
+    await whatsapp.sendToOwner(account, {
+      message: chatUrl
+        ? `I finished your request, but the answer involves secret information so I cannot send it over WhatsApp. View it in Botroom: ${chatUrl}`
+        : 'I finished your request, but the answer involves secret information so I cannot send it over WhatsApp. Open Botroom to view it.',
+      botId: bot.id,
+      botName: bot.name,
+      chatId,
+      runId,
+      quote,
+      priority: 'reply',
+      includeLink: false,
+    });
+  }
+
+  async function sendAnswer(
+    target: AnswerTarget & {
+      reply: string;
+      cards?: readonly TurnHtmlCard[];
+      spoken?: boolean;
+    },
+  ): Promise<void> {
+    const { account, chatId, bot, runId, quote, reply, cards = [], spoken = false } = target;
+    const chatUrl = botUrl(bot.id);
+    if (spoken && !cards.length && (await sendVoiceReply({ ...target, reply }))) return;
     const prepared = prepareAutoReply(reply, bot.name, chatUrl);
-    const runId = sliceIds.at(-1) ?? primaryRunId;
-    if (
-      input.voiceNote &&
-      !cards.length &&
-      (await sendVoiceReply({ account, chatId, bot, runId, reply }))
-    ) {
-      return;
-    }
     const { images, hasUnrenderedCards } = renderWhatsAppHtmlCards(cards);
     const includeLink = prepared.includeLink || (Boolean(chatUrl) && hasUnrenderedCards);
+    let sentImages = 0;
     if (images.length) {
+      const firstCaption =
+        includeLink && chatUrl && !prepared.message.includes(chatUrl)
+          ? `${prepared.message}\n\nOpen in Botroom: ${chatUrl}`
+          : prepared.message;
       try {
-        const firstCaption =
-          includeLink && chatUrl && !prepared.message.includes(chatUrl)
-            ? `${prepared.message}\n\nOpen in Botroom: ${chatUrl}`
-            : prepared.message;
-        for (let i = 0; i < images.length; i++) {
-          const image = images[i]!;
+        for (const [index, image] of images.entries()) {
+          const mark = index === images.length - 1 ? runId : `${runId}#image-${index}`;
+          if (runId && mark !== runId && whatsapp.hasOutboundForRun(account, mark)) continue;
           await whatsapp.sendMediaToOwner(account, {
             bytes: image.png,
             fileName: image.fileName,
-            caption: i === 0 ? firstCaption : image.title,
+            caption: index === 0 ? firstCaption : image.title,
             botId: bot.id,
             botName: bot.name,
             chatId,
-            runId,
+            runId: mark,
+            quote: index === 0 ? quote : null,
             priority: 'reply',
           });
+          sentImages += 1;
         }
         return;
       } catch (error) {
@@ -349,6 +361,7 @@ export function createWhatsAppReplyDeliverer(deps: {
           'whatsapp',
           `WhatsApp visual card image delivery fell back to text: ${error instanceof Error ? error.message : String(error)}`,
         );
+        if (sentImages || isOffline(error)) throw error;
       }
     }
     await whatsapp.sendToOwner(account, {
@@ -359,65 +372,104 @@ export function createWhatsAppReplyDeliverer(deps: {
       chatUrl,
       includeLink: includeLink || (Boolean(chatUrl) && cards.length > 0),
       runId,
+      quote,
       priority: 'reply',
     });
   }
 
-  function rootRequestId(run: RunRow): string | undefined {
-    if (run.id === run.rootRunId) return run.requestId;
-    return store.slicesOf?.(run.rootRunId).find((row) => row.id === run.rootRunId)?.requestId;
-  }
+  const isSecret = (runId: string) => store.readLabels?.(runId)?.confidentiality === 'secret';
 
-  function watchContinuation(input: {
-    account: string;
-    chatId: string;
-    botId: string;
-    botName: string;
-    priorRunId: string | null;
-  }): void {
-    if (!store.latestRun) return;
-    const { account, chatId, botId, botName, priorRunId } = input;
-    const startedAt = now();
-    const preAskKeys = new Set(approvals.listPending(account, chatId).map((ask) => ask.key));
-    void (async () => {
-      const deadline = now() + continuationWaitMs;
-      let targetRun: RunRow | null = null;
-      while (now() < deadline) {
-        const latest = store.latestRun?.(chatId) ?? null;
-        if (latest && latest.id !== priorRunId) {
-          targetRun = latest;
-          if (latest.status !== 'running' && !hasPendingFollowThrough(store.db, latest.rootRunId)) {
-            break;
-          }
-        }
-        await new Promise((resolve) => setTimeout(resolve, multiSlicePollMs));
-      }
-      if (!targetRun || targetRun.status === 'running') return;
-      const sliceIds = store.slicesOf
-        ? store
-            .slicesOf(targetRun.rootRunId)
-            .filter((row) => row.chatId === chatId)
-            .map((row) => row.id)
-        : [targetRun.id];
-      await deliverRunReply({
-        account,
-        chatId,
-        bot: { id: botId, name: botName },
-        rootRunId: targetRun.rootRunId,
-        primaryRunId: targetRun.id,
-        sliceIds: sliceIds.length ? sliceIds : [targetRun.id],
-        startedAt,
-        preAskKeys,
-        voiceNote: isVoiceNoteRequest(rootRequestId(targetRun)),
-      });
-    })().catch((error) => {
-      store.log(
-        chatId,
-        'whatsapp',
-        `WhatsApp continuation delivery failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
+  function covered(account: string, runIds: readonly string[], reply: string): boolean {
+    return runIds.some((id) => {
+      const marks = whatsapp.store.toolMarksOf(account, id);
+      return marks.length > 0 && (isDeliveryNote(reply) || marks.includes(toolMark(id, reply)));
     });
   }
 
-  return { waitForRootSettle, deliverRunReply, watchContinuation };
+  async function deliverRunReply(input: {
+    account: string;
+    chatId: string;
+    bot: { id: string; name: string };
+    rootRunId: string;
+    primaryRunId: string;
+    sliceIds: string[];
+    preAskKeys: ReadonlySet<string>;
+    spoken?: boolean;
+    quote?: WhatsAppQuote | null;
+    acknowledgement?: string | null;
+  }): Promise<'sent' | 'asked' | 'nothing'> {
+    const { account, chatId, bot, rootRunId, primaryRunId, sliceIds, preAskKeys } = input;
+    const runId = sliceIds.at(-1) ?? primaryRunId;
+    const target = { account, chatId, bot, runId, quote: input.quote };
+    const raised = approvals.listPending(account, chatId).some((ask) => !preAskKeys.has(ask.key));
+    const secret = isSecret(rootRunId);
+    if (secret && !raised) {
+      await sendSecretNotice(target);
+      return 'sent';
+    }
+    const answered = !secret && (await answerOnce(input, target));
+    const surfaced = await approvals.surfaceNewAsks(account, chatId, preAskKeys);
+    if (answered) return 'sent';
+    return raised || surfaced.length ? 'asked' : 'nothing';
+  }
+
+  async function answerOnce(
+    input: Parameters<typeof deliverRunReply>[0],
+    target: AnswerTarget,
+  ): Promise<boolean> {
+    const { account, chatId, rootRunId, primaryRunId, sliceIds } = input;
+    const { runId } = target;
+    const runIds = [...new Set([rootRunId, primaryRunId, ...sliceIds])];
+    if (runIds.some((id) => whatsapp.hasOutboundForRun(account, id))) return true;
+    const after = await transcript(chatId);
+    const sliceSet = new Set(runIds);
+    const reply = withoutAcknowledgement(
+      extractReplyAcrossSlices(after.entries, sliceSet, runId, resultLinks?.removals(chatId)),
+      input.acknowledgement,
+    );
+    const cards = extractTurnHtmlCards(after.entries, sliceSet);
+    if (!cards.length && covered(account, runIds, reply)) return true;
+    if (!reply && !cards.length) return false;
+    await sendAnswer({ ...target, reply, cards, spoken: input.spoken });
+    return true;
+  }
+
+  function wholeReply(entries: TranscriptEntryLike[], runId: string, chatId: string, cut: string) {
+    const full = extractReplyAcrossSlices(
+      entries,
+      new Set([runId]),
+      runId,
+      resultLinks?.removals(chatId),
+    );
+    const start = cut.replace(/…$/, '').trimEnd();
+    if (full.length > start.length && full.startsWith(start.slice(0, 200))) return full;
+    const chat = 'Open Botroom to read the rest.';
+    return `${start}…\n\n${chat}`;
+  }
+
+  async function deliverRecorded(
+    target: AnswerTarget & {
+      sourceRunId: string | null;
+      rootRunId: string;
+      reply: string;
+      truncated: boolean;
+      spoken: boolean;
+    },
+  ): Promise<void> {
+    const { account, chatId, sourceRunId, rootRunId, truncated } = target;
+    if (sourceRunId && (isSecret(rootRunId) || isSecret(sourceRunId))) {
+      const runId = `${rootRunId}#secret`;
+      if (!whatsapp.hasOutboundForRun(account, runId)) await sendSecretNotice({ ...target, runId });
+      return;
+    }
+    if (sourceRunId && covered(account, [sourceRunId], target.reply)) return;
+    const { entries } = sourceRunId ? await transcript(chatId) : { entries: [] };
+    const reply = truncated
+      ? wholeReply(entries, sourceRunId ?? '', chatId, target.reply)
+      : target.reply;
+    const cards = extractTurnHtmlCards(entries, new Set([sourceRunId ?? '']));
+    await sendAnswer({ ...target, reply, cards });
+  }
+
+  return { waitForRootSettle, deliverRunReply, deliverRecorded, covered };
 }

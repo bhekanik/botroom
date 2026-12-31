@@ -32,7 +32,13 @@ import {
   type WhatsAppSettings,
 } from './whatsapp-api';
 import { WhatsAppQrCard } from './WhatsAppQrCard';
-import { WhatsAppDefaultBotRow, WhatsAppRecipientRow, WhatsAppSetupForm } from './WhatsAppForms';
+import {
+  WhatsAppDefaultBotRow,
+  WhatsAppFollowUpsRow,
+  WhatsAppRecipientRow,
+  WhatsAppSetupForm,
+  WhatsAppVoiceRepliesRow,
+} from './WhatsAppForms';
 import { Button } from '@/components/ui/button';
 
 const TIMESTAMP_FORMAT = new Intl.DateTimeFormat(undefined, {
@@ -138,20 +144,24 @@ function StatusActions({
   return null;
 }
 
+type PreferenceChange = Partial<
+  Pick<WhatsAppSettings, 'defaultBotId' | 'voiceReplies' | 'followUps'>
+>;
+
 function ConnectedRows({
   data,
   bots,
   busy,
   savingRecipient,
   onSaveRecipient,
-  onDefaultBot,
+  onChange,
 }: {
   data: WhatsAppSettings;
   bots: ReadonlyArray<{ id: string; name: string }>;
   busy: boolean;
   savingRecipient: boolean;
   onSaveRecipient: (phone: string) => Promise<boolean>;
-  onDefaultBot: (botId: string | null) => void;
+  onChange: (change: PreferenceChange) => void;
 }) {
   const activity = [
     formatTimestamp(data.lastConnectedAt)
@@ -185,7 +195,17 @@ function ConnectedRows({
         defaultBotId={data.defaultBotId}
         bots={bots}
         busy={busy}
-        onChange={onDefaultBot}
+        onChange={(defaultBotId) => onChange({ defaultBotId })}
+      />
+      <WhatsAppVoiceRepliesRow
+        voiceReplies={data.voiceReplies}
+        busy={busy}
+        onChange={(voiceReplies) => onChange({ voiceReplies })}
+      />
+      <WhatsAppFollowUpsRow
+        followUps={data.followUps}
+        busy={busy}
+        onChange={(followUps) => onChange({ followUps })}
       />
       {activity && (
         <Row label="Connection activity" help={activity} className="border-t border-border" />
@@ -203,16 +223,23 @@ function QuickTipsCard() {
             Start a message with <span className="font-mono text-foreground">@BotName</span> or
             swipe-reply to talk to a specific bot.
           </li>
-          <li>Send voice notes, photos, or documents straight from WhatsApp.</li>
           <li>
-            Reply <span className="font-mono text-foreground">approve</span> or{' '}
-            <span className="font-mono text-foreground">deny</span> when a bot asks for
-            confirmation.
+            Send voice notes, photos, videos, files, contacts or your location. Messages sent in a
+            row are read together.
+          </li>
+          <li>Edit a message to correct it, or delete it to stop the work.</li>
+          <li>
+            When a bot asks for approval, react with a thumbs up or down, or reply{' '}
+            <span className="font-mono text-foreground">approve</span> or{' '}
+            <span className="font-mono text-foreground">deny</span>. Tap a poll option to answer a
+            question.
           </li>
           <li>
             Send <span className="font-mono text-foreground">/bots</span>,{' '}
             <span className="font-mono text-foreground">/pending</span>,{' '}
             <span className="font-mono text-foreground">/default</span>,{' '}
+            <span className="font-mono text-foreground">/voice</span>,{' '}
+            <span className="font-mono text-foreground">/updates</span>,{' '}
             <span className="font-mono text-foreground">/stop</span>, or{' '}
             <span className="font-mono text-foreground">/help</span> for quick controls.
           </li>
@@ -369,10 +396,10 @@ function Loaded({
     });
   };
 
-  const handleDefaultBot = (defaultBotId: string | null) => {
+  const handlePreference = (change: PreferenceChange) => {
     setTestSent(null);
-    void action.run('defaultBot', async () => {
-      client.setQueryData(whatsappKey, await setWhatsAppRecipient({ defaultBotId }));
+    void action.run('preference', async () => {
+      client.setQueryData(whatsappKey, await setWhatsAppRecipient(change));
     });
   };
 
@@ -429,7 +456,7 @@ function Loaded({
               busy={busy}
               savingRecipient={action.pending === 'recipient'}
               onSaveRecipient={handleSaveRecipient}
-              onDefaultBot={handleDefaultBot}
+              onChange={handlePreference}
             />
           )}
 

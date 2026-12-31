@@ -41,17 +41,20 @@ export function formatNotificationSubtitle(raw: unknown, maxLen = 80): string | 
   return cleanText(raw, maxLen);
 }
 
-export function extractQuestionOptions(options?: readonly unknown[] | null): string[] {
+export function extractQuestionOptions(
+  options?: readonly unknown[] | null,
+  { count = 3, chars = 28 }: { count?: number; chars?: number } = {},
+): string[] {
   if (!Array.isArray(options) || !options.length) return [];
   const labels: string[] = [];
   for (const opt of options) {
-    if (labels.length >= 3) break;
+    if (labels.length >= count) break;
     let raw: unknown = opt;
     if (opt && typeof opt === 'object') {
       const rec = opt as Record<string, unknown>;
       raw = rec.label ?? rec.title ?? rec.value;
     }
-    const label = cleanText(raw, 28);
+    const label = cleanText(raw, chars);
     if (label) labels.push(label);
   }
   return labels;

@@ -1,168 +1,49 @@
 import makeWASocket, {
   Browsers,
-  DisconnectReason,
-  fetchLatestBaileysVersion,
-  fetchLatestWaWebVersion,
+  getAggregateVotesInPollMessage,
   makeCacheableSignalKeyStore,
   normalizeMessageContent,
+  proto,
+  WAMessageStubType,
 } from 'baileys';
-import type { AuthenticationState, proto, WAMessage, WAVersion } from 'baileys';
+import type { WAMessage, WAMessageKey } from 'baileys';
+import {
+  classifyDisconnect,
+  createSilentLogger,
+  disconnectReason,
+  disconnectStatusCode,
+  isLinkedCreds,
+  logText,
+  resolveSenderPhone,
+  resolveWhatsAppVersion,
+} from './baileys-connection.ts';
+import type { LidMappingReader } from './baileys-connection.ts';
 import {
   extractContextInfo,
   extractMedia,
   extractTextFromContent,
   messageTimestampMs,
 } from './baileys-message.ts';
-import type { MinimalLogger } from './baileys-message.ts';
 import { isOggOpus } from './media-mime.ts';
 import { jidToPhone } from './phone.ts';
 import type {
-  WhatsAppDisconnectKind,
+  WhatsAppInboundActionKind,
   WhatsAppInboundMessage,
   WhatsAppOutboundMediaPayload,
+  WhatsAppQuote,
   WhatsAppTransport,
   WhatsAppTransportConnectOptions,
   WhatsAppTransportSession,
 } from './types.ts';
 
-const MAX_FORWARDED_LOGS = 40;
 const CODE_PAIRING_QR_TIMEOUT_MS = 60_000;
 const OUTBOUND_CACHE_MAX = 200;
 const OUTBOUND_CACHE_TTL_MS = 30 * 60_000;
 
-function logText(item: unknown): string {
-  if (typeof item === 'string') return item;
-  if (item instanceof Error) return item.message;
-  if (!item || typeof item !== 'object') return '';
-  const err =
-    (item as { err?: unknown; error?: unknown }).err ?? (item as { error?: unknown }).error;
-  if (err instanceof Error) return err.message;
-  if (typeof err === 'string') return err;
-  try {
-    return JSON.stringify(item);
-  } catch {
-    return '';
-  }
-}
-
-function createSilentLogger(
-  onDecryptError: () => void,
-  onLog?: (text: string) => void,
-): MinimalLogger {
-  let forwarded = 0;
-  const inspect = (level: string, args: unknown[]) => {
-    const texts = args.map(logText).filter(Boolean);
-    if (texts.some((text) => /Bad MAC|No session record/i.test(text))) {
-      onDecryptError();
-      return;
-    }
-    if (!onLog || forwarded >= MAX_FORWARDED_LOGS || !texts.length) return;
-    forwarded += 1;
-    onLog(`baileys ${level}: ${texts.join(' ').slice(0, 500)}`);
-  };
-  const logger: MinimalLogger = {
-    level: 'silent',
-    child: () => logger,
-    trace: () => {},
-    debug: () => {},
-    info: () => {},
-    warn: (...args) => inspect('warn', args),
-    error: (...args) => inspect('error', args),
-    fatal: (...args) => inspect('fatal', args),
-  };
-  return logger;
-}
-
-function parsePinnedVersion(raw: string | undefined): WAVersion | null {
-  if (!raw?.trim()) return null;
-  const parts = raw
-    .trim()
-    .split(/[.,]/)
-    .map((part) => Number(part.trim()));
-  if (parts.length !== 3 || parts.some((n) => !Number.isInteger(n) || n < 0)) return null;
-  return [parts[0]!, parts[1]!, parts[2]!];
-}
-
-async function resolveWhatsAppVersion(): Promise<WAVersion | undefined> {
-  const pinned = parsePinnedVersion(process.env.BOTROOM_WHATSAPP_WEB_VERSION);
-  if (pinned) return pinned;
-  try {
-    const live = await fetchLatestWaWebVersion({ signal: AbortSignal.timeout(10_000) });
-    if (live?.version?.length === 3 && !live.error) return live.version;
-  } catch {}
-  try {
-    const fallback = await fetchLatestBaileysVersion();
-    if (fallback?.version?.length === 3 && !fallback.error) return fallback.version;
-  } catch {}
-  return undefined;
-}
-
-function classifyDisconnect(statusCode: number | null): WhatsAppDisconnectKind {
-  if (statusCode === DisconnectReason.loggedOut || statusCode === 401) return 'logged_out';
-  if (statusCode === DisconnectReason.restartRequired || statusCode === 515)
-    return 'restart_required';
-  if (statusCode === 405) return 'version_outdated';
-  if (statusCode === DisconnectReason.connectionReplaced || statusCode === 440)
-    return 'connection_replaced';
-  return 'transient';
-}
-
-function disconnectStatusCode(error: unknown): number | null {
-  if (!error || typeof error !== 'object') return null;
-  const output = (error as { output?: { statusCode?: unknown } }).output;
-  if (typeof output?.statusCode === 'number') return output.statusCode;
-  const code = (error as { statusCode?: unknown }).statusCode;
-  return typeof code === 'number' ? code : null;
-}
-
-function disconnectReason(error: unknown, statusCode: number | null): string {
-  if (error instanceof Error && error.message.trim()) return error.message.trim();
-  if (statusCode !== null) return `WhatsApp connection closed (${statusCode}).`;
-  return 'WhatsApp connection closed.';
-}
-
-type LidMappingReader = {
-  getPNForLID?: (lid: string) => Promise<string | null | undefined>;
-  getLIDForPN?: (pn: string) => Promise<string | null | undefined>;
-};
-
-async function resolveSenderPhone(
-  msg: WAMessage,
-  auth: AuthenticationState,
-  lidMapping?: LidMappingReader,
-): Promise<string | null> {
-  const direct = jidToPhone(msg.key.remoteJid) ?? jidToPhone(msg.key.remoteJidAlt);
-  if (direct) return direct;
-  const remote = msg.key.remoteJid;
-  if (typeof remote === 'string' && (remote.endsWith('@lid') || remote.endsWith('@hosted.lid'))) {
-    try {
-      const pnJid = await lidMapping?.getPNForLID?.(remote);
-      const fromRepo = jidToPhone(pnJid);
-      if (fromRepo) return fromRepo;
-    } catch {}
-    const lidUser = remote.split('@')[0]?.split(':')[0] ?? '';
-    if (lidUser) {
-      try {
-        const mapped = await auth.keys.get('lid-mapping', [`${lidUser}_reverse`, lidUser]);
-        const value = mapped[`${lidUser}_reverse`] ?? mapped[lidUser];
-        if (typeof value === 'string') {
-          const digits = value.replace(/\D/g, '');
-          if (/^[1-9]\d{6,14}$/.test(digits)) return `+${digits}`;
-        }
-      } catch {}
-    }
-  }
-  return null;
-}
-
-function isLinkedCreds(creds: AuthenticationState['creds']): boolean {
-  return Boolean(creds.registered || creds.me?.id);
-}
-
 export function createBaileysTransport(): WhatsAppTransport {
   return {
     async connect(options: WhatsAppTransportConnectOptions): Promise<WhatsAppTransportSession> {
-      const { auth, saveCreds, pairingPhoneDigits, handlers } = options;
+      const { auth, saveCreds, pairingPhoneDigits, loadMessage, handlers } = options;
       const version = await resolveWhatsAppVersion();
       const log = (text: string) => handlers.onLog?.(text);
       const logger = createSilentLogger(() => handlers.onDecryptError(), handlers.onLog);
@@ -181,6 +62,11 @@ export function createBaileysTransport(): WhatsAppTransport {
             }
           }
         }
+      };
+
+      const storedMessage = (id: string): proto.IMessage | undefined => {
+        const saved = loadMessage?.(id);
+        return saved ? proto.Message.decode(Buffer.from(saved, 'base64')) : undefined;
       };
 
       log(
@@ -202,12 +88,9 @@ export function createBaileysTransport(): WhatsAppTransport {
         getMessage: async (key) => {
           if (!key.id) return undefined;
           const hit = outboundCache.get(key.id);
-          if (!hit) return undefined;
-          if (Date.now() - hit.at > OUTBOUND_CACHE_TTL_MS) {
-            outboundCache.delete(key.id);
-            return undefined;
-          }
-          return hit.message;
+          if (hit && Date.now() - hit.at <= OUTBOUND_CACHE_TTL_MS) return hit.message;
+          outboundCache.delete(key.id);
+          return storedMessage(key.id);
         },
         logger: logger as never,
         browser: Browsers.macOS('Botroom'),
@@ -222,7 +105,9 @@ export function createBaileysTransport(): WhatsAppTransport {
       let availableSent = false;
       const subscribed = new Set<string>();
       const lidMapping = (
-        sock as unknown as { signalRepository?: { lidMapping?: LidMappingReader } }
+        sock as unknown as {
+          signalRepository?: { lidMapping?: LidMappingReader };
+        }
       ).signalRepository?.lidMapping;
 
       const toInbound = async (msg: WAMessage): Promise<WhatsAppInboundMessage | null> => {
@@ -244,6 +129,19 @@ export function createBaileysTransport(): WhatsAppTransport {
         const contextInfo = extractContextInfo(content);
         const quotedMessageId = contextInfo?.stanzaId ?? null;
         const quotedText = extractTextFromContent(contextInfo?.quotedMessage) || null;
+        const quotedContent = normalizeMessageContent(contextInfo?.quotedMessage);
+        const quotedMedia =
+          quotedContent && quotedMessageId
+            ? extractMedia(
+                {
+                  key: { remoteJid, id: quotedMessageId },
+                  message: contextInfo!.quotedMessage,
+                },
+                quotedContent,
+                sock.updateMediaMessage,
+                logger,
+              )
+            : null;
         const senderPhone = await resolveSenderPhone(msg, auth, lidMapping);
         return {
           waMessageId,
@@ -252,6 +150,8 @@ export function createBaileysTransport(): WhatsAppTransport {
           text,
           quotedMessageId,
           quotedText,
+          quotedMedia,
+          forwarded: Boolean(contextInfo?.isForwarded),
           media,
           timestampMs: messageTimestampMs(msg.messageTimestamp),
         };
@@ -272,6 +172,82 @@ export function createBaileysTransport(): WhatsAppTransport {
               if (!closedLocally && inbound) handlers.onInboundMessage?.(inbound);
             })
             .catch(() => {});
+        }
+      });
+
+      const forwardAction = (
+        key: WAMessageKey | null | undefined,
+        timestampMs: number | null,
+        action: WhatsAppInboundActionKind,
+      ) => {
+        const senderJid = key?.remoteJid;
+        if (closedLocally || !senderJid || key.fromMe || senderJid.endsWith('@g.us')) return;
+        void resolveSenderPhone({ key }, auth, lidMapping)
+          .then((senderPhone) => {
+            if (!closedLocally)
+              handlers.onInboundAction?.({
+                ...action,
+                senderJid,
+                senderPhone,
+                timestampMs,
+              });
+          })
+          .catch(() => {});
+      };
+
+      sock.ev.on('messages.reaction', (reactions) => {
+        for (const { key, reaction } of reactions) {
+          if (!key.id) continue;
+          const sentAt = Number(reaction.senderTimestampMs ?? 0);
+          forwardAction(reaction.key, sentAt || null, {
+            kind: 'reaction',
+            targetId: key.id,
+            emoji: reaction.text ?? '',
+          });
+        }
+      });
+
+      sock.ev.on('messages.update', (updates) => {
+        for (const { key, update } of updates) {
+          if (!key.id) continue;
+          for (const pollUpdate of update.pollUpdates ?? []) {
+            const message = outboundCache.get(key.id)?.message ?? storedMessage(key.id);
+            if (!message) continue;
+            const options = getAggregateVotesInPollMessage({
+              message,
+              pollUpdates: [pollUpdate],
+            })
+              .filter((option) => option.voters.length > 0)
+              .map((option) => option.name);
+            const sentAt = Number(pollUpdate.senderTimestampMs ?? 0);
+            forwardAction(pollUpdate.pollUpdateMessageKey, sentAt || null, {
+              kind: 'vote',
+              targetId: key.id,
+              options,
+            });
+          }
+          if (update.messageStubType === WAMessageStubType.REVOKE) {
+            forwardAction(key, null, { kind: 'delete', targetId: key.id });
+          } else if (update.message?.editedMessage) {
+            const text = extractTextFromContent(update.message);
+            if (text)
+              forwardAction(key, messageTimestampMs(update.messageTimestamp), {
+                kind: 'edit',
+                targetId: key.id,
+                text,
+              });
+          }
+        }
+      });
+
+      sock.ev.on('call', (calls) => {
+        for (const call of calls) {
+          if (call.status !== 'offer' || call.isGroup) continue;
+          const key = { remoteJid: call.from, remoteJidAlt: call.callerPn };
+          forwardAction(key, call.date.getTime(), {
+            kind: 'call',
+            callId: call.id,
+          });
         }
       });
 
@@ -320,13 +296,82 @@ export function createBaileysTransport(): WhatsAppTransport {
         }
       });
 
+      const quoting = (jid: string, quote: WhatsAppQuote | null | undefined) =>
+        quote
+          ? {
+              quoted: {
+                key: { remoteJid: jid, id: quote.waMessageId, fromMe: false },
+                message: { conversation: quote.text || '…' },
+              },
+            }
+          : undefined;
+      const send = async (
+        jid: string,
+        content: Parameters<typeof sock.sendMessage>[1],
+        quote?: WhatsAppQuote | null,
+      ): Promise<WAMessage | undefined> => {
+        const sent = await sock.sendMessage(jid, content, quoting(jid, quote));
+        rememberOutbound(sent?.key?.id, sent?.message);
+        return sent;
+      };
+
       return {
-        async sendText(jid: string, text: string): Promise<string | null> {
-          const sent = await sock.sendMessage(jid, { text });
-          rememberOutbound(sent?.key?.id, sent?.message);
+        async sendText(jid, text, quote): Promise<string | null> {
+          return (await send(jid, { text }, quote))?.key?.id ?? null;
+        },
+        async declineCall(callId, from): Promise<void> {
+          try {
+            await sock.rejectCall(callId, from);
+          } catch (error) {
+            log(`declining a call failed: ${logText(error) || 'unknown error'}`);
+          }
+        },
+        async sendPoll(jid, { question, options: values }) {
+          const sent = await send(jid, {
+            poll: { name: question, values, selectableCount: 1 },
+          });
+          if (!sent?.key?.id || !sent.message) return null;
+          const message = Buffer.from(proto.Message.encode(sent.message).finish());
+          return { id: sent.key.id, message: message.toString('base64') };
+        },
+        async sendLocation(jid, { latitude, longitude, name, address }): Promise<string | null> {
+          const sent = await send(jid, {
+            location: {
+              degreesLatitude: latitude,
+              degreesLongitude: longitude,
+              name,
+              address,
+            },
+          });
           return sent?.key?.id ?? null;
         },
-        async sendMedia(jid: string, media: WhatsAppOutboundMediaPayload): Promise<string | null> {
+        async sendContact(jid, { name, phone, organization }): Promise<string | null> {
+          const clean = (value: string) =>
+            value.replace(/[\r\n]+/g, ' ').replace(/([,;\\])/g, '\\$1');
+          const vcard = [
+            'BEGIN:VCARD',
+            'VERSION:3.0',
+            `FN:${clean(name)}`,
+            ...(organization ? [`ORG:${clean(organization)}`] : []),
+            `TEL;type=CELL;type=VOICE;waid=${phone.replace(/\D/g, '')}:${phone}`,
+            'END:VCARD',
+          ].join('\n');
+          const sent = await send(jid, {
+            contacts: { displayName: name, contacts: [{ vcard }] },
+          });
+          return sent?.key?.id ?? null;
+        },
+        async editText(jid, waMessageId, text): Promise<void> {
+          await sock.sendMessage(jid, {
+            text,
+            edit: { remoteJid: jid, id: waMessageId, fromMe: true },
+          });
+        },
+        async sendMedia(
+          jid: string,
+          media: WhatsAppOutboundMediaPayload,
+          quote?: WhatsAppQuote | null,
+        ): Promise<string | null> {
           const content =
             media.kind === 'image'
               ? {
@@ -334,24 +379,28 @@ export function createBaileysTransport(): WhatsAppTransport {
                   mimetype: media.mime,
                   ...(media.caption ? { caption: media.caption } : {}),
                 }
-              : media.kind === 'audio'
-                ? (() => {
-                    const opusVoiceNote = media.mime.includes('ogg') && isOggOpus(media.bytes);
-                    return {
-                      audio: media.bytes,
-                      mimetype: opusVoiceNote ? 'audio/ogg; codecs=opus' : media.mime,
-                      ptt: opusVoiceNote,
-                    };
-                  })()
-                : {
-                    document: media.bytes,
+              : media.kind === 'video'
+                ? {
+                    video: media.bytes,
                     mimetype: media.mime,
-                    fileName: media.fileName,
                     ...(media.caption ? { caption: media.caption } : {}),
-                  };
-          const sent = await sock.sendMessage(jid, content);
-          rememberOutbound(sent?.key?.id, sent?.message);
-          return sent?.key?.id ?? null;
+                  }
+                : media.kind === 'audio'
+                  ? (() => {
+                      const opusVoiceNote = media.mime.includes('ogg') && isOggOpus(media.bytes);
+                      return {
+                        audio: media.bytes,
+                        mimetype: opusVoiceNote ? 'audio/ogg; codecs=opus' : media.mime,
+                        ptt: opusVoiceNote,
+                      };
+                    })()
+                  : {
+                      document: media.bytes,
+                      mimetype: media.mime,
+                      fileName: media.fileName,
+                      ...(media.caption ? { caption: media.caption } : {}),
+                    };
+          return (await send(jid, content, quote))?.key?.id ?? null;
         },
         async sendPresence(jid: string, state: 'composing' | 'paused'): Promise<void> {
           try {

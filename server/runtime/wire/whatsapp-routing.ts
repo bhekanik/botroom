@@ -1,0 +1,124 @@
+import type { Privacy } from '../../access/index.ts';
+import { resolveBotAddressing } from '../../connectors/index.ts';
+import type { WhatsAppOwnerInboundEvent, WhatsAppService } from '../../connectors/index.ts';
+import type { Store } from '../../store/index.ts';
+import { VOICE_TRANSCRIPT_MARK } from './whatsapp-media.ts';
+import type { WhatsAppItem } from './whatsapp-media.ts';
+import { aliasesByBot } from './whatsapp-replies.ts';
+
+export type BotRecord = { id: string; name: string };
+
+type RoutingDeps = {
+  whatsapp: Pick<WhatsAppService, 'findMessage' | 'defaultBotIdOf' | 'latestBotId'>;
+  store: { bots(): ReadonlyArray<BotRecord>; db: Store['db'] };
+  privacy: Pick<Privacy, 'canSeeBot' | 'ownsBot'>;
+};
+type Route = { bot: BotRecord; text: string; explicit: boolean };
+
+export function visibleBots(
+  deps: Pick<RoutingDeps, 'store' | 'privacy'>,
+  account: string,
+): BotRecord[] {
+  return deps.store
+    .bots()
+    .filter((bot) => deps.privacy.canSeeBot(account, bot.id))
+    .map((bot) => ({ id: bot.id, name: bot.name }));
+}
+
+const escaped = (name: string) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function spokenBot(
+  words: string,
+  candidates: ReadonlyArray<{ id: string; names: readonly string[] }>,
+): string | null {
+  const names = candidates
+    .flatMap(({ id, names: all }) => all.map((name) => ({ id, name: name.trim() })))
+    .filter(({ name }) => name)
+    .sort((a, b) => b.name.length - a.name.length);
+  for (const { id, name } of names) {
+    const greeted = new RegExp(`^(?:hey|hi|hello|ok|okay)[,\\s]+${escaped(name)}\\b`, 'iu');
+    const called = new RegExp(`^${escaped(name)}\\s*[,.:!?-]`, 'iu');
+    if (greeted.test(words) || called.test(words)) return id;
+  }
+  return null;
+}
+
+function directRoute(
+  deps: RoutingDeps,
+  visible: readonly BotRecord[],
+  event: Pick<WhatsAppOwnerInboundEvent, 'account' | 'quotedMessageId'>,
+  text: string,
+): Route | null {
+  const byId = new Map(visible.map((bot) => [bot.id, bot]));
+  const aliases = aliasesByBot(deps.store);
+  const candidates = visible.map((bot) => ({
+    id: bot.id,
+    names: [bot.name, ...(aliases.get(bot.id) ?? [])],
+  }));
+  const addressed = resolveBotAddressing(text, candidates);
+  if (addressed)
+    return {
+      bot: byId.get(addressed.botId)!,
+      text: addressed.text,
+      explicit: true,
+    };
+  const [, words] = text.split(VOICE_TRANSCRIPT_MARK);
+  const called = words ? spokenBot(words.trim(), candidates) : null;
+  if (called) return { bot: byId.get(called)!, text, explicit: true };
+  const quoted = event.quotedMessageId
+    ? deps.whatsapp.findMessage(event.account, event.quotedMessageId)
+    : null;
+  const bot = quoted?.botId ? byId.get(quoted.botId) : undefined;
+  return bot ? { bot, text, explicit: false } : null;
+}
+
+function usualBot(
+  deps: RoutingDeps,
+  visible: readonly BotRecord[],
+  account: string,
+): BotRecord | null {
+  const find = (id: string | null) => visible.find((bot) => bot.id === id);
+  return (
+    find(deps.whatsapp.defaultBotIdOf(account)) ??
+    find(deps.whatsapp.latestBotId(account)) ??
+    visible.find((bot) => deps.privacy.ownsBot(account, bot.id)) ??
+    visible[0] ??
+    null
+  );
+}
+
+export function routeWhatsAppBot(
+  deps: RoutingDeps,
+  event: WhatsAppOwnerInboundEvent,
+): Route | null {
+  const visible = visibleBots(deps, event.account);
+  const direct = directRoute(deps, visible, event, event.text);
+  if (direct) return direct;
+  const bot = usualBot(deps, visible, event.account);
+  return bot ? { bot, text: event.text, explicit: false } : null;
+}
+
+export function groupByBot(
+  deps: RoutingDeps,
+  account: string,
+  items: readonly WhatsAppItem[],
+): Array<{ bot: BotRecord; items: WhatsAppItem[] }> {
+  const visible = visibleBots(deps, account);
+  const usual = usualBot(deps, visible, account);
+  const direct = items.map((item) => directRoute(deps, visible, item.event, item.text));
+  const groups: Array<{ bot: BotRecord; items: WhatsAppItem[] }> = [];
+  for (const [index, item] of items.entries()) {
+    const captionless = Boolean(item.event.media) && !item.event.text && !item.spoken;
+    const bot =
+      direct[index]?.bot ??
+      direct.slice(0, index).findLast(Boolean)?.bot ??
+      (captionless ? direct.slice(index + 1).find(Boolean)?.bot : undefined) ??
+      usual;
+    if (!bot) return [];
+    const routed = { ...item, text: direct[index]?.text ?? item.text };
+    const last = groups.at(-1);
+    if (last?.bot.id === bot.id) last.items.push(routed);
+    else groups.push({ bot, items: [routed] });
+  }
+  return groups;
+}
