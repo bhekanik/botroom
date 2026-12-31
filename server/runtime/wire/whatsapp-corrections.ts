@@ -8,7 +8,7 @@ import type {
 import type { Store } from '../../store/index.ts';
 import { originalRequestId } from './whatsapp-follower.ts';
 import { isOffline } from './whatsapp-send-errors.ts';
-import { describeStored, EDIT_ID, NOTE_ID, readStored } from './whatsapp-stored.ts';
+import { describeStored, NOTE_ID, originalId, readStored } from './whatsapp-stored.ts';
 
 const STOP = /^stop[.!]?$/i;
 const QUICK_TRIES = 4;
@@ -16,8 +16,7 @@ const RETRY_STEP_MS = 3_000;
 const SIGNAL_RETRY_MS = 30_000;
 const RETRY_MAX_MS = 5 * 60_000;
 
-const originalId = ({ waMessageId }: WhatsAppTurnRow) =>
-  EDIT_ID.exec(waMessageId)?.[1] ?? waMessageId;
+const messageOf = (turn: WhatsAppTurnRow) => originalId(turn.waMessageId);
 
 export function createWhatsAppCorrections(deps: {
   whatsapp: WhatsAppService;
@@ -131,13 +130,7 @@ export function createWhatsAppCorrections(deps: {
         });
       }
       for (const { id } of group) turns.moveTurn(account, id, named.botId);
-      await withdraw(
-        account,
-        targetId,
-        earlier,
-        seen,
-        'You changed who that message is for, so the first bot stopped working on it.',
-      );
+      await withdraw(account, targetId, earlier, seen, true);
       return;
     }
     rewrite();
@@ -160,7 +153,7 @@ export function createWhatsAppCorrections(deps: {
       .versionsOf(account, targetId)
       .filter((turn) => turn.requestId && turn.botId === botId)
       .flatMap((turn) => turns.turnsOfRequest(account, turn.requestId!))
-      .map(originalId);
+      .map(messageOf);
     return [...new Set([...ids, targetId])]
       .map((id) => ({
         id,
@@ -175,17 +168,22 @@ export function createWhatsAppCorrections(deps: {
       .sort((a, b) => a.sentAt - b.sentAt);
   }
 
+  const botOf = ({ chatId, botId }: WhatsAppTurnRow): string | null =>
+    (db.prepare('SELECT botId FROM chats WHERE id=?').get(chatId) as { botId: string } | undefined)
+      ?.botId ?? botId;
+
   function unsentNotes(account: string, about: readonly WhatsAppTurnRow[]): string[] {
-    const ids = new Set(about.map(originalId));
+    const ids = new Set(about.map(messageOf));
     return turns
       .openTurns(account, 'received')
-      .filter((turn) => NOTE_ID.test(turn.waMessageId) && ids.has(originalId(turn)))
+      .filter((turn) => NOTE_ID.test(turn.waMessageId) && ids.has(messageOf(turn)))
       .map((turn) => turn.waMessageId);
   }
 
   function solelyFor(
     account: string,
     { rootRunId, requestId }: WhatsAppTurnRow,
+    bot: string | null,
     versions: readonly WhatsAppTurnRow[],
   ): WhatsAppTurnRow[] | null {
     const root = db.prepare('SELECT requestId FROM runs WHERE id=?').get(rootRunId) as
@@ -194,9 +192,8 @@ export function createWhatsAppCorrections(deps: {
     const started = root && originalRequestId(root.requestId);
     const ids = new Set(versions.map((turn) => turn.waMessageId));
     const sharing = turns.turnsOfRoot(account, rootRunId!, requestId ?? '');
-    const bot = versions.findLast((turn) => turn.rootRunId === rootRunId)?.botId;
     const movedAway = (turn: WhatsAppTurnRow) =>
-      turns.versionsOf(account, originalId(turn)).at(-1)?.botId !== bot;
+      turns.versionsOf(account, messageOf(turn)).at(-1)?.botId !== bot;
     const withdrawn = (turn: WhatsAppTurnRow) =>
       ids.has(turn.waMessageId) ||
       NOTE_ID.test(turn.waMessageId) ||
@@ -221,13 +218,7 @@ export function createWhatsAppCorrections(deps: {
       if (stored)
         turns.rewriteTurn(account, waMessageId, JSON.stringify({ ...stored, deleted: true }));
     }
-    await withdraw(
-      account,
-      targetId,
-      versions,
-      target && describeStored(target),
-      'You deleted that message, so I stopped working on it.',
-    );
+    await withdraw(account, targetId, versions, target && describeStored(target), false);
   }
 
   async function withdraw(
@@ -235,7 +226,7 @@ export function createWhatsAppCorrections(deps: {
     targetId: string,
     versions: readonly WhatsAppTurnRow[],
     seen: string | null,
-    notice: string,
+    moved: boolean,
   ): Promise<void> {
     const open = versions.filter((turn) => !turns.isFinished(account, turn.waMessageId));
     const started = open.filter((turn) => turn.rootRunId && turn.chatId);
@@ -246,7 +237,8 @@ export function createWhatsAppCorrections(deps: {
     );
     const turn = started.at(-1);
     if (!turn) return;
-    const sharing = deps.stopTree && solelyFor(account, turn, versions);
+    const bot = botOf(turn);
+    const sharing = deps.stopTree && solelyFor(account, turn, bot, versions);
     if (sharing) {
       finish(
         account,
@@ -254,9 +246,19 @@ export function createWhatsAppCorrections(deps: {
       );
       finish(account, unsentNotes(account, sharing));
       await deps.stopTree!(turn.chatId!);
-      await say(account, notice);
+      await say(
+        account,
+        moved
+          ? 'You changed who that message is for, so the first bot stopped working on it.'
+          : 'You deleted that message, so I stopped working on it.',
+      );
       return;
     }
+    if (moved)
+      finish(
+        account,
+        started.map((version) => version.waMessageId),
+      );
     const stored = readStored(versions[0]?.body);
     await arrive({
       account,
@@ -268,7 +270,7 @@ export function createWhatsAppCorrections(deps: {
       quotedText: seen,
       media: null,
       sentAt: now(),
-      forBot: turn.botId ?? undefined,
+      forBot: bot ?? undefined,
     });
   }
 

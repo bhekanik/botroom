@@ -13,6 +13,7 @@ import type { WhatsAppItem, WhatsAppMediaDeps } from './whatsapp-media.ts';
 import { isClosingRaceError, withQuotedContext } from './whatsapp-replies.ts';
 import type { createWhatsAppReplyDeliverer } from './whatsapp-replies.ts';
 import type { BotRecord } from './whatsapp-routing.ts';
+import { NOTE_ID, originalId } from './whatsapp-stored.ts';
 import { friendlyWhatsAppError, isRetryableSend, isStopped } from './whatsapp-send-errors.ts';
 import { whatsAppRequestId } from './whatsapp-voice-replies.ts';
 
@@ -368,7 +369,8 @@ export function createWhatsAppTurns(deps: WhatsAppTurnsDeps) {
       preAskKeys: new Set(approvals.listPending(account, chatId).map((ask) => ask.key)),
       spoken,
     };
-    for (const item of items) whatsapp.recordInboundRouting(account, idOf(item), bot.id, chatId);
+    for (const id of items.map(idOf))
+      if (!NOTE_ID.test(id)) whatsapp.recordInboundRouting(account, originalId(id), bot.id, chatId);
     if (unreadable.length) {
       const failed: Turn = {
         ...base,

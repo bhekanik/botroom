@@ -5,6 +5,7 @@ import type { Store } from '../../store/index.ts';
 import { VOICE_TRANSCRIPT_MARK } from './whatsapp-media.ts';
 import type { WhatsAppItem } from './whatsapp-media.ts';
 import { aliasesByBot } from './whatsapp-replies.ts';
+import { NOTE_ID } from './whatsapp-stored.ts';
 
 export type BotRecord = { id: string; name: string };
 
@@ -135,6 +136,9 @@ export function groupByBot(
 ): Array<{ bot: BotRecord; items: WhatsAppItem[] }> {
   const visible = visibleBots(deps, account);
   const direct = placed.map(({ item }) => placedRoute(deps, visible, item.event, item.text));
+  const named = direct.map((route, index) =>
+    NOTE_ID.test(placed[index]!.item.event.waMessageId) ? null : route,
+  );
   const groups: Array<{ bot: BotRecord; items: WhatsAppItem[] }> = [];
   for (const [index, { item, place }] of placed.entries()) {
     const captionless = Boolean(item.event.media) && !item.event.text && !item.spoken;
@@ -142,7 +146,7 @@ export function groupByBot(
     const together = deps.whatsapp.defaultBotIdOf(account) ? null : place.follows?.botId;
     const bot =
       visible.find(({ id }) => id === place.carried) ??
-      (captionless ? direct.slice(index + 1).find(Boolean)?.bot : undefined) ??
+      (captionless ? named.slice(index + 1).find(Boolean)?.bot : undefined) ??
       visible.find(({ id }) => id === together) ??
       usualBot(deps, visible, account, savedBotOf(deps, item.event));
     if (!bot) return [];

@@ -24,7 +24,13 @@ import { precedingArrival, readAll } from './whatsapp-arrivals.ts';
 import type { Arrival } from './whatsapp-arrivals.ts';
 import { addressedBot, groupByBot, routeWhatsAppBot, visibleBots } from './whatsapp-routing.ts';
 import type { BotRecord } from './whatsapp-routing.ts';
-import { describeStored, EDIT_ID, readStored, storedMessage, VOTE_ID } from './whatsapp-stored.ts';
+import {
+  describeStored,
+  originalId,
+  readStored,
+  storedMessage,
+  VOTE_ID,
+} from './whatsapp-stored.ts';
 import { friendlyWhatsAppError, isOffline } from './whatsapp-send-errors.ts';
 import { ageLabel, createWhatsAppTurns } from './whatsapp-turns.ts';
 import type { SubmitWhatsAppTurn, WhatsAppTurnsDeps } from './whatsapp-turns.ts';
@@ -136,7 +142,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
 
   function react(account: string, waMessageId: string, emoji: string): void {
     if (VOTE_ID.test(waMessageId)) return;
-    const target = EDIT_ID.exec(waMessageId)?.[1] ?? waMessageId;
+    const target = originalId(waMessageId);
     const owner = whatsapp.ownerPhoneOf(account);
     const jid = storedOf(account, waMessageId)?.jid || (owner ? toWhatsAppJid(owner) : null);
     if (jid)
@@ -158,7 +164,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     const stored = VOTE_ID.test(waMessageId) ? null : storedOf(account, waMessageId);
     return stored
       ? {
-          waMessageId: EDIT_ID.exec(waMessageId)?.[1] ?? waMessageId,
+          waMessageId: originalId(waMessageId),
           text: describeStored(stored),
         }
       : null;

@@ -13,6 +13,8 @@ export type StoredMessage = {
 };
 
 export const EDIT_ID = /^(?:edit|deleted)-(.+)-\d+$/;
+export const originalId = (waMessageId: string): string =>
+  EDIT_ID.exec(waMessageId)?.[1] ?? waMessageId;
 export const NOTE_ID = /^deleted-/;
 export const VOTE_ID = /^vote-/;
 
