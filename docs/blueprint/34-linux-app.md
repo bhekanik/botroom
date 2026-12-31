@@ -130,7 +130,7 @@ Checked with the packaged app. All rows except the live server one used the repo
 
 Known limits:
 
-- At each start the app shows an alert for an unread reply, however old it is ([issue](../issues/linux-app-old-unread-alert-at-start.md)).
+- A start shows no alert for replies that already waited, so a reply that arrived while the app was closed shows only as unread in the bot list. Approvals, questions and failed tasks still alert at a start.
 - The waiting tray icon has been seen only with the test server. It counts what needs the person, so unread replies do not change it.
 - A real key press for the shortcut, a real call engine, a real microphone and speakers, suspend and resume, GNOME and KDE are not tested.
 - Passkeys do not work until step 2, so the app removes them from the page.

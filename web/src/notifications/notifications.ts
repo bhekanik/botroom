@@ -183,7 +183,8 @@ export const notifications = {
     set({ quiet });
   },
   notifyForAttention(attention: Attention, meta?: AttentionMeta) {
-    if (context !== attention.context) {
+    const firstLoad = context !== attention.context;
+    if (firstLoad) {
       const switched = context !== undefined;
       context = attention.context;
       seen = new Set();
@@ -216,7 +217,10 @@ export const notifications = {
     }
     void clearStaleServiceWorkerNotifications(activeCards, [...unreadChats], attention.count);
 
-    const freshItems = attention.items.filter((item) => !seen.has(`${item.chatId}:${item.target}`));
+    const freshItems = attention.items.filter(
+      (item) =>
+        !seen.has(`${item.chatId}:${item.target}`) && !(firstLoad && item.kind === 'result'),
+    );
     if (
       freshItems.length > 0 &&
       current.enabled &&

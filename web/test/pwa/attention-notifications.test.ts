@@ -92,6 +92,51 @@ test('the Linux app notifies until someone turns it off, and a browser waits to 
   expect(JSON.parse(localStorage.getItem('botroom.notifications')!).enabled).toBe(false);
 });
 
+test('a start stays quiet about replies that already waited, and tells about the next one', () => {
+  const reply = (target: string, eventId: number): Attention['items'][number] => ({
+    chatId: 'chat-1',
+    target,
+    kind: 'result',
+    eventId,
+  });
+  notifications.reset();
+  window.botroomLinux = {
+    showWindow,
+    setWaiting: () => {},
+    onOpenPath: () => () => {},
+    onWriteMessage: () => () => {},
+  };
+  notifications.reset();
+  notifications.notifyForAttention({ ...attention(), items: [reply('old', 1)] });
+  expect(raised).toHaveLength(0);
+  notifications.notifyForAttention({ ...attention(), items: [reply('old', 1), reply('new', 2)] });
+  expect(raised).toHaveLength(1);
+});
+
+test('a start tells about a question that waits, also behind an old reply', () => {
+  window.botroomLinux = {
+    showWindow,
+    setWaiting: () => {},
+    onOpenPath: () => () => {},
+    onWriteMessage: () => () => {},
+  };
+  const onOpen = vi.fn();
+  notifications.reset();
+  notifications.notifyForAttention(
+    {
+      ...attention(),
+      items: [
+        { chatId: 'chat-1', target: 'old', kind: 'result', eventId: 1 },
+        ...attention('card-1').items,
+      ],
+    },
+    { chats: [{ id: 'chat-1', botId: 'bot-1' }] as never, onOpen },
+  );
+  expect(raised).toHaveLength(1);
+  raised[0]!.onclick!();
+  expect(onOpen).toHaveBeenCalledWith('/b/bot-1/c/chat-1?card=card-1');
+});
+
 test('a click in the Linux app shows the window before it opens the conversation', () => {
   getSubscription.mockResolvedValue(null);
   window.botroomLinux = {
