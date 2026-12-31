@@ -5,6 +5,7 @@ import type { Store } from '../../store/index.ts';
 import { VOICE_TRANSCRIPT_MARK } from './whatsapp-media.ts';
 import type { WhatsAppItem } from './whatsapp-media.ts';
 import { aliasesByBot } from './whatsapp-replies.ts';
+import { NOTE_ID } from './whatsapp-stored.ts';
 
 export type BotRecord = { id: string; name: string };
 
@@ -72,6 +73,16 @@ function directRoute(
   return bot ? { bot, text, explicit: false } : null;
 }
 
+function placedRoute(
+  deps: RoutingDeps,
+  visible: readonly BotRecord[],
+  event: WhatsAppOwnerInboundEvent,
+  text: string,
+): Route | null {
+  const bot = visible.find(({ id }) => id === event.forBot);
+  return bot ? { bot, text, explicit: true } : directRoute(deps, visible, event, text);
+}
+
 const savedBotOf = (deps: RoutingDeps, { account, waMessageId }: WhatsAppOwnerInboundEvent) =>
   deps.whatsapp.store.turn(account, waMessageId)?.botId ?? null;
 
@@ -100,7 +111,7 @@ export function routeWhatsAppBot(
   companion?: string | null,
 ): Route | null {
   const visible = visibleBots(deps, event.account);
-  const direct = directRoute(deps, visible, event, event.text);
+  const direct = placedRoute(deps, visible, event, event.text);
   if (direct) return direct;
   const bot = usualBot(deps, visible, event.account, savedBotOf(deps, event), companion);
   return bot ? { bot, text: event.text, explicit: false } : null;
@@ -124,7 +135,10 @@ export function groupByBot(
   placed: ReadonlyArray<{ item: WhatsAppItem; place: Place }>,
 ): Array<{ bot: BotRecord; items: WhatsAppItem[] }> {
   const visible = visibleBots(deps, account);
-  const direct = placed.map(({ item }) => directRoute(deps, visible, item.event, item.text));
+  const direct = placed.map(({ item }) => placedRoute(deps, visible, item.event, item.text));
+  const named = direct.map((route, index) =>
+    NOTE_ID.test(placed[index]!.item.event.waMessageId) ? null : route,
+  );
   const groups: Array<{ bot: BotRecord; items: WhatsAppItem[] }> = [];
   for (const [index, { item, place }] of placed.entries()) {
     const captionless = Boolean(item.event.media) && !item.event.text && !item.spoken;
@@ -132,7 +146,7 @@ export function groupByBot(
     const together = deps.whatsapp.defaultBotIdOf(account) ? null : place.follows?.botId;
     const bot =
       visible.find(({ id }) => id === place.carried) ??
-      (captionless ? direct.slice(index + 1).find(Boolean)?.bot : undefined) ??
+      (captionless ? named.slice(index + 1).find(Boolean)?.bot : undefined) ??
       visible.find(({ id }) => id === together) ??
       usualBot(deps, visible, account, savedBotOf(deps, item.event));
     if (!bot) return [];

@@ -184,6 +184,21 @@ export class WhatsAppTurnStore {
       .map((row) => this.readTurn(row)!);
   }
 
+  turnsOfRequest(account: string, requestId: string): WhatsAppTurnRow[] {
+    return this.db
+      .prepare(
+        'SELECT * FROM whatsapp_turns WHERE account=? AND requestId=? ORDER BY sentAt, rowid',
+      )
+      .all(account, requestId)
+      .map((row) => this.readTurn(row)!);
+  }
+
+  moveTurn(account: string, waMessageId: string, botId: string): void {
+    this.db
+      .prepare('UPDATE whatsapp_turns SET botId=? WHERE account=? AND waMessageId=?')
+      .run(botId, account, waMessageId);
+  }
+
   turnsOfRoot(account: string, rootRunId: string, requestId: string): WhatsAppTurnRow[] {
     return this.db
       .prepare(

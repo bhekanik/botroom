@@ -114,6 +114,7 @@ export type WhatsAppSendMediaInput = {
   runId?: string | null;
   priority?: WhatsAppSendPriority;
   quote?: WhatsAppQuote | null;
+  introduced?: boolean;
 };
 
 export type WhatsAppSendMediaResult = {
@@ -204,6 +205,7 @@ export type WhatsAppOwnerInboundEvent = {
   media: WhatsAppInboundMedia | null;
   sentAt?: number;
   late?: boolean;
+  forBot?: string;
 };
 
 export type WhatsAppDisconnectKind =

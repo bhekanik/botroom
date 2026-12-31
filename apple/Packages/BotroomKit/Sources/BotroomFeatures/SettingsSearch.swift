@@ -157,7 +157,7 @@ enum SettingsSearchIndex {
         SettingsSearchItem(
           id: "whatsapp", title: "WhatsApp", section: "Tools",
           systemImage: "message.fill", color: .green,
-          keywords: ["whatsapp", "messages", "qr", "pairing", "linked devices", "sim", "number"], target: .whatsapp
+          keywords: ["whatsapp", "messages", "qr", "pairing", "linked devices", "sim", "number", "voice replies", "later updates"], target: .whatsapp
         ),
         SettingsSearchItem(
           id: "jobSearch", title: "Job search", section: "Tools",

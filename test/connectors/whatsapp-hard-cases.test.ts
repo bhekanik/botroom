@@ -182,8 +182,10 @@ describe('WhatsApp words decide only what the person saw', () => {
     desk.end(turn);
     await sleep(40);
     desk.pending.push(askCard('c1', 'Pay £120'));
-    await desk.follow();
-    assert.match(desk.phone.last().text, /Pay £120/);
+    await until(async () => {
+      await desk.follow();
+      return /Pay £120/.test(desk.phone.last().text);
+    });
 
     desk.secrets.add(turn.runId);
     desk.pending.push(askCard('c2', 'Use the PIN 4821'));

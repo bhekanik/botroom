@@ -8,6 +8,8 @@ private actor WhatsAppServer: HTTPClient {
   var ownerPhone: String?
   var botPhone: String?
   var defaultBotId: String?
+  var voiceReplies = "auto"
+  var followUps = true
   var qr: String?
   var pairingCode: String?
   var pairingMode: String?
@@ -44,6 +46,8 @@ private actor WhatsAppServer: HTTPClient {
       if let json, json.keys.contains("defaultBotId") {
         defaultBotId = json["defaultBotId"] as? String
       }
+      if let choice = json?["voiceReplies"] as? String { voiceReplies = choice }
+      if let enabled = json?["followUps"] as? Bool { followUps = enabled }
       return response(snapshotJSON())
     case "/api/v1/whatsapp/test":
       testCount += 1
@@ -97,7 +101,7 @@ private actor WhatsAppServer: HTTPClient {
     return """
     {"storage":true,"connected":\(connected),"status":"\(status)",
      "ownerPhone":\(field(ownerPhone)),"botPhone":\(field(botPhone)),
-     "defaultBotId":\(field(defaultBotId)),"qr":\(field(qr)),
+     "defaultBotId":\(field(defaultBotId)),"voiceReplies":"\(voiceReplies)","followUps":\(followUps),"qr":\(field(qr)),
      "pairingCode":\(field(pairingCode)),"pairingMode":\(field(pairingMode)),
      "lastError":\(field(lastError)),"lastConnectedAt":\(field(lastConnectedAt)),"lastMessageAt":\(field(lastMessageAt))}
     """
@@ -180,6 +184,16 @@ private actor WhatsAppServer: HTTPClient {
     let clearRequest = try #require(await server.requests.last)
     #expect(clearRequest.path == "/api/v1/whatsapp/recipient")
     #expect(clearRequest.body == #"{"defaultBotId":null}"#)
+
+    #expect(await store.updateVoiceReplies("always"))
+    #expect(store.value?.voiceReplies == "always")
+    let voiceRequest = try #require(await server.requests.last)
+    #expect(voiceRequest.body == #"{"voiceReplies":"always"}"#)
+    #expect(await store.updateFollowUps(false))
+    #expect(store.value?.followUps == false)
+    let updatesRequest = try #require(await server.requests.last)
+    #expect(updatesRequest.body == #"{"followUps":false}"#)
+    #expect(store.value?.voiceReplies == "always")
 
     #expect(await store.sendTest())
     #expect(store.testSentMessage == "Test message sent to +447700900123.")
