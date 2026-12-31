@@ -110,7 +110,9 @@ export function AccountMenu({
                 variant="bare"
                 className={cn(
                   'flex h-11 min-w-0 items-center gap-2 rounded-[10px] text-left transition-colors duration-[120ms] hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent',
-                  iconOnly ? 'w-11 justify-center' : 'flex-1 px-1',
+                  iconOnly
+                    ? 'w-11 justify-center'
+                    : 'flex-1 flex-wrap content-start overflow-clip px-1',
                 )}
               >
                 <TriggerFace
@@ -178,11 +180,14 @@ function TriggerFace({
 }) {
   return (
     <>
-      <Avatar aria-hidden className={cn(bottom && 'size-[clamp(32px,2.5em,44px)]')}>
+      <Avatar
+        aria-hidden
+        className={cn(bottom && 'size-[clamp(32px,2.5em,44px)]', !rail && 'my-1.5')}
+      >
         <AvatarFallback>{initials(name)}</AvatarFallback>
         {hasUpdate && <AvatarBadge className="-top-0.5 -right-0.5 bottom-auto ring-sidebar" />}
       </Avatar>
-      <span className={cn('min-w-0 flex-1 truncate text-sm', rail && 'sr-only')}>
+      <span className={rail ? 'sr-only' : 'flex-none text-sm leading-11 whitespace-nowrap'}>
         <span className="sr-only">Account and more:</span> {name}
         {hasUpdate && <span className="sr-only"> (update ready)</span>}
       </span>

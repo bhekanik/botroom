@@ -226,3 +226,23 @@ test('each part of a narrow window changes layout only when it stops fitting', a
   await page.setViewportSize({ width: 768, height: 900 });
   await expect(menu).toBeVisible();
 });
+
+for (const [name, shown] of [
+  ['Sam Rivera', true],
+  ['Alexandria Featherstone', false],
+] as const) {
+  test(`the account row ${shown ? 'shows' : 'leaves out'} the name ${name}`, async ({ page }) => {
+    await page.route('**/api/access', (route) =>
+      route.fulfill({ json: { user: { name, email: 'person@example.com' } } }),
+    );
+    await openConversation(page);
+    const account = page.getByRole('button', { name: `Account and more: ${name}` });
+    await expect(account).toBeVisible();
+    const inside = await account.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const text = button.lastElementChild!.getBoundingClientRect();
+      return text.top < box.bottom && text.right <= box.right;
+    });
+    expect(inside).toBe(shown);
+  });
+}

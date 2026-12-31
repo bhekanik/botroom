@@ -9415,5 +9415,5 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
 ### D-1307. Connect apps, Doctor and Activity & logs sit in the desktop account row (BK, 2026-12-31, amends D-1229)
 
 - **Why:** they are rarely used, and as rows they took space from the bots and moved whenever the list grew.
-- **Rules:** on desktop they are icon buttons with tooltips on the right of the fixed account row. The collapsed rail stacks them above the account. Doctor keeps its count.
+- **Rules:** on desktop they are icon buttons with tooltips on the right of the fixed account row. The collapsed rail stacks them above the account. Doctor keeps its count. The account name shows in full or not at all: when it does not fit, only the avatar stays.
 - **Unchanged:** on phone web they stay as rows after the conversations, because the fixed bottom row there is full.
