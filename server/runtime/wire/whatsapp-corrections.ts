@@ -8,7 +8,7 @@ import type {
 import type { Store } from '../../store/index.ts';
 import { originalRequestId } from './whatsapp-follower.ts';
 import { isOffline } from './whatsapp-send-errors.ts';
-import { describeStored, NOTE_ID, originalId, readStored } from './whatsapp-stored.ts';
+import { NOTE_ID, originalId, readStored, wordsOf } from './whatsapp-stored.ts';
 
 const STOP = /^stop[.!]?$/i;
 const QUICK_TRIES = 4;
@@ -114,7 +114,7 @@ export function createWhatsAppCorrections(deps: {
         );
         return;
       }
-      const seen = group.map((part) => describeStored(part.stored)).join('\n\n');
+      const seen = group.map((part) => wordsOf(part.stored)).join('\n\n');
       rewrite();
       const earlier = group.flatMap((part) => turns.versionsOf(account, part.id));
       for (const part of group) {
@@ -218,7 +218,7 @@ export function createWhatsAppCorrections(deps: {
       if (stored)
         turns.rewriteTurn(account, waMessageId, JSON.stringify({ ...stored, deleted: true }));
     }
-    await withdraw(account, targetId, versions, target && describeStored(target), false);
+    await withdraw(account, targetId, versions, target && wordsOf(target), false);
   }
 
   async function withdraw(

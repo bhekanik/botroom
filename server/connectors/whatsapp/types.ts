@@ -114,6 +114,7 @@ export type WhatsAppSendMediaInput = {
   runId?: string | null;
   priority?: WhatsAppSendPriority;
   quote?: WhatsAppQuote | null;
+  introduced?: boolean;
 };
 
 export type WhatsAppSendMediaResult = {

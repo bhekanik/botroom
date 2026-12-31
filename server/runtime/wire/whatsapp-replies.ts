@@ -257,11 +257,13 @@ export function createWhatsAppReplyDeliverer(deps: {
   }: AnswerTarget & { reply: string }): Promise<boolean> {
     const voiceReply = synthesizeVoiceNote ? prepareVoiceReply(reply) : null;
     if (!synthesizeVoiceNote || !voiceReply) return false;
+    const last = whatsapp.store.latestOutboundBot(account);
+    const introduced = Boolean(last && last.botId !== bot.id);
     let audio;
     try {
       audio = await synthesizeVoiceNote({
         account,
-        text: voiceReply.spoken,
+        text: introduced ? `${bot.name} here. ${voiceReply.spoken}` : voiceReply.spoken,
         botId: bot.id,
         chatId,
       });
@@ -277,6 +279,7 @@ export function createWhatsAppReplyDeliverer(deps: {
       await whatsapp.sendMediaToOwner(account, {
         ...audio,
         caption: voiceReply.links,
+        introduced,
         includeLink: false,
         botId: bot.id,
         botName: bot.name,

@@ -171,9 +171,13 @@ export function createWhatsAppTurns(deps: WhatsAppTurnsDeps) {
     };
   }
 
+  const isWithdrawn = ({ account, ids }: Turn) =>
+    ids.every((id) => whatsapp.store.isFinished(account, id));
+
   const settle = (turns: readonly Turn[], emoji: string) => {
     const first = new Map(turns.map((turn) => [turn.ids[0]!, turn]));
     for (const [id, turn] of first) {
+      if (isWithdrawn(turn)) continue;
       deps.finish(turn.account, turn.ids);
       deps.react(turn.account, id, emoji);
     }
@@ -222,7 +226,7 @@ export function createWhatsAppTurns(deps: WhatsAppTurnsDeps) {
       flight.open = false;
       await work?.stop();
       if (!sliceIds) return;
-      const last = flight.turns.at(-1)!;
+      const last = flight.turns.findLast((turn) => !isWithdrawn(turn)) ?? flight.turns.at(-1)!;
       const outcome = await deliverer.deliverRunReply({
         account,
         chatId,
@@ -247,8 +251,7 @@ export function createWhatsAppTurns(deps: WhatsAppTurnsDeps) {
     const { account, bot, chatId } = turns[0]!;
     const reason = error instanceof Error ? error.message : String(error);
     store.log(chatId, 'whatsapp', `Inbound WhatsApp turn failed: ${reason}`);
-    if (turns.every((turn) => turn.ids.every((id) => whatsapp.store.isFinished(account, id))))
-      return;
+    if (turns.every(isWithdrawn)) return;
     const release = () => {
       for (const turn of turns) deps.release(account, turn.ids);
     };
@@ -369,8 +372,18 @@ export function createWhatsAppTurns(deps: WhatsAppTurnsDeps) {
       preAskKeys: new Set(approvals.listPending(account, chatId).map((ask) => ask.key)),
       spoken,
     };
-    for (const id of items.map(idOf))
-      if (!NOTE_ID.test(id)) whatsapp.recordInboundRouting(account, originalId(id), bot.id, chatId);
+    for (const id of items.map(idOf).filter((each) => !NOTE_ID.test(each))) {
+      whatsapp.recordInboundRouting(account, originalId(id), bot.id, chatId);
+      if (!whatsapp.store.hasMessage(account, id))
+        whatsapp.store.recordMessage({
+          account,
+          botId: bot.id,
+          chatId,
+          waMessageId: id,
+          direction: 'inbound',
+          createdAt: now(),
+        });
+    }
     if (unreadable.length) {
       const failed: Turn = {
         ...base,

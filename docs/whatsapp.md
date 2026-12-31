@@ -37,7 +37,7 @@ Without a name, Botroom uses the first match in this list:
 3. The last bot that used this WhatsApp chat. This is fixed when your message arrives, so a bot that speaks while your voice note is read does not get it.
 4. The first bot you own.
 
-The bot's name starts a message when a different bot speaks, or after six quiet hours.
+The bot's name starts a message when a different bot speaks, or after six quiet hours. In a voice note, the bot says its name.
 
 ## Send anything you would send a person
 

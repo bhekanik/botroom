@@ -9404,5 +9404,4 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
 
 ### D-1305. The person chooses voice replies and later updates (BK, 2026-12-31, amends D-1292)
 
-- **Rules:** voice replies are automatic, always or never. Later updates are on or off. Both are in the web settings and in WhatsApp (`/voice`, `/updates`).
-- **Not built:** the iPhone and Mac apps keep their current WhatsApp settings without these two controls. The commands work from any phone.
+- **Rules:** voice replies are automatic, always or never. Later updates are on or off. Both are in the web, iPhone and Mac settings and in WhatsApp (`/voice`, `/updates`).

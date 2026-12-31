@@ -30,6 +30,9 @@ import {
   readStored,
   storedMessage,
   VOTE_ID,
+  wordsOf,
+  keepWords,
+  NOTE_ID,
 } from './whatsapp-stored.ts';
 import { friendlyWhatsAppError, isOffline } from './whatsapp-send-errors.ts';
 import { ageLabel, createWhatsAppTurns } from './whatsapp-turns.ts';
@@ -141,7 +144,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     readStored(turnStore.turn(account, waMessageId)?.body);
 
   function react(account: string, waMessageId: string, emoji: string): void {
-    if (VOTE_ID.test(waMessageId)) return;
+    if (VOTE_ID.test(waMessageId) || NOTE_ID.test(waMessageId)) return;
     const target = originalId(waMessageId);
     const owner = whatsapp.ownerPhoneOf(account);
     const jid = storedOf(account, waMessageId)?.jid || (owner ? toWhatsAppJid(owner) : null);
@@ -172,7 +175,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
 
   function quotedText(account: string, waMessageId: string): string | null {
     const stored = storedOf(account, waMessageId);
-    if (stored) return describeStored(stored);
+    if (stored) return wordsOf(stored);
     const message = whatsapp.findMessage(account, waMessageId);
     if (!message?.chatId || !message.runId) return null;
     const row = store.db
@@ -274,6 +277,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
   async function flush(account: string, burst: Arrival[]): Promise<void> {
     if (!burst.length) return;
     const placed = await readAll(burst, (id) => turnStore.isFinished(account, id));
+    for (const { item } of placed) keepWords(turnStore, account, item);
     const groups = groupByBot(routing, account, placed);
     for (const { bot, items } of groups)
       for (const { event } of items) turnStore.routeTurn(account, event.waMessageId, bot.id);

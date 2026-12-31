@@ -174,6 +174,7 @@ export async function createDesk(
   const uploads: Array<{ name: string; mime: string }> = [];
   const decisions: Array<{ id: string; decision: string }> = [];
   const stopped: string[] = [];
+  const voiced: string[] = [];
   const running = new Map<string, Turn>();
   const replies = new Map<string, Array<{ runId: string; text: string; stopReason: string }>>();
   const secrets = new Set<string>();
@@ -288,11 +289,14 @@ export async function createDesk(
     voice: {
       transcribe: async (_account, { bytes }) => ({ text: Buffer.from(bytes).toString('utf8') }),
     },
-    synthesizeVoiceNote: async () => ({
-      bytes: Buffer.from('OggS-voice'),
-      fileName: 'voice.ogg',
-      mime: 'audio/ogg; codecs=opus',
-    }),
+    synthesizeVoiceNote: async ({ text }) => (
+      voiced.push(text),
+      {
+        bytes: Buffer.from('OggS-voice'),
+        fileName: 'voice.ogg',
+        mime: 'audio/ogg; codecs=opus',
+      }
+    ),
     reader: {
       picture: async (bytes) => bytes,
       photo: async (bytes) => bytes,
@@ -380,6 +384,7 @@ export async function createDesk(
     pending,
     decisions,
     stopped,
+    voiced,
     secrets,
     failures,
     begin,

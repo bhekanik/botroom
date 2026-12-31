@@ -46,6 +46,7 @@ export class WhatsAppDelivery {
   private readonly toolSendLog = new Map<string, number[]>();
   private readonly replySendLog = new Map<string, number[]>();
   private readonly labels = new Map<string, string>();
+  private readonly unnamed = new Map<string, string>();
   private readonly sendChains = new Map<string, Promise<void>>();
 
   constructor(options: {
@@ -129,6 +130,7 @@ export class WhatsAppDelivery {
       await this.ensureLiveSession(account, row.status);
       this.checkRateLimit(account, input.priority ?? 'tool');
       const jid = toWhatsAppJid(row.ownerPhone);
+      const name = this.nameFor(account, input);
       const id = await this.deliverWithReconnect(account, async (live) => {
         const sending =
           'place' in card
@@ -141,7 +143,7 @@ export class WhatsAppDelivery {
           });
         return sending;
       });
-      this.recordOutbound(account, id, input);
+      this.recordOutbound(account, id, input, Boolean(name));
       return { status: 'sent', to: row.ownerPhone, messageIds: id ? [id] : [] };
     });
   }
@@ -174,6 +176,7 @@ export class WhatsAppDelivery {
     input: { botId?: string | null; botName?: string | null },
   ): string | null {
     if (!input.botName || !input.botId) return input.botName ?? null;
+    if (this.unnamed.get(account) === input.botId) return input.botName;
     const last = this.store.latestOutboundBot(account);
     return last?.botId === input.botId && this.now() - last.createdAt < NAME_REPEAT_MS
       ? null
@@ -269,10 +272,9 @@ export class WhatsAppDelivery {
     input: WhatsAppSendMediaInput,
   ): Promise<WhatsAppSendMediaResult> {
     const row = this.requireOwner(account);
-    const plan = buildOutboundMediaPlan({
-      ...input,
-      botName: this.nameFor(account, input),
-    });
+    const botName = this.nameFor(account, input);
+    const plan = buildOutboundMediaPlan({ ...input, botName });
+    const nameless = Boolean(botName) && plan.payload.kind === 'audio' && !input.introduced;
     const session = await this.ensureLiveSession(account, row.status);
     if (!session.sendMedia) {
       throw new WhatsAppError('This WhatsApp transport does not support sending files.', {
@@ -300,7 +302,7 @@ export class WhatsAppDelivery {
         return live.sendMedia(jid, plan.payload, input.quote);
       });
       if (waId) messageIds.push(waId);
-      this.recordOutbound(account, waId, { ...input, runId: mark });
+      this.recordOutbound(account, waId, { ...input, runId: mark }, nameless);
     }
     if (plan.followUpText) {
       const extra = await this.deliverChunks(account, jid, plan.followUpText, {
@@ -342,7 +344,14 @@ export class WhatsAppDelivery {
     return started ?? format(this.nameFor(account, input));
   }
 
-  private recordOutbound(account: string, waId: string | null, input: SendTarget): void {
+  private recordOutbound(
+    account: string,
+    waId: string | null,
+    input: SendTarget,
+    nameless = false,
+  ): void {
+    if (input.botId && nameless) this.unnamed.set(account, input.botId);
+    else if (input.botId) this.unnamed.delete(account);
     this.store.recordMessage({
       account,
       botId: input.botId ?? null,

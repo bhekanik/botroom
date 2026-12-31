@@ -561,6 +561,62 @@ describe('WhatsApp status and control', () => {
     },
   });
 
+  it('says who is speaking when another bot answers by voice', async () => {
+    const desk = await createDesk();
+    desk.phone.say('c', '/voice always');
+    await until(() => desk.phone.sent.length === 1);
+    desk.phone.say('a', '@PA hello');
+    desk.finish(await desk.turn(1), 'Hello.');
+    await until(() => desk.voiced.length === 1);
+    desk.phone.say('b', '@Scout trains');
+    const trains = await desk.turn(2);
+    desk.finish(trains, 'The 9:15.');
+    await until(() => desk.voiced.length === 2);
+    desk.phone.say('d', '@Scout and hotels');
+    desk.finish(await desk.turn(3), 'The Grand.');
+    await until(() => desk.voiced.length === 3);
+    assert.deepEqual(desk.voiced, ['Hello.', 'Scout here. The 9:15.', 'The Grand.']);
+    await desk.close();
+  });
+
+  it('names the bot in the words after a map pin', async () => {
+    const desk = await createDesk();
+    desk.phone.say('a', '@PA hello');
+    desk.finish(await desk.turn(1), 'Hello.');
+    await until(() => desk.phone.sent.length === 1);
+    desk.phone.say('m', '@Scout where?');
+    const turn = await desk.turn(2);
+    await desk.whatsapp.sendCardToOwner(
+      'owner',
+      { place: { latitude: 1, longitude: 2, name: 'Cafe' } },
+      { botId: 'bot-scout', botName: 'Scout', chatId: turn.chatId },
+    );
+    desk.finish(turn, 'It closes at five.');
+    await until(() => /closes at five/.test(desk.phone.last().text));
+    assert.match(desk.phone.last().text, /^\[Scout\]\nIt closes/);
+    await desk.close();
+  });
+
+  it('gives the bot the words of a voice note the person swipes to', async () => {
+    const desk = await createDesk({
+      voice: { transcribe: async () => ({ text: 'Find me a train to Leeds' }) },
+    });
+    desk.phone.say('v', '', {
+      media: {
+        kind: 'audio',
+        mime: 'audio/ogg',
+        fileName: null,
+        caption: '',
+        download: async () => Buffer.from('OggS'),
+      },
+    });
+    desk.finish(await desk.turn(1), 'The 9:15.');
+    await until(() => desk.phone.sent.length > 0);
+    desk.phone.say('t', 'make it two tickets', { quotedMessageId: 'v' });
+    assert.match((await desk.turn(2)).content, /Find me a train to Leeds[^]*two tickets/);
+    await desk.close();
+  });
+
   it('sends a follow-up to the bot whose voice note or file is still being read', async () => {
     let heard = () => {};
     const desk = await createDesk({
@@ -829,6 +885,35 @@ describe('WhatsApp status and control', () => {
     await desk.turn(4);
     desk.phone.say('q', 'and a hotel', { quotedMessageId: 'm', quotedText: '@PA find trains' });
     assert.equal((await desk.turn(5)).chatId, 'desk-bot-pa');
+    await desk.close();
+  });
+
+  it('sends a follow-up to the new bot even if the first bot has already spoken', async () => {
+    const desk = await createDesk();
+    desk.phone.say('m', '@Scout find trains');
+    desk.finish(await desk.turn(1), 'The 9:15.');
+    await until(() => desk.phone.sent.length === 1);
+    desk.phone.act({ kind: 'edit', targetId: 'm', text: '@PA find trains' });
+    assert.equal((await desk.turn(2)).chatId, 'desk-bot-pa');
+    desk.phone.say('f', 'for 4 people');
+    assert.equal((await desk.turn(3)).chatId, 'desk-bot-pa');
+    await desk.close();
+  });
+
+  it('marks a moved message as answered only when its new bot answers', async () => {
+    const desk = await createDesk();
+    desk.phone.say('n', '@Scout plan the trip');
+    const trip = await desk.turn(1);
+    desk.phone.say('m', '@Scout find trains');
+    await desk.turn(2);
+    desk.phone.act({ kind: 'edit', targetId: 'm', text: '@PA find trains' });
+    const moved = await desk.turn(3);
+    await desk.turn(4);
+    desk.finish(trip, 'Planned.');
+    await until(() => desk.phone.reactionsOn('n').includes('✅'));
+    assert.ok(!desk.phone.reactionsOn('m').includes('✅'));
+    desk.finish(moved, 'The 9:15.');
+    await until(() => desk.phone.reactionsOn('m').includes('✅'));
     await desk.close();
   });
 

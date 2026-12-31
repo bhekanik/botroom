@@ -1,4 +1,5 @@
-import type { WhatsAppOwnerInboundEvent } from '../../connectors/index.ts';
+import type { WhatsAppOwnerInboundEvent, WhatsAppService } from '../../connectors/index.ts';
+import type { WhatsAppItem } from './whatsapp-media.ts';
 
 export type StoredMessage = {
   text: string;
@@ -6,6 +7,7 @@ export type StoredMessage = {
   quotedId?: string | null;
   forwarded?: boolean;
   media: string | null;
+  heard?: string;
   quotedFile?: boolean;
   deleted?: boolean;
   forBot?: string;
@@ -45,5 +47,17 @@ export function readStored(body: string | null | undefined): StoredMessage | nul
   }
 }
 
+export const wordsOf = (message: StoredMessage): string => message.heard ?? describeStored(message);
+
 export const describeStored = (message: StoredMessage): string =>
   message.text || MEDIA_LABELS[message.media ?? ''] || 'File';
+
+export function keepWords(
+  turns: WhatsAppService['store'],
+  account: string,
+  { event, spoken, words }: WhatsAppItem,
+): void {
+  const stored = spoken && words ? readStored(turns.turn(account, event.waMessageId)?.body) : null;
+  if (stored)
+    turns.rewriteTurn(account, event.waMessageId, JSON.stringify({ ...stored, heard: words }));
+}
