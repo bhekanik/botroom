@@ -6,6 +6,8 @@ import type {
 } from '../../connectors/index.ts';
 import type { WhatsAppApprovalBridge } from './whatsapp-approvals.ts';
 
+import { aliasesByBot } from './whatsapp-replies.ts';
+import { visibleBots } from './whatsapp-routing.ts';
 import type { BotRecord } from './whatsapp-routing.ts';
 
 export type WhatsAppCommandDeps = {
@@ -67,6 +69,18 @@ export function suggestBotName(
 export function extractUnknownMention(text: string): string | null {
   const match = /^@([a-zA-Z0-9_-]{2,32})(?:\s|$|[,.:;!?])/.exec(text.trim());
   return match ? match[1]! : null;
+}
+
+export function misspelledBot(
+  deps: Parameters<typeof visibleBots>[0],
+  { account, text }: { account: string; text: string },
+): string | null {
+  const mention = extractUnknownMention(text);
+  const suggestion =
+    mention && suggestBotName(mention, visibleBots(deps, account), aliasesByBot(deps.store));
+  return suggestion
+    ? `I couldn’t find a bot named @${mention}. Did you mean *@${suggestion}*? Send */bots* to see all bots.`
+    : null;
 }
 
 const COMMANDS = ['help', 'bots', 'default', 'voice', 'updates', 'pending', 'stop', 'status'];

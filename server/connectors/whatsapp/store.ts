@@ -304,6 +304,15 @@ export class WhatsAppStore extends WhatsAppTurnStore {
     return Number(row.at);
   }
 
+  lastBotMessageAt(account: string): number {
+    const row = this.db
+      .prepare(
+        "SELECT COALESCE(MAX(createdAt),0) AS at FROM whatsapp_messages WHERE account=? AND direction='outbound' AND botId IS NOT NULL",
+      )
+      .get(account) as { at: number };
+    return Number(row.at);
+  }
+
   lastOutboundForRun(account: string, runId: string): number {
     const row = this.db
       .prepare(

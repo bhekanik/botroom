@@ -14,11 +14,7 @@ import { WhatsAppApprovalBridge } from './whatsapp-approvals.ts';
 import type { AskContinued, WhatsAppApprovalsDeps } from './whatsapp-approvals-deps.ts';
 import { createBursts } from './whatsapp-burst.ts';
 import type { BurstTiming } from './whatsapp-burst.ts';
-import {
-  extractUnknownMention,
-  suggestBotName,
-  tryHandleWhatsAppCommand,
-} from './whatsapp-commands.ts';
+import { misspelledBot, tryHandleWhatsAppCommand } from './whatsapp-commands.ts';
 import { createWhatsAppCorrections } from './whatsapp-corrections.ts';
 import { createWhatsAppFollower, latestJournalSeq } from './whatsapp-follower.ts';
 import { readWhatsAppItem } from './whatsapp-media.ts';
@@ -338,15 +334,9 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
       );
       return { emoji: '❌' };
     }
-    const mention = routed.explicit || event.media ? null : extractUnknownMention(event.text);
-    const suggestion =
-      mention &&
-      suggestBotName(mention, visibleBots({ store, privacy }, account), aliasesByBot(store));
-    if (suggestion) {
-      await say(
-        account,
-        `I couldn’t find a bot named @${mention}. Did you mean *@${suggestion}*? Send */bots* to see all bots.`,
-      );
+    const misspelled = routed.explicit || event.media ? null : misspelledBot(routing, event);
+    if (misspelled) {
+      await say(account, misspelled);
       return { emoji: '❌' };
     }
     const chat = await desks.ensure(routed.bot.id, account);
@@ -407,6 +397,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
       drop,
       follows: precededBy(account),
       carried: null,
+      botId: null,
       arrivedAt: now(),
       sealed: false,
     };
@@ -425,6 +416,8 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
       Object.assign(waiting, { event, item: readWhatsAppItem(media, event, waiting.target) });
       return true;
     },
+    misspelled: (account, text) => misspelledBot(routing, { account, text }),
+    isReading: (account, waMessageId) => reading.get(keyOf(account, waMessageId))?.sealed === false,
     addressed: (account, text) => addressedBot(routing, account, text),
     reroute: (event) => {
       turnStore.routeTurn(event.account, event.waMessageId, null);

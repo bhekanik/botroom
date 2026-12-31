@@ -51,7 +51,7 @@ The bot's name starts a message when a different bot speaks, or after six quiet 
 | A location, contact, poll, event or group invite | The details as text |
 | A forwarded message | The message, marked as forwarded so that the bot does not take it as your own words |
 | A swipe-reply | Your message and the one you answered, with its photo or file |
-| An edit | Your corrected message. If the bot already started, it gets the new version while it works. If you change the bot’s name, the first bot stops and the new one gets the message |
+| An edit | Your corrected message. If the bot already started, it gets the new version while it works. If you change the bot’s name, the first bot stops and the new one gets the message. A file stays with the first bot, so send it again |
 | A deleted message | Nothing, if the bot has not started. Later, Botroom stops the work that the message started. If the message joined other work, the bot is told to ignore it |
 
 Videos and stickers need `ffmpeg` on the server. Without it, a spoken reply also arrives as an audio file instead of a voice note. The Docker image includes it. On another server, install it with the package manager.

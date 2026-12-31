@@ -19,7 +19,7 @@ export function precedingArrival(
   newest: Arrival | undefined,
 ): Arrival | null {
   if (together || whatsapp.defaultBotIdOf(account)) return together ?? null;
-  return newest && whatsapp.store.lastOutboundAt(account) <= newest.arrivedAt ? newest : null;
+  return newest && whatsapp.store.lastBotMessageAt(account) <= newest.arrivedAt ? newest : null;
 }
 
 export async function readAll(

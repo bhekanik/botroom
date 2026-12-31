@@ -110,13 +110,13 @@ export function addressedBot(
   deps: RoutingDeps,
   account: string,
   text: string,
-): { botId: string; text: string } | null {
+): { botId: string; name: string; text: string } | null {
   const visible = visibleBots(deps, account);
   const route = directRoute(deps, visible, { account, quotedMessageId: null }, text);
-  return route && { botId: route.bot.id, text: route.text };
+  return route && { botId: route.bot.id, name: route.bot.name, text: route.text };
 }
 
-export type Place = { follows: Place | null; carried: string | null };
+export type Place = { follows: Place | null; carried: string | null; botId: string | null };
 
 export function groupByBot(
   deps: RoutingDeps,
@@ -129,12 +129,15 @@ export function groupByBot(
   for (const [index, { item, place }] of placed.entries()) {
     const captionless = Boolean(item.event.media) && !item.event.text && !item.spoken;
     place.carried = direct[index]?.bot.id ?? place.follows?.carried ?? null;
-    place.follows = null;
+    const together = deps.whatsapp.defaultBotIdOf(account) ? null : place.follows?.botId;
     const bot =
       visible.find(({ id }) => id === place.carried) ??
       (captionless ? direct.slice(index + 1).find(Boolean)?.bot : undefined) ??
+      visible.find(({ id }) => id === together) ??
       usualBot(deps, visible, account, savedBotOf(deps, item.event));
     if (!bot) return [];
+    place.botId = bot.id;
+    place.follows = null;
     const routed = { ...item, text: direct[index]?.text ?? item.text };
     const last = groups.at(-1);
     if (last?.bot.id === bot.id) last.items.push(routed);

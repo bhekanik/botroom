@@ -629,4 +629,68 @@ describe('WhatsApp status and control', () => {
     assert.equal((await desk.turn(1)).chatId, 'desk-bot-pa');
     await desk.close();
   });
+
+  it('keeps a file with its bot when an edit names another one, and says what to do', async () => {
+    const desk = await createDesk();
+    desk.phone.say('p', 'What does this say?', pdf('What does this say?', Promise.resolve()));
+    await desk.turn(1);
+    desk.phone.act({ kind: 'edit', targetId: 'p', text: '@Scout what does this say?' });
+    await until(() => desk.phone.sent.length === 1);
+    assert.match(desk.phone.last().text, /can’t move a file to \*Scout\*.*Send the file again/);
+    assert.equal(desk.turns.length, 1);
+    assert.deepEqual(desk.stopped, []);
+    await desk.close();
+  });
+
+  it('moves a message even when WhatsApp refuses the notice about it', async () => {
+    const desk = await createDesk();
+    desk.phone.say('m', '@Scout find trains');
+    await desk.turn(1);
+    desk.phone.refuse(({ text }) => /You changed who/.test(text));
+    desk.phone.act({ kind: 'edit', targetId: 'm', text: '@PA find trains' });
+    assert.equal((await desk.turn(2)).chatId, 'desk-bot-pa');
+    await until(() => desk.stopped.length === 1);
+    assert.deepEqual(desk.stopped, ['desk-bot-scout']);
+    await desk.close();
+  });
+
+  it('stops the bot that has the message now, after an edit moved it', async () => {
+    const desk = await createDesk();
+    desk.phone.say('m', '@Scout find trains');
+    await desk.turn(1);
+    desk.phone.act({ kind: 'edit', targetId: 'm', text: '@PA find trains' });
+    await desk.turn(2);
+    await until(() => desk.stopped.length === 1);
+    desk.phone.act({
+      kind: 'edit',
+      targetId: 'm',
+      text: '@Scout find buses',
+      timestampMs: Date.now() + 1_000,
+    });
+    const back = await desk.turn(3);
+    assert.deepEqual([back.chatId, back.content], ['desk-bot-scout', 'find buses']);
+    await until(() => desk.stopped.length === 2);
+    desk.phone.act({
+      kind: 'edit',
+      targetId: 'm',
+      text: 'find cheap buses',
+      timestampMs: Date.now() + 2_000,
+    });
+    assert.equal((await desk.turn(4)).chatId, 'desk-bot-scout');
+    desk.phone.act({ kind: 'delete', targetId: 'm' });
+    await until(() => desk.stopped.length === 3);
+    assert.deepEqual(desk.stopped, ['desk-bot-scout', 'desk-bot-pa', 'desk-bot-scout']);
+    await desk.close();
+  });
+
+  it('asks about a misspelled bot name in an edit', async () => {
+    const desk = await createDesk();
+    desk.phone.say('m', 'find trains');
+    await desk.turn(1);
+    desk.phone.act({ kind: 'edit', targetId: 'm', text: '@Scuot find trains' });
+    await until(() => desk.phone.sent.length === 1);
+    assert.match(desk.phone.last().text, /Did you mean \*@Scout\*/);
+    assert.equal(desk.turns.length, 1);
+    await desk.close();
+  });
 });

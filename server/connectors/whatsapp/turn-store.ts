@@ -173,6 +173,17 @@ export class WhatsAppTurnStore {
     );
   }
 
+  versionsOf(account: string, waMessageId: string): WhatsAppTurnRow[] {
+    const edits = `edit-${waMessageId}-`;
+    return this.db
+      .prepare(
+        `SELECT * FROM whatsapp_turns WHERE account=? AND (waMessageId=? OR substr(waMessageId,1,?)=?)
+         ORDER BY waMessageId<>?, sentAt, rowid`,
+      )
+      .all(account, waMessageId, edits.length, edits, waMessageId)
+      .map((row) => this.readTurn(row)!);
+  }
+
   turnsOfRoot(account: string, rootRunId: string, requestId: string): WhatsAppTurnRow[] {
     return this.db
       .prepare(
