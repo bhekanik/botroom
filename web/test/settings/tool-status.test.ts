@@ -63,6 +63,8 @@ test('Tools surfaces WhatsApp status labels and connected warnings cleanly', () 
     qr: null,
     pairingCode: null,
     pairingMode: null,
+    voiceReplies: 'auto',
+    followUps: true,
     lastError: null,
     lastConnectedAt: null,
     lastMessageAt: null,

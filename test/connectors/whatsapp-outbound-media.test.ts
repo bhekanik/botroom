@@ -130,7 +130,7 @@ describe('WhatsAppService outbound media delivery', () => {
     assert.equal(audioResult.mediaKind, 'audio');
     assert.equal(audioResult.messageIds.length, 2);
     assert.equal(fake.sentMedia[2]!.media.caption, undefined);
-    assert.equal(fake.sentText[0]!.text, '[PA]\nHere is the voice summary.');
+    assert.equal(fake.sentText[0]!.text, 'Here is the voice summary.');
 
     const longCaption = 'Detail line. '.repeat(120);
     const longResult = await service.sendMediaToOwner('owner', {
@@ -143,7 +143,7 @@ describe('WhatsAppService outbound media delivery', () => {
       runId: 'run-4',
     });
     assert.equal(longResult.messageIds.length, 2);
-    assert.equal(fake.sentMedia[3]!.media.caption, '[PA]');
+    assert.equal(fake.sentMedia[3]!.media.caption, undefined);
     assert.match(fake.sentText[1]!.text, /Detail line\./);
 
     await assert.rejects(
@@ -362,6 +362,16 @@ describe('WhatsAppService outbound media delivery', () => {
     await assert.rejects(() => invoke({ artifactId: 'art-secret' }), /saved secret/i);
     await assert.rejects(() => invoke({ path: 'file.pdf' }), /jobId/i);
     await assert.rejects(() => invoke({}), /message or a file/i);
+    const poll = { question: 'Which day?', options: ['Friday', 'Friday'] };
+    await assert.rejects(() => invoke({ poll }), /different words/i);
+    await assert.rejects(
+      () => invoke({ poll: { ...poll, options: ['Friday', 'Monday'] }, artifactId: 'art-1' }),
+      /separate calls/i,
+    );
+    await assert.rejects(
+      () => invoke({ poll: { ...poll, options: ['Friday', 'super-secret-token-999'] } }),
+      /saved secret/i,
+    );
 
     await whatsapp.close();
   });

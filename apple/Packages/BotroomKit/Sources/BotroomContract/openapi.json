@@ -39551,6 +39551,9 @@
               "null"
             ]
           },
+          "followUps": {
+            "type": "boolean"
+          },
           "lastConnectedAt": {
             "type": [
               "string",
@@ -39599,12 +39602,17 @@
           },
           "storage": {
             "type": "boolean"
+          },
+          "voiceReplies": {
+            "type": "string"
           }
         },
         "required": [
           "storage",
           "connected",
-          "status"
+          "status",
+          "voiceReplies",
+          "followUps"
         ],
         "type": "object"
       },
@@ -39687,9 +39695,15 @@
             "minLength": 1,
             "type": "string"
           },
+          "followUps": {
+            "type": "boolean"
+          },
           "ownerPhone": {
             "maxLength": 40,
             "minLength": 1,
+            "type": "string"
+          },
+          "voiceReplies": {
             "type": "string"
           }
         },

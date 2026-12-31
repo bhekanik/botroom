@@ -25,7 +25,7 @@ Each persisted approval records `id`, `jobId`, `generation`, `workerId`, `finger
 
 ## Decide from WhatsApp
 
-If you linked WhatsApp, you can also reply `approve` or `deny` there to an approval from a bot you own. See [answer an approval or a question](whatsapp.md#answer-an-approval-or-a-question).
+If you linked WhatsApp, you can also react with a thumbs up or down, or reply `approve` or `deny`, there to an approval from a bot you own. See [answer an approval or a question](whatsapp.md#answer-an-approval-or-a-question).
 
 ## Retry a failed native check without running the action
 

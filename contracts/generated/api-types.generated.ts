@@ -11701,6 +11701,8 @@ export interface WhatsApp {
   ownerPhone: string | null;
   botPhone: string | null;
   defaultBotId: string | null;
+  voiceReplies: "auto" | "always" | "never";
+  followUps: boolean;
   qr: string | null;
   pairingCode: string | null;
   pairingMode: ("qr" | "code") | null;
@@ -21340,6 +21342,8 @@ export interface WhatsAppPairInput {
 export interface WhatsAppRecipientInput {
   ownerPhone?: string;
   defaultBotId?: string | null;
+  voiceReplies?: "auto" | "always" | "never";
+  followUps?: boolean;
 }
 /**
  * This interface was referenced by `ApiSchemas`'s JSON-Schema

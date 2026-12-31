@@ -5,6 +5,9 @@ import type { Vault } from '../../vault/index.ts';
 import { botChatUrl } from '../managed/gmail-attribution.ts';
 import { isInspectableTextMime } from './media-mime.ts';
 import type { WhatsAppService } from './service.ts';
+import { cardLabel, cardOf, whatsAppCardFields } from './tool-cards.ts';
+import type { WhatsAppCardArgs } from './tool-cards.ts';
+import { toolMark } from './run-marks.ts';
 
 type AssertPrivateConnection = (
   account: string,
@@ -48,7 +51,12 @@ type WhatsAppPolicy = {
       destination: string;
     };
   }):
-    | { decision: string; reason?: string; cardId?: string; card?: { id: string } | null }
+    | {
+        decision: string;
+        reason?: string;
+        cardId?: string;
+        card?: { id: string } | null;
+      }
     | null
     | undefined;
 };
@@ -87,7 +95,7 @@ type WhatsAppSendArgs = {
   path?: string;
   jobId?: string;
   fileName?: string;
-};
+} & WhatsAppCardArgs;
 
 const MAX_VAULT_TEXT_SCAN_BYTES = 256 * 1024;
 const NOT_SET_UP =
@@ -134,7 +142,7 @@ export function buildWhatsAppTools<Tool>({
   return [
     tool<WhatsAppSendArgs>(
       'whatsapp_send',
-      'Send a WhatsApp text message, spoken text-to-speech voice note, or file (image, PDF, audio, or document up to 25 MB) from this account’s linked bot number directly to the account owner’s WhatsApp number. Give message, set voiceNote: true with message to synthesize and send an audio voice note using the account’s configured TTS voice, or attach one file via artifactId, attachmentId, or a bot computer path with jobId (message becomes the caption). Cannot message external people.',
+      'Send a WhatsApp text message, spoken text-to-speech voice note, file (image, video, PDF, audio, or document up to 25 MB), map location, contact card, or poll from this account’s linked bot number directly to the account owner’s WhatsApp number. Give message, set voiceNote: true with message to synthesize and send an audio voice note using the account’s configured TTS voice, or attach one file via artifactId, attachmentId, or a bot computer path with jobId (message becomes the caption). Give location for a place the person should open in their maps app, or contact for a phone number they should save or call. Give poll to let the person choose with one tap; the choice arrives as their next message. Cannot message external people.',
       Type.Object(
         {
           message: Type.Optional(
@@ -186,6 +194,7 @@ export function buildWhatsAppTools<Tool>({
               description: 'Optional display filename for document attachments.',
             }),
           ),
+          ...whatsAppCardFields(Type),
         },
         { additionalProperties: false },
       ),
@@ -231,13 +240,15 @@ export function buildWhatsAppTools<Tool>({
             'Give message text to speak when voiceNote is true.',
           );
         }
-        if (!hasMedia && !messageText) {
+        const card = cardOf(args, hasMedia || wantVoiceNote);
+        if (!hasMedia && !card && !messageText) {
           throw new ApplicationFailure(
             'invalid_input',
-            'Give a message or a file (artifactId, attachmentId, or path with jobId).',
+            'Give a message or a file (artifactId, attachmentId, or path with jobId), a location, a contact or a poll.',
           );
         }
 
+        const cardWords = card ? cardLabel(card) : '';
         const rootRunId = capture.run.rootRunId;
         const targetLabel =
           args.fileName?.trim() || args.path?.trim() || args.artifactId || args.attachmentId || '';
@@ -262,17 +273,23 @@ export function buildWhatsAppTools<Tool>({
               ? 'send you a voice note on WhatsApp'
               : hasMedia
                 ? `send you a file over WhatsApp${targetLabel ? ` (${targetLabel})` : ''}`
-                : 'send you a WhatsApp message',
+                : card
+                  ? `send you ${cardWords} on WhatsApp`
+                  : 'send you a WhatsApp message',
             title: wantVoiceNote
               ? 'Send you a voice note on WhatsApp'
               : hasMedia
                 ? 'Send you a file on WhatsApp'
-                : 'Send you a WhatsApp message',
+                : card
+                  ? `Send you ${cardWords} on WhatsApp`
+                  : 'Send you a WhatsApp message',
             reason: wantVoiceNote
               ? `Send a spoken voice note to ${ownerPhone} on WhatsApp.`
               : hasMedia
                 ? `Send a file${targetLabel ? ` (${targetLabel})` : ''} to ${ownerPhone} on WhatsApp.`
-                : `Send a WhatsApp message to ${ownerPhone}.`,
+                : card
+                  ? `Send ${cardWords} to ${ownerPhone} on WhatsApp.`
+                  : `Send a WhatsApp message to ${ownerPhone}.`,
             destination: ownerPhone,
           },
         });
@@ -295,7 +312,8 @@ export function buildWhatsAppTools<Tool>({
           );
         }
 
-        if (messageText && vault?.leaks(account, messageText)) {
+        const words = [messageText, card ? JSON.stringify(card) : ''].filter(Boolean).join('\n');
+        if (words && vault?.leaks(account, words)) {
           throw new ApplicationFailure(
             'operation_denied',
             'Blocked WhatsApp message because it appears to contain a saved secret.',
@@ -304,6 +322,10 @@ export function buildWhatsAppTools<Tool>({
           );
         }
 
+        const runId = toolMark(
+          capture.run.id,
+          messageText || (card ? JSON.stringify(card) : targetLabel),
+        );
         const chatUrl = botChatUrl(
           publicOrigin?.() || process.env.BOTROOM_PUBLIC_ORIGIN || '',
           bot.id,
@@ -332,9 +354,25 @@ export function buildWhatsAppTools<Tool>({
             chatId: chat.id,
             chatUrl,
             includeLink: false,
-            runId: capture.run.id,
+            runId,
             priority: 'tool',
           });
+        }
+        if (card) {
+          const target = {
+            botId: bot.id,
+            botName: bot.name,
+            chatId: chat.id,
+            runId,
+            priority: 'tool' as const,
+          };
+          if (messageText)
+            await whatsapp.sendToOwner(account, {
+              ...target,
+              message: messageText,
+              includeLink: false,
+            });
+          return whatsapp.sendCardToOwner(account, card, target);
         }
         if (!hasMedia) {
           return whatsapp.sendToOwner(account, {
@@ -343,7 +381,7 @@ export function buildWhatsAppTools<Tool>({
             botName: bot.name,
             chatId: chat.id,
             chatUrl,
-            runId: capture.run.id,
+            runId,
             priority: 'tool',
           });
         }
@@ -388,7 +426,7 @@ export function buildWhatsAppTools<Tool>({
           chatId: chat.id,
           chatUrl,
           includeLink: false,
-          runId: capture.run.id,
+          runId,
           priority: 'tool',
         });
       },

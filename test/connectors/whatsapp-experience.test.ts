@@ -64,6 +64,9 @@ async function setupConnectedWhatsApp() {
   const db = new DatabaseSync(':memory:');
   db.exec('CREATE TABLE bot_aliases (name TEXT NOT NULL, botId TEXT NOT NULL)');
   db.exec(
+    'CREATE TABLE journal_entries (seq INTEGER, chatId TEXT, kind TEXT, authorKind TEXT, runId TEXT, payloadJson TEXT, createdAt INTEGER)',
+  );
+  db.exec(
     'CREATE TABLE runs (id TEXT PRIMARY KEY, chatId TEXT NOT NULL, requestId TEXT NOT NULL, rootRunId TEXT NOT NULL, deadline INTEGER NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL)',
   );
   db.exec(
@@ -126,6 +129,7 @@ describe('WhatsApp voice notes, photos, documents, and unsupported media', () =>
     let sttMode: 'ok' | 'browser' = 'ok';
 
     wireWhatsAppInbound({
+      burst: { quietMs: 0, mediaQuietMs: 0, maxMs: 0 },
       whatsapp,
       store: {
         bots: () => [{ id: 'bot-pa', name: 'PA' }],
@@ -236,13 +240,13 @@ describe('WhatsApp voice notes, photos, documents, and unsupported media', () =>
       media: {
         kind: 'unsupported',
         mime: null,
-        fileName: 'sticker',
+        fileName: null,
         caption: '',
       },
       timestampMs: Date.now(),
     });
     await new Promise((resolve) => setTimeout(resolve, 40));
-    assert.match(fake.sent.at(-1)!.text, /sticker.*isn’t supported yet/i);
+    assert.match(fake.sent.at(-1)!.text, /can’t open that kind of WhatsApp message/i);
     await whatsapp.close();
   });
 });
@@ -273,6 +277,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
     let attempts = 0;
 
     wireWhatsAppInbound({
+      burst: { quietMs: 0, mediaQuietMs: 0, maxMs: 0 },
       whatsapp,
       store: {
         bots: () => [{ id: 'bot-pa', name: 'PA' }],
@@ -337,7 +342,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
       timestampMs: Date.now(),
     });
     await new Promise((resolve) => setTimeout(resolve, 30));
-    assert.equal(fake.sent[1]!.text, '[PA]\nMemory update finished for PA.');
+    assert.equal(fake.sent[1]!.text, 'Memory update finished for PA.');
 
     setTimeout(() => {
       sliceList = sliceList.map((row) => ({ ...row, status: 'completed' }));
@@ -351,7 +356,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
       timestampMs: Date.now(),
     });
     await new Promise((resolve) => setTimeout(resolve, 120));
-    assert.equal(fake.sent[2]!.text, '[PA]\nBest option is £42.');
+    assert.equal(fake.sent[2]!.text, 'Best option is £42.');
     await whatsapp.close();
   });
 
@@ -368,6 +373,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
     ];
 
     wireWhatsAppInbound({
+      burst: { quietMs: 0, mediaQuietMs: 0, maxMs: 0 },
       whatsapp,
       store: {
         bots: () => bots,
@@ -464,7 +470,6 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
       }),
       publicOrigin: () => 'https://botroom.example',
       multiSlicePollMs: 15,
-      continuationWaitMs: 500,
     });
 
     fake.connects[0]!.handlers.onInboundMessage!({
@@ -501,6 +506,15 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
     await new Promise((resolve) => setTimeout(resolve, 25));
     assert.match(fake.sent.at(-1)!.text, /Did you mean \*@Chef\*\?/);
 
+    latestRunRow = {
+      id: 'run-chef-1',
+      chatId: 'desk-bot-chef',
+      requestId: 'chef-1',
+      rootRunId: 'run-chef-1',
+      deadline: Date.now() + 60_000,
+      status: 'running',
+      created: Date.now(),
+    };
     fake.connects[0]!.handlers.onInboundMessage!({
       waMessageId: 'wa-cmd-stop',
       senderJid: '447700900123@s.whatsapp.net',
@@ -511,6 +525,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
     });
     await new Promise((resolve) => setTimeout(resolve, 25));
     assert.deepEqual(stoppedChats, ['desk-bot-chef']);
+    latestRunRow = null;
 
     fake.connects[0]!.handlers.onInboundMessage!({
       waMessageId: 'wa-trigger-card',
@@ -534,7 +549,11 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
     await new Promise((resolve) => setTimeout(resolve, 120));
     assert.equal(woke, 1);
     assert.equal(decisions.length, 1);
-    assert.equal(fake.sent.at(-1)!.text, '[PA]\nEmail sent to vendor.');
+    db.prepare(
+      "INSERT INTO journal_entries VALUES (1,'desk-bot-pa','message','bot','run-after-approval',?,?)",
+    ).run(JSON.stringify({ role: 'bot', text: 'Email sent to vendor.' }), Date.now());
+    await whatsapp.runFollower('owner');
+    assert.equal(fake.sent.at(-1)!.text, 'Email sent to vendor.');
 
     pendingItems = [
       {
@@ -547,6 +566,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
         at: Date.now(),
       },
     ];
+    await whatsapp.runFollower('owner');
     fake.connects[0]!.handlers.onInboundMessage!({
       waMessageId: 'wa-answer-q',
       senderJid: '447700900123@s.whatsapp.net',

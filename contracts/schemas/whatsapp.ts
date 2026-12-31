@@ -12,6 +12,8 @@ export const WhatsAppStatus = z.enum([
 
 export const WhatsAppPairingMode = z.enum(['qr', 'code']);
 
+export const WhatsAppVoiceReplies = z.enum(['auto', 'always', 'never']);
+
 export const WhatsApp = z.looseObject({
   storage: z.boolean(),
   connected: z.boolean(),
@@ -19,6 +21,8 @@ export const WhatsApp = z.looseObject({
   ownerPhone: z.string().nullable(),
   botPhone: z.string().nullable(),
   defaultBotId: z.string().nullable(),
+  voiceReplies: WhatsAppVoiceReplies,
+  followUps: z.boolean(),
   qr: z.string().nullable(),
   pairingCode: z.string().nullable(),
   pairingMode: WhatsAppPairingMode.nullable(),
@@ -36,6 +40,8 @@ export const WhatsAppPairInput = z.strictObject({
 export const WhatsAppRecipientInput = z.strictObject({
   ownerPhone: z.string().min(1).max(40).optional(),
   defaultBotId: z.string().min(1).max(120).nullable().optional(),
+  voiceReplies: WhatsAppVoiceReplies.optional(),
+  followUps: z.boolean().optional(),
 });
 
 export const WhatsAppDisconnectInput = z.strictObject({

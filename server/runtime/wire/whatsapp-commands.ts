@@ -1,22 +1,24 @@
 import type { Privacy } from '../../access/index.ts';
-import type { WhatsAppOwnerInboundEvent, WhatsAppService } from '../../connectors/index.ts';
-import { formatPendingAsk } from './whatsapp-approvals.ts';
+import type {
+  WhatsAppOwnerInboundEvent,
+  WhatsAppService,
+  WhatsAppVoiceReplies,
+} from '../../connectors/index.ts';
 import type { WhatsAppApprovalBridge } from './whatsapp-approvals.ts';
 
-type BotRecord = { id: string; name: string };
+import type { BotRecord } from './whatsapp-routing.ts';
 
 export type WhatsAppCommandDeps = {
   whatsapp: WhatsAppService;
   store: {
     bots(): ReadonlyArray<BotRecord>;
-    run?: (chatId: string) => { id: string; status: string } | null | undefined;
   };
   privacy: Pick<Privacy, 'canSeeBot' | 'ownsBot'>;
-  desks: { ensure(botId: string, account: string): Promise<{ id: string }> };
-  stopTree?: (chatId: string) => Promise<unknown> | unknown;
+  canStop: boolean;
+  waitingOn: (account: string, botId: string) => boolean;
+  stopBot: (account: string, botId: string) => Promise<boolean>;
   approvals: WhatsAppApprovalBridge;
   aliasesByBot: () => Map<string, string[]>;
-  botUrl: (botId: string) => string | null;
 };
 
 function levenshtein(a: string, b: string): number {
@@ -67,194 +69,207 @@ export function extractUnknownMention(text: string): string | null {
   return match ? match[1]! : null;
 }
 
+const COMMANDS = ['help', 'bots', 'default', 'voice', 'updates', 'pending', 'stop', 'status'];
+const VOICE_MODES: Readonly<Record<WhatsAppVoiceReplies, string>> = {
+  auto: 'You get a voice note back when you send one, and text otherwise.',
+  always: 'Every answer that works out loud comes as a voice note.',
+  never: 'Every answer comes as text.',
+};
+const isVoiceMode = (value: string): value is WhatsAppVoiceReplies =>
+  Object.hasOwn(VOICE_MODES, value);
+
+export const WHATSAPP_HELP = [
+  '*Talk to your bots*',
+  '- `@BotName message` picks a bot. You can also say its name first in a voice note',
+  '- Swipe-reply to a message to answer that bot about that message',
+  '- Send text, voice notes, photos, videos, stickers, files, contacts or a location',
+  '- Send several messages in a row and they are read together',
+  '- Edit a message to correct it, or delete it to stop the work',
+  '',
+  '*Approvals and questions*',
+  '- React 👍 or 👎, or reply *approve* or *deny*',
+  '- Tap a poll option, or reply in your own words',
+  '',
+  '*Commands*',
+  '- */bots* lists your bots',
+  '- */default <bot>* sets who gets plain messages (*/default auto* means the last one)',
+  '- */voice auto*, *always* or *never* sets when you get voice notes',
+  '- */updates on* or *off* sets whether later results and reminders arrive here',
+  '- */pending* shows what is waiting for you',
+  '- */stop* stops the current work',
+  '- */status* shows the connection and active work',
+].join('\n');
+
+function nearestCommand(cmd: string): string | null {
+  const [best] = COMMANDS.map((name) => ({
+    name,
+    distance: levenshtein(cmd, name),
+  })).sort((a, b) => a.distance - b.distance);
+  if (cmd.length >= 3) {
+    const started = COMMANDS.find((name) => name.startsWith(cmd));
+    if (started) return started;
+  }
+  return best && best.distance <= (cmd.length <= 3 ? 1 : 2) ? best.name : null;
+}
+
 export async function tryHandleWhatsAppCommand(
   deps: WhatsAppCommandDeps,
   event: WhatsAppOwnerInboundEvent,
-  defaultBot: BotRecord | null,
+  routedBot: BotRecord | null,
 ): Promise<boolean> {
-  const raw = event.text.trim();
-  if (!raw.startsWith('/')) return false;
-  const parts = raw.slice(1).trim().split(/\s+/);
-  const cmd = (parts[0] ?? '').toLowerCase();
-  const arg = parts.slice(1).join(' ').trim();
-
-  const visible = deps.store
-    .bots()
-    .filter((bot) => deps.privacy.canSeeBot(event.account, bot.id))
-    .map((bot) => ({ id: bot.id, name: bot.name }));
-  const aliases = deps.aliasesByBot();
-
-  if (cmd === 'help') {
-    await deps.whatsapp.sendToOwner(event.account, {
-      message: [
-        '*WhatsApp shortcuts*',
-        '- `@BotName message` — talk to a specific bot',
-        '- Swipe-reply — reply directly to that bot or approval',
-        '- Send voice notes, photos, or documents',
-        '- */bots* — list your bots',
-        '- */default <bot>* — set your default bot (or */default auto*)',
-        '- */pending* — view pending approvals and questions',
-        '- */stop* — stop the active bot task',
-        '- */status* — check connection and active work',
-      ].join('\n'),
+  const command = /^\/([a-z]+)(?:\s+([\s\S]*))?$/i.exec(event.text.trim());
+  if (!command) return false;
+  const { whatsapp, approvals } = deps;
+  const { account } = event;
+  const receivedAt = whatsapp.store.turn(account, event.waMessageId)?.updatedAt ?? Date.now();
+  const cmd = command[1]!.toLowerCase();
+  const arg = (command[2] ?? '').trim();
+  const say = async (message: string, bot: BotRecord | null = null): Promise<true> => {
+    await whatsapp.sendToOwner(account, {
+      message,
+      ...(bot ? { botId: bot.id, botName: bot.name } : {}),
       priority: 'reply',
       includeLink: false,
     });
     return true;
+  };
+
+  if (!COMMANDS.includes(cmd)) {
+    const nearest = nearestCommand(cmd);
+    return nearest
+      ? say(`I don’t know */${cmd}*. Did you mean */${nearest}*? Send */help* to see them all.`)
+      : false;
   }
 
+  const visible = deps.store
+    .bots()
+    .filter((bot) => deps.privacy.canSeeBot(account, bot.id))
+    .map((bot) => ({ id: bot.id, name: bot.name }));
+  const aliases = deps.aliasesByBot();
+  const named = (name: string): BotRecord | null => {
+    const normalized = name.replace(/^@/, '').toLowerCase();
+    return (
+      visible.find(
+        (bot) =>
+          bot.name.toLowerCase() === normalized ||
+          (aliases.get(bot.id) ?? []).some((alias) => alias.toLowerCase() === normalized),
+      ) ?? null
+    );
+  };
+  const notFound = () => {
+    const suggestion = suggestBotName(arg.replace(/^@/, ''), visible, aliases);
+    return say(
+      suggestion
+        ? `I couldn’t find a bot named “${arg}”. Did you mean *${suggestion}*?`
+        : `I couldn’t find a bot named “${arg}”. Send */bots* to see your bots.`,
+    );
+  };
+  const defaultId = whatsapp.defaultBotIdOf(account);
+
+  if (cmd === 'help') return say(WHATSAPP_HELP);
+
   if (cmd === 'bots') {
-    if (!visible.length) {
-      await deps.whatsapp.sendToOwner(event.account, {
-        message: 'You do not have any bots yet. Create one in Botroom first.',
-        priority: 'reply',
-        includeLink: false,
-      });
-      return true;
-    }
-    const defaultId = deps.whatsapp.defaultBotIdOf(event.account);
+    if (!visible.length) return say('You do not have any bots yet. Create one in Botroom first.');
     const lines = visible.map((bot) => {
       const botAliases = aliases.get(bot.id) ?? [];
       const marker = bot.id === defaultId ? ' (default)' : '';
       const aliasText = botAliases.length ? ` · aliases: ${botAliases.join(', ')}` : '';
       return `- *${bot.name}*${marker}${aliasText}`;
     });
-    await deps.whatsapp.sendToOwner(event.account, {
-      message: `*Your bots*\n${lines.join('\n')}\n\nStart with \`@BotName\` or run */default <bot>*.`,
-      priority: 'reply',
-      includeLink: false,
-    });
-    return true;
+    return say(
+      `*Your bots*\n${lines.join('\n')}\n\nStart with \`@BotName\` or run */default <bot>*.`,
+    );
   }
 
   if (cmd === 'default') {
     if (!arg) {
-      const currentId = deps.whatsapp.defaultBotIdOf(event.account);
-      const current = visible.find((bot) => bot.id === currentId);
-      await deps.whatsapp.sendToOwner(event.account, {
-        message: current
+      const current = visible.find((bot) => bot.id === defaultId);
+      return say(
+        current
           ? `Your default bot is *${current.name}*. Send */default <bot>* to change it, or */default auto* to use the latest bot.`
           : 'Default bot is set to automatic (latest bot). Send */default <bot>* to pick one.',
-        priority: 'reply',
-        includeLink: false,
-      });
-      return true;
+      );
     }
     if (/^(?:auto|none|clear|off)$/i.test(arg)) {
-      deps.whatsapp.updateOwnerPhone(event.account, { defaultBotId: null });
-      await deps.whatsapp.sendToOwner(event.account, {
-        message: 'Default bot cleared. Plain messages now go to whichever bot you talked to last.',
-        priority: 'reply',
-        includeLink: false,
-      });
-      return true;
+      whatsapp.updateOwnerPhone(account, { defaultBotId: null });
+      return say('Default bot cleared. Plain messages now go to whichever bot you talked to last.');
     }
-    const normalized = arg.replace(/^@/, '').toLowerCase();
-    const matched = visible.find(
-      (bot) =>
-        bot.name.toLowerCase() === normalized ||
-        (aliases.get(bot.id) ?? []).some((alias) => alias.toLowerCase() === normalized),
+    const matched = named(arg);
+    if (!matched) return notFound();
+    whatsapp.updateOwnerPhone(account, { defaultBotId: matched.id });
+    return say(`Default WhatsApp bot set to *${matched.name}*.`);
+  }
+
+  if (cmd === 'voice') {
+    const mode = arg.toLowerCase();
+    if (isVoiceMode(mode)) {
+      whatsapp.updateOwnerPhone(account, { voiceReplies: mode });
+      return say(`Voice replies: *${mode}*. ${VOICE_MODES[mode]}`);
+    }
+    const current = whatsapp.voiceRepliesOf(account);
+    return say(
+      `Voice replies: *${current}*. ${VOICE_MODES[current]}\nSend */voice auto*, */voice always* or */voice never* to change it.`,
     );
-    if (!matched) {
-      const suggestion = suggestBotName(normalized, visible, aliases);
-      await deps.whatsapp.sendToOwner(event.account, {
-        message: suggestion
-          ? `I couldn’t find a bot named “${arg}”. Did you mean *${suggestion}*?`
-          : `I couldn’t find a bot named “${arg}”. Send */bots* to see your bots.`,
-        priority: 'reply',
-        includeLink: false,
+  }
+
+  if (cmd === 'updates') {
+    if (/^(?:on|off)$/i.test(arg))
+      whatsapp.updateOwnerPhone(account, {
+        followUps: arg.toLowerCase() === 'on',
       });
-      return true;
-    }
-    deps.whatsapp.updateOwnerPhone(event.account, { defaultBotId: matched.id });
-    await deps.whatsapp.sendToOwner(event.account, {
-      message: `Default WhatsApp bot set to *${matched.name}*.`,
-      priority: 'reply',
-      includeLink: false,
-    });
-    return true;
+    return say(
+      whatsapp.followUpsOf(account)
+        ? 'Updates are *on*. Reminders, scheduled results and later answers from bots you talk to here arrive in this chat. Send */updates off* to stop them.'
+        : 'Updates are *off*. You still get answers to messages you send here. Send */updates on* to get reminders and later results too.',
+    );
   }
 
   if (cmd === 'pending') {
-    const asks = deps.approvals.listPending(event.account);
-    if (!asks.length) {
-      await deps.whatsapp.sendToOwner(event.account, {
-        message: 'No pending approvals or questions right now.',
-        priority: 'reply',
-        includeLink: false,
-      });
-      return true;
-    }
-    const blocks = asks.slice(0, 6).map((ask) => {
-      const header = `[${ask.botName}]`;
-      return `${header}\n${formatPendingAsk(ask, deps.botUrl(ask.botId))}`;
-    });
-    await deps.whatsapp.sendToOwner(event.account, {
-      message: blocks.join('\n\n'),
-      priority: 'reply',
-      includeLink: false,
-    });
+    const asks = approvals.listPending(account);
+    if (!asks.length) return say('No pending approvals or questions right now.');
+    const shown = asks.slice(0, 6);
+    let left = asks.length;
+    for (const ask of shown) if (await approvals.resend(account, ask, receivedAt)) left -= 1;
+    if (left) await say(`${left} more ${left === 1 ? 'is' : 'are'} waiting in Botroom.`);
     return true;
   }
 
   if (cmd === 'stop') {
-    let targetBot = defaultBot;
+    const working = new Set(whatsapp.store.openTurns(account, 'working').map((turn) => turn.botId));
+    let targets: BotRecord[];
     if (arg) {
-      const normalized = arg.replace(/^@/, '').toLowerCase();
-      targetBot =
-        visible.find(
-          (bot) =>
-            bot.name.toLowerCase() === normalized ||
-            (aliases.get(bot.id) ?? []).some((alias) => alias.toLowerCase() === normalized),
-        ) ?? null;
+      const matched = named(arg);
+      if (!matched) return notFound();
+      targets = [matched];
+    } else {
+      targets = visible.filter((bot) => working.has(bot.id) || deps.waitingOn(account, bot.id));
+      if (!targets.length && routedBot) targets = [routedBot];
     }
-    if (!targetBot) {
-      await deps.whatsapp.sendToOwner(event.account, {
-        message: 'Specify a bot to stop (for example */stop Chef*) or send */bots*.',
-        priority: 'reply',
-        includeLink: false,
-      });
-      return true;
-    }
-    if (!deps.stopTree) {
-      await deps.whatsapp.sendToOwner(event.account, {
-        message: `Stopping ${targetBot.name} isn’t available from WhatsApp here.`,
-        priority: 'reply',
-        includeLink: false,
-      });
-      return true;
-    }
-    const chat = await deps.desks.ensure(targetBot.id, event.account);
-    await deps.stopTree(chat.id);
-    await deps.whatsapp.sendToOwner(event.account, {
-      message: `Stopped active work for *${targetBot.name}*.`,
-      botId: targetBot.id,
-      botName: targetBot.name,
-      priority: 'reply',
-      includeLink: false,
-    });
-    return true;
+    if (!targets.length)
+      return say('Specify a bot to stop (for example */stop Chef*) or send */bots*.');
+    const namesOf = (bots: readonly BotRecord[]) => bots.map((bot) => `*${bot.name}*`).join(', ');
+    if (!deps.canStop)
+      return say(`Stopping ${namesOf(targets)} isn’t available from WhatsApp here.`);
+    const stopped: BotRecord[] = [];
+    for (const bot of targets) if (await deps.stopBot(account, bot.id)) stopped.push(bot);
+    const report = stopped.length
+      ? `Stopped active work for ${namesOf(stopped)}.`
+      : `${namesOf(targets)} isn’t working on anything right now.`;
+    return say(report, targets.length === 1 ? targets[0]! : null).catch(() => true);
   }
 
-  if (cmd === 'status') {
-    const view = deps.whatsapp.view(event.account);
-    const defaultId = deps.whatsapp.defaultBotIdOf(event.account);
-    const defaultName = visible.find((bot) => bot.id === defaultId)?.name ?? 'Auto (latest)';
-    const asks = deps.approvals.listPending(event.account);
-    const lines = [
-      '*WhatsApp status*',
-      `- Connection: ${view.status}${view.botPhone ? ` (${view.botPhone})` : ''}`,
-      `- Default bot: ${defaultName}`,
-      `- Pending approvals/questions: ${asks.length}`,
-    ];
-    if (view.lastError) lines.push(`- Last warning: ${view.lastError}`);
-    await deps.whatsapp.sendToOwner(event.account, {
-      message: lines.join('\n'),
-      priority: 'reply',
-      includeLink: false,
-    });
-    return true;
-  }
-
-  return false;
+  const view = whatsapp.view(account);
+  const busy = new Set(whatsapp.store.openTurns(account, 'working').map((turn) => turn.botId));
+  const working = visible.filter((bot) => busy.has(bot.id)).map((bot) => bot.name);
+  const lines = [
+    '*WhatsApp status*',
+    `- Connection: ${view.status}${view.botPhone ? ` (${view.botPhone})` : ''}`,
+    `- Default bot: ${visible.find((bot) => bot.id === defaultId)?.name ?? 'Auto (latest)'}`,
+    `- Working on your messages: ${working.join(', ') || 'nobody right now'}`,
+    `- Pending approvals/questions: ${approvals.listPending(account).length}`,
+    `- Voice replies: ${view.voiceReplies}`,
+    `- Updates: ${view.followUps ? 'on' : 'off'}`,
+  ];
+  if (view.lastError) lines.push(`- Last warning: ${view.lastError}`);
+  return say(lines.join('\n'));
 }
