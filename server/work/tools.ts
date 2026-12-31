@@ -5,6 +5,12 @@ import { classifyModelFailure } from '../models/index.ts';
 import { KeyedLock } from '../store/index.ts';
 import { teammateRequest } from '../trust/index.ts';
 import { toolEffect } from '../policy/index.ts';
+import {
+  beforeInlineDeadline,
+  inlineTimeoutReply,
+  INLINE_TIMEOUT,
+  INLINE_SYNTHESIS_BUFFER_MS,
+} from './inline-deadline.ts';
 import { ledgerTools } from './ledger-tools.ts';
 import {
   TEAMMATE_BETWEEN_STEPS,
@@ -23,12 +29,12 @@ import type { BotRow, ChatRow } from '../store/index.ts';
 import type { ModelChoice, SettledTurn, WorkToolOptions } from './work-tool-contracts.ts';
 
 type DelegatedMessage = AssistantMessage;
-const INLINE_SYNTHESIS_BUFFER_MS = 45_000;
+
 const INLINE_MAX_CHILD_MS = 240_000;
 
 export function inlineChildDeadline(parentDeadline: number, now = Date.now()): number {
   const remaining = parentDeadline - now;
-  if (remaining <= 1_000) return parentDeadline;
+  if (remaining <= 1_000) return now;
   const buffer = Math.min(INLINE_SYNTHESIS_BUFFER_MS, Math.floor(remaining * 0.2));
   return Math.min(parentDeadline - buffer, now + INLINE_MAX_CHILD_MS);
 }
@@ -324,72 +330,51 @@ export function workTools<Tool extends object>(options: WorkToolOptions<Tool>) {
                   : '';
                 const body = (extra: string) =>
                   `Request from bot ${sender.name}:\n${teammateRequest(sender.name, `${args.message}${extra}`)}\n\nReturn the result here. The caller receives your reply automatically.`;
-                let childDeadline = store.run(chat.id)?.deadline ?? Date.now();
-                const dispatch = async (requestId: string, extra: string) => {
-                  const parent = store.run(chat.id);
-                  if (!parent)
-                    throw new Error(
-                      'Delegation authority changed or original run stopped before dispatch.',
-                    );
-                  childDeadline = inlineChildDeadline(parent.deadline);
-                  try {
-                    return await (
-                      await submit(child, body(extra), requestId, {
-                        ...parent,
-                        deadline: childDeadline,
-                      })
-                    ).wait(context);
-                  } catch (error) {
-                    if (/already working/.test((error as Error)?.message))
-                      throw new Error(
-                        `${target.name} is still working on your earlier message in this conversation. Wait for its reply before sending another, or put everything in one message.`,
-                      );
-                    throw error;
-                  }
+                const childDeadline = inlineChildDeadline(capture.run.deadline);
+                let activeRequest = childRequest;
+                const timeout = () => {
+                  context.abortSignal?.throwIfAborted();
+                  delegatedRuns.finish(childRequest, 'failed');
+                  return inlineTimeoutReply(deps, child, activeRequest, target.name);
                 };
+                const dispatch = (requestId: string, extra: string, deadline = childDeadline) =>
+                  beforeInlineDeadline(deadline, async () => {
+                    const parent = store.run(chat.id);
+                    if (parent?.id !== capture.run.id)
+                      throw new Error(
+                        'Delegation authority changed or original run stopped before dispatch.',
+                      );
+                    activeRequest = requestId;
+                    try {
+                      return await (
+                        await submit(child, body(extra), requestId, {
+                          ...parent,
+                          deadline,
+                        })
+                      ).wait(context);
+                    } catch (error) {
+                      if (error instanceof Error && /already working/.test(error.message))
+                        throw new Error(
+                          `${target.name} is still working on your earlier message in this conversation. Wait for its reply before sending another, or put everything in one message.`,
+                        );
+                      throw error;
+                    }
+                  });
                 asking = true;
-                let settled = await dispatch(childRequest, asked);
+                const initial = await dispatch(childRequest, asked);
+                if (initial === INLINE_TIMEOUT) return timeout();
+                let settled: SettledTurn | typeof INLINE_TIMEOUT = initial;
                 let rescue = null;
                 if (settled.status !== 'done') {
-                  const outcome = await rescueDelegation({ chat, child, target, settled });
-                  if (!outcome.rescued) {
-                    const timedOut =
-                      !context.abortSignal?.aborted &&
-                      childDeadline <= Date.now() + 500 &&
-                      store.run(chat.id)?.id === capture.run.id;
-                    if (timedOut) {
-                      const partial = (await monitor(child)).entries
-                        .flatMap((entry) => entry.model || [])
-                        .filter(
-                          (message): message is { role: string; content?: unknown } =>
-                            message.role === 'assistant',
-                        )
-                        .flatMap((message) =>
-                          Array.isArray(message.content) ? message.content : [],
-                        )
-                        .filter(
-                          (part): part is { type: 'text'; text: string } =>
-                            part?.type === 'text' && typeof part.text === 'string',
-                        )
-                        .map((part) => part.text.trim())
-                        .filter(Boolean)
-                        .at(-1);
-                      delegatedRuns.finish(childRequest, 'failed');
-                      return {
-                        bot: target.name,
-                        chatId: child,
-                        status: 'timed_out',
-                        reply:
-                          partial ||
-                          `${target.name} did not finish within the inline time budget before the parent turn needed to reply.`,
-                        note: `${target.name} timed out before finishing. Report all completed teammate results now, state clearly that ${target.name} timed out before verification finished, and use mode "background" if heavy follow-up work remains.`,
-                        modelAttempts: modelFallback
-                          .attempts(store.latestRun(child)?.id)
-                          .map(({ at: _at, ...row }) => row),
-                      };
-                    }
-                    throw new Error(outcome.message);
-                  }
+                  const rescueDeadline = Math.min(
+                    childDeadline,
+                    capture.run.deadline - INLINE_SYNTHESIS_BUFFER_MS,
+                  );
+                  const outcome = await beforeInlineDeadline(rescueDeadline, () =>
+                    rescueDelegation({ chat, child, target, settled: initial }),
+                  );
+                  if (outcome === INLINE_TIMEOUT || Date.now() >= rescueDeadline) return timeout();
+                  if (!outcome.rescued) throw new Error(outcome.message);
                   store.log(chat.id, 'model', outcome.notice);
                   delegatedModels.set(
                     child,
@@ -399,9 +384,14 @@ export function workTools<Tool extends object>(options: WorkToolOptions<Tool>) {
                   settled = await dispatch(
                     `delegate-${api.taskId}-rescue`,
                     `\n\n${outcome.notice}.`,
+                    rescueDeadline,
                   );
+                  if (settled === INLINE_TIMEOUT) return timeout();
                   if (settled.status !== 'done') {
-                    const again = await delegatedFailure(child);
+                    const again = await beforeInlineDeadline(childDeadline, () =>
+                      delegatedFailure(child),
+                    );
+                    if (again === INLINE_TIMEOUT) return timeout();
                     throw new Error(
                       `Delegated work failed: ${outcome.notice}, and that failed too (${again.reason}). Tell the user what happened.`,
                     );
@@ -414,11 +404,14 @@ export function workTools<Tool extends object>(options: WorkToolOptions<Tool>) {
                     advice: `${target.name}’s own model is failing. For its next tasks pass your own model with message_bot's model option, or tell the user.`,
                   };
                 }
-                const c = await conversation(child);
-                const entry = await c.commit(
-                  (tx) => tx.entry(AssistantEntry, settled.answer as EntryId),
-                  context,
+                const answerId = settled.answer as EntryId;
+                const entry = await beforeInlineDeadline(childDeadline, async () =>
+                  (await conversation(child)).commit(
+                    (tx) => tx.entry(AssistantEntry, answerId),
+                    context,
+                  ),
                 );
+                if (entry === INLINE_TIMEOUT) return timeout();
                 const answer = (
                   entry as
                     | { model?: { content?: { type?: string; text?: string }[] | null }[] }

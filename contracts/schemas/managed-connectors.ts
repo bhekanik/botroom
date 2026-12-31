@@ -185,7 +185,12 @@ export const EditorialBriefInput = z.strictObject({
   upcoming: z.array(BriefUpcomingItem).max(20).optional(),
   fyi: z.array(BriefFyiItem).max(15).optional(),
   diary: z.array(BriefDiaryDay).max(5).optional(),
-  coverage: z.string().trim().max(260).optional(),
+  coverage: z
+    .string()
+    .trim()
+    .max(260)
+    .optional()
+    .describe('Only for missing or incomplete sources. Omit when all checks succeeded.'),
   quietNote: z.string().trim().max(260).optional(),
   emptyUrgentMessage: z.string().trim().max(160).optional(),
 });

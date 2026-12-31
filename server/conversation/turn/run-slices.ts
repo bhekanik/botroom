@@ -5,12 +5,12 @@ import type { ChatRow, RunRow } from '../../store/index.ts';
 import type { InputReceiptRow } from '../attachment-rows.ts';
 import type { ApprovalCard } from '../record/quiet-replies.ts';
 import type { RunTrackingDeps, ScheduledTask, SliceStart } from './run-tracking-deps.ts';
+import { nextScheduledDeadline } from './scheduled-slices.ts';
 import { createRunNudges } from './run-nudges.ts';
 import { buildSlicePrompt, sliceStallReason } from './slice-prompt.ts';
 
 const NUDGE_MIN_MS = 2 * 60_000;
 const NUDGE_MIN_CALLS = 10;
-const MAX_SCHEDULED_SLICES = 4;
 
 export function createRunSlices<Scheduled extends ScheduledTask>(deps: RunTrackingDeps<Scheduled>) {
   const nudges = createRunNudges(deps);
@@ -82,11 +82,9 @@ export function createRunSlices<Scheduled extends ScheduledTask>(deps: RunTracki
     )
       return true;
     const scheduled = scheduleRuns.forTask(chat.id);
-    if (scheduled && scheduleEligible(scheduled))
-      return store.slicesOf(run.rootRunId).length < MAX_SCHEDULED_SLICES;
-    return (
-      isCallSummaryRun(run, store.db) && store.slicesOf(run.rootRunId).length < MAX_SCHEDULED_SLICES
-    );
+    if (!(scheduled && scheduleEligible(scheduled)) && !isCallSummaryRun(run, store.db))
+      return false;
+    return nextScheduledDeadline(store.slicesOf(run.rootRunId), chat.id) !== null;
   };
   function isPersonRequestRun(runId: string): boolean {
     const run = store.db.prepare('SELECT chatId,rootRunId FROM runs WHERE id=?').get(runId) as
@@ -270,6 +268,9 @@ export function createRunSlices<Scheduled extends ScheduledTask>(deps: RunTracki
       privateScope = admitted.scope;
       reason = cause;
     }
+    const scheduled = scheduleRuns.forTask(id);
+    const bounded = scheduled || isCallSummaryRun(ended, store.db);
+    if (bounded) await sliceAborts.get(ended.id)?.catch(() => {});
     if (
       sliceAborts.has(ended.id) ||
       (workItems.executions?.reference(reference)
@@ -302,7 +303,8 @@ export function createRunSlices<Scheduled extends ScheduledTask>(deps: RunTracki
         id,
         slices.map((slice) => slice.id),
       );
-      const lastOwn = slices.filter((slice) => slice.chatId === id).slice(-3);
+      const own = slices.filter((slice) => slice.chatId === id);
+      const lastOwn = own.slice(-3);
       const stalled = sliceStallReason({
         explicit,
         lastOutcomes: lastOwn.map((slice) => workItems.outcomeFor(slice.id)),
@@ -343,7 +345,7 @@ export function createRunSlices<Scheduled extends ScheduledTask>(deps: RunTracki
         ? `delegate-slice-${teammate.id}-${ended.id}`
         : followsOutcome
           ? `slice-${ended.rootRunId}-after-${ended.id}`
-          : `slice-${ended.rootRunId}-${slices.length}`;
+          : `slice-${ended.rootRunId}-${own.length}`;
       const account = requesters.root(ended.rootRunId);
       const keepsModel = followsOutcome || workingHelper(id);
       const answered = keepsModel
@@ -356,7 +358,6 @@ export function createRunSlices<Scheduled extends ScheduledTask>(deps: RunTracki
               .prepare('SELECT provider,model FROM input_receipts WHERE runId=?')
               .get(ended.id) as Pick<InputReceiptRow, 'provider' | 'model'> | undefined)
           : null;
-      const scheduled = scheduleRuns.forTask(id);
       const stillCurrent = () =>
         !deps.closing &&
         (stopEpochs.get(id) || 0) === epoch &&
@@ -401,13 +402,13 @@ export function createRunSlices<Scheduled extends ScheduledTask>(deps: RunTracki
         if (!stillCurrent()) return;
         if (!(await busy(id))) {
           if (teammate) deps.delegatedRuns?.assertTask(teammate);
+          const deadline = bounded ? nextScheduledDeadline(slices, id) : undefined;
+          if (deadline === null) return 'cancelled';
           await submit(
             id,
             content,
             requestId,
-            scheduled
-              ? { rootRunId: ended.rootRunId, deadline: ended.deadline }
-              : { rootRunId: ended.rootRunId },
+            { rootRunId: ended.rootRunId, deadline },
             { source: 'internal', account, endedSlice: ended.id, ...(model ? { model } : {}) },
           );
           if (teammate) deps.delegatedRuns?.continued(teammate.requestId, ended.id);
