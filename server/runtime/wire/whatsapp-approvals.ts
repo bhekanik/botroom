@@ -83,7 +83,7 @@ export class WhatsAppApprovalBridge {
         body,
         options,
         decidable,
-        createdAt: raw.at ?? 0,
+        createdAt: raw.at ?? raw.proposedAt ?? 0,
       });
     }
     return items.sort((a, b) => b.createdAt - a.createdAt);

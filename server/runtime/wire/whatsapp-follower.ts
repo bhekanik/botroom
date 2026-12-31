@@ -143,6 +143,7 @@ export function createWhatsAppFollower(deps: WhatsAppFollowerDeps) {
       bot: { id: follow.botId, name },
       runId: mark,
       sourceRunId: row.runId,
+      recordedAt: row.createdAt,
       rootRunId: root?.id ?? '',
       reply,
       truncated: payload.truncated === true,

@@ -4,6 +4,7 @@ type AttentionItemBase = {
   chatId: string;
   target: string;
   at?: number | null;
+  proposedAt?: number | null;
   body?: string | null;
   subtitle?: string | null;
   expiresAt?: number | null;

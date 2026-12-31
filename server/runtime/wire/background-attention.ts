@@ -250,7 +250,7 @@ export function wireAttention(before: BackgroundInput, late: Late, extra: Extra)
             chatId: row.chatId,
             kind: 'input',
             target: `schedule-${row.id}`,
-            ...(row.created ? { at: row.created } : {}),
+            ...(row.proposedAt ? { proposedAt: row.proposedAt } : {}),
             body: formatNotificationBody(row.prompt) ?? null,
             expiresAt:
               occurrences.length === 1 && Number.isFinite(occurrences[0])

@@ -14,17 +14,15 @@ import { WhatsAppApprovalBridge } from './whatsapp-approvals.ts';
 import type { AskContinued, WhatsAppApprovalsDeps } from './whatsapp-approvals-deps.ts';
 import { createBursts } from './whatsapp-burst.ts';
 import type { BurstTiming } from './whatsapp-burst.ts';
-import {
-  extractUnknownMention,
-  suggestBotName,
-  tryHandleWhatsAppCommand,
-} from './whatsapp-commands.ts';
+import { misspelledBot, tryHandleWhatsAppCommand } from './whatsapp-commands.ts';
 import { createWhatsAppCorrections } from './whatsapp-corrections.ts';
 import { createWhatsAppFollower, latestJournalSeq } from './whatsapp-follower.ts';
 import { readWhatsAppItem } from './whatsapp-media.ts';
 import type { WhatsAppItem, WhatsAppMediaDeps } from './whatsapp-media.ts';
 import { aliasesByBot, botOriginUrl, createWhatsAppReplyDeliverer } from './whatsapp-replies.ts';
-import { groupByBot, routeWhatsAppBot, visibleBots } from './whatsapp-routing.ts';
+import { precedingArrival, readAll } from './whatsapp-arrivals.ts';
+import type { Arrival } from './whatsapp-arrivals.ts';
+import { addressedBot, groupByBot, routeWhatsAppBot, visibleBots } from './whatsapp-routing.ts';
 import type { BotRecord } from './whatsapp-routing.ts';
 import { describeStored, EDIT_ID, readStored, storedMessage, VOTE_ID } from './whatsapp-stored.ts';
 import { friendlyWhatsAppError, isOffline } from './whatsapp-send-errors.ts';
@@ -72,14 +70,6 @@ export type WhatsAppInboundDeps = Pick<
   unansweredAfterMs?: number;
 };
 
-type Arrival = {
-  event: WhatsAppOwnerInboundEvent;
-  target: { botId: string; chatId: string };
-  item: Promise<WhatsAppItem>;
-  dropped: Promise<null>;
-  drop: () => void;
-};
-
 const TOO_LATE_MS = 12 * 60 * 60_000;
 const CALL_NOTICE_MS = 2 * 60_000;
 const LATE_NOTICE_MS = 60_000;
@@ -92,6 +82,7 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
   const handling = new Set<string>();
   const arrivals = new KeyedLock();
   const calledAt = new Map<string, number>();
+  const routing = { whatsapp, store, privacy };
   const lateNoticeAt = new Map<string, number>();
   const reading = new Map<string, Arrival>();
   const failedStarts = new Map<string, number>();
@@ -244,18 +235,25 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     approvals,
     aliasesByBot: () => aliasesByBot(store),
     canStop: Boolean(deps.stopTree),
-    waitingOn: (account: string, botId: string) => waitingFor(account, botId).length > 0,
+    waitingOn: (account: string, botId: string) => unstarted(account, botId).length > 0,
     stopBot,
   };
 
-  const waitingFor = (account: string, botId: string) =>
-    [...reading.values()].filter(
-      ({ event, target }) => event.account === account && target.botId === botId,
-    );
+  const beingRead = (account: string) =>
+    [...reading.values()].filter(({ event }) => event.account === account);
+
+  const unstarted = (account: string, botId: string): string[] =>
+    beingRead(account)
+      .map(({ event }) => event.waMessageId)
+      .concat(corrections.held(account).map((turn) => turn.waMessageId))
+      .filter((waMessageId) => turnStore.turn(account, waMessageId)?.botId === botId);
+
+  const precededBy = (account: string) =>
+    precedingArrival(whatsapp, account, bursts.waiting(account).at(-1), beingRead(account).at(-1));
 
   async function stopBot(account: string, botId: string): Promise<boolean> {
     const { id: chatId } = await desks.ensure(botId, account);
-    const waiting = waitingFor(account, botId).map(({ event }) => event.waMessageId);
+    const waiting = unstarted(account, botId);
     finish(account, waiting);
     for (const waMessageId of waiting) react(account, waMessageId, '⏹️');
     const latest = store.latestRun?.(chatId);
@@ -269,11 +267,11 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
 
   async function flush(account: string, burst: Arrival[]): Promise<void> {
     if (!burst.length) return;
-    const read = (
-      await Promise.all(burst.map(({ item, dropped }) => Promise.race([item, dropped])))
-    ).filter((item) => item !== null);
-    const items = read.filter(({ event }) => !turnStore.isFinished(account, event.waMessageId));
-    for (const { bot, items: own } of groupByBot({ whatsapp, store, privacy }, account, items)) {
+    const placed = await readAll(burst, (id) => turnStore.isFinished(account, id));
+    const groups = groupByBot(routing, account, placed);
+    for (const { bot, items } of groups)
+      for (const { event } of items) turnStore.routeTurn(account, event.waMessageId, bot.id);
+    for (const { bot, items: own } of groups) {
       const chat = await desks.ensure(bot.id, account);
       const [only] = own;
       if (own.length === 1 && only!.spoken) {
@@ -309,11 +307,15 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     event: WhatsAppOwnerInboundEvent,
   ): Promise<{ emoji: string } | Arrival['target']> {
     const { account } = event;
-    const routed = routeWhatsAppBot({ whatsapp, store, privacy }, event);
+    const before = precededBy(account);
+    const companion = before && turnStore.turn(account, before.event.waMessageId)?.botId;
+    const routed = routeWhatsAppBot(routing, event, companion);
+    if (routed) turnStore.routeTurn(account, event.waMessageId, routed.bot.id);
     if (!event.media) {
       const working =
         [...reading.values()].some((arrival) => arrival.event.account === account) ||
-        turnStore.openTurns(account, 'working').length > 0;
+        turnStore.openTurns(account, 'working').length > 0 ||
+        corrections.held(account).length > 0;
       if (/^stop[.!]?$/i.test(event.text) && working && !event.quotedMessageId) {
         await tryHandleWhatsAppCommand(
           commandDeps,
@@ -332,15 +334,9 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
       );
       return { emoji: '❌' };
     }
-    const mention = routed.explicit || event.media ? null : extractUnknownMention(event.text);
-    const suggestion =
-      mention &&
-      suggestBotName(mention, visibleBots({ store, privacy }, account), aliasesByBot(store));
-    if (suggestion) {
-      await say(
-        account,
-        `I couldn’t find a bot named @${mention}. Did you mean *@${suggestion}*? Send */bots* to see all bots.`,
-      );
+    const misspelled = routed.explicit || event.media ? null : misspelledBot(routing, event);
+    if (misspelled) {
+      await say(account, misspelled);
       return { emoji: '❌' };
     }
     const chat = await desks.ensure(routed.bot.id, account);
@@ -352,13 +348,17 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     return { botId: routed.bot.id, chatId: chat.id };
   }
 
-  async function arrive(event: WhatsAppOwnerInboundEvent): Promise<void> {
+  async function arrive(
+    event: WhatsAppOwnerInboundEvent,
+    botId: string | null = null,
+  ): Promise<void> {
     const { account, waMessageId } = event;
     const key = keyOf(account, waMessageId);
     if (handling.has(key) || turnStore.isFinished(account, waMessageId)) return;
     handling.add(key);
     const sentAt = event.sentAt ?? now();
     turnStore.openTurn(account, waMessageId, JSON.stringify(storedMessage(event)), sentAt, now());
+    if (botId) turnStore.routeTurn(account, waMessageId, botId);
     let target: Arrival['target'];
     try {
       if (now() - sentAt > TOO_LATE_MS) {
@@ -389,7 +389,18 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     let drop = () => {};
     const dropped = new Promise<null>((resolve) => (drop = () => resolve(null)));
     const item = readWhatsAppItem(media, event, target);
-    const arrival: Arrival = { event, target, item, dropped, drop };
+    const arrival: Arrival = {
+      event,
+      target,
+      item,
+      dropped,
+      drop,
+      follows: precededBy(account),
+      carried: null,
+      botId: null,
+      arrivedAt: now(),
+      sealed: false,
+    };
     reading.set(key, arrival);
     bursts.add(account, arrival, Boolean(event.media));
   }
@@ -399,11 +410,19 @@ export function wireWhatsAppInbound(deps: WhatsAppInboundDeps): void {
     db: store.db,
     arrive,
     reread: (account, targetId, text) => {
-      const waiting = bursts.waiting(account).find(({ event }) => event.waMessageId === targetId);
-      if (!waiting) return false;
+      const waiting = reading.get(keyOf(account, targetId));
+      if (!waiting || waiting.sealed) return false;
       const event = { ...waiting.event, text };
       Object.assign(waiting, { event, item: readWhatsAppItem(media, event, waiting.target) });
       return true;
+    },
+    misspelled: (account, text) => misspelledBot(routing, { account, text }),
+    isReading: (account, waMessageId) => reading.get(keyOf(account, waMessageId))?.sealed === false,
+    addressed: (account, text) => addressedBot(routing, account, text),
+    reroute: (event) => {
+      turnStore.routeTurn(event.account, event.waMessageId, null);
+      const route = routeWhatsAppBot(routing, event);
+      turnStore.routeTurn(event.account, event.waMessageId, route?.bot.id ?? null);
     },
     isHandled: (account, waMessageId) => handling.has(keyOf(account, waMessageId)),
     inTurn: (account, run) => arrivals.run(account, run),

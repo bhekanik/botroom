@@ -34,7 +34,7 @@ Without a name, Botroom uses the first match in this list:
 
 1. The bot whose message you replied to in WhatsApp (quoted text is forwarded to the bot).
 2. `Default bot for messages`, if you set one in `Settings > Tools > WhatsApp` or via `/default`.
-3. The last bot that used this WhatsApp chat.
+3. The last bot that used this WhatsApp chat. This is fixed when your message arrives, so a bot that speaks while your voice note is read does not get it.
 4. The first bot you own.
 
 The bot's name starts a message when a different bot speaks, or after six quiet hours.
@@ -51,7 +51,7 @@ The bot's name starts a message when a different bot speaks, or after six quiet 
 | A location, contact, poll, event or group invite | The details as text |
 | A forwarded message | The message, marked as forwarded so that the bot does not take it as your own words |
 | A swipe-reply | Your message and the one you answered, with its photo or file |
-| An edit | Your corrected message. If the bot already started, it gets the new version while it works |
+| An edit | Your corrected message. If the bot already started, it gets the new version while it works. If you change the bot’s name, the first bot stops and the new one gets the message. A file stays with the first bot, so send it again |
 | A deleted message | Nothing, if the bot has not started. Later, Botroom stops the work that the message started. If the message joined other work, the bot is told to ignore it |
 
 Videos and stickers need `ffmpeg` on the server. Without it, a spoken reply also arrives as an audio file instead of a voice note. The Docker image includes it. On another server, install it with the package manager.

@@ -219,6 +219,178 @@ describe('WhatsApp refuses a message', () => {
     await desk.close();
   });
 
+  it('waits longer between tries when a message cannot start and its notice is refused', async () => {
+    let clock = Date.now();
+    let submitted = 0;
+    let blocked = true;
+    const desk = await createDesk({
+      now: () => clock,
+      beforeSubmit: () => {
+        submitted++;
+        if (blocked) throw new Error('The spending limit is reached');
+      },
+    });
+    desk.phone.refuse(() => blocked);
+    desk.phone.say('m1', 'Book the table');
+    await until(() => submitted === 1);
+    for (let pass = 0; pass < 200; pass++) {
+      clock += 3_000;
+      await desk.follow();
+      await sleep(1);
+    }
+    assert.ok(submitted >= 5 && submitted <= 15, `submitted ${submitted} times in ten minutes`);
+    blocked = false;
+    clock += 5 * 60_000;
+    await desk.follow();
+    const turn = await desk.turn(1);
+    assert.match(turn.content, /Book the table/);
+    desk.finish(turn, 'Booked.');
+    await until(() => desk.phone.texts().some((text) => text.includes('Booked.')));
+    await desk.close();
+  });
+
+  async function heldMessage() {
+    let clock = Date.now();
+    let submitted = 0;
+    let blocked = true;
+    const desk = await createDesk({
+      now: () => clock,
+      beforeSubmit: () => {
+        submitted++;
+        if (blocked) throw new Error('The spending limit is reached');
+      },
+    });
+    desk.phone.refuse(() => blocked);
+    desk.phone.say('m1', 'Book the table');
+    await until(() => submitted === 1);
+    const pass = async (times: number) => {
+      for (let count = 0; count < times; count++) {
+        clock += 3_000;
+        await desk.follow();
+        await sleep(2);
+      }
+    };
+    await pass(60);
+    return { desk, pass, unblock: () => (blocked = false) };
+  }
+
+  it('drops a held message on /stop', async () => {
+    const { desk, pass, unblock } = await heldMessage();
+    unblock();
+    desk.phone.say('s1', '/stop');
+    await until(() => desk.phone.texts().some((text) => /Stopped/.test(text)));
+    assert.equal(desk.phone.reactionsOn('m1').at(-1), '⏹️');
+    await pass(150);
+    assert.deepEqual(desk.turns, []);
+    await desk.close();
+  });
+
+  it('sends a held message once, with its corrected words, when it is edited', async () => {
+    const { desk, pass, unblock } = await heldMessage();
+    unblock();
+    desk.phone.act({ kind: 'edit', targetId: 'm1', text: 'Book the table for six' });
+    await pass(3);
+    const turn = await desk.turn(1);
+    await pass(150);
+    assert.equal(desk.turns.length, 1);
+    assert.match(turn.content, /Book the table for six/);
+    assert.doesNotMatch(turn.content, /edited my earlier/);
+    await desk.close();
+  });
+
+  it('picks a held message up soon after WhatsApp accepts messages again', async () => {
+    const { desk, pass, unblock } = await heldMessage();
+    unblock();
+    desk.phone.say('h1', '/help');
+    await until(() => desk.phone.sent.length > 0);
+    await pass(11);
+    assert.match((await desk.turn(1)).content, /Book the table/);
+    await desk.close();
+  });
+
+  it('drops a message on /stop when its first try never reached the bot', async () => {
+    let broken = true;
+    const desk = await createDesk({
+      desks: {
+        ensure: async (botId: string) => {
+          if (broken) throw new Error('desk {broken}');
+          return { id: `desk-${botId}` };
+        },
+      },
+    });
+    desk.phone.refuse(() => broken);
+    desk.phone.say('m1', '@Scout book the table');
+    await sleep(20);
+    broken = false;
+    desk.phone.say('s1', '/stop');
+    await until(() => desk.phone.sent.length === 1);
+    assert.match(desk.phone.last().text, /Stopped/);
+    for (let round = 0; round < 6; round++) {
+      await desk.follow();
+      await sleep(3);
+    }
+    assert.deepEqual(desk.turns, []);
+    assert.equal(desk.phone.reactionsOn('m1').at(-1), '⏹️');
+    await desk.close();
+  });
+
+  it('stays silent when a stopped message then fails to start', async () => {
+    let fail = () => {};
+    const desk = await createDesk({
+      submit: () =>
+        new Promise((_resolve, reject) => {
+          fail = () => reject(new Error('The spending limit is reached'));
+        }),
+    });
+    desk.phone.say('m1', 'Book the table');
+    await until(() => desk.whatsapp.store.openTurns('owner', 'working').length === 1);
+    await sleep(10);
+    desk.phone.act({ kind: 'delete', targetId: 'm1' });
+    await until(() => desk.whatsapp.store.isFinished('owner', 'm1'));
+    fail();
+    await sleep(30);
+    assert.deepEqual(desk.phone.sent, []);
+    await desk.close();
+  });
+
+  it('gives one secret notice for old results, and another for each later one', async () => {
+    let clock = Date.now();
+    const desk = await createDesk({ now: () => clock });
+    desk.phone.say('m1', 'Pay the two bills');
+    const turn = await desk.turn(1);
+    desk.secrets.add(turn.runId);
+    desk.finish(turn, 'I need your approval for the first bill.');
+    await until(() => desk.phone.sent.length === 1);
+    assert.match(desk.phone.last().text, /I have an answer for you.*secret information/);
+    await desk.follow();
+    assert.equal(desk.phone.sent.length, 1);
+    for (const text of ['Paid with PIN 4821.', 'The second bill failed: sign in again.']) {
+      await sleep(5);
+      clock = Date.now();
+      const before: number = desk.phone.sent.length;
+      const run = desk.begin(turn.chatId, `${turn.requestId}-${text.length}`, turn.rootRunId);
+      desk.store.db.prepare("UPDATE runs SET status='completed' WHERE id=?").run(run);
+      desk.record(turn.chatId, run, text);
+      await sleep(5);
+      clock = Date.now();
+      await desk.follow();
+      await desk.follow();
+      assert.equal(desk.phone.sent.length, before + 1);
+    }
+    await sleep(5);
+    const runs = [1, 2].map((n) =>
+      desk.begin(turn.chatId, `${turn.requestId}-old-${n}`, turn.rootRunId),
+    );
+    for (const run of runs) desk.record(turn.chatId, run, 'Kept until now.');
+    await sleep(5);
+    clock = Date.now();
+    await desk.follow();
+    await desk.follow();
+    assert.equal(desk.phone.sent.length, 4);
+    assert.doesNotMatch(desk.phone.texts().join(' '), /4821|sign in again|Kept/);
+    await desk.close();
+  });
+
   it('shows the other waiting cards in /pending when one is refused', async () => {
     let clock = Date.now();
     const desk = await createDesk({ now: () => clock });

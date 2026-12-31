@@ -123,6 +123,14 @@ export class WhatsAppTurnStore {
       .run(this.seal(account, `turn:${waMessageId}`, body), account, waMessageId);
   }
 
+  routeTurn(account: string, waMessageId: string, botId: string | null): void {
+    this.db
+      .prepare(
+        "UPDATE whatsapp_turns SET botId=? WHERE account=? AND waMessageId=? AND status<>'done' AND rootRunId IS NULL",
+      )
+      .run(botId, account, waMessageId);
+  }
+
   isFinished(account: string, waMessageId: string): boolean {
     const row = this.db
       .prepare('SELECT status FROM whatsapp_turns WHERE account=? AND waMessageId=?')
@@ -163,6 +171,17 @@ export class WhatsAppTurnStore {
         .prepare('SELECT * FROM whatsapp_turns WHERE account=? AND waMessageId=?')
         .get(account, waMessageId),
     );
+  }
+
+  versionsOf(account: string, waMessageId: string): WhatsAppTurnRow[] {
+    const edits = `edit-${waMessageId}-`;
+    return this.db
+      .prepare(
+        `SELECT * FROM whatsapp_turns WHERE account=? AND (waMessageId=? OR substr(waMessageId,1,?)=?)
+         ORDER BY waMessageId<>?, sentAt, rowid`,
+      )
+      .all(account, waMessageId, edits.length, edits, waMessageId)
+      .map((row) => this.readTurn(row)!);
   }
 
   turnsOfRoot(account: string, rootRunId: string, requestId: string): WhatsAppTurnRow[] {

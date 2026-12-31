@@ -111,8 +111,8 @@ export class Automation {
       "CREATE TABLE IF NOT EXISTS schedule_proposals (id TEXT PRIMARY KEY,chatId TEXT NOT NULL,prompt TEXT NOT NULL,spec TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending')",
     );
     const proposed = this.db.prepare('PRAGMA table_info(schedule_proposals)').all();
-    if (!proposed.some((column) => column.name === 'created'))
-      this.db.exec('ALTER TABLE schedule_proposals ADD COLUMN created INTEGER');
+    if (!proposed.some((column) => column.name === 'proposedAt'))
+      this.db.exec('ALTER TABLE schedule_proposals ADD COLUMN proposedAt INTEGER');
     this.db.exec(
       'CREATE TABLE IF NOT EXISTS schedule_requests (requestId TEXT PRIMARY KEY,scheduleId TEXT NOT NULL,fingerprint TEXT NOT NULL,created INTEGER NOT NULL)',
     );
@@ -182,7 +182,9 @@ export class Automation {
     if (this.proposals().length >= 20) throw new Error('Resolve pending schedule proposals first.');
     const id = randomUUID();
     this.db
-      .prepare('INSERT INTO schedule_proposals(id,chatId,prompt,spec,created) VALUES (?,?,?,?,?)')
+      .prepare(
+        'INSERT INTO schedule_proposals(id,chatId,prompt,spec,proposedAt) VALUES (?,?,?,?,?)',
+      )
       .run(id, input.chatId, input.prompt, JSON.stringify(input.spec), this.now());
     return {
       id,
