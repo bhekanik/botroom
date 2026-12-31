@@ -40,7 +40,9 @@ The concept is [03](03-design-concept.md)'s quiet room with living colleagues (D
 | Sidebar | 272 px, resizable 232–360, width kept per browser; collapses to a 64 px face rail |
 | Conversation column | transcript at most 720 px, centred; composer at most 760 px |
 | Bot panel | 380 px, resizable 320–480, width kept per browser; absent until opened |
-| Phone breakpoint | one column under 768 px (`max-width: 767px`) |
+| Phone breakpoint | one column under 640 px (`max-width: 639px`), where the 272 px sidebar would leave the conversation less than its readable minimum (D-1306) |
+| Bot and group panel | a bottom sheet under 744 px, where the 64 px rail, a 360 px conversation and a 320 px panel no longer fit side by side (D-1306) |
+| Settings | a full-screen page under 768 px, a two-column dialog from there up (D-1306) |
 | Readable minimum | with a side panel open, the conversation keeps at least 360 px, the narrowest phone in the design review (D-406). The sidebar shows as the face rail while the full sidebar would leave less (under 1012 px with the 380 px panel); if the rail is not enough, the panel narrows towards 320 px for that window only and keeps its saved width. At 768 px: rail 64, panel 344, conversation 360 |
 | Grid and radii | 4 px grid; 6 controls, 10 rows and inputs, 14 cards, 18 bubbles, full for pills (D-085) |
 

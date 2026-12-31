@@ -124,7 +124,7 @@ function BotQuietWindows({
           disabled={busy}
           onClick={() => setAdding((v) => !v)}
           variant="outline"
-          className="max-md:h-11 pointer-coarse:h-11"
+          className="max-sm:h-11 pointer-coarse:h-11"
         >
           <Plus aria-hidden className="mr-1 inline size-3" strokeWidth={1.75} />
           Add
@@ -149,7 +149,7 @@ function BotQuietWindows({
                   onClick={() => void save(windows.filter((_, i) => i !== index))}
                   variant="ghost"
                   size="icon-xs"
-                  className="size-5 rounded-full max-md:size-11 pointer-coarse:size-11"
+                  className="size-5 rounded-full max-sm:size-11 pointer-coarse:size-11"
                 >
                   <X className="size-3" strokeWidth={1.75} />
                 </Button>
@@ -173,7 +173,7 @@ function BotQuietWindows({
       {adding && (
         <FieldSet
           disabled={busy}
-          className="flex-row flex-wrap items-end gap-2 border-t border-border/50 px-4 py-2.5 text-xs max-md:[&_input]:h-11 pointer-coarse:[&_input]:h-11 max-md:[&_input]:text-[16px] pointer-coarse:[&_input]:text-[16px]"
+          className="flex-row flex-wrap items-end gap-2 border-t border-border/50 px-4 py-2.5 text-xs max-sm:[&_input]:h-11 pointer-coarse:[&_input]:h-11 max-sm:[&_input]:text-[16px] pointer-coarse:[&_input]:text-[16px]"
         >
           <Label className="min-w-0 basis-full flex-col items-stretch gap-1">
             <span className="text-[11px] text-muted-foreground">Label</span>
@@ -206,7 +206,7 @@ function BotQuietWindows({
             disabled={busy}
             onClick={() => void addDaily()}
             variant="outline"
-            className="max-md:h-11 pointer-coarse:h-11"
+            className="max-sm:h-11 pointer-coarse:h-11"
           >
             Save
           </Button>
@@ -241,7 +241,7 @@ function statusWarning({
       <Button
         ref={failed === 'save' && !loading ? revealWarning : undefined}
         variant="outline"
-        className="scroll-my-12 max-md:h-11 pointer-coarse:h-11"
+        className="scroll-my-12 max-sm:h-11 pointer-coarse:h-11"
         disabled={loading}
         onClick={() => void load(failed)}
       >
@@ -371,7 +371,7 @@ function OwnerHeartbeat({ bot }: { bot: Bot }) {
             disabled={locked}
             onClick={() => void togglePause()}
             variant="outline"
-            className="max-md:h-11 pointer-coarse:h-11"
+            className="max-sm:h-11 pointer-coarse:h-11"
           >
             {paused ? (
               <>
@@ -389,7 +389,7 @@ function OwnerHeartbeat({ bot }: { bot: Bot }) {
             disabled={locked}
             onClick={() => void runNow()}
             variant="outline"
-            className="max-md:h-11 pointer-coarse:h-11"
+            className="max-sm:h-11 pointer-coarse:h-11"
           >
             <RefreshCw
               aria-hidden

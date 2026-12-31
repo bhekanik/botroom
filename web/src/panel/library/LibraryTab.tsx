@@ -306,7 +306,7 @@ function ArtifactRow({
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
-                className="min-h-12 md:min-h-8"
+                className="min-h-12 sm:min-h-8"
                 onClick={onRemove}
               >
                 Remove from Library
@@ -316,7 +316,7 @@ function ArtifactRow({
           {onClear && (
             <DropdownMenuItem
               variant="destructive"
-              className="min-h-12 md:min-h-8"
+              className="min-h-12 sm:min-h-8"
               onClick={onClear}
             >
               Delete everything this request made

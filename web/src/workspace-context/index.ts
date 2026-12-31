@@ -9,6 +9,7 @@ export {
   type WorkspaceValue,
 } from './workspace-context';
 export {
+  PANEL_SHEET_QUERY,
   RAIL_WIDTH,
   READABLE_MIN,
   SIDEBAR_WIDTH,

@@ -39,6 +39,8 @@ export type WorkspaceValue = {
   card: string | undefined;
   grant?: 'open';
   narrow: boolean;
+  panelSheet: boolean;
+  settingsPage: boolean;
   openNewBot: (name?: string) => void;
   groupId: string | null;
   openGroup: (groupId: string) => void;

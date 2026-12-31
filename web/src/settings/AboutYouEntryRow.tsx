@@ -4,7 +4,7 @@ import type {
   AboutYouEntry,
   AboutYou as AboutYouView,
 } from '../../../contracts/generated/api-types.generated.ts';
-import { BELOW_SM_QUERY, useMediaQuery } from '@/lib';
+import { PHONE_QUERY, useMediaQuery } from '@/lib';
 import { Row, type Option, type useAction } from '@/forms';
 import { EntryActions } from './AboutYouEntryActions';
 import { EntryEdit } from './AboutYouEntryEdit';
@@ -33,7 +33,7 @@ export function EntryRow({
   const [forgetting, setForgetting] = useState(false);
   const forgetTrigger = useRef<HTMLButtonElement>(null);
   const moreTrigger = useRef<HTMLButtonElement>(null);
-  const narrow = useMediaQuery(BELOW_SM_QUERY);
+  const narrow = useMediaQuery(PHONE_QUERY);
   const whyId = useId();
   const busy = !!action.pending;
   const pin = () =>

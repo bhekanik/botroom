@@ -9405,3 +9405,9 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
 ### D-1305. The person chooses voice replies and later updates (BK, 2026-12-31, amends D-1292)
 
 - **Rules:** voice replies are automatic, always or never. Later updates are on or off. Both are in the web, iPhone and Mac settings and in WhatsApp (`/voice`, `/updates`).
+
+### D-1306. The sidebar stays beside the conversation down to 640 px (BK, 2026-12-31)
+
+- **Why:** a tiled desktop window about 650 px wide got the phone layout, although the sidebar and a readable conversation both fit.
+- **Rules:** each part changes at the width where it stops fitting. The workspace is one column under 640 px. The bot and group panel is a bottom sheet under 744 px. Settings is a full-screen page under 768 px, because its two-column dialog cuts text off below that.
+- **Unchanged:** the 360 px readable minimum and the D-406 screenshot widths.

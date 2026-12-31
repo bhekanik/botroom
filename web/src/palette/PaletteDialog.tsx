@@ -71,7 +71,7 @@ export function PaletteDialog({
             : undefined,
         }}
         finalFocus={leaving ? 'none' : 'trigger'}
-        className="translate-y-0 gap-0 overflow-hidden p-0 max-md:flex max-md:max-h-[80dvh] max-md:flex-col sm:max-w-[560px]"
+        className="translate-y-0 gap-0 overflow-hidden p-0 max-sm:flex max-sm:max-h-[80dvh] max-sm:flex-col sm:max-w-[560px]"
       >
         <DialogTitle className="sr-only">Search Botroom</DialogTitle>
         <DialogDescription className="sr-only">
@@ -90,11 +90,11 @@ export function PaletteDialog({
             setQuery(value);
             setProblem('');
           }}
-          className="rounded-[14px]! max-md:h-auto max-md:[&_[data-slot=command-input-wrapper]]:shrink-0 max-md:[&_[data-slot=input-group]]:h-auto!"
+          className="rounded-[14px]! max-sm:h-auto max-sm:[&_[data-slot=command-input-wrapper]]:shrink-0 max-sm:[&_[data-slot=input-group]]:h-auto!"
         >
           <CommandInput
             ref={field}
-            className="max-md:h-11 max-md:min-w-0 max-md:text-[16px]"
+            className="max-sm:h-11 max-sm:min-w-0 max-sm:text-[16px]"
             aria-label="Search Botroom"
             placeholder="Search everything… or @bot to ask"
           />
@@ -115,7 +115,7 @@ export function PaletteDialog({
             }}
           />
           {problem && (
-            <FieldError className="border-t border-border px-3 py-2 max-md:overflow-y-auto">
+            <FieldError className="border-t border-border px-3 py-2 max-sm:overflow-y-auto">
               {problem}
             </FieldError>
           )}

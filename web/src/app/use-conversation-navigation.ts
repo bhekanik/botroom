@@ -22,14 +22,14 @@ export function useConversationNavigation({
   settled,
   chatGone,
   search,
-  narrow,
+  panelSheet,
 }: {
   route: WorkspaceRoute;
   state: WorkspaceState | undefined;
   settled: boolean;
   chatGone: boolean;
   search: WorkspaceSearch;
-  narrow: boolean;
+  panelSheet: boolean;
 }) {
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -37,7 +37,7 @@ export function useConversationNavigation({
   const { id, routeBot, routeChat, groupId } = route;
   const openChat = useCallback(
     (botId: string, chatId: string | null, card?: string) => {
-      const keep = ({ panel }: WorkspaceSearch) => (!narrow && panel ? { panel } : {});
+      const keep = ({ panel }: WorkspaceSearch) => (!panelSheet && panel ? { panel } : {});
       void navigate(
         chatId
           ? {
@@ -48,7 +48,7 @@ export function useConversationNavigation({
           : { to: '/b/$botId', params: { botId }, search: keep },
       );
     },
-    [narrow, navigate],
+    [panelSheet, navigate],
   );
   const openDesk = useCallback(
     async (botId: string, carry?: WorkspaceSearch) => {

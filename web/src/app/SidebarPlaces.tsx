@@ -85,7 +85,7 @@ export function ConnectAppsEntry({ rail }: { rail: boolean }) {
         onClick={open}
         variant="ghost"
         size="lg"
-        className="max-md:h-11 w-full gap-2.5 px-2.5 text-base font-normal text-foreground hover:bg-sidebar-accent"
+        className="max-sm:h-11 w-full gap-2.5 px-2.5 text-base font-normal text-foreground hover:bg-sidebar-accent"
       >
         <Blocks aria-hidden className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
         <span className="flex-1 text-left">Connect apps</span>
@@ -149,7 +149,7 @@ function WideDoctor({ count, intent }: DoctorLinkProps) {
         activeProps={{ className: 'bg-sidebar-accent' }}
         className={cn(
           buttonVariants({ variant: 'ghost', size: 'lg' }),
-          'max-md:h-11 w-full gap-2.5 px-2.5 text-base font-normal text-foreground hover:bg-sidebar-accent',
+          'max-sm:h-11 w-full gap-2.5 px-2.5 text-base font-normal text-foreground hover:bg-sidebar-accent',
         )}
       >
         <Stethoscope
@@ -192,7 +192,7 @@ export function LogsEntry({ rail }: { rail: boolean }) {
         activeProps={{ className: 'bg-sidebar-accent' }}
         className={cn(
           buttonVariants({ variant: 'ghost', size: 'lg' }),
-          'max-md:h-11 w-full gap-2.5 px-2.5 text-base font-normal text-foreground hover:bg-sidebar-accent',
+          'max-sm:h-11 w-full gap-2.5 px-2.5 text-base font-normal text-foreground hover:bg-sidebar-accent',
         )}
       >
         <ScrollText

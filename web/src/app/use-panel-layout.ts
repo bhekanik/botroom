@@ -11,11 +11,13 @@ export function usePanelLayout({
   route: { routeBot, groupId },
   panel,
   narrow,
+  panelSheet,
 }: {
   state: WorkspaceState | undefined;
   route: WorkspaceRoute;
   panel: WorkspaceSearch['panel'];
   narrow: boolean;
+  panelSheet: boolean;
 }) {
   const botPanelOpen =
     !!routeBot && !!state?.bots.some((b) => b.id === routeBot) && isPanelTab(panel);
@@ -25,8 +27,8 @@ export function usePanelLayout({
     panel === 'group' &&
     !!state?.groups.some((g) => g.id === groupId);
   const [savedPanelWidth] = usePanelWidth();
-  const panelOpen = !narrow && (botPanelOpen || groupPanelOpen);
-  const motion = usePanelMotion(panelOpen, narrow ? null : (groupId ?? routeBot));
+  const panelOpen = !panelSheet && (botPanelOpen || groupPanelOpen);
+  const motion = usePanelMotion(panelOpen, panelSheet ? null : (groupId ?? routeBot));
   const layout = useWorkspaceLayout({
     panelOpen: panelOpen || (motion.closing && prefersReducedMotion()),
     panelWidth: groupId ? PANEL_DEFAULT : savedPanelWidth,

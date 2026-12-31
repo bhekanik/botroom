@@ -4,6 +4,7 @@ import { PANEL_MIN } from '@/routes';
 export const SIDEBAR_WIDTH = 272;
 export const RAIL_WIDTH = 64;
 export const READABLE_MIN = 360;
+export const PANEL_SHEET_QUERY = `(max-width: ${RAIL_WIDTH + READABLE_MIN + PANEL_MIN - 1}px)`;
 
 export type WorkspaceLayout = {
   rail: boolean;

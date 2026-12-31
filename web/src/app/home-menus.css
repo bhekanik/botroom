@@ -1,4 +1,4 @@
-@media (max-width: 767px), (pointer: coarse), (hover: none) {
+@media (max-width: 639px), (pointer: coarse), (hover: none) {
   .home-menu {
     --spacing: 4px;
     max-width: calc(100vw - 16px);

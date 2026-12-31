@@ -18,7 +18,7 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/co
 import { Card } from '@/components/ui/card';
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  const { narrow } = useWorkspace();
+  const { settingsPage: narrow } = useWorkspace();
   if (narrow)
     return (
       <h2 data-section-title tabIndex={-1} className="sr-only">
@@ -379,7 +379,7 @@ export function SubPageHeader({
   onBack: () => void;
   backLabel: string;
 }) {
-  const { narrow } = useWorkspace();
+  const { settingsPage: narrow } = useWorkspace();
   return (
     <div
       className={cn(

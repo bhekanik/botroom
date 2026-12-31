@@ -11,7 +11,7 @@ test(
     await more.press('Enter');
     const menu = page.getByRole('menu').or(page.getByRole('dialog', { name: 'Reply actions' }));
     await expect(menu).toBeVisible();
-    if (page.viewportSize()!.width < 768) {
+    if (page.viewportSize()!.width < 640) {
       const close = await menu.getByRole('button', { name: 'Close', exact: true }).boundingBox();
       expect(Math.min(close!.width, close!.height)).toBeGreaterThanOrEqual(44);
     }
@@ -230,7 +230,7 @@ test('a lost reaction receipt can be retried once or discarded without sending t
 
 async function openGeneral(page: Page) {
   await page.goto('/');
-  const narrow = page.viewportSize()!.width < 768;
+  const narrow = page.viewportSize()!.width < 640;
   const account = page
     .getByRole('button', { name: narrow ? /Account and more| menu$/i : /Account and more/ })
     .first();
@@ -335,7 +335,7 @@ test(
     const dialog = page.getByRole('dialog', { name: 'Search Botroom' });
     const field = dialog.getByRole('combobox');
     await expect(field).toBeFocused();
-    if (page.viewportSize()!.width < 768) {
+    if (page.viewportSize()!.width < 640) {
       await page.evaluate(() => {
         const view = window.visualViewport!;
         Object.defineProperty(view, 'height', { value: 303, configurable: true });

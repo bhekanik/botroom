@@ -102,7 +102,7 @@ export function Sidebar({
       data-rail={rail || undefined}
       style={style}
       className={cn(
-        'flex h-full flex-col bg-sidebar text-sidebar-foreground md:border-r md:border-sidebar-border',
+        'flex h-full flex-col bg-sidebar text-sidebar-foreground sm:border-r sm:border-sidebar-border',
         main && 'pt-[env(safe-area-inset-top)]',
         className,
       )}

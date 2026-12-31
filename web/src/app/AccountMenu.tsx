@@ -96,7 +96,7 @@ export function AccountMenu({
           'flex shrink-0 items-center gap-2',
           compact || bottom
             ? 'h-11'
-            : 'h-16 border-t border-sidebar-border pb-[env(safe-area-inset-bottom)] md:border-t-0',
+            : 'h-16 border-t border-sidebar-border pb-[env(safe-area-inset-bottom)] sm:border-t-0',
           iconOnly ? 'justify-center' : 'px-3',
         )}
       >
@@ -202,7 +202,7 @@ function AccountItems({
 }: ReturnType<typeof useAccount> & { signOut: () => void }) {
   const client = useQueryClient();
   const settings = useSettingsNavigation();
-  const { narrow } = useWorkspace();
+  const { narrow, settingsPage } = useWorkspace();
   const update = useUpdateReady();
   return (
     <>
@@ -229,7 +229,7 @@ function AccountItems({
         <DropdownMenuItem
           onPointerEnter={() => preloadSettings(client)}
           onFocus={() => preloadSettings(client)}
-          onClick={() => settings.open(narrow ? 'menu' : 'general')}
+          onClick={() => settings.open(settingsPage ? 'menu' : 'general')}
         >
           <Settings strokeWidth={1.75} />
           Settings

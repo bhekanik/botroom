@@ -1,5 +1,5 @@
 import { parentOf, type WorkspaceSearch } from '@/routes';
-import { PHONE_QUERY } from '@/lib';
+import { PHONE_QUERY, SETTINGS_PAGE_QUERY } from '@/lib';
 import { prefersReducedMotion } from '@/decision-cards';
 
 type Transition = ['open-chat' | 'close-chat' | 'open-desk' | 'close-desk' | 'switch-desk'] | false;
@@ -60,7 +60,8 @@ export function transitionTypes(
 }
 
 function routeMotion(from: Location | undefined, to: Location) {
-  return transitionTypes(from, to, window.matchMedia?.(PHONE_QUERY).matches ?? false);
+  const query = from?.pathname === to.pathname ? SETTINGS_PAGE_QUERY : PHONE_QUERY;
+  return transitionTypes(from, to, window.matchMedia?.(query).matches ?? false);
 }
 
 export function workspaceTransition(

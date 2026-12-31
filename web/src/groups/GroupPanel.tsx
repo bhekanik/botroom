@@ -29,7 +29,7 @@ export function GroupPanelSlot({
   groupId: string;
   closing?: boolean;
 }) {
-  const { state, narrow } = useWorkspace();
+  const { state, panelSheet } = useWorkspace();
   const search = useSearch({ strict: false });
   const navigate = useNavigate();
   const open = search.panel === 'group';
@@ -38,7 +38,7 @@ export function GroupPanelSlot({
   };
   const group = state.groups.find((g) => g.id === groupId);
   if (!group) return null;
-  if (narrow) {
+  if (panelSheet) {
     return (
       <Sheet
         open={open}
@@ -152,7 +152,7 @@ function GroupPanelBody({
             data-panel-close=""
             variant="ghost"
             size="icon-lg"
-            className="rounded-full max-md:size-11 pointer-coarse:size-11"
+            className="rounded-full max-sm:size-11 pointer-coarse:size-11"
           >
             <X className="size-4" strokeWidth={1.75} />
           </Button>

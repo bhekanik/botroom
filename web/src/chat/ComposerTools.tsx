@@ -136,7 +136,7 @@ function ThinkingMenuItem({
               key={level.value}
               value={level.value}
               disabled={busy}
-              className="min-h-11 items-start py-1.5 md:min-h-10"
+              className="min-h-11 items-start py-1.5 sm:min-h-10"
             >
               <span className="flex flex-col">
                 <span>{level.label}</span>
@@ -259,7 +259,7 @@ function ModelChoice({
       }
       triggerClassName={
         override
-          ? 'max-w-48 shrink rounded-full max-md:min-h-11 pointer-coarse:min-h-11 bg-accent px-3 text-foreground sm:px-3'
+          ? 'max-w-48 shrink rounded-full max-sm:min-h-11 pointer-coarse:min-h-11 bg-accent px-3 text-foreground sm:px-3'
           : 'pointer-events-none size-0 min-w-0 overflow-hidden border-0 p-0'
       }
       triggerContent={
@@ -267,7 +267,7 @@ function ModelChoice({
           <>
             <span className="truncate">{label}</span>
             {chosen?.price.kind === 'paid' && (
-              <span className="hidden text-xs text-muted-foreground md:inline">
+              <span className="hidden text-xs text-muted-foreground sm:inline">
                 {chosen.price.input} / {chosen.price.output}
               </span>
             )}

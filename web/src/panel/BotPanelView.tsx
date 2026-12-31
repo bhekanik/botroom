@@ -34,29 +34,29 @@ import { botWaitingSections, sectionCount } from './requests/waiting-rows';
 import { Badge } from '@/components/ui/badge';
 
 export function BotPanelView({ closing }: { closing: boolean }) {
-  const { narrow } = useWorkspace();
+  const { panelSheet } = useWorkspace();
   const [readingInSheet, setReadingInSheet] = useState<boolean | null>(null);
-  const sheet = readingInSheet ?? narrow;
+  const sheet = readingInSheet ?? panelSheet;
   const keepLayout = useCallback(() => {
     setReadingInSheet(sheet);
     return () => setReadingInSheet(null);
   }, [sheet]);
   return (
     <KeepPdfLayout value={keepLayout}>
-      <PanelLayout narrow={sheet} closing={closing} />
+      <PanelLayout sheet={sheet} closing={closing} />
     </KeepPdfLayout>
   );
 }
 
-function PanelLayout({ narrow, closing }: { narrow: boolean; closing: boolean }) {
+function PanelLayout({ sheet, closing }: { sheet: boolean; closing: boolean }) {
   const { bot } = useWorkspace();
   const route = usePanelRoute();
   const [lastTab, setLastTab] = useState(route.tab);
   if (route.tab && lastTab !== route.tab) setLastTab(route.tab);
 
   if (!bot) return null;
-  const tab = closing && !narrow ? lastTab : route.tab;
-  if (narrow) {
+  const tab = closing && !sheet ? lastTab : route.tab;
+  if (sheet) {
     return (
       <Sheet
         open={!!tab}
@@ -235,7 +235,7 @@ const PanelBody = memo(function PanelBody({
       >
         <TabsList
           aria-label="Bot panel"
-          className="animate-fade-in scroll-quiet relative isolate w-full !h-auto flex-nowrap justify-between gap-0 overflow-x-auto rounded-none border-b border-border/60 bg-transparent px-2.5 pt-0 pb-2 max-md:-mt-2 max-md:pb-0 pointer-coarse:-mt-2 pointer-coarse:pb-0"
+          className="animate-fade-in scroll-quiet relative isolate w-full !h-auto flex-nowrap justify-between gap-0 overflow-x-auto rounded-none border-b border-border/60 bg-transparent px-2.5 pt-0 pb-2 max-sm:-mt-2 max-sm:pb-0 pointer-coarse:-mt-2 pointer-coarse:pb-0"
         >
           <TabsIndicator className="pointer-events-none absolute top-[calc(var(--active-tab-top)+var(--active-tab-height)/2-14px)] left-0 -z-10 h-7 w-[var(--active-tab-width)] translate-x-[var(--active-tab-left)] rounded-full bg-accent transition-[translate,width] duration-[160ms] ease-[var(--ease-quiet)] not-data-visible:invisible data-[activation-direction=none]:transition-none motion-reduce:transition-none" />
           {PANEL_TABS.map((value) => (
@@ -247,7 +247,7 @@ const PanelBody = memo(function PanelBody({
                 onPointerDown: prefetchLibrary,
                 onFocus: prefetchLibrary,
               })}
-              className="h-7 flex-none rounded-full border-0 px-[6px] text-[12px] font-medium text-muted-foreground transition-colors duration-[120ms] hover:text-foreground data-selected:bg-transparent! data-selected:text-foreground data-selected:shadow-none! max-md:h-11 max-md:min-w-11 max-md:px-1 pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:px-1"
+              className="h-7 flex-none rounded-full border-0 px-[6px] text-[12px] font-medium text-muted-foreground transition-colors duration-[120ms] hover:text-foreground data-selected:bg-transparent! data-selected:text-foreground data-selected:shadow-none! max-sm:h-11 max-sm:min-w-11 max-sm:px-1 pointer-coarse:h-11 pointer-coarse:min-w-11 pointer-coarse:px-1"
             >
               {TAB_LABELS[value]}
               <PanelTabBadge

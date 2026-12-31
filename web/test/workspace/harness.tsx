@@ -138,6 +138,8 @@ export function workspaceValue(
     setSending: vi.fn(),
     card: undefined,
     narrow: false,
+    panelSheet: false,
+    settingsPage: false,
     openNewBot: vi.fn(),
     home: false,
     openHome: vi.fn(),

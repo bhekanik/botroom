@@ -120,7 +120,7 @@ function AlertDialogDescription({
   );
 }
 
-const alertButton = 'max-md:h-auto max-md:min-h-[44px] max-md:py-1.5 max-md:whitespace-normal';
+const alertButton = 'max-sm:h-auto max-sm:min-h-[44px] max-sm:py-1.5 max-sm:whitespace-normal';
 
 function AlertDialogAction({ className, ...props }: React.ComponentProps<typeof Button>) {
   return (

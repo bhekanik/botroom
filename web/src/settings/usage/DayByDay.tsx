@@ -10,7 +10,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
 export function DayByDay({ usage }: { usage: Usage }) {
-  const { narrow } = useWorkspace();
+  const { settingsPage: narrow } = useWorkspace();
   const [view, setView] = useState<View>('money');
   const [table, setTable] = useState(false);
   const asList = narrow || table;
