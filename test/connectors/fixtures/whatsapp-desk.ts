@@ -140,6 +140,7 @@ export async function createDesk(
     phone?: ReturnType<typeof createPhone>;
     store?: Store;
     keepWelcome?: boolean;
+    beforeSubmit?: () => void;
     pending?: AttentionItem[];
   } = {},
 ) {
@@ -147,6 +148,7 @@ export async function createDesk(
     phone = createPhone(),
     store = new Store(':memory:'),
     keepWelcome,
+    beforeSubmit,
     pending = [],
     ...overrides
   } = options;
@@ -235,6 +237,7 @@ export async function createDesk(
     privacy: { canSeeBot: () => true, ownsBot: () => true },
     desks: { ensure: async (botId) => ({ id: `desk-${botId}` }) },
     submit: async (chatId, content, requestId, _parent, submission) => {
+      beforeSubmit?.();
       const busy = running.get(chatId);
       const runId = busy?.runId ?? begin(chatId, requestId);
       const rootRunId = busy?.rootRunId ?? runId;

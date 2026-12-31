@@ -88,6 +88,14 @@ async function setupConnectedWhatsApp() {
   return { db, fake, whatsapp };
 }
 
+async function until(ready: () => boolean): Promise<void> {
+  const deadline = Date.now() + 5_000;
+  while (!ready()) {
+    assert.ok(Date.now() < deadline, 'the message never arrived');
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
 describe('WhatsApp channel prompt awareness', () => {
   it('injects <whatsapp_channel> only on wa-* runs and their continuation slices', () => {
     const db = new DatabaseSync(':memory:');
@@ -330,7 +338,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
       quotedMessageId: null,
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 360));
+    await until(() => fake.sent.length > 0);
     assert.equal(fake.sent[0]!.text, '[PA]\nRecovered after retry.');
 
     fake.connects[0]!.handlers.onInboundMessage!({
@@ -341,7 +349,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
       quotedMessageId: null,
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 30));
+    await until(() => fake.sent.length > 1);
     assert.equal(fake.sent[1]!.text, 'Memory update finished for PA.');
 
     setTimeout(() => {
@@ -355,7 +363,7 @@ describe('WhatsApp multi-slice turns, dream turns, closing-race retry, commands,
       quotedMessageId: null,
       timestampMs: Date.now(),
     });
-    await new Promise((resolve) => setTimeout(resolve, 120));
+    await until(() => fake.sent.length > 2);
     assert.equal(fake.sent[2]!.text, 'Best option is £42.');
     await whatsapp.close();
   });

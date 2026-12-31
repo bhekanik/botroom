@@ -306,8 +306,8 @@ export function createWhatsAppReplyDeliverer(deps: {
     );
     await whatsapp.sendToOwner(account, {
       message: chatUrl
-        ? `I finished your request, but the answer involves secret information so I cannot send it over WhatsApp. View it in Botroom: ${chatUrl}`
-        : 'I finished your request, but the answer involves secret information so I cannot send it over WhatsApp. Open Botroom to view it.',
+        ? `I have an answer for you, but it involves secret information, so I cannot send it over WhatsApp. View it in Botroom: ${chatUrl}`
+        : 'I have an answer for you, but it involves secret information, so I cannot send it over WhatsApp. Open Botroom to view it.',
       botId: bot.id,
       botName: bot.name,
       chatId,
@@ -450,6 +450,7 @@ export function createWhatsAppReplyDeliverer(deps: {
   async function deliverRecorded(
     target: AnswerTarget & {
       sourceRunId: string | null;
+      recordedAt: number;
       rootRunId: string;
       reply: string;
       truncated: boolean;
@@ -459,7 +460,8 @@ export function createWhatsAppReplyDeliverer(deps: {
     const { account, chatId, sourceRunId, rootRunId, truncated } = target;
     if (sourceRunId && (isSecret(rootRunId) || isSecret(sourceRunId))) {
       const runId = `${rootRunId}#secret`;
-      if (!whatsapp.hasOutboundForRun(account, runId)) await sendSecretNotice({ ...target, runId });
+      if (whatsapp.store.lastOutboundForRun(account, runId) <= target.recordedAt)
+        await sendSecretNotice({ ...target, runId });
       return;
     }
     if (sourceRunId && covered(account, [sourceRunId], target.reply)) return;

@@ -10,6 +10,10 @@ import { originalRequestId } from './whatsapp-follower.ts';
 import { isOffline } from './whatsapp-send-errors.ts';
 import { describeStored, readStored } from './whatsapp-stored.ts';
 
+const QUICK_TRIES = 4;
+const RETRY_STEP_MS = 3_000;
+const RETRY_MAX_MS = 5 * 60_000;
+
 export function createWhatsAppCorrections(deps: {
   whatsapp: WhatsAppService;
   db: Store['db'];
@@ -26,6 +30,7 @@ export function createWhatsAppCorrections(deps: {
 }) {
   const { whatsapp, db, arrive, finish, react, say, now } = deps;
   const turns = whatsapp.store;
+  const retries = new Map<string, { tried: number; retryAt: number }>();
   const storedOf = (account: string, waMessageId: string) =>
     readStored(turns.turn(account, waMessageId)?.body);
 
@@ -135,15 +140,27 @@ export function createWhatsAppCorrections(deps: {
   }
 
   async function recover(account: string): Promise<void> {
-    const waiting = turns
+    const unanswered = turns
       .openTurns(account, 'received')
-      .concat(turns.openTurns(account, 'working').filter((turn) => !turn.rootRunId))
-      .filter((turn) => !deps.isHandled(account, turn.waMessageId));
+      .concat(turns.openTurns(account, 'working').filter((turn) => !turn.rootRunId));
+    const keyOf = (turn: WhatsAppTurnRow) => `${account}:${turn.waMessageId}`;
+    const open = new Set(unanswered.map(keyOf));
+    for (const key of retries.keys())
+      if (key.startsWith(`${account}:`) && !open.has(key)) retries.delete(key);
+    const waiting = unanswered.filter((turn) => !deps.isHandled(account, turn.waMessageId));
     let failure: unknown = null;
-    for (const turn of waiting)
+    for (const turn of waiting) {
+      const { tried, retryAt } = retries.get(keyOf(turn)) ?? { tried: 0, retryAt: 0 };
+      if (retryAt > now()) continue;
+      const wait =
+        tried < QUICK_TRIES
+          ? 0
+          : Math.min(RETRY_MAX_MS, RETRY_STEP_MS * 2 ** (tried - QUICK_TRIES));
+      retries.set(keyOf(turn), { tried: tried + 1, retryAt: now() + wait });
       await recoverTurn(account, turn).catch((error: unknown) => {
         failure = error;
       });
+    }
     if (failure) throw failure;
   }
 
