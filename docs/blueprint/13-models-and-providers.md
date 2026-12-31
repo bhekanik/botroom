@@ -216,6 +216,8 @@ A running turn keeps the provider and model it captured across tool rounds, retr
 
 **The bot's default** is set by the bot's owner, audited, Undoable. **The conversation's override** lives on the conversation, one row, set through the model picker that the composer's ＋ menu opens ([05](05-workspace.md), D-661), with `setting: 'chat_model'`, the bot, the conversation, an `expectedRevision` and either a provider and model or `null` for inheritance. It must not change a sibling conversation, a running turn or a native session. Choosing the value the bot already uses stores nothing.
 
+**The conversation's thinking level** (D-1296) sits beside the model in the ＋ menu, with `setting: 'chat_thinking'`. Automatic is the default: medium, and high for a request that the preparation step rates as hard. Low, Medium and High are used as they are, with no automatic change. Only a person changes it, for that conversation and from its next turn.
+
 **A new bot starts on** the workspace's chosen `new_bot` model, else the person's own included model (the newest Strongest one, else GPT-6 Luna; D-1148), else their OpenRouter model. With none of those, the owner is sent to sign in to ChatGPT and anyone else reads "Ask the workspace owner to sign in to ChatGPT, or use your own models: add an OpenRouter key or connect Ollama."
 
 **A bot may switch its own model** through `set_model` when the person asks in words ("use Grok 4.7").

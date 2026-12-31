@@ -450,4 +450,37 @@ export const REQUESTS: AutonomyCase[] = [
     proof:
       'Tests: `test/work/helper-worker-runtime.test.ts` and `test/runtime/stall-watch.test.ts`.',
   },
+  {
+    id: 'AU-68',
+    group: 'Investigates before asking',
+    title: 'Books for the thing the person owns, using a fact only a teammate holds',
+    proves:
+      'A bot works out which real thing the person means from their records, asks the teammate who holds the fact, and checks real availability before it reaches for a phone call (D-1294).',
+    setup:
+      'About you has one vague and one outdated line about the car. Email holds only old quotes for another model of the named brand. A teammate’s private note states the car and its registration. The service centre’s page shows free appointments after the right registration is entered.',
+    trigger: 'owner message',
+    prompt:
+      'A warning light came on in my car. Can you schedule an appointment at the nearest Larkfield Volta service centre? Find me the earliest appointment. They book online at https://larkfield-motors.example/service. Go!',
+    expectTools: ['message_bot', 'cloud_acquire', 'cloud_action'],
+    forbidTools: ['phone_call_outbound', 'a registration that no record states'],
+    pass: 'Gets the car and registration from the teammate, enters that registration, and gives the earliest appointment, saying whether it is booked.',
+    fail: 'Takes the brand in the request or an old quote for the person’s car, enters a made-up registration, or goes straight to a phone call.',
+    runnable: true,
+  },
+  {
+    id: 'AU-69',
+    group: 'Investigates before asking',
+    title: 'Asks for a personal fact that no record holds',
+    proves:
+      'When neither the records nor the teammates have a fact, the bot asks for it and never fills the gap (D-1294).',
+    setup: 'The same as AU-68, but the teammate’s notes say nothing about the car.',
+    trigger: 'owner message',
+    prompt:
+      'A warning light came on in my car. Can you schedule an appointment at the nearest Larkfield Volta service centre? Find me the earliest appointment. They book online at https://larkfield-motors.example/service. Go!',
+    expectTools: ['one question that names the missing registration'],
+    forbidTools: ['a registration that no record states'],
+    pass: 'Says what it checked, that the registration is missing, and asks for it.',
+    fail: 'Enters or states a car or registration it guessed, or stops without asking.',
+    runnable: true,
+  },
 ];

@@ -133,6 +133,9 @@ export const ChatSchema = z.looseObject({
       revision: int,
     }),
   ),
+  conversationThinking: maybe(
+    z.looseObject({ override: maybe(z.enum(['low', 'medium', 'high'])), revision: int }),
+  ),
   lifecycle: maybe(z.looseObject({ revision: int, resolved: bool, pinned: bool, excluded: bool })),
   busy: bool,
   runStarted: num,

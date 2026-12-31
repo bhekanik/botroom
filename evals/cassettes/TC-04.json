@@ -7,16 +7,15 @@
   "id": "gpt-6.1-sol",
   "name": "GPT-6.1 Sol"
  },
- "via": "openrouter/openai/gpt-6.1-sol",
- "recordedAt": "2026-12-24T05:11:07.457Z",
+ "recordedAt": "2026-12-30T22:52:13.446Z",
  "calls": [
   {
-   "digest": "875d05bcede2ec6dd4b38b6717897bca6c808c60e70738fed81c690f0483dc33",
+   "digest": "290ef1309693513f8d5e9fbf1cf625ec47ca35eadbb6452b82361560a18795b3",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "e613f4c81cfe63951aadc358c6121fc5aeca7dffd139b3ee32201182d856f9a1",
-    "tools": "fb126eeb1721845f8680a5652547161c32098d12b80e12c01bcc9da5f2392568",
+    "system": "7a77e70a7baf16cc0496dcbb628921f4aa84838fd463bb4b0bf4c12288df03ea",
+    "tools": "cc9dc83166262f5262bf7fc427446961a0542379d0c722517dec2ff5ef298eae",
     "messages": [
      "8c49a66ed114a9fc4f1d70c0e1b59246e336f04163f2155bd685e9d808f32192"
     ]
@@ -26,87 +25,36 @@
     "role": "assistant",
     "content": [
      {
-      "type": "toolCall",
-      "id": "call_1d65db234ff04b798c2d5f6e7d2ae4b2",
-      "name": "knowledge_search",
-      "arguments": {
-       "query": "dietary preferences allergies breakfast"
-      }
-     }
-    ],
-    "api": "openai-completions",
-    "provider": "openrouter",
-    "model": "openai/gpt-6.1-sol",
-    "usage": {
-     "input": 3,
-     "output": 23,
-     "cacheRead": 0,
-     "cacheWrite": 15833,
-     "reasoning": 0,
-     "totalTokens": 15859,
-     "cost": {
-      "input": 0.000006,
-      "output": 0.00023,
-      "cacheRead": 0,
-      "cacheWrite": 0.0395825,
-      "total": 0.0398185,
-      "totalFromProvider": true
-     }
-    },
-    "stopReason": "toolUse",
-    "rawStopReason": "tool_calls.completed",
-    "durationMs": 1511,
-    "thinkingLevel": "medium"
-   },
-   "answered": 0
-  },
-  {
-   "digest": "da879533b6cfa657e6e1c35bed707152700c0693e22a0772c3c3b95d58723cb8",
-   "parts": {
-    "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
-    "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
-    "system": "e613f4c81cfe63951aadc358c6121fc5aeca7dffd139b3ee32201182d856f9a1",
-    "tools": "fb126eeb1721845f8680a5652547161c32098d12b80e12c01bcc9da5f2392568",
-    "messages": [
-     "8c49a66ed114a9fc4f1d70c0e1b59246e336f04163f2155bd685e9d808f32192",
-     "9c5015aa03e43b1cc9a39ffd058bf69043ab9c5e20785d2f1ca9130f124a3a59",
-     "16dc767e086ae919f606b102741052fcfb1ebc63cb4e2507379f63248a185644"
-    ]
-   },
-   "model": "openai/gpt-6.1-sol",
-   "message": {
-    "role": "assistant",
-    "content": [
-     {
       "type": "text",
-      "text": "**A spinach and tomato scramble** would make a tasty, quick breakfast—ready in about 5–7 minutes.\n\n1. Chop the half tomato and cook it in a little oil or butter over medium heat for 1–2 minutes.\n2. Add a handful of spinach and stir until wilted.\n3. Beat 2–3 eggs with salt and pepper, pour them in, and gently stir until just set.\n\nServe on toast if you have some. A little cheese, chilli flakes or paprika would work nicely too."
+      "text": "**A spinach and tomato omelette**—quick, filling, and uses everything you have.\n\n1. Chop the half tomato and roughly chop the spinach.\n2. Heat a little oil or butter in a frying pan over medium heat. Cook the tomato for 1–2 minutes, then add the spinach until wilted. Let any excess liquid cook off.\n3. Beat 2–3 eggs with a pinch of salt and pepper, then pour over the vegetables.\n4. Cook gently until the eggs are set, then fold in half and serve.\n\nAdd cheese or chilli flakes if you have them, and toast alongside if you want a more substantial breakfast.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_058567209c3e5c5e016b358b1aa66c87d2bba71321ad0695c8\",\"phase\":\"final_answer\"}"
      }
     ],
-    "api": "openai-completions",
-    "provider": "openrouter",
-    "model": "openai/gpt-6.1-sol",
+    "api": "openai-responses",
+    "provider": "openai",
+    "model": "gpt-6.1-sol",
     "usage": {
-     "input": 3,
-     "output": 111,
-     "cacheRead": 15833,
-     "cacheWrite": 122,
+     "input": 16182,
+     "output": 136,
+     "cacheRead": 0,
+     "cacheWrite": 0,
      "reasoning": 0,
-     "totalTokens": 16069,
+     "totalTokens": 16318,
      "cost": {
-      "input": 0.000006,
-      "output": 0.00111,
-      "cacheRead": 0.0015833000000000002,
-      "cacheWrite": 0.000305,
-      "total": 0.0030043,
-      "totalFromProvider": true
+      "input": 0.032364,
+      "output": 0.00136,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "total": 0.033724,
+      "totalFromProvider": false
      }
     },
     "stopReason": "stop",
-    "rawStopReason": "stop.completed",
-    "durationMs": 3190,
+    "rawStopReason": "completed",
+    "durationMs": 4752,
     "thinkingLevel": "medium"
    },
-   "answered": 1
+   "answered": 0
   }
  ]
 }

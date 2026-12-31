@@ -1,6 +1,7 @@
 import type { PiConversation } from '../pi-boundary.ts';
 import type { PiViewState } from '../../conversation/index.ts';
 import type { Recaps, Constraints } from '../../memory/index.ts';
+import { createVoiceCallRuns } from './voice-call-runs.ts';
 import { createScheduleRunner, createScriptRuns, ScriptRunStore } from '../../work/index.ts';
 import { createInnerTools } from '../../tools/index.ts';
 import { codeModeCallable, codeModeDirectOnlyReason } from '../../policy/index.ts';
@@ -301,10 +302,27 @@ export function wireConversationSchedules(before: ConversationInput, late: Late,
     live.touch();
     late.groupRunner?.onRunChange(chatId);
   };
+  const voiceCallRuns = createVoiceCallRuns({
+    store,
+    preferences,
+    startTaskChat: (...args) => startTaskChat(...args),
+    submit: (...a) => late.submit(...a),
+    monitor,
+    conversation,
+    deskMessage: () => late.deskMessage,
+    live,
+  });
+  const deliverTaskReplies = async (run: Parameters<typeof deliverSchedule>[0]) => {
+    await deliverSchedule(run);
+    await voiceCallRuns.deliverCallSummary(run);
+  };
   return {
     scheduleEligible,
     submitSchedule,
-    deliverSchedule,
+    deliverSchedule: deliverTaskReplies,
+    appendVoiceTranscript: voiceCallRuns.appendVoiceTranscript,
+    startVoiceCallChat: voiceCallRuns.startVoiceCallChat,
+    postCallSummary: voiceCallRuns.postCallSummary,
     scheduleAuthorityChanged,
     withdrawScheduleWrites,
     acknowledgementModel,

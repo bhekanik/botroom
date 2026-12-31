@@ -34,6 +34,8 @@ export type ServerRuntime = Pick<
   | 'apns'
   | 'appConnections'
   | 'appendVoiceTranscript'
+  | 'startVoiceCallChat'
+  | 'postCallSummary'
   | 'attachments'
   | 'attention'
   | 'automation'

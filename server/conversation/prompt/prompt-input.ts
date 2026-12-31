@@ -401,6 +401,7 @@ export function createPromptInput(deps: PromptInputDeps) {
             assertCurrent();
             if (
               result &&
+              !deps.thinkingChosen?.(chat.id) &&
               (result.assessment.complexity === 'high' ||
                 result.assessment.intelligence === 'high' ||
                 result.assessment.executionPriority === 'depth')
@@ -451,7 +452,8 @@ export function createPromptInput(deps: PromptInputDeps) {
         ];
       }
     }
-    handoff = withWhatsAppChannelSection(withVoiceCallSection(handoff, isVoiceTurn), run, store.db);
+    handoff = withVoiceCallSection(handoff, isVoiceTurn, run, store.db);
+    handoff = withWhatsAppChannelSection(handoff, run, store.db);
     if (run && followThroughs.completionExpected(run.rootRunId) && handoff[0]?.role === 'system') {
       const originalCriteria = followThroughs.completionBrief(run.rootRunId, 0);
       handoff = [

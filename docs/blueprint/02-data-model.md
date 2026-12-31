@@ -136,6 +136,7 @@ A face is JSON beside the bot row, never a column, so a release without faces st
 | `conversation_recaps` | `chatId` PK, `account`, `botId`, `upToEntryId`, `recap`, `model`, `created` | `(account,botId,created)` | `recaps.ts` |
 | `chat_briefs` | `chatId` PK, `runId`, `account`, `brief`, `created` | PK | `recaps.ts` |
 | `chat_models` | `chatId` PK, `provider`, `model` | PK | `preferences.ts` |
+| `chat_thinking` | `chatId` PK, `level` (`low`, `medium` or `high`; no row means automatic, D-1296) | PK | `chat-thinking.ts` |
 | `helper_reports` | `chatId` PK, `runId`, `botId`, `account`, `summary`, `findings`, `limitations`, `created` | PK; kept 90 days, with its helper row (D-1150) | `server/work/delivery-receipts.ts` |
 | `helper_runs` | `id` PK, `deskChatId`, `childChatId` unique, `parentRunId`, `rootRunId`, `anchorId`, `profile`, `goal`, `doneWhen`, `inputsJson`, `toolsJson`, `authority`, `authorityJson`, `labelsJson`, `requester`, `budgetJson`, `mode`, `dedupeKey`, `status`, `progress`, `resultJson`, `artifactIdsJson`, `errorCode`, `errorText`, `sourceEntryId`, `workItemId`, `startedAt`, `endedAt`, `createdAt`, `modelJson`, `startedBy` (`bot` or `stall`), `trailJson`, `round` ([08](08-helpers-and-delegation.md), D-1150 to D-1153; rows are kept 90 days; `mode`, `toolsJson`, `authority`, `authorityJson`, `labelsJson`, `modelJson`, `startedBy`, `trailJson` and `round` are written, and the contract, budget and anchor columns are still empty) | `(deskChatId,createdAt)`, `(status)`, `(rootRunId)` | `server/work/bounded-helpers.ts` |
 | `delegated_runs` | `id` PK, `rootRunId`, `parentChatId`, `childChatId`, `targetBotId`, `requestId` (`delegate-<taskId>`) unique, `authorityJson`, `labelsJson`, `status`, `errorCode`, `startedAt`, `endedAt` ([08](08-helpers-and-delegation.md)); `authorityJson` and `labelsJson` are written at reservation (`attenuation.ts`); `errorCode` is not written yet | unique `requestId` | `delegated-runs.ts` |
@@ -221,7 +222,7 @@ Work items are the ledger and `run_outcomes` is how a run advances it; both are 
 | `dream_jobs` | `id` PK, `botId`, `chatId`, `requestId`, `status`, `created`, `deadline`, `authority`, `window`, `proposal`, `report`; unique `(botId,requestId)`; `account` and `audience` (target) | `(botId,created)`; partial unique one running per `(botId,audience)`, because a bot with a private desk and a group runs one pass per audience (target, D-129, [11](11-dream.md)); the shipped index allows one running job per `botId` | `dream.mjs` |
 | `dream_cursors` | `chatId` PK, `cursor` | PK | `dream.mjs` |
 | `dream_progress` | `botId` PK, `lastChat` | PK | `dream.mjs` |
-| `dream_note_reads` | `(botId, noteId)` PK, `revision`, `readAt`: the revision of each of the bot's own notes that dreaming last read for person facts (D-1163) | PK | `dream-promotion.ts` |
+| `dream_note_reads` | `(botId, noteId)` PK, `revision`, `readAt`, `reader`: the revision of each of the bot's own notes that dreaming last read for person facts, and the version of the reading rules it used (D-1163, D-1294) | PK | `dream-promotion.ts` |
 | `dream_requests` | `(botId,requestId)` PK, `chatId`, `jobId` | PK | `dream.mjs` |
 | `dream_effects` | `id` PK, `jobId`, `status`, `result` | PK | `dream.mjs` |
 | `dream_settings` | `botId` PK, `enabled`, `spec`, `nextDue`, `lastDay` | PK | `dream.mjs` |

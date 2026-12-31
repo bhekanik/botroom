@@ -43,6 +43,7 @@ const status = (id: string, extra: Record<string, unknown> = {}) => ({
     effective: { provider: 'openai', model: 'gpt-5.5' },
     revision: 0,
   },
+  conversationThinking: { override: null, revision: 0 },
   requestedModel: null,
   groupId: id === 'shared' ? 'group-1' : null,
   ...extra,

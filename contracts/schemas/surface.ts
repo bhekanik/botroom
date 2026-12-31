@@ -43,6 +43,9 @@ export const ChatStatus = z.object({
   conversationModel: z
     .object({ override: ModelPair.nullable(), effective: ModelPair, revision: z.number() })
     .nullable(),
+  conversationThinking: z
+    .object({ override: z.enum(['low', 'medium', 'high']).nullable(), revision: z.number() })
+    .nullable(),
   requestedModel: ModelPair.nullable(),
   groupId: z.string().nullable(),
 });

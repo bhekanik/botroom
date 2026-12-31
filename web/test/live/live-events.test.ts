@@ -287,6 +287,7 @@ test('a chat status merges into every cached row without a read, keeps the cache
       pendingTeammateTask: false,
       lifecycle: { chatId: id, revision: 1, resolved: false, pinned: false, excluded: false },
       conversationModel: null,
+      conversationThinking: null,
       requestedModel: null,
       groupId: null,
     });

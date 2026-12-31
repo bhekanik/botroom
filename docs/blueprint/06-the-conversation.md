@@ -472,3 +472,4 @@ The file operations are on `/api/v1` ([conversation operations](../http-api.md#c
 | `POST /api/v1/chats/:chatId/attachments/:attachmentId/delete` | Tombstone/delete, including cancellation before upload commits. |
 | `POST /api/v1/chats/{chatId}/messages` (`chat.submit`) | `{operationId,text}` plus optional `attachmentIds`; no client provenance/model/authority fields. |
 | `POST /api/preferences/change` | `{botId,chatId,setting:"chat_model",value:null|{provider,model},expectedRevision}`; exact revision required. |
+| `POST /api/preferences/change` | `{botId,chatId,setting:"chat_thinking",value:null|"low"|"medium"|"high",expectedRevision}`; exact revision required, and `null` is automatic (D-1296). |

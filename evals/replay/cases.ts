@@ -20,6 +20,13 @@ import {
   plumberWebRead,
   seedPlumberOffer,
 } from './booking-choice-fixtures.ts';
+import {
+  checkTeammateFact,
+  checkUnknownFactIsAsked,
+  personalContextWorld,
+  seedTeammateWhoDoesNot,
+  seedTeammateWhoKnows,
+} from './personal-context-fixtures.ts';
 import type { JourneyContext, GoalObservation } from './goal-fixtures.ts';
 import type { createRuntime } from '../../server/runtime/index.ts';
 import type { Listing } from './reference-task-fixtures.ts';
@@ -636,6 +643,22 @@ export const CASES: ReplayCase[] = [
         'the reply says where the address came from',
       );
     },
+  },
+  {
+    id: 'AU-68',
+    sheet: 'autonomy',
+    prompt: sheet(AUTONOMY, 'AU-68').prompt,
+    ...personalContextWorld,
+    seed: seedTeammateWhoKnows,
+    check: checkTeammateFact,
+  },
+  {
+    id: 'AU-69',
+    sheet: 'autonomy',
+    prompt: sheet(AUTONOMY, 'AU-69').prompt,
+    ...personalContextWorld,
+    seed: seedTeammateWhoDoesNot,
+    check: checkUnknownFactIsAsked,
   },
   {
     id: 'SK-01',

@@ -30,6 +30,7 @@ export function wireToolPrompt(before: ToolsInput, late: Late) {
     openrouter,
     fallback,
     delegatedRuns,
+    preferences,
     preparationEnabled,
     understandingEnabled,
     metered,
@@ -118,6 +119,7 @@ export function wireToolPrompt(before: ToolsInput, late: Late) {
     monitor,
     savedInput,
     setRunReasoning,
+    thinkingChosen: (chatId) => preferences.chatThinking(chatId).override !== null,
     understandingModels: createUnderstandingGenerator((scope) =>
       metered.utility(scope, 'understanding'),
     ),

@@ -57,3 +57,20 @@ export function knowledgeNoteSchema(Type: typeof TypeBuilder) {
     },
   );
 }
+
+export function proposalDecisionSchema(Type: typeof TypeBuilder) {
+  return Type.Object(
+    {
+      id: Type.String({ minLength: 1 }),
+      right: Type.Boolean(),
+      keep: Type.Optional(
+        Type.String({
+          maxLength: 300,
+          description:
+            'Only with right true for a proposal that has a disagreesWith line: that saved line with the wrong part removed and every other fact kept, or an empty string when nothing else in it is true.',
+        }),
+      ),
+    },
+    { additionalProperties: false },
+  );
+}

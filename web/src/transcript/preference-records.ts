@@ -53,7 +53,7 @@ function preferenceScope(
   const at = setting.indexOf(':');
   const key = at < 0 ? setting : setting.slice(0, at),
     id = at < 0 ? '' : setting.slice(at + 1);
-  if (id && key === 'chat_model') return { kind: 'chat', id };
+  if (id && (key === 'chat_model' || key === 'chat_thinking')) return { kind: 'chat', id };
   if (BOT_CHANGEABLE_SETTINGS.has(key)) return { kind: 'setting' };
   if (
     id &&
@@ -199,6 +199,17 @@ export function nameChangeWords(
   const beforeNames = new Set(before.aliases);
   const restored = after.aliases.filter((name) => !beforeNames.has(name));
   return restored.length ? `Restored old name ${restored.join(', ')}` : null;
+}
+
+export function thinkingChangeWords(
+  row: Pick<PreferenceAudit, 'setting' | 'beforeValue' | 'afterValue'>,
+): string | null {
+  if (!row.setting.startsWith('chat_thinking:')) return null;
+  const level = (value: string) => {
+    const words = value === 'null' ? 'automatic' : readable(value);
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  };
+  return `Thinking level: ${level(row.beforeValue)} → ${level(row.afterValue)}`;
 }
 
 export function scheduleChangeWords(

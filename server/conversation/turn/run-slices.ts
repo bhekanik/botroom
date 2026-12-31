@@ -1,4 +1,5 @@
 import { BACKGROUND_CONTEXT as ctx } from '@earendil-works/chord/context';
+import { isCallSummaryRun } from '../../policy/index.ts';
 import { SLICE_TOOL_CALLS } from '../../store/index.ts';
 import type { ChatRow, RunRow } from '../../store/index.ts';
 import type { InputReceiptRow } from '../attachment-rows.ts';
@@ -71,7 +72,7 @@ export function createRunSlices<Scheduled extends ScheduledTask>(deps: RunTracki
     !helpers.ended(chatId);
   const continuesAtSliceEnd = (
     chat: Pick<ChatRow, 'id' | 'parentId'>,
-    run: Pick<RunRow, 'rootRunId'> | null | undefined,
+    run: (Pick<RunRow, 'rootRunId'> & Partial<Pick<RunRow, 'id' | 'requestId'>>) | null | undefined,
   ): boolean => {
     if (!run) return false;
     if (
@@ -81,10 +82,10 @@ export function createRunSlices<Scheduled extends ScheduledTask>(deps: RunTracki
     )
       return true;
     const scheduled = scheduleRuns.forTask(chat.id);
+    if (scheduled && scheduleEligible(scheduled))
+      return store.slicesOf(run.rootRunId).length < MAX_SCHEDULED_SLICES;
     return (
-      !!scheduled &&
-      scheduleEligible(scheduled) &&
-      store.slicesOf(run.rootRunId).length < MAX_SCHEDULED_SLICES
+      isCallSummaryRun(run, store.db) && store.slicesOf(run.rootRunId).length < MAX_SCHEDULED_SLICES
     );
   };
   function isPersonRequestRun(runId: string): boolean {

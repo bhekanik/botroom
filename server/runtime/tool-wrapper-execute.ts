@@ -3,22 +3,22 @@ import { formatToolStatus } from '../bots/index.ts';
 import { PUBLIC_RESEARCH_TOOLS } from '../tools/index.ts';
 import { PUBLIC_COMPUTER_REFUSED } from '../computers/index.ts';
 import { helperMayCall, isScriptRequest } from '../work/index.ts';
-import { initiativeToolRefusal } from '../policy/index.ts';
-import { authorityRefusal } from '../policy/index.ts';
-import { joinLabels, normalizeLabel } from '../trust/index.ts';
 import {
+  assertVoiceLookupAllowed,
+  authorityRefusal,
   hasInteractiveApproval,
+  initiativeToolRefusal,
   isConnectionWrite,
   standingOf,
   STANDING_REFUSAL,
+  toolEffect,
 } from '../policy/index.ts';
-import { toolEffect } from '../policy/index.ts';
+import { joinLabels, normalizeLabel } from '../trust/index.ts';
 import { redactDeep } from '../vault/index.ts';
 import { toolLogLine } from '../conversation/index.ts';
 import { imageOutput, withQuoteCheck } from './tool-wrapper-output.ts';
 import { maybeRequestPreferenceCard } from './tool-wrapper-preference-card.ts';
 import type { Context } from '@earendil-works/chord/context';
-
 import type { RunRow } from '../store/index.ts';
 import type {
   ToolOutput,
@@ -114,6 +114,7 @@ export function createToolExecutor<Args>(
     const itemExecution = deps.itemExecutions?.forRun(chargedRun.id);
     const assertItem = () => deps.itemExecutions?.assert(itemExecution);
     assertItem();
+    assertVoiceLookupAllowed(chargedRun, store.db, name, args);
     if (standingOf(name)) {
       const root = store.db
         .prepare('SELECT chatId FROM runs WHERE id=?')

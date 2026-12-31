@@ -73,7 +73,11 @@ export type ToolDefinition = { name: string; deferred?: true };
 export type TurnConversation = {
   abort(context: PiContext): Promise<unknown>;
   configure(
-    settings: { model: { provider: string; modelId: string }; tools: ToolDefinition[] | null },
+    settings: {
+      model: { provider: string; modelId: string };
+      thinkingLevel: 'low' | 'medium' | 'high';
+      tools: ToolDefinition[] | null;
+    },
     context: PiContext,
   ): Promise<unknown>;
   submit(
@@ -199,7 +203,10 @@ export type AdmissionDeps<
   credentialRequests: { release: Release };
   todoOperations: { release(operationId: string): { chatId: string } | null | undefined };
   delegatedModels: { forRun(chatId: string, rootRunId: string | undefined): SelectedModel | null };
-  preferences: { chatModel(chatId: string): { effective: SelectedModel } };
+  preferences: {
+    chatModel(chatId: string): { effective: SelectedModel };
+    chatThinking(chatId: string): { override: 'low' | 'medium' | 'high' | null };
+  };
   requesters: {
     root(rootRunId: string): string;
     recordRun(rootRunId: string, account: string): unknown;

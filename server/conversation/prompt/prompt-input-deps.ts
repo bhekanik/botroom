@@ -167,6 +167,7 @@ export type PromptInputDeps = {
   ) => Promise<{ entries?: PiEntry[] | null }> | { entries?: PiEntry[] | null };
   savedInput: (chatId: string, run: RunRow) => Promise<string | null> | string | null;
   setRunReasoning?: (runId: string, level: 'low' | 'medium' | 'high') => void;
+  thinkingChosen?: (chatId: string) => boolean;
   understandingModels: (scope: {
     account: string;
     chatId: string;
