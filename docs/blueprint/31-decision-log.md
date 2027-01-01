@@ -9310,11 +9310,11 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
 
 ### D-1293. The bot writes its own WhatsApp acknowledgement, and a stalled voice gives way (BK, 2026-12-30, amends D-1292)
 
-- **Why:** after five seconds Botroom sent a canned line such as “On it”. The `👀` reaction already says that. Also, the first spoken reply failed: the first voice stalled for 60 seconds, the fallback was refused by the monthly limit, and the log named only the first failure. The usage page showed less than the limit counted, because it left out what other people spent on the owner’s keys.
+- **Why:** after five seconds Botroom sent a canned line such as “On it”. The `👀` reaction already says that. Also, the first spoken reply failed: the first voice stalled for 60 seconds, the fallback was refused by the monthly limit, and the log named only the first failure. The usage page showed less than the limit counted, because it left out what other accounts spent on the owner’s keys.
 - **Rule:**
   1. On WhatsApp the bot opens slower work with one line about what it will do. Botroom sends the text of the run’s first tool-calling response straight away. It sends nothing when the bot answers directly, when the line is over 300 characters or has a link, or when the run is secret. There is no canned replacement: `👀` and `typing…` cover a missed line. The line stays text for a voice note.
   2. A voice note gives the first voice 25 seconds before it moves to the fallback. When every voice fails, the log names each failure.
-  3. The usage page counts other people’s use of the owner’s keys towards the owner’s limits, as enforcement does, and says how much that is.
+  3. The usage page counts other accounts’ use of the owner’s keys towards the owner’s limits, as enforcement does, and says how much that is.
 - **Options rejected:** (a) a separate small model for the acknowledgement, because it does not know what the bot will do; (b) keeping the canned line as a backup, because it repeats the reaction.
 - **See:** `server/runtime/wire/whatsapp-acknowledgement.ts`, `server/runtime/wire/whatsapp-inbound.ts`, `server/conversation/prompt/whatsapp-channel-context.ts`, `server/voice/provider-calls.ts`, `server/spend/usage-report.ts`, `test/connectors/whatsapp-acknowledgement.test.ts`.
 ### D-1294. A bot finds out which real thing the person means before it acts, and asks when nobody knows (BK, 2026-12-30, amends D-1163)
@@ -9417,3 +9417,12 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
 - **Why:** they are rarely used, and as rows they took space from the bots and moved whenever the list grew.
 - **Rules:** on desktop they are icon buttons with tooltips on the right of the fixed account row. The collapsed rail stacks them above the account. Doctor keeps its count. The account name shows in full or not at all: when it does not fit, only the avatar stays.
 - **Unchanged:** on phone web they stay as rows after the conversations, because the fixed bottom row there is full.
+### D-1299. A model request that was refused before it left is a failure with its reason (BK, 2026-12-31, amends D-050)
+
+- **Why:** Botroom records a dispatch claim before it checks the spend limits. When the monthly limit refused a request, the claim stayed, so the operation reported `unknown` although nothing was sent. The release conversation check stopped at that word and did not show the cause.
+- **Rule:**
+  1. When no model route opened a stream for a request, Botroom withdraws that request’s claim before it publishes the error. The operation then reports `failed`. The limit, a missing key and lost job ownership all work this way.
+  2. If any route opened a stream, or the claim is already marked uncertain, it stays. An outcome that could have cost money is still `unknown` and is never repeated.
+  3. The example conversation script prints the reason from the transcript when a run does not succeed.
+- **Options rejected:** (a) checking the limit before the claim, because fallback routes are chosen after the claim and each has its own check; (b) a new error code in the public receipt, because the transcript already has the reason.
+- **See:** `server/application/request-dispatches.ts`, `server/models/metered-routing.ts`, `scripts/examples/conversation.sh`, `test/models/openrouter-runtime.test.ts`.

@@ -89,7 +89,13 @@ export type EnrichmentRequest = { messages: RequestMessage[]; assertCurrent?: ()
 export function createInputGate(
   files: InputFiles,
   models: { bindSession?(sessionId: unknown, chatId: string): void },
-  { beforeDispatch = () => {} }: { beforeDispatch?: (permit: InputPermit) => unknown } = {},
+  {
+    beforeDispatch = () => {},
+    neverSent = () => {},
+  }: {
+    beforeDispatch?: (permit: InputPermit) => unknown;
+    neverSent?: (permit: InputPermit) => void;
+  } = {},
 ) {
   const permits = new WeakMap<object, InputPermit>();
   const read = new Set<string>();
@@ -151,6 +157,7 @@ export function createInputGate(
             ...options,
             signal,
             assertCurrent,
+            neverSent: () => neverSent(permit),
             ...(reading ? { costKind: 'attachment_reading' } : {}),
           },
           settled,

@@ -34,7 +34,7 @@ export function SpentTile({ usage }: { usage: Usage }) {
           </span>
           {limits.shared > 0 && (
             <span className="text-xs text-muted-foreground">
-              Includes {formatMicros(limits.shared)} other people used on your keys
+              Includes {formatMicros(limits.shared)} other accounts used on your keys
             </span>
           )}
         </div>

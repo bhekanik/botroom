@@ -88,6 +88,7 @@ export function wireUtilityModels(before: Before, late: Late) {
         }
       requestDispatches.claim(permit.runs, permit.generationRequest);
     },
+    neverSent: (permit) => requestDispatches.withdraw(permit.runs, permit.generationRequest),
   });
   const jobOf = (cost: JobCost, ownerOf: OwnerOf) => {
     let chat = null;

@@ -14,6 +14,22 @@ const requestIdentity = z.strictObject({
   model: z.string().min(1),
 });
 export type GenerationRequestIdentity = z.infer<typeof requestIdentity>;
+type UncheckedIdentity = { [Member in keyof GenerationRequestIdentity]: unknown };
+
+const compactedOf = (request: GenerationRequestIdentity) =>
+  request.compacted === null ? null : String(request.compacted);
+const keyOf = (request: GenerationRequestIdentity) =>
+  JSON.stringify([
+    request.kind,
+    request.version,
+    String(request.taskId),
+    request.phase,
+    compactedOf(request),
+    request.attempt,
+    String(request.cutoff),
+    request.provider,
+    request.model,
+  ]);
 
 export const requestDispatchClaims = Object.freeze({
   new: Object.freeze({
@@ -90,27 +106,22 @@ export class RequestDispatches {
       .get(runId);
   }
 
-  claim(
-    runIds: readonly string[],
-    identity: { [Member in keyof GenerationRequestIdentity]: unknown },
-  ): void {
+  withdraw(runIds: readonly string[], identity: UncheckedIdentity): void {
+    const remove = this.#db.prepare(
+      'DELETE FROM operation_request_dispatches WHERE runId=? AND requestKey=? AND uncertainAt IS NULL',
+    );
+    const key = keyOf(requestIdentity.parse(identity));
+    for (const runId of new Set(runIds)) remove.run(runId, key);
+  }
+
+  claim(runIds: readonly string[], identity: UncheckedIdentity): void {
     const mapped = [...new Set(runIds)].filter(
       (runId) => this.#isMappedRun(runId) || this.#isPersonRequest(runId),
     );
     if (!mapped.length) return;
     const request = requestIdentity.parse(identity);
-    const compacted = request.compacted === null ? null : String(request.compacted);
-    const key = JSON.stringify([
-      request.kind,
-      request.version,
-      String(request.taskId),
-      request.phase,
-      compacted,
-      request.attempt,
-      String(request.cutoff),
-      request.provider,
-      request.model,
-    ]);
+    const compacted = compactedOf(request);
+    const key = keyOf(request);
     let unknown = false;
     this.#db.exec('BEGIN IMMEDIATE');
     try {

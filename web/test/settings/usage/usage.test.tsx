@@ -242,5 +242,5 @@ test('the overall limit shows what it counts, including what others used on your
   );
   await renderInRouter(<UsageSection />, workspaceValue(snapshot()));
   expect(await screen.findByText('Overall limit: $24.19 of $30.00')).toBeTruthy();
-  expect(screen.getByText('Includes $9.67 other people used on your keys')).toBeTruthy();
+  expect(screen.getByText('Includes $9.67 other accounts used on your keys')).toBeTruthy();
 });
