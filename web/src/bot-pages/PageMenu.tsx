@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { NETWORK_OFF_REASON, VISIBILITIES, WHO, type Visibility } from './page-model';
 
-const ITEM = 'min-h-11 md:min-h-8';
+const ITEM = 'min-h-11 sm:min-h-8';
 
 export type PageMenuProps = {
   where: 'bar' | 'library';
@@ -152,7 +152,7 @@ function ManageMenu(p: PageMenuProps) {
                   key={v}
                   value={v}
                   disabled={off}
-                  className="min-h-12 items-start py-2 md:min-h-10"
+                  className="min-h-12 items-start py-2 sm:min-h-10"
                 >
                   <span className="flex flex-col">
                     <span>{WHO[v].label}</span>

@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 import { useSearch } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { PHONE_QUERY, useMediaQuery } from '@/lib';
+import { PHONE_QUERY, SETTINGS_PAGE_QUERY, useMediaQuery } from '@/lib';
 import { ApiError, drafts, type WorkspaceState } from '@/data';
 import {
   chatUnavailable,
@@ -17,7 +17,12 @@ import { SettingsHost } from '@/settings';
 import { DreamAllSummary } from '@/dream';
 import { CommandPalette } from '@/palette';
 import { KeyboardLayer } from '@/shortcuts';
-import { GrantVisitContext, WorkspaceContext, type Sending } from '@/workspace-context';
+import {
+  GrantVisitContext,
+  PANEL_SHEET_QUERY,
+  WorkspaceContext,
+  type Sending,
+} from '@/workspace-context';
 import { newBotDialog, useNewBot } from './use-new-bot';
 import { useConversationNavigation } from './use-conversation-navigation';
 import { useGrantVisit } from './use-grant-visit';
@@ -63,6 +68,8 @@ export function Workspace() {
   const grant = useGrantVisit();
   const client = useQueryClient();
   const narrow = useMediaQuery(PHONE_QUERY);
+  const panelSheet = useMediaQuery(PANEL_SHEET_QUERY);
+  const settingsPage = useMediaQuery(SETTINGS_PAGE_QUERY);
   const [sending, setSending] = useState<Sending | null>(null);
   useDraftContext(state, query.isPlaceholderData);
   useRouteGuards({ route, state, settled, chatGone });
@@ -76,12 +83,19 @@ export function Workspace() {
   const { status: connection } = useLive();
 
   const refresh = useCallback((chatId?: string) => refreshState(client, chatId), [client]);
-  const navigation = useConversationNavigation({ route, state, settled, chatGone, search, narrow });
+  const navigation = useConversationNavigation({
+    route,
+    state,
+    settled,
+    chatGone,
+    search,
+    panelSheet,
+  });
   const newBot = useNewBot();
 
   useWorkspaceAttention(state, settled);
   useWarmChunks(!!state && connection === 'live');
-  const layout = usePanelLayout({ state, route, panel: search.panel, narrow });
+  const layout = usePanelLayout({ state, route, panel: search.panel, narrow, panelSheet });
   const error = query.error instanceof ApiError ? query.error : null;
   const value = useWorkspaceValue({
     ...navigation,
@@ -99,6 +113,8 @@ export function Workspace() {
     setSending,
     card: search.card,
     narrow,
+    panelSheet,
+    settingsPage,
     openNewBot: newBot.openNewBot,
     grant: search.grant,
     groupId: route.groupId,

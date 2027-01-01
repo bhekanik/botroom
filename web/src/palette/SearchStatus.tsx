@@ -13,7 +13,7 @@ function statusText(found: Found, nothing: boolean): string | null {
 export function SearchStatus({ found, nothing }: { found: Found; nothing: boolean }) {
   if (found.failed && !found.rebuilding)
     return (
-      <div role="alert" className="flex flex-col items-center gap-2 px-6 py-6 text-sm max-md:py-3">
+      <div role="alert" className="flex flex-col items-center gap-2 px-6 py-6 text-sm max-sm:py-3">
         <p className="text-muted-foreground">Search didn’t load.</p>
         <Button onClick={found.retry} variant="outline" size="sm">
           Try again
@@ -24,7 +24,7 @@ export function SearchStatus({ found, nothing }: { found: Found; nothing: boolea
   return text ? (
     <p
       role="status"
-      className="px-6 py-6 text-center text-sm text-muted-foreground max-md:overflow-y-auto max-md:py-3"
+      className="px-6 py-6 text-center text-sm text-muted-foreground max-sm:overflow-y-auto max-sm:py-3"
     >
       {text}
     </p>

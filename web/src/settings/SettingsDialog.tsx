@@ -19,7 +19,7 @@ function openSection(param: SettingsParam | undefined, narrow: boolean): Section
 export function SettingsDialog({ opener }: { opener?: RefObject<HTMLElement | null> }) {
   const client = useQueryClient();
   const search = useSearch({ strict: false }) as { settings?: SettingsParam };
-  const { narrow } = useWorkspace();
+  const { settingsPage: narrow } = useWorkspace();
   const nav = useSettingsNavigation();
   const param = search.settings;
   const open = !!param;

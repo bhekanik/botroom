@@ -56,7 +56,7 @@ function HeaderCallButton({ bot, chatId }: { bot: Bot; chatId: string | null }) 
         variant="ghost"
         size="icon-lg"
         className={cn(
-          'max-md:size-11 pointer-coarse:size-11 rounded-full',
+          'max-sm:size-11 pointer-coarse:size-11 rounded-full',
           voiceOn
             ? 'bg-destructive/15 text-destructive hover:bg-destructive/25'
             : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -171,7 +171,7 @@ export function ChatHeader() {
           aria-expanded={!!panel.tab}
           aria-label={`${bot.name} details`}
           variant="bare"
-          className="flex min-w-0 max-md:min-h-11 pointer-coarse:min-h-11 items-center gap-2 rounded-full pr-2 transition-colors duration-[120ms] hover:bg-accent"
+          className="flex min-w-0 max-sm:min-h-11 pointer-coarse:min-h-11 items-center gap-2 rounded-full pr-2 transition-colors duration-[120ms] hover:bg-accent"
         >
           <Face botId={bot.id} size={28} className="shrink-0" />
           <span className="max-w-40 truncate text-base font-medium">{bot.name}</span>
@@ -192,7 +192,7 @@ export function ChatHeader() {
             aria-keyshortcuts={ariaKeys(SHORTCUTS.panel.keys[0])}
             variant="ghost"
             size="icon-lg"
-            className="max-md:size-11 pointer-coarse:size-11 rounded-full"
+            className="max-sm:size-11 pointer-coarse:size-11 rounded-full"
           >
             <Info className="size-4" strokeWidth={1.75} />
           </Button>

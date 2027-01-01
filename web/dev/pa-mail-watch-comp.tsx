@@ -32,6 +32,8 @@ const workspace: WorkspaceValue = {
   groupId: null,
   home: false,
   narrow: false,
+  panelSheet: false,
+  settingsPage: false,
   loadingChat: false,
   settled: true,
   error: null,

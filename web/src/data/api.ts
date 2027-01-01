@@ -1,3 +1,4 @@
+import { PHONE_QUERY } from '@/lib';
 import { accountChanged, changesSession } from './account-epoch';
 import {
   parseOperationReceipt,
@@ -210,8 +211,7 @@ export type V1Envelope<T> = {
 function detectClientSurface(): 'mobile-web' | 'desktop-web' {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function')
     return 'desktop-web';
-  return window.matchMedia('(max-width: 768px)').matches ||
-    window.matchMedia('(pointer: coarse)').matches
+  return window.matchMedia(PHONE_QUERY).matches || window.matchMedia('(pointer: coarse)').matches
     ? 'mobile-web'
     : 'desktop-web';
 }

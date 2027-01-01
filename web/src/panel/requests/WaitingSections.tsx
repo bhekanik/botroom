@@ -43,7 +43,7 @@ export function WaitingSections({
 }
 
 function Row({ row, action }: { row: WaitingRow; action?: ReactNode }) {
-  const { narrow, bot } = useWorkspace();
+  const { panelSheet, bot } = useWorkspace();
   const when = age(row.at);
   const subtitle = bot?.id === row.botId ? 'Needs your decision' : row.botName;
   const className =
@@ -91,7 +91,7 @@ function Row({ row, action }: { row: WaitingRow; action?: ReactNode }) {
         <Link
           to="/b/$botId/c/$chatId"
           params={{ botId: row.botId, chatId: row.chatId }}
-          search={{ card: row.card, panel: narrow ? undefined : 'work' }}
+          search={{ card: row.card, panel: panelSheet ? undefined : 'work' }}
           data-waiting-row
           data-waiting-chat={row.chatId}
           className={className}

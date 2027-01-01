@@ -8,7 +8,7 @@ import { SettingsDialog } from './preload-settings';
 
 export function SettingsHost() {
   const { settings } = useSearch({ strict: false }) as { settings?: SettingsParam };
-  const { narrow } = useWorkspace();
+  const { settingsPage } = useWorkspace();
   const nav = useSettingsNavigation();
   const [loaded, setLoaded] = useState(false);
   if (settings && !loaded) setLoaded(true);
@@ -32,7 +32,7 @@ export function SettingsHost() {
   }, [open]);
 
   useShortcut('settings', () => {
-    if (!settings) nav.open(narrow ? 'menu' : 'general');
+    if (!settings) nav.open(settingsPage ? 'menu' : 'general');
   });
 
   return loaded ? (

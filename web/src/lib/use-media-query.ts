@@ -13,5 +13,5 @@ export function useMediaQuery(query: string): boolean {
   );
 }
 
-export const PHONE_QUERY = '(max-width: 767px)';
-export const BELOW_SM_QUERY = '(max-width: 639px)';
+export const PHONE_QUERY = '(max-width: 639px)';
+export const SETTINGS_PAGE_QUERY = '(max-width: 767px)';

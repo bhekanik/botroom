@@ -116,6 +116,8 @@ const workspace: WorkspaceValue = {
   setSending: noop,
   card: undefined,
   narrow: phone,
+  panelSheet: phone,
+  settingsPage: phone,
   openNewBot: noop,
   home: false,
   openHome: noop,

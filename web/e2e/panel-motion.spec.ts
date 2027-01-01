@@ -6,7 +6,7 @@ test(
   'one selection follows the active panel tab and stops travelling with Reduce Motion',
   { tag: '@phone' },
   async ({ page }) => {
-    const phone = page.viewportSize()!.width < 768;
+    const phone = page.viewportSize()!.width < 640;
     if (phone) await page.setViewportSize({ width: 320, height: 568 });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await openConversation(page);
@@ -102,7 +102,7 @@ test(
     await expect(info).toBeFocused();
     await title.press('Enter');
     await expect(close).toBeVisible();
-    if (page.viewportSize()!.width >= 768) {
+    if (page.viewportSize()!.width >= 640) {
       await expect(page.getByRole('tab', { name: 'Details', exact: true })).toBeFocused();
     }
     await page.keyboard.press('Escape');
@@ -189,3 +189,60 @@ test('Escape halfway through opening Details keeps controls beside it', async ({
 test('Reduce Motion keeps Details still and Escape restores the sidebar', async ({ page }) => {
   await interruptOpening(page, 'reduce');
 });
+
+test('each part of a narrow window changes layout only when it stops fitting', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 900 });
+  await openConversation(page);
+  const main = page.locator('#main');
+  const row = page.locator('[data-bot-row]').first();
+  const width = async () => (await main.boundingBox())!.width;
+  await expect(row).toBeVisible();
+  expect(await width()).toBeGreaterThanOrEqual(360);
+
+  await page.getByRole('button', { name: 'Show bot panel', exact: true }).click();
+  const sheet = page.getByRole('dialog').filter({ has: page.getByRole('tablist') });
+  const docked = page.getByRole('complementary', { name: 'InvestBot details' });
+  await expect(sheet).toBeVisible();
+  await page.setViewportSize({ width: 743, height: 900 });
+  await expect(sheet).toBeVisible();
+  await page.setViewportSize({ width: 744, height: 900 });
+  await expect(docked).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+  await expect.poll(width).toBeGreaterThanOrEqual(360);
+
+  await page.getByRole('button', { name: 'Close panel', exact: true }).click();
+  await page.setViewportSize({ width: 639, height: 900 });
+  await expect(row).toBeHidden();
+  expect(await width()).toBe(639);
+
+  const chat = new URL(page.url());
+  chat.searchParams.set('settings', 'models');
+  await page.setViewportSize({ width: 767, height: 900 });
+  await page.goto(chat.href);
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  const menu = settings.getByRole('navigation', { name: 'Settings sections' });
+  await expect(settings.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(menu).toHaveCount(0);
+  await page.setViewportSize({ width: 768, height: 900 });
+  await expect(menu).toBeVisible();
+});
+
+for (const [name, shown] of [
+  ['Sam Rivera', true],
+  ['Alexandria Featherstone', false],
+] as const) {
+  test(`the account row ${shown ? 'shows' : 'leaves out'} the name ${name}`, async ({ page }) => {
+    await page.route('**/api/access', (route) =>
+      route.fulfill({ json: { user: { name, email: 'person@example.com' } } }),
+    );
+    await openConversation(page);
+    const account = page.getByRole('button', { name: `Account and more: ${name}` });
+    await expect(account).toBeVisible();
+    const inside = await account.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const text = button.lastElementChild!.getBoundingClientRect();
+      return text.top < box.bottom && text.right <= box.right;
+    });
+    expect(inside).toBe(shown);
+  });
+}

@@ -31,7 +31,7 @@ async function open(narrow: boolean) {
   vi.stubGlobal('scrollTo', vi.fn());
   const { router } = await renderInRouter(
     <SettingsFixture />,
-    workspaceValue(snapshot(), { narrow }),
+    workspaceValue(snapshot(), { settingsPage: narrow }),
   );
   fireEvent.click(screen.getByText('Open settings'));
   const input = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Search settings' });

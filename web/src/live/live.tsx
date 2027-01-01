@@ -128,7 +128,7 @@ function ConnectionBar({ value, owned }: { value: LiveValue; owned: boolean }) {
       aria-live="polite"
       data-live={status}
       data-offline={offline || undefined}
-      className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+72px)] z-[65] flex justify-center px-4 md:pl-[288px]"
+      className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+72px)] z-[65] flex justify-center px-4 sm:pl-[288px]"
     >
       {notice && (
         <p

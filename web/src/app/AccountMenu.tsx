@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { LogOut, MoreHorizontal, RefreshCw, RotateCw, Settings } from 'lucide-react';
+import { LogOut, RefreshCw, RotateCw, Settings } from 'lucide-react';
 import { accessRequest, errorMessage, drafts, accessUnavailable } from '@/data';
 import { DismissButton } from '@/components';
 import { useUpdateReady } from '@/pwa';
@@ -77,10 +77,12 @@ export function AccountMenu({
   rail = false,
   compact = false,
   bottom = false,
+  children,
 }: {
   rail?: boolean;
   compact?: boolean;
   bottom?: boolean;
+  children?: ReactNode;
 }) {
   const account = useAccount();
   const update = useUpdateReady();
@@ -93,11 +95,11 @@ export function AccountMenu({
       {problem && <SignOutProblem problem={problem} retry={signOut} dismiss={dismiss} />}
       <div
         className={cn(
-          'flex shrink-0 items-center gap-2',
+          'flex shrink-0 items-center gap-1',
           compact || bottom
             ? 'h-11'
-            : 'h-16 border-t border-sidebar-border pb-[env(safe-area-inset-bottom)] md:border-t-0',
-          iconOnly ? 'justify-center' : 'px-3',
+            : 'h-16 border-t border-sidebar-border pb-[env(safe-area-inset-bottom)] sm:border-t-0',
+          iconOnly ? 'justify-center' : 'px-2',
         )}
       >
         <DropdownMenu onOpenChange={(open) => open && warmSettings()}>
@@ -107,8 +109,10 @@ export function AccountMenu({
                 aria-label={compact ? `${account.user?.name || 'Account'} menu` : undefined}
                 variant="bare"
                 className={cn(
-                  'flex h-11 min-w-0 items-center gap-2.5 rounded-[10px] text-left transition-colors duration-[120ms] hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent',
-                  iconOnly ? 'w-11 justify-center' : 'flex-1 px-1.5',
+                  'flex h-11 min-w-0 items-center gap-2 rounded-[10px] text-left transition-colors duration-[120ms] hover:bg-sidebar-accent aria-expanded:bg-sidebar-accent',
+                  iconOnly
+                    ? 'w-11 justify-center'
+                    : 'flex-1 flex-wrap content-start overflow-clip px-1',
                 )}
               >
                 <TriggerFace
@@ -129,6 +133,7 @@ export function AccountMenu({
             <AccountItems {...account} signOut={signOut} />
           </DropdownMenuContent>
         </DropdownMenu>
+        {children}
       </div>
     </>
   );
@@ -175,21 +180,17 @@ function TriggerFace({
 }) {
   return (
     <>
-      <Avatar aria-hidden className={cn(bottom && 'size-[clamp(32px,2.5em,44px)]')}>
+      <Avatar
+        aria-hidden
+        className={cn(bottom && 'size-[clamp(32px,2.5em,44px)]', !rail && 'my-1.5')}
+      >
         <AvatarFallback>{initials(name)}</AvatarFallback>
         {hasUpdate && <AvatarBadge className="-top-0.5 -right-0.5 bottom-auto ring-sidebar" />}
       </Avatar>
-      <span className={cn('min-w-0 flex-1 truncate text-base', rail && 'sr-only')}>
+      <span className={rail ? 'sr-only' : 'flex-none text-sm leading-11 whitespace-nowrap'}>
         <span className="sr-only">Account and more:</span> {name}
         {hasUpdate && <span className="sr-only"> (update ready)</span>}
       </span>
-      {!rail && (
-        <MoreHorizontal
-          aria-hidden
-          className="size-4 shrink-0 text-muted-foreground"
-          strokeWidth={1.75}
-        />
-      )}
     </>
   );
 }
@@ -202,7 +203,7 @@ function AccountItems({
 }: ReturnType<typeof useAccount> & { signOut: () => void }) {
   const client = useQueryClient();
   const settings = useSettingsNavigation();
-  const { narrow } = useWorkspace();
+  const { narrow, settingsPage } = useWorkspace();
   const update = useUpdateReady();
   return (
     <>
@@ -229,7 +230,7 @@ function AccountItems({
         <DropdownMenuItem
           onPointerEnter={() => preloadSettings(client)}
           onFocus={() => preloadSettings(client)}
-          onClick={() => settings.open(narrow ? 'menu' : 'general')}
+          onClick={() => settings.open(settingsPage ? 'menu' : 'general')}
         >
           <Settings strokeWidth={1.75} />
           Settings
