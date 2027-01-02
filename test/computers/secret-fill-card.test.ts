@@ -4,7 +4,7 @@ import { Store } from '../../server/store/store.ts';
 import { Cloud } from '../../server/computers/cloud.ts';
 import { Policy, MAX_PENDING_CARDS } from '../../server/policy/policy.ts';
 import { Vault } from '../../server/vault/vault.ts';
-import { validateAction } from '../../server/computers/manager.ts';
+import { homeOf, validateAction } from '../../server/computers/manager.ts';
 import { browseScript } from '../../workers/protocol/computer-browse.ts';
 import { fake } from '../support/fake.ts';
 import type { DatabaseSync } from 'node:sqlite';
@@ -323,4 +323,20 @@ test('a multi-field login fills each named field without repeated approvals', as
   );
   assert.equal(f.cards().length, 0);
   for (const action of f.fills()) assert.doesNotThrow(() => validateAction(action));
+});
+
+test('a password marks only the protected home, and a secret run marks other homes private', async (t) => {
+  const f = fixture(t);
+  const held = await lease(f);
+  await fill(f, held);
+  const home = (profile: 'general' | 'protected') =>
+    f.cloud.homeLabels.read(homeOf(f.cloud.manager.data.workspaceId, f.bot.id, profile))
+      .confidentiality;
+  assert.equal(home('protected'), 'secret');
+  const general = { ...f.cloud.manager.data.computers[0]!, id: 'general-one', home: undefined };
+  f.cloud.homeLabels.cleared([homeOf(f.cloud.manager.data.workspaceId, f.bot.id)]);
+  f.cloud.store.requestLabels = () =>
+    ({ integrity: 'untrusted', confidentiality: 'secret', sources: [] }) as never;
+  f.cloud.labelHome({ ...general, profile: 'general' }, held.jobId);
+  assert.equal(home('general'), 'private');
 });

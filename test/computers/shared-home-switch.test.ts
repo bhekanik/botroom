@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
-import { ComputerManager, homeOf } from '../../server/computers/manager.ts';
+import { ComputerManager, homeOf, mountedHomeOf } from '../../server/computers/manager.ts';
 import type {
   ComputerProvider,
   ProviderInfo,
@@ -12,7 +12,18 @@ import { resume } from '../../workers/computer-host/start.ts';
 import { validate } from '../../workers/computer-host/ready.ts';
 import { ComputerError } from '../../workers/protocol/computer-actions.ts';
 
-function fakeProvider(options: { failValidate?: boolean; failPause?: boolean } = {}) {
+type FakeOptions = {
+  failValidate?: boolean;
+  failPause?: boolean;
+  movesHome?: boolean;
+  ignoresMove?: boolean;
+};
+
+function shareOldHome(manager: ComputerManager) {
+  for (const c of manager.data.computers) delete c.home;
+}
+
+function fakeProvider(options: FakeOptions = {}) {
   const containers = new Map<
     string,
     { state: string; labels: Record<string, string>; home?: string | null }
@@ -23,6 +34,8 @@ function fakeProvider(options: { failValidate?: boolean; failPause?: boolean } =
   const provider: ComputerProvider = {
     configured: () => true,
     persistentComputers: true,
+    place: async () => ({ hostId: 'host' }),
+    movesHome: () => options.movesHome !== false,
     async create(opts: ProviderStartOptions): Promise<ProviderInfo> {
       seq += 1;
       const id = `host/c-${seq}`;
@@ -33,16 +46,32 @@ function fakeProvider(options: { failValidate?: boolean; failPause?: boolean } =
       );
       containers.set(id, { state: 'running', labels, home: opts.home });
       calls.push({ op: 'create', id, home: opts.home });
-      return { id, state: 'running', labels, hostId: 'host', freshHome: true };
+      return {
+        id,
+        state: 'running',
+        labels,
+        hostId: 'host',
+        freshHome: true,
+        ...(opts.home ? { home: opts.home } : {}),
+      };
     },
-    async resume(id: string | null): Promise<ProviderInfo> {
+    async resume(id: string | null, opts: ProviderStartOptions): Promise<ProviderInfo> {
       const rec = id ? containers.get(id) : null;
       if (!rec || !id) {
         throw Object.assign(new ComputerError('computer_not_found'), { definitive: true });
       }
       rec.state = 'running';
+      const freshHome = Boolean(opts.home && opts.home !== rec.home && !options.ignoresMove);
+      if (freshHome) rec.home = opts.home;
       calls.push({ op: 'resume', id, home: rec.home });
-      return { id, state: 'running', labels: rec.labels, hostId: 'host' };
+      return {
+        id,
+        state: 'running',
+        labels: rec.labels,
+        hostId: 'host',
+        ...(rec.home ? { home: rec.home } : {}),
+        ...(freshHome ? { freshHome } : {}),
+      };
     },
     async setTimeout() {},
     async validate(id: string | null) {
@@ -87,7 +116,7 @@ function fakeProvider(options: { failValidate?: boolean; failPause?: boolean } =
   return { provider, containers, calls };
 }
 
-test('acquiring general pauses an idle protected primary sharing the same home, even at concurrency 1', async () => {
+test('acquiring general pauses an idle protected primary still on the old shared home, even at concurrency 1', async () => {
   const db = new DatabaseSync(':memory:');
   const fake = fakeProvider();
   const manager = new ComputerManager({
@@ -106,10 +135,7 @@ test('acquiring general pauses an idle protected primary sharing the same home, 
     profile: 'protected',
   });
   assert.equal(protectedLease.status, 'leased');
-  assert.equal(
-    homeOf(manager.data.workspaceId, 'bot-acc', 'protected'),
-    homeOf(manager.data.workspaceId, 'bot-acc', 'general'),
-  );
+  shareOldHome(manager);
 
   const generalLease = await manager.acquire('job-gen', {
     botId: 'bot-acc',
@@ -124,7 +150,7 @@ test('acquiring general pauses an idle protected primary sharing the same home, 
   );
 });
 
-test('acquiring general refuses with computer_home_in_use when the protected peer is awaiting approval or under person control', async () => {
+test('acquiring general refuses with computer_home_in_use when a protected peer on the old shared home is awaiting approval or under person control', async () => {
   const db = new DatabaseSync(':memory:');
   const fake = fakeProvider();
   let awaitingProtected = true;
@@ -144,6 +170,7 @@ test('acquiring general refuses with computer_home_in_use when the protected pee
     profile: 'protected',
   });
   assert.equal(protectedLease.status, 'leased');
+  shareOldHome(manager);
 
   const blocked = await manager.acquire('job-gen', {
     botId: 'bot-acc',
@@ -161,6 +188,88 @@ test('acquiring general refuses with computer_home_in_use when the protected pee
     profile: 'general',
   });
   assert.equal(resumed.status, 'leased');
+});
+
+function homeManager(options: FakeOptions = {}) {
+  const db = new DatabaseSync(':memory:');
+  const fake = fakeProvider(options);
+  const ready: { home: string; fresh: boolean }[] = [];
+  const manager: ComputerManager = new ComputerManager({
+    db,
+    provider: fake.provider,
+    config: { enabled: true, concurrency: 2, budgetMinutes: 60 },
+    inUse: () => true,
+    awaiting: () => false,
+    egressFor: () => [],
+    onHomeReady: (c, fresh) =>
+      ready.push({ home: mountedHomeOf(manager.data.workspaceId, c.botId ?? null, c), fresh }),
+  });
+  const acquire = (job: string, profile: 'general' | 'protected' | 'public') =>
+    manager.acquire(job, { botId: 'bot-acc', rootId: `root-${job}`, profile });
+  return { fake, manager, acquire, ready };
+}
+
+test('general, protected and public computers each mount their own home, and general and protected run together', async () => {
+  const { fake, manager, acquire } = homeManager();
+  await manager.reconcile();
+  const keys = (['general', 'protected', 'public'] as const).map((profile) =>
+    homeOf(manager.data.workspaceId, 'bot-acc', profile),
+  );
+  assert.equal(new Set(keys).size, 3);
+
+  const held = await acquire('job-prot', 'protected');
+  const general = await acquire('job-gen', 'general');
+  assert.equal(held.status, 'leased');
+  assert.equal(general.status, 'leased');
+  assert.deepEqual(
+    [...fake.containers.values()].map(({ state, home }) => ({ state, home })),
+    [
+      { state: 'running', home: keys[1] },
+      { state: 'running', home: keys[0] },
+    ],
+  );
+});
+
+test('a protected computer made on the old shared home moves to its own clean home at its next start', async () => {
+  const { fake, manager, acquire, ready } = homeManager();
+  await manager.reconcile();
+  const first = await acquire('job-1', 'protected');
+  assert.equal(first.status, 'leased');
+  const shared = homeOf(manager.data.workspaceId, 'bot-acc', 'general');
+  const own = homeOf(manager.data.workspaceId, 'bot-acc', 'protected');
+  shareOldHome(manager);
+  fake.containers.get(first.providerId!)!.home = shared;
+  assert.equal(
+    mountedHomeOf(manager.data.workspaceId, 'bot-acc', manager.data.computers[0]!),
+    shared,
+  );
+  await manager.release(first);
+
+  const second = await acquire('job-2', 'protected');
+  assert.equal(second.status, 'leased');
+  assert.equal(fake.containers.get(second.providerId!)?.home, own);
+  assert.equal(manager.data.computers[0]?.home, own);
+  assert.deepEqual(ready.at(-1), { home: own, fresh: true });
+});
+
+test('a host that cannot move a protected computer, or does not, never gives the bot the shared home', async () => {
+  for (const options of [{ movesHome: false }, { ignoresMove: true }]) {
+    const { fake, manager, acquire } = homeManager(options);
+    await manager.reconcile();
+    const first = await acquire('job-1', 'protected');
+    assert.equal(first.status, 'leased');
+    shareOldHome(manager);
+    fake.containers.get(first.providerId!)!.home = homeOf(
+      manager.data.workspaceId,
+      'bot-acc',
+      'general',
+    );
+    await manager.release(first);
+    const second = await acquire('job-2', 'protected');
+    assert.equal(second.status, 'waiting_resource');
+    assert.equal(fake.containers.get(first.providerId!)?.state, 'paused');
+    assert.equal(manager.data.computers[0]?.home, undefined);
+  }
 });
 
 test('allocation_unconfirmed_reconcile_required surfaces underlying validation failure detail', async () => {

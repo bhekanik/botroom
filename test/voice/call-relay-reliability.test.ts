@@ -28,7 +28,11 @@ const until = async (check: () => boolean) => {
   assert.ok(check());
 };
 
-async function startCall(t: TestContext, overrides: Partial<RealtimeVoiceRuntime> = {}) {
+async function startCall(
+  t: TestContext,
+  overrides: Partial<RealtimeVoiceRuntime> = {},
+  summaryGraceMs = 20,
+) {
   const db = new DatabaseSync(':memory:');
   const voice = new Voice({
     db,
@@ -90,6 +94,7 @@ async function startCall(t: TestContext, overrides: Partial<RealtimeVoiceRuntime
     ...overrides,
   };
   const relay = new RealtimeVoiceRelay(runtime, {
+    summaryGraceMs,
     createDriver: (_resolved, _config, callbacks, speak) => {
       session.callbacks = callbacks;
       session.speak = speak;
@@ -234,7 +239,9 @@ test('the first yes after a scheduled greeting reaches the bot with the briefing
 
   call.callbacks.onAssistantTranscript('Shall I send the reply now?', true);
   call.callbacks.onUserTranscript('Yes please.', true);
-  void call.speak('Yes please.', () => {}, new AbortController().signal);
+  const second = new AbortController();
+  t.after(() => second.abort());
+  void call.speak('Yes please.', () => {}, second.signal).catch(() => {});
   await until(() => call.submissions.length === 2);
   assert.match(call.submissions[1]!.requestId, /^voice_act_/);
 });
@@ -302,4 +309,58 @@ test('a failed transcript save and a failed wrap-up are logged and the summary i
   await until(() => call.faults.some((fault) => /model is offline/.test(fault)));
   assert.equal(call.faults.filter((fault) => /disk is full/.test(fault)).length, 2);
   assert.equal(summaries[0]!.transcriptSaved, false);
+});
+
+test('an action still running at hangup reports its real result in the summary', async (t) => {
+  const call = await startCall(t, {}, 2_000);
+  call.callbacks.onUserTranscript('Send it right now.', true);
+  const sent = call.act('Send the reply', 'Send it right now.');
+  await until(() => call.submissions.length === 1);
+  call.client.close();
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.equal(call.summaries.length, 0);
+  call.submissions[0]!.finish();
+  await sent;
+  await until(() => call.summaries.length === 1);
+  assert.deepEqual(call.summaries[0]!.liveActions, [
+    JSON.stringify({ request: 'Send the reply', result: 'Answer in call-chat-1.' }),
+  ]);
+});
+
+test('a second lookup is told what the first one already covers', async (t) => {
+  const call = await startCall(t);
+  void call.lookup('brief', 'Give the daily briefing').catch(() => {});
+  await until(() => call.submissions.length === 1);
+  void call.lookup('email', 'Check email').catch(() => {});
+  await until(() => call.submissions.length === 2);
+  assert.doesNotMatch(call.submissions[0]!.content, /Already being handled/);
+  assert.match(
+    call.submissions[1]!.content,
+    /Already being handled by another lookup, so do not repeat it here:\n- "Give the daily briefing"/,
+  );
+});
+
+test('a call the person starts opens with the notes from the briefing call they missed', async (t) => {
+  const call = (createdAt: number, reason: string, trigger = 'schedule') => ({
+    status: 'ended',
+    botId: 'bot-1',
+    chatId: 'desk',
+    trigger,
+    reason,
+    createdAt,
+  });
+  const started = await startCall(t, {
+    calls: {
+      active: () => null,
+      recentForBot: () => [
+        call(Date.now() - 48 * 3_600_000, 'Old notes.'),
+        call(Date.now() - 2 * 3_600_000, 'Parcel refund is overdue.'),
+        call(Date.now() - 3_600_000, 'Done.', 'request_done'),
+      ],
+    },
+  });
+  void started.lookup('brief', 'What needs attention?').catch(() => {});
+  await until(() => started.submissions.length === 1);
+  assert.match(started.submissions[0]!.content, /Parcel refund is overdue/);
+  assert.doesNotMatch(started.submissions[0]!.content, /Old notes/);
 });

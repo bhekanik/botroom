@@ -9430,3 +9430,16 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
 ### D-1308. The web bot list previews the conversation it opens (2027-01-01, amends D-661, D-1113 and D-1137)
 
 A status could look like a message, and an older request could take the reader to another thread. Pinned and recent bots now show the latest message from either side of the conversation, using the same rule as the timestamp. Select the row to open that conversation. The dot still flags an alert. The bot’s menu opens the waiting item, even in another thread. The collapsed rail keeps its shortcut to that item.
+### D-1308. A password stays with the computer and the run that used it (BK, 2027-01-02, amends D-755 and D-1247)
+
+- **Why:** a bot filled a password on its protected computer. General and protected profiles shared one home, so the whole home became `secret`. Each later run that used either computer became `secret`, and its notes and work items passed the mark to runs that had never used a password. Scheduled checks and message sends then stopped, and the person was not told.
+- **Rules:**
+  1. **Each profile has its own home (`homeOf` in `server/computers/lease-state.ts`).** An existing protected computer moves at its next start. `mountedHomeOf` keeps the true label until the host confirms the new home. The old volume is kept with its label.
+  2. **Only a password fill marks a home `secret` (`labelHome` in `server/computers/cloud.ts`).** A run’s own label raises a home to `private` at most.
+  3. **Saved text is `private` at most (`savedConfidentiality` in `server/trust/standing-taint.ts`).** A secret run’s known passwords are redacted from the arguments of tools that save text before they are stored (`SAVED_TEXT_TOOLS` in `server/runtime/tool-wrapper-execute.ts`). Existing `secret` marks stay as they are.
+  4. **The run that used the password stays `secret` until it ends.** Its external sends are still blocked.
+  5. **A blocked scheduled check says so (`server/work/schedules/blocked-sources.ts`).** The notice names what was not checked, even when the schedule would stay silent. A repeat of the same notice is skipped.
+  6. **A call summary waits for running work.** It waits up to 30 seconds after hang-up. Lookups have five minutes instead of 45 seconds. Each new lookup is told what is already running. A call the person starts opens from the last scheduled briefing.
+  7. **`computer_run` refuses an offline computer and names the online ones.** A bot that really needs that computer sets `waitIfOffline: true`.
+- **Options rejected:** (a) clearing the mark after a time limit, because the general shell could still read the sign-in; (b) dropping the mark from a shared home, for the same reason; (c) moving the old files to the new home, because that would carry the sign-ins and the mark with them.
+- **Cost:** each bot with a protected computer must sign in to its sites once more.

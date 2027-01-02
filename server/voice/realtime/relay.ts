@@ -68,6 +68,7 @@ export class RealtimeVoiceRelay {
   private createDriverOverride: CreateRealtimeDriver | null;
   private hangupDelayMs: number;
   private toolTimeoutMs: number;
+  private summaryGraceMs: number;
 
   constructor(
     runtime: RealtimeVoiceRuntime,
@@ -75,12 +76,14 @@ export class RealtimeVoiceRelay {
       createDriver?: CreateRealtimeDriver;
       hangupDelayMs?: number;
       toolTimeoutMs?: number;
+      summaryGraceMs?: number;
     } = {},
   ) {
     this.runtime = runtime;
     this.createDriverOverride = options.createDriver ?? null;
     this.hangupDelayMs = options.hangupDelayMs ?? 1200;
     this.toolTimeoutMs = options.toolTimeoutMs ?? DEFAULT_TOOL_CALL_TIMEOUT_MS;
+    this.summaryGraceMs = options.summaryGraceMs ?? 30_000;
   }
 
   connect(
@@ -162,14 +165,15 @@ export class RealtimeVoiceRelay {
         if (hangupCloseTimer) clearTimeout(hangupCloseTimer);
         hangupCloseTimer = null;
         this.active.delete(session);
-        for (const call of toolCalls) call.abort();
-        toolCalls.clear();
         earlyAudio.length = 0;
         try {
           driver?.close();
         } catch {}
         driver = null;
-        record.finish();
+        void record.finish(code === 1001 ? 0 : this.summaryGraceMs).finally(() => {
+          for (const call of toolCalls) call.abort();
+          toolCalls.clear();
+        });
         if (activeCallId) calls?.liveness?.detached(params.account, activeCallId, hungUp);
         try {
           if (client.readyState === WebSocket.OPEN || client.readyState === WebSocket.CONNECTING) {
@@ -245,6 +249,7 @@ export class RealtimeVoiceRelay {
       personName,
       prompt: systemPrompt,
       latestAssistantText,
+      briefingNotes,
     } = await buildVoiceSystemPrompt(this.runtime, params.account, params.chatId, botId);
     record.details.botName = botName;
     record.details.personName = personName;
@@ -314,7 +319,11 @@ export class RealtimeVoiceRelay {
           call.request,
           call.callerTranscript ?? recentUser,
           recentDialogue,
-          { executeNow, opening: opening ?? null },
+          {
+            executeNow,
+            opening: opening ?? briefingNotes,
+            handledSeparately: record.openRequests(),
+          },
         );
         const mode = executeNow ? 'act' : 'lookup';
         const tracked = record

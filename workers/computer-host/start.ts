@@ -109,12 +109,12 @@ export async function recreate(
   timeoutMs: number | null,
   deadline: number,
   zone = zoneOf(container.Config?.Labels?.botroomTimezone),
+  home = container.Config.Labels.botroomHome,
 ): Promise<ProviderInfo> {
   if ((await host.capacity(deadline)).running >= host.config.maxRunning)
     throw fail('computer_host_capacity', true);
   const labels = identityOf(container.Config.Labels);
-  const home = container.Config.Labels.botroomHome;
-  await host.homeRoom(workspace, home, deadline);
+  const freshHome = await host.homeRoom(workspace, home, deadline);
   const failure = { workspace, image: host.config.image, deadline };
   const id = (
     await host
@@ -130,7 +130,10 @@ export async function recreate(
   });
   host.disarm(container.Id);
   await host.run(['rm', '--force', '--time=5', container.Id], { deadline }).catch(() => {});
-  return host.info(startedOrGone(await host.owned(id, workspace, deadline)));
+  return {
+    ...(await host.info(startedOrGone(await host.owned(id, workspace, deadline)))),
+    ...(freshHome ? { freshHome: true } : {}),
+  };
 }
 
 function startedOrGone(container: LabelledContainer | null): LabelledContainer {
@@ -297,7 +300,12 @@ export async function resume(
     throw fail('invalid_person', true);
   const container = await host.owned(args.id, workspace, deadline);
   if (!container) throw fail('computer_not_found', true);
-  const home = container.Config?.Labels?.botroomHome;
+  const mounted = container.Config?.Labels?.botroomHome;
+  if (args.home !== undefined && (typeof args.home !== 'string' || !HOME.test(args.home)))
+    throw fail('invalid_home', true);
+  const home = args.home ?? mounted;
+  const moving = home !== mounted;
+  if (moving && !host.recreatable(container)) throw fail('computer_home_move_refused', true);
   if (
     container.State?.Status !== 'running' &&
     typeof home === 'string' &&
@@ -319,7 +327,8 @@ export async function resume(
     const zoneRecreated =
       host.recreatable(container) && !!zone && container.Config?.Labels?.botroomTimezone !== zone;
     const sandboxRecreated = host.recreatable(container) && !hasCap(container, BROWSER_SANDBOX_CAP);
-    const recreated = egress?.recreate || imageRecreated || zoneRecreated || sandboxRecreated;
+    const recreated =
+      moving || egress?.recreate || imageRecreated || zoneRecreated || sandboxRecreated;
     await host.personDesktop(args, recreated ? host.config.image : container.Image, deadline);
     if (recreated)
       return {
@@ -330,6 +339,7 @@ export async function resume(
           timeoutMs,
           deadline,
           zone,
+          home as string,
         )),
         ...(imageRecreated ? { imageRecreated } : {}),
         ...(zoneRecreated ? { timezoneRecreated: true } : {}),

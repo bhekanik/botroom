@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CallResult, ToolOutput } from './tool-wrapper-contracts.ts';
+import type { CallResult, CodedError, ToolOutput } from './tool-wrapper-contracts.ts';
 
 export function textOutput(value: unknown): ToolOutput {
   return {
@@ -40,4 +40,13 @@ export function withQuoteCheck(result: CallResult): CallResult {
     formCheck:
       'For a quote, check the returned dates, region, exclusions, tier and limits against the request before counting the price. Check the values in brackets beside date fields. Fill any empty parts and correct defaults that changed. Use the label without its bracketed value as the target. For an unnamed date, use the displayed date as the target. If a form needs unavailable personal details, try another provider. Keep looking until you have the requested number of matching providers or have exhausted viable alternatives. Separate near misses from comparable quotes.',
   };
+}
+
+export function sliceBudgetError(runId: CodedError['runId']): Error {
+  return Object.assign(
+    new Error(
+      'The tool-call budget for this turn is reached. Finish now with the verified facts you have, complete any required delivery or outcome, and note anything you could not check.',
+    ),
+    { code: 'slice_budget', runId },
+  );
 }

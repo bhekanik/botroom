@@ -19,7 +19,7 @@ import { fake as stand } from '../support/fake.ts';
 import type { TestContext } from 'node:test';
 import type { WorkerMessage } from '../../server/execution/index.ts';
 
-type HostReply = { id: string; imageRecreated?: boolean };
+type HostReply = { id: string; imageRecreated?: boolean; home?: string; freshHome?: boolean };
 type HostError = { code?: string; definitive?: boolean };
 
 const WS = 'workspace-1';
@@ -305,4 +305,28 @@ test('D-1282: a stopped primary made before Chrome could use its sandbox starts 
   assert.ok(Object.hasOwn(volumes, `botroom-home-${WS}-${HOME}`), 'the bot’s home is kept');
   await before('pause', { id: next.id });
   assert.equal((await before('resume', { id: next.id, timeoutMs: 60_000 })).id, next.id);
+});
+
+test('a stopped protected computer is made again on the home it is given, and the old home volume stays', async (t) => {
+  const { fake, before } = hosts(t);
+  const own = 'c3'.repeat(16);
+  const old = await before('create', {
+    labels: labels(),
+    timeoutMs: 60_000,
+    checkpointId: null,
+    home: HOME,
+  });
+  await assert.rejects(
+    before('resume', { id: old.id, timeoutMs: 60_000, home: own }),
+    (error: HostError) => error.code === 'computer_home_move_refused' && error.definitive === true,
+  );
+  await before('pause', { id: old.id });
+  const moved = await before('resume', { id: old.id, timeoutMs: 60_000, home: own });
+  assert.notEqual(moved.id, old.id);
+  assert.equal(moved.home, own);
+  assert.equal(moved.freshHome, true);
+  assert.equal(fake.state().containers[old.id], undefined);
+  await before('pause', { id: moved.id });
+  const again = await before('resume', { id: moved.id, timeoutMs: 60_000, home: own });
+  assert.equal(again.id, moved.id);
 });

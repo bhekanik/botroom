@@ -39,9 +39,14 @@ export const homeOf = (
   profile: ComputerProfile = 'general',
 ): string =>
   createHash('sha256')
-    .update(`${workspaceId}\0${botId}${profile === 'public' ? '\0public' : ''}`)
+    .update(`${workspaceId}\0${botId}${profile === 'general' ? '' : `\0${profile}`}`)
     .digest('hex')
     .slice(0, 32);
+export const mountedHomeOf = (
+  workspaceId: string,
+  botId: string | null,
+  c: Pick<ComputerRecord, 'home' | 'profile'>,
+): string => c.home ?? homeOf(workspaceId, botId, c.profile === 'public' ? 'public' : 'general');
 export const tokenSecret = () => randomBytes(32).toString('base64url');
 export const tokenHash = (secret: string) => createHash('sha256').update(secret).digest('hex');
 
@@ -359,8 +364,8 @@ export function egressOptions(manager: ComputerManager, c: ComputerRecord): Egre
   for (const item of manager.data.computers) {
     if (
       (item.botId ?? null) !== botId ||
-      homeOf(manager.data.workspaceId, botId, item.profile) !==
-        homeOf(manager.data.workspaceId, botId, c.profile) ||
+      mountedHomeOf(manager.data.workspaceId, botId, item) !==
+        mountedHomeOf(manager.data.workspaceId, botId, c) ||
       !item.tokens ||
       item.tokens.expiresAt <= now
     )

@@ -366,8 +366,9 @@ export class ComputerHost implements PodmanHost {
     timeoutMs: number | null,
     deadline: number,
     zone = zoneOf(container.Config?.Labels?.botroomTimezone),
+    home = container.Config.Labels.botroomHome,
   ): Promise<ProviderInfo> {
-    return recreate(this, container, workspace, egress, timeoutMs, deadline, zone);
+    return recreate(this, container, workspace, egress, timeoutMs, deadline, zone, home);
   }
   async browserDoor(
     egress: ComputerRoute | null,

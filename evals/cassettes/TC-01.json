@@ -7,15 +7,15 @@
   "id": "gpt-6.1-sol",
   "name": "GPT-6.1 Sol"
  },
- "recordedAt": "2026-12-30T22:52:00.566Z",
+ "recordedAt": "2027-01-02T00:36:34.211Z",
  "calls": [
   {
-   "digest": "7ef3075e86d351005b356f0c05210a7708c621cb01a8aa56d8f0fedd008c77c6",
+   "digest": "a3b3dd0b05191959d23ee1fb007846ab83fee8f899d48dc0d11e4e6c99a7618f",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
     "system": "7a77e70a7baf16cc0496dcbb628921f4aa84838fd463bb4b0bf4c12288df03ea",
-    "tools": "cc9dc83166262f5262bf7fc427446961a0542379d0c722517dec2ff5ef298eae",
+    "tools": "c010a2ba9ba2c91c178111269ed7ac351504e032809ad0324a95bae6761fbeb9",
     "messages": [
      "5dc3428ba4edcb768b341177dc3229bd8bc111b6f6ba70abbf636e4cac50044a"
     ]
@@ -26,7 +26,7 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_e188b2caac924a7ebca05b00d7915d4f|fc_02323e53331c2f5b016b358b0dc66487d2b21281064e094bef",
+      "id": "call_8f152c03069b41b2900f7139a1aa0fb3|fc_0e2fb31718700011016b38468f5ccc87d285a9eaa62c264dee",
       "name": "web_read",
       "arguments": {
        "url": "https://example.com/"
@@ -37,39 +37,39 @@
     "provider": "openai",
     "model": "gpt-6.1-sol",
     "usage": {
-     "input": 7473,
+     "input": 16237,
      "output": 22,
-     "cacheRead": 8704,
+     "cacheRead": 0,
      "cacheWrite": 0,
      "reasoning": 0,
-     "totalTokens": 16199,
+     "totalTokens": 16259,
      "cost": {
-      "input": 0.014946,
+      "input": 0.032473999999999996,
       "output": 0.00022,
-      "cacheRead": 0.0008704000000000001,
+      "cacheRead": 0,
       "cacheWrite": 0,
-      "total": 0.0160364,
+      "total": 0.032693999999999994,
       "totalFromProvider": false
      }
     },
     "stopReason": "toolUse",
     "rawStopReason": "completed",
-    "durationMs": 1949,
+    "durationMs": 1708,
     "thinkingLevel": "medium"
    },
    "answered": 0
   },
   {
-   "digest": "3ffa05571b3c23a637e1ecbba3628847dee356ee9e7fe23ca5e9c1bbc5c943ed",
+   "digest": "c55787adc50554a0be568b7029de94646ff33f8b9359343b70695c0a37894092",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
     "system": "7a77e70a7baf16cc0496dcbb628921f4aa84838fd463bb4b0bf4c12288df03ea",
-    "tools": "cc9dc83166262f5262bf7fc427446961a0542379d0c722517dec2ff5ef298eae",
+    "tools": "c010a2ba9ba2c91c178111269ed7ac351504e032809ad0324a95bae6761fbeb9",
     "messages": [
      "5dc3428ba4edcb768b341177dc3229bd8bc111b6f6ba70abbf636e4cac50044a",
-     "c32ee7c921228970cb88dd7a7ab0011b604ae397e9ac745f3de96a30e1c13230",
-     "9612e81ea9fad212b39013d5fa97e2f8a66789eee4e1668e1bb9fab403747ea4"
+     "199d702376de45649e7366a02d77f68d5a7991239732cce3e9ac58a086b822a2",
+     "56f2c9115b2c10f27d478fd5e04d4d845ca175abe599f0d8f0ec212623cef354"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -78,8 +78,8 @@
     "content": [
      {
       "type": "text",
-      "text": "[Example.com](https://example.com/) is a placeholder website for use in documentation and illustrative examples. It says you can use the domain in written material without seeking permission, and links to IANA for more information.",
-      "textSignature": "{\"v\":1,\"id\":\"msg_02323e53331c2f5b016b358b0f780887d2a066a694a6f79dfb\",\"phase\":\"final_answer\"}"
+      "text": "[Example.com](https://example.com/) is a placeholder website intended for illustrative examples in documents. It says you can use the domain in literature without asking permission and links to IANA for more information.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_0e2fb31718700011016b384691274487d29a1b2323c1d429d5\",\"phase\":\"final_answer\"}"
      }
     ],
     "api": "openai-responses",
@@ -87,23 +87,23 @@
     "model": "gpt-6.1-sol",
     "usage": {
      "input": 203,
-     "output": 48,
-     "cacheRead": 16174,
+     "output": 45,
+     "cacheRead": 16234,
      "cacheWrite": 0,
      "reasoning": 0,
-     "totalTokens": 16425,
+     "totalTokens": 16482,
      "cost": {
       "input": 0.000406,
-      "output": 0.00048,
-      "cacheRead": 0.0016174000000000002,
+      "output": 0.00045,
+      "cacheRead": 0.0016234,
       "cacheWrite": 0,
-      "total": 0.0025034000000000002,
+      "total": 0.0024794,
       "totalFromProvider": false
      }
     },
     "stopReason": "stop",
     "rawStopReason": "completed",
-    "durationMs": 2343,
+    "durationMs": 2352,
     "thinkingLevel": "medium"
    },
    "answered": 1

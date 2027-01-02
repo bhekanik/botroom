@@ -32,6 +32,7 @@ function computerRun(output: string, secrets: Secret[]) {
             access: 'full',
             botIds: ['*'],
             fileGrants: [],
+            online: true,
             inventory: { capabilities: ['exec:general'] },
           },
         ],

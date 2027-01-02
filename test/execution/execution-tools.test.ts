@@ -56,7 +56,12 @@ test('a job tool whose job row is deleted while it waits answers a worded error 
     bot = { id: 'bot' },
     capture = { run: { id: 'run', rootRunId: 'run' }, stopEpoch: 0 };
   const calls: Record<string, object> = {
-    computer_run: { computer: 'Mac', command: 'ls', intent: 'List files' },
+    computer_run: {
+      computer: 'Mac',
+      command: 'ls',
+      intent: 'List files',
+      waitIfOffline: true,
+    },
     worker_command: { command: 'mxr', args: [], workspaceId: 'home' },
     native_agent: { engine: 'codex', prompt: 'Hi', workspaceId: 'home' },
     workspace_file: { action: 'list', workspaceId: 'home', path: '.' },
@@ -349,4 +354,63 @@ test('runtime worker discovery uses the canonical audience and keeps a shared-bo
       assert.equal(labels?.confidentiality, 'private');
     }
   }
+});
+
+test('computer_run on an offline computer starts nothing and names the ones that are online', async () => {
+  const handlers = new Map<string, Function>();
+  const submitted: object[] = [];
+  const computer = (name: string, online: boolean, access = 'full') => ({
+    id: name.toLowerCase(),
+    name,
+    online,
+    account: 'owner',
+    revoked: false,
+    access,
+    botIds: ['*'],
+    fileGrants: [],
+    inventory: { capabilities: ['exec:general'] },
+  });
+  executionTools({
+    tool: (name, _description, _parameters, run) => handlers.set(name, run),
+    Type,
+    deps: {
+      execution: {
+        workers: () => [
+          computer('Laptop', false),
+          computer('Server', true),
+          computer('Old', true, 'off'),
+        ],
+        submit: (request: object) => {
+          submitted.push(request);
+          return { id: 'job-1', status: 'queued' };
+        },
+        wait: async () => undefined,
+        job: () => undefined,
+      } as never,
+      accountOf: () => 'owner',
+      vault: null,
+      store: { run: () => null },
+      trustOfRoot: () => ({}),
+      mail: { indexedJob: () => null },
+      stopEpochs: { get: () => 0 },
+      continuations: { watch() {}, defer() {} },
+    },
+  });
+  const run = (extra: object) =>
+    handlers.get('computer_run')!(
+      { computer: 'Laptop', command: 'ls', intent: 'List files', ...extra },
+      { taskId: 't' },
+      null,
+      { id: 'chat', lineage: [] },
+      { id: 'bot' },
+      { run: { id: 'run', rootRunId: 'run' }, stopEpoch: 0 },
+    );
+  await assert.rejects(
+    run({}),
+    /Laptop is offline, so nothing was started\. Online now: Server\. Use one of these/,
+  );
+  assert.deepEqual(submitted, []);
+  await assert.rejects(run({ waitIfOffline: true }), /record was deleted/);
+  assert.equal(submitted.length, 1);
+  assert.ok(!('waitIfOffline' in submitted[0]!));
 });

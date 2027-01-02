@@ -146,11 +146,14 @@ export async function resume(
     egress = [],
     botId = null,
     jobId = null,
+    home = null,
     person = false,
     ...proxy
   }: ProviderStartOptions,
 ): Promise<ProviderInfo> {
   const { workerId, local } = host.parse(id);
+  if (home !== null && (typeof home !== 'string' || !HOME.test(home)))
+    throw definitive('invalid_home');
   let hosts: string[];
   try {
     hosts = normalizeEgress(egress);
@@ -167,6 +170,7 @@ export async function resume(
       {
         id: local,
         ...personal,
+        ...(home ? { home } : {}),
         timeoutMs: host.lifetime(workerId, timeoutMs),
         ...host.zone(),
         egress: hosts,

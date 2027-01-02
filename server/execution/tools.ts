@@ -120,7 +120,7 @@ export function executionTools<Tool>({
       ),
       tool(
         'computer_run',
-        "Run one shell command on a full-access computer as the user's own account, with their PATH and installed tools. Pass workspaceId (from computer_inventory workspaces) to run inside a named workspace, or cwd for an absolute or ~/ folder. Always include intent: one short plain sentence describing what the command does. Use workspace_file when computer_inventory advertises file:read or file:list, or run plain commands such as cat, ls, git, or python3 -c '...' directly on full-access computers; avoid shell heredocs (<<) or here-strings (<<<), which trigger manual review.",
+        "Run one shell command on a full-access computer as the user's own account, with their PATH and installed tools. Pass workspaceId (from computer_inventory workspaces) to run inside a named workspace, or cwd for an absolute or ~/ folder. Always include intent: one short plain sentence describing what the command does. Use workspace_file when computer_inventory advertises file:read or file:list, or run plain commands such as cat, ls, git, or python3 -c '...' directly on full-access computers; avoid shell heredocs (<<) or here-strings (<<<), which trigger manual review. Choose a computer that computer_inventory shows online. Before you say work has started, check that the program exists there and can do that exact action (command -v, --help). Set waitIfOffline only when the work needs that one computer and can wait for it.",
         Type.Object(
           {
             computer: Type.String({ minLength: 1, maxLength: 160 }),
@@ -130,6 +130,7 @@ export function executionTools<Tool>({
             cwd: Type.Optional(Type.String({ minLength: 1, maxLength: 4096 })),
             timeoutMs: Type.Optional(Type.Integer({ minimum: 1000, maximum: 600000 })),
             dependsOn: Type.Optional(Type.Array(Type.String(), { maxItems: 8 })),
+            waitIfOffline: Type.Optional(Type.Boolean()),
           },
           { additionalProperties: false },
         ),
@@ -164,7 +165,22 @@ export function executionTools<Tool>({
             throw new Error(
               `${worker.name} hasn’t turned on general execution in its own config, so it can’t run shell commands yet.`,
             );
-          const { computer: _computer, ...rest } = args;
+          const { computer: _computer, waitIfOffline, ...rest } = args;
+          if (!worker.online && waitIfOffline !== true) {
+            const online = visible.filter(
+              (w) =>
+                w.online &&
+                w.access !== 'off' &&
+                w.inventory.capabilities?.includes('exec:general'),
+            );
+            throw new Error(
+              `${worker.name} is offline, so nothing was started. ${
+                online.length
+                  ? `Online now: ${online.map((w) => w.name).join(', ')}. Use one of these if it can do the work.`
+                  : 'No other computer that can run commands is online.'
+              } Set waitIfOffline: true only if the work needs ${worker.name} and can wait.`,
+            );
+          }
           const job = execution.submit(
             {
               ...rest,

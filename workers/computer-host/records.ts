@@ -186,7 +186,7 @@ export type CreateArgs = EgressArgs &
   };
 export type ResumeArgs = EgressArgs &
   PersonArgs &
-  IdArgs & { timeoutMs?: unknown; timezone?: unknown };
+  IdArgs & { timeoutMs?: unknown; timezone?: unknown; home?: unknown };
 export type PauseArgs = IdArgs & { workspace?: unknown };
 export type ActArgs = EgressArgs &
   PersonArgs &

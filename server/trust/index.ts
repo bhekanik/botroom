@@ -20,6 +20,7 @@ export {
   initializeStandingTaint,
   maxConfidentiality,
   setStandingTaint,
+  savedConfidentiality,
   standingTaintConfidentiality,
   standingTaintMarked,
 } from './standing-taint.ts';
@@ -44,6 +45,7 @@ export {
   CLEAN_LABEL,
   CONFIDENTIALITY,
   SINKS,
+  UNATTENDED_REASON,
   accumulateLabels,
   capabilityLive,
   capabilityLost,

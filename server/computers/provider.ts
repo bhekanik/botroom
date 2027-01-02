@@ -83,6 +83,7 @@ export type ComputerProvider = {
   runsPersonShell?(id: string | null): boolean;
   supportsPersistent?(id: string | null): boolean;
   startsPersonDesktop?(workerId: string): boolean;
+  movesHome?(workerId: string): boolean;
   containsTakeover?(id: string | null): boolean;
   contain?(id: string | null, options?: { deadline?: number }): Promise<void>;
   viewHost?(id: string | null, mode: ViewMode): string | null;

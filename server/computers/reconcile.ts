@@ -4,7 +4,7 @@ import type { PhysicalDecision } from './physical.machine.ts';
 import { recoveryCase, recoveryRow } from './recovery-cases.ts';
 import type { RecoveryCaseId, RecoveryFacts } from './recovery-cases.ts';
 import { ComputerError, text } from '../../workers/protocol/computer-actions.ts';
-import { ACTIVE, homeOf, hostOf } from './lease-state.ts';
+import { ACTIVE, homeOf, hostOf, mountedHomeOf } from './lease-state.ts';
 import { refreshPersistentWithBackoff } from './lease-maintenance.ts';
 import { adoptOrphans } from './reconcile-orphans.ts';
 import type { ComputerManager, HomeDeletionEvent } from './manager.ts';
@@ -157,7 +157,12 @@ export function forgetBot(manager: ComputerManager, botId: string) {
     text(botId, 'bot_id');
     const theirs = manager.data.computers.filter((c) => (c.botId ?? null) === botId);
     for (const c of theirs) if (c.state !== 'paused') await manager.pause(c, 'bot_deleted');
-    const homes = new Set(theirs.map((c) => homeOf(manager.data.workspaceId, botId, c.profile)));
+    const homes = new Set(
+      theirs.flatMap((c) => [
+        mountedHomeOf(manager.data.workspaceId, botId, c),
+        homeOf(manager.data.workspaceId, botId, c.profile === 'public' ? 'public' : 'general'),
+      ]),
+    );
     const home = homeOf(manager.data.workspaceId, botId);
     if (typeof manager.provider.removeHome !== 'function') {
       for (const c of theirs) c.botDeleted = true;
@@ -175,7 +180,7 @@ export function forgetBot(manager: ComputerManager, botId: string) {
           .filter(
             (c) =>
               hostOf(c) === hostId &&
-              homeOf(manager.data.workspaceId, botId, c.profile) === home &&
+              mountedHomeOf(manager.data.workspaceId, botId, c) === home &&
               c.providerId,
           )
           .map((c) => c.providerId as string);

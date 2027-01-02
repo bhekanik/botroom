@@ -10,6 +10,7 @@ import * as egressRecords from './host-egress-records.ts';
 import type { EgressCrossing, EgressDenial, EgressScope } from './host-egress-records.ts';
 import * as placement from './host-placement.ts';
 import { BROWSE_LABELS_CAPABILITY } from '../../workers/protocol/computer-browse.ts';
+import { COMPUTER_HOME_MOVE_CAPABILITY } from '../../workers/protocol/computer-files.ts';
 import { COMPUTER_HOST_CAPABILITY } from './host-placement.ts';
 
 export { COMPUTER_HOST_CAPABILITY } from './host-placement.ts';
@@ -142,6 +143,12 @@ export class WorkerHostProvider {
       (host) =>
         host.id === workerId &&
         host.inventory.capabilities.includes(COMPUTER_PERSON_DESKTOP_CAPABILITY),
+    );
+  }
+  movesHome(workerId: string): boolean {
+    return this.hosts().some(
+      (host) =>
+        host.id === workerId && host.inventory.capabilities.includes(COMPUTER_HOME_MOVE_CAPABILITY),
     );
   }
   labelsOmitTypedValues(workerId: string): boolean {

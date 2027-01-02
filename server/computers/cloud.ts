@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { ComputerManager, homeOf } from './manager.ts';
+import { ComputerManager, mountedHomeOf } from './manager.ts';
 import type {
   ComputerAction,
   ComputerConfig,
@@ -13,7 +13,7 @@ import type { ComputerAuditEntry } from './computer-access.ts';
 import type { Store } from '../store/index.ts';
 import type { CostBudgets, Costs } from '../spend/index.ts';
 import { ComputerHomeLabels } from './home-labels.ts';
-import { CLEAN_LABEL } from '../trust/index.ts';
+import { CLEAN_LABEL, normalizeLabel, savedConfidentiality } from '../trust/index.ts';
 import { E2BProvider } from './e2b.ts';
 import { PrivateRanges } from './private-ranges.ts';
 import { ComputerStills } from './stills.ts';
@@ -215,11 +215,11 @@ export class Cloud {
     if (changed) this.manager.save();
   }
   ownerOf: (botId: string) => string | null = () => null;
-  homeKey(computer: Pick<ComputerRecord, 'id' | 'botId' | 'profile'>): string {
-    return homeOf(this.manager.data.workspaceId, computer.botId ?? computer.id, computer.profile);
+  homeKey(computer: Pick<ComputerRecord, 'id' | 'botId' | 'profile' | 'home'>): string {
+    return mountedHomeOf(this.manager.data.workspaceId, computer.botId ?? computer.id, computer);
   }
   labelHome(
-    computer: Pick<ComputerRecord, 'id' | 'botId' | 'profile'>,
+    computer: Pick<ComputerRecord, 'id' | 'botId' | 'profile' | 'home'>,
     jobId: string,
     extra: HomeLabel = CLEAN_LABEL,
     inherit = true,
@@ -228,10 +228,11 @@ export class Cloud {
       | Pick<BindingRow, 'chatId'>
       | undefined;
     const run = binding ? this.store.run(binding.chatId) : null;
-    this.homeLabels.join(
-      this.homeKey(computer),
-      this.store.requestLabels(run?.rootRunId) ?? CLEAN_LABEL,
-    );
+    const writer = this.store.requestLabels(run?.rootRunId) ?? CLEAN_LABEL;
+    this.homeLabels.join(this.homeKey(computer), {
+      ...writer,
+      confidentiality: savedConfidentiality(normalizeLabel(writer).confidentiality),
+    });
     const joined = this.homeLabels.join(this.homeKey(computer), extra);
     if (
       inherit &&

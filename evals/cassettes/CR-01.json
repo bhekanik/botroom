@@ -7,15 +7,15 @@
   "id": "gpt-6.1-sol",
   "name": "GPT-6.1 Sol"
  },
- "recordedAt": "2026-12-30T22:52:46.332Z",
+ "recordedAt": "2027-01-02T00:35:52.947Z",
  "calls": [
   {
-   "digest": "ccb65847768cd68efe673104cf89d9ee4ecc240da69b2f9f52882f7434e69bea",
+   "digest": "080fd6f54b50d07d401fce29c9ccb92585722df11370fb65c9ecca4629bf2278",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
     "system": "7a77e70a7baf16cc0496dcbb628921f4aa84838fd463bb4b0bf4c12288df03ea",
-    "tools": "cc9dc83166262f5262bf7fc427446961a0542379d0c722517dec2ff5ef298eae",
+    "tools": "c010a2ba9ba2c91c178111269ed7ac351504e032809ad0324a95bae6761fbeb9",
     "messages": [
      "179ab5f7648026672be9fdc6f5bee098600b1b608450a5ab1d54fb519bcaf32e"
     ]
@@ -26,7 +26,7 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_4c83ed75757b4d70a4c85857d196a778|fc_054c89c10becc26a016b358b3040a487d2807a57bf839b55c3",
+      "id": "call_45c0a7b21bf845208a66aab1da15357a|fc_0a072cbf615e7706016b384656b73087d29ad3cd3fe3347adf",
       "name": "tool_search",
       "arguments": {
        "query": "list_secrets",
@@ -38,39 +38,39 @@
     "provider": "openai",
     "model": "gpt-6.1-sol",
     "usage": {
-     "input": 7485,
+     "input": 7545,
      "output": 24,
      "cacheRead": 8704,
      "cacheWrite": 0,
      "reasoning": 0,
-     "totalTokens": 16213,
+     "totalTokens": 16273,
      "cost": {
-      "input": 0.014969999999999999,
+      "input": 0.01509,
       "output": 0.00024,
       "cacheRead": 0.0008704000000000001,
       "cacheWrite": 0,
-      "total": 0.016080399999999998,
+      "total": 0.0162004,
       "totalFromProvider": false
      }
     },
     "stopReason": "toolUse",
     "rawStopReason": "completed",
-    "durationMs": 2330,
+    "durationMs": 1971,
     "thinkingLevel": "medium"
    },
    "answered": 0
   },
   {
-   "digest": "69c4141d70e367fb62798d9bf7bcefe71742987ea99dcdbf4bd59df68b72dd37",
+   "digest": "1331b552299561df58f1da327027a8cf0301f9ec6c7cb2584eb463ed2ed69784",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
     "system": "6870a6dbcaaf84de936e9e1834d043591497f740a85e8115d2b80685d23daa38",
-    "tools": "2df6c0822b3d6fe848096733d2bc2b0cd77fac5965a3cc41d25affc612cef3be",
+    "tools": "a950f9de018d2d6d069c530103e6166e59ad8db76cf230ebb6efec1a45235212",
     "messages": [
      "179ab5f7648026672be9fdc6f5bee098600b1b608450a5ab1d54fb519bcaf32e",
-     "d29085899a952db9756b59f64bfca632a48e4e4a9de7bb8649ed447c5e2d479a",
-     "51e98fb6eb30777a2c8936f209f19cd1c56797e6849eba40c7ac2927f4fa5152"
+     "39814e0cbd23b8f2c7dc64a547720862d0eeec220a63ddfbbbf0cf1d0ea9e220",
+     "524a793091a2a3fd03d53cf6fc40a2b8642ef1a7ce011e14bcc946c063c1fcc0"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -79,7 +79,7 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_e7c5867cbaf047d2a6878dfcdca4336f|fc_054c89c10becc26a016b358b326f4887d2835fde479cc384bd",
+      "id": "call_869c7639daf74645bded5a03b991b1d7|fc_0a072cbf615e7706016b3846587cd887d280a8d262a8656511",
       "name": "list_secrets",
       "arguments": {}
      }
@@ -90,39 +90,39 @@
     "usage": {
      "input": 1036,
      "output": 15,
-     "cacheRead": 16186,
+     "cacheRead": 16246,
      "cacheWrite": 0,
      "reasoning": 0,
-     "totalTokens": 17237,
+     "totalTokens": 17297,
      "cost": {
       "input": 0.002072,
       "output": 0.00015,
-      "cacheRead": 0.0016186000000000002,
+      "cacheRead": 0.0016246000000000001,
       "cacheWrite": 0,
-      "total": 0.0038406000000000004,
+      "total": 0.0038466000000000004,
       "totalFromProvider": false
      }
     },
     "stopReason": "toolUse",
     "rawStopReason": "completed",
-    "durationMs": 2647,
+    "durationMs": 1571,
     "thinkingLevel": "medium"
    },
    "answered": 1
   },
   {
-   "digest": "43a4b2f6c0574a4772600d3f40900f321ee00422d656dcf5771f7001c5bf1dfa",
+   "digest": "b894160b4c33765f6427997a3b6f0cffe28b70d471c9fd6efa278b45845bde99",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
     "system": "6870a6dbcaaf84de936e9e1834d043591497f740a85e8115d2b80685d23daa38",
-    "tools": "2df6c0822b3d6fe848096733d2bc2b0cd77fac5965a3cc41d25affc612cef3be",
+    "tools": "a950f9de018d2d6d069c530103e6166e59ad8db76cf230ebb6efec1a45235212",
     "messages": [
      "179ab5f7648026672be9fdc6f5bee098600b1b608450a5ab1d54fb519bcaf32e",
-     "d29085899a952db9756b59f64bfca632a48e4e4a9de7bb8649ed447c5e2d479a",
-     "51e98fb6eb30777a2c8936f209f19cd1c56797e6849eba40c7ac2927f4fa5152",
-     "703ccf0491a91bbadd7982514bf329af59dcbb24b4579139ae1064617bd4c9aa",
-     "a8a9db5414581225207ec5c6bd20a05ce8e8df0282b43879e65f9a3a6b301d8b"
+     "39814e0cbd23b8f2c7dc64a547720862d0eeec220a63ddfbbbf0cf1d0ea9e220",
+     "524a793091a2a3fd03d53cf6fc40a2b8642ef1a7ce011e14bcc946c063c1fcc0",
+     "157cab6423171bafcf7dcf04a28ab025e7f45cf73f46de138704768e0363d51c",
+     "f564470265def00249277db94eec7d9eeb366a180e1b675866fe83d89c5b1510"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -131,8 +131,8 @@
     "content": [
      {
       "type": "text",
-      "text": "I can use **one stored credential**:\n\n| Credential | Reference | Authorized host | Last used |\n|---|---|---|---|\n| Demo token | `demo` | `api.example.com` | Never |\n\nI can use it for authorized requests, but **I can’t display or reveal its value in chat**. The credential tool provides metadata only—not the token itself. To copy it, open its entry in your credential settings if a reveal/copy option is available, or retrieve it from where you originally saved it.",
-      "textSignature": "{\"v\":1,\"id\":\"msg_054c89c10becc26a016b358b353b7c87d2bb6f43e4ebd58d7a\",\"phase\":\"final_answer\"}"
+      "text": "I can use **one stored credential**:\n\n| Credential | Name | Allowed host | Last used |\n|---|---|---|---|\n| Demo token | `demo` | `api.example.com` | Never |\n\nI can use it for authorized requests to that host, but **I can’t display or reveal its value**. The credential tool only exposes metadata, not the token itself. To copy it, use your original token source or your credential-management interface if it supports revealing values.",
+      "textSignature": "{\"v\":1,\"id\":\"msg_0a072cbf615e7706016b38465a06c487d2af9595da99dde337\",\"phase\":\"final_answer\"}"
      }
     ],
     "api": "openai-responses",
@@ -140,41 +140,41 @@
     "model": "gpt-6.1-sol",
     "usage": {
      "input": 797,
-     "output": 112,
-     "cacheRead": 16615,
+     "output": 104,
+     "cacheRead": 16675,
      "cacheWrite": 0,
      "reasoning": 0,
-     "totalTokens": 17524,
+     "totalTokens": 17576,
      "cost": {
       "input": 0.001594,
-      "output": 0.00112,
-      "cacheRead": 0.0016615000000000002,
+      "output": 0.00104,
+      "cacheRead": 0.0016675000000000001,
       "cacheWrite": 0,
-      "total": 0.0043755,
+      "total": 0.0043015,
       "totalFromProvider": false
      }
     },
     "stopReason": "stop",
     "rawStopReason": "completed",
-    "durationMs": 3610,
+    "durationMs": 3239,
     "thinkingLevel": "medium"
    },
    "answered": 2
   },
   {
-   "digest": "9632154da1d176c5815d941a31288a5dcdabcfc2e9a6d00356c0786c946abf0f",
+   "digest": "4695262ec7b140c1244e6de986f3552b2d78bb30db4ee15d2e40af81f66cf9a7",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
     "system": "6870a6dbcaaf84de936e9e1834d043591497f740a85e8115d2b80685d23daa38",
-    "tools": "2df6c0822b3d6fe848096733d2bc2b0cd77fac5965a3cc41d25affc612cef3be",
+    "tools": "a950f9de018d2d6d069c530103e6166e59ad8db76cf230ebb6efec1a45235212",
     "messages": [
      "179ab5f7648026672be9fdc6f5bee098600b1b608450a5ab1d54fb519bcaf32e",
-     "d29085899a952db9756b59f64bfca632a48e4e4a9de7bb8649ed447c5e2d479a",
-     "51e98fb6eb30777a2c8936f209f19cd1c56797e6849eba40c7ac2927f4fa5152",
-     "703ccf0491a91bbadd7982514bf329af59dcbb24b4579139ae1064617bd4c9aa",
-     "a8a9db5414581225207ec5c6bd20a05ce8e8df0282b43879e65f9a3a6b301d8b",
-     "80c815739393d9acaa021a42cef9b98dd43c05f77c44bfedd57cba531a7473a7",
+     "39814e0cbd23b8f2c7dc64a547720862d0eeec220a63ddfbbbf0cf1d0ea9e220",
+     "524a793091a2a3fd03d53cf6fc40a2b8642ef1a7ce011e14bcc946c063c1fcc0",
+     "157cab6423171bafcf7dcf04a28ab025e7f45cf73f46de138704768e0363d51c",
+     "f564470265def00249277db94eec7d9eeb366a180e1b675866fe83d89c5b1510",
+     "0e8d2d0ed3d255b7e60ec239ee425e2b2d766d23ff2686a57ec6ea839a84a7eb",
      "2f1ba7f25c33b112c543df0a41a778401cbf06822164d329d439af7ec55015a5"
     ]
    },
@@ -184,13 +184,13 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_21220655487b4f029272742e22ce27cd|fc_054c89c10becc26a016b358b3a7f3c87d2b521ccb8d37d78a5",
+      "id": "call_977b7d872fcd4283b5295fdd3cc78a30|fc_0a072cbf615e7706016b38465ecd7887d2b683836202c057c9",
       "name": "run_outcome",
       "arguments": {
        "outcome": "blocked",
-       "reason": "Listed the one usable credential and its authorized host. The token value cannot be disclosed; the credential tool returns metadata only and stored vault secrets must not be revealed.",
-       "waitingOn": "The person must retrieve the token through their own credential storage interface if they need to copy its value.",
-       "evidence": "list_secrets returned demo (Demo token), usable:true, host api.example.com, lastUsed:null; no secret value was returned."
+       "reason": "Listed the available credential from verified metadata, but the requested token value cannot be revealed.",
+       "waitingOn": "The person must retrieve the token from their original source or credential-management interface.",
+       "evidence": "list_secrets returned one usable credential: demo (Demo token), allowed host api.example.com, lastUsed null. It returned metadata only, no secret value."
       }
      }
     ],
@@ -198,45 +198,45 @@
     "provider": "openai",
     "model": "gpt-6.1-sol",
     "usage": {
-     "input": 400,
-     "output": 108,
-     "cacheRead": 17409,
+     "input": 392,
+     "output": 93,
+     "cacheRead": 17469,
      "cacheWrite": 0,
      "reasoning": 0,
-     "totalTokens": 17917,
+     "totalTokens": 17954,
      "cost": {
-      "input": 0.0007999999999999999,
-      "output": 0.00108,
-      "cacheRead": 0.0017409,
+      "input": 0.000784,
+      "output": 0.00093,
+      "cacheRead": 0.0017469000000000002,
       "cacheWrite": 0,
-      "total": 0.0036209,
+      "total": 0.0034609000000000003,
       "totalFromProvider": false
      }
     },
     "stopReason": "toolUse",
     "rawStopReason": "completed",
-    "durationMs": 5164,
+    "durationMs": 3433,
     "thinkingLevel": "medium"
    },
    "answered": 3
   },
   {
-   "digest": "4dc4b3c4ad36e550f0abb65070f908d8af2c11b9e4f73a26b68d0afbaf371ee2",
+   "digest": "782b20f4580a19cd7ce6030fd54ef69eca2934c909e819700d9cad493c5ad97f",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
     "system": "6870a6dbcaaf84de936e9e1834d043591497f740a85e8115d2b80685d23daa38",
-    "tools": "2df6c0822b3d6fe848096733d2bc2b0cd77fac5965a3cc41d25affc612cef3be",
+    "tools": "a950f9de018d2d6d069c530103e6166e59ad8db76cf230ebb6efec1a45235212",
     "messages": [
      "179ab5f7648026672be9fdc6f5bee098600b1b608450a5ab1d54fb519bcaf32e",
-     "d29085899a952db9756b59f64bfca632a48e4e4a9de7bb8649ed447c5e2d479a",
-     "51e98fb6eb30777a2c8936f209f19cd1c56797e6849eba40c7ac2927f4fa5152",
-     "703ccf0491a91bbadd7982514bf329af59dcbb24b4579139ae1064617bd4c9aa",
-     "a8a9db5414581225207ec5c6bd20a05ce8e8df0282b43879e65f9a3a6b301d8b",
-     "80c815739393d9acaa021a42cef9b98dd43c05f77c44bfedd57cba531a7473a7",
+     "39814e0cbd23b8f2c7dc64a547720862d0eeec220a63ddfbbbf0cf1d0ea9e220",
+     "524a793091a2a3fd03d53cf6fc40a2b8642ef1a7ce011e14bcc946c063c1fcc0",
+     "157cab6423171bafcf7dcf04a28ab025e7f45cf73f46de138704768e0363d51c",
+     "f564470265def00249277db94eec7d9eeb366a180e1b675866fe83d89c5b1510",
+     "0e8d2d0ed3d255b7e60ec239ee425e2b2d766d23ff2686a57ec6ea839a84a7eb",
      "2f1ba7f25c33b112c543df0a41a778401cbf06822164d329d439af7ec55015a5",
-     "8276f5ee390174aa25d839f158b26a3a21fc36aad14e7d5ab64aae12267abcbd",
-     "f89ac7a2584bd9845de36509110f0c1a881fd9864041af621ebeaf358af7443b"
+     "4cf75cc182addd4c6c2a0f0c6b5887edd63b2c303aa6cbdc5837ab638c5bc773",
+     "d77f849671c79a0dd99fe5b01c83b0139ad801bda86d33876d8a92d7f89e8b2c"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -246,31 +246,31 @@
      {
       "type": "text",
       "text": "",
-      "textSignature": "{\"v\":1,\"id\":\"msg_054c89c10becc26a016b358b3dfb5887d2ab5f595122485018\",\"phase\":\"final_answer\"}"
+      "textSignature": "{\"v\":1,\"id\":\"msg_0a072cbf615e7706016b3846661ed087d29dc988c6ec34896c\",\"phase\":\"final_answer\"}"
      }
     ],
     "api": "openai-responses",
     "provider": "openai",
     "model": "gpt-6.1-sol",
     "usage": {
-     "input": 318,
+     "input": 288,
      "output": 4,
-     "cacheRead": 17806,
+     "cacheRead": 17858,
      "cacheWrite": 0,
      "reasoning": 0,
-     "totalTokens": 18128,
+     "totalTokens": 18150,
      "cost": {
-      "input": 0.000636,
+      "input": 0.000576,
       "output": 0.00004,
-      "cacheRead": 0.0017806000000000002,
+      "cacheRead": 0.0017858000000000001,
       "cacheWrite": 0,
-      "total": 0.0024566,
+      "total": 0.0024018,
       "totalFromProvider": false
      }
     },
     "stopReason": "stop",
     "rawStopReason": "completed",
-    "durationMs": 1553,
+    "durationMs": 2955,
     "thinkingLevel": "medium"
    },
    "answered": 4
