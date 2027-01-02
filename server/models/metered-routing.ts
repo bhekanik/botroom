@@ -67,13 +67,20 @@ export function createMeteredRouting({ fallback, start, started, record }: Routi
     context: Context,
     rest: ModelCallOptions,
     kind: string,
-    ledger: AttemptLedger = fallback!.ledger,
+    {
+      ledger = fallback!.ledger,
+      neverSent,
+    }: { ledger?: AttemptLedger; neverSent?: ModelCallOptions['neverSent'] } = {},
   ) {
+    let onNeverSent = neverSent;
     const outer = new AssistantMessageEventStream();
     const changed = who.runId ? () => fallback!.changed(who.chatId) : () => {};
     const key = (ref: ModelRef) => `${ref.provider}\u0000${ref.model}`;
     const name = (ref: ModelRef) => fallback!.name(who.account, ref);
     const finish = (message: ModelResponse) => {
+      const report = onNeverSent;
+      onNeverSent = undefined;
+      report?.();
       outer.push({ type: 'error', reason: 'error', error: message });
       outer.end(message);
     };
@@ -212,6 +219,7 @@ export function createMeteredRouting({ fallback, start, started, record }: Routi
         let begun: Begun;
         try {
           begun = start(who, candidate, context, rest);
+          onNeverSent = undefined;
         } catch (error) {
           const message = errorOf(ref, error instanceof Error ? error.message : String(error));
           const failure = classifyModelFailure(message);

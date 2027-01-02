@@ -56,7 +56,29 @@ test('an uncertain request stays uncertain with its first time, and nothing here
     tick();
     assert.throws(() => guard.claim(['run'], identity), RequestOutcomeUnknown);
     assert.equal(rows(db)[0]!.uncertainAt, first);
+    guard.withdraw(['run'], identity);
     assert.equal(guard.hasUncertainty('run'), true);
+  } finally {
+    db.close();
+  }
+});
+
+test('a request that never left is withdrawn alone, and the run can send it again', () => {
+  const db = new DatabaseSync(':memory:');
+  try {
+    const guard = new RequestDispatches(db, () => true);
+    guard.claim(['run', 'other'], { ...identity, taskId: 41 });
+    guard.claim(['run'], identity);
+    guard.withdraw(['run'], identity);
+    assert.deepEqual(
+      rows(db).map((r) => [r.runId, JSON.parse(r.requestKey)[2]]),
+      [
+        ['run', '41'],
+        ['other', '41'],
+      ],
+    );
+    guard.claim(['run'], identity);
+    assert.equal(guard.hasUncertainty('run'), false);
   } finally {
     db.close();
   }

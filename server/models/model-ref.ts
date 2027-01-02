@@ -16,6 +16,7 @@ export type ModelResponse = AssistantMessage;
 export type ModelCallOptions = SimpleStreamOptions & {
   costKind?: string;
   assertCurrent?: () => void;
+  neverSent?: () => void;
 };
 export type ModelSet = {
   getModel(provider: string, id: string | null | undefined): PiModel | undefined;

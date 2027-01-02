@@ -161,7 +161,7 @@ The journal is the record and Pi's transcript is a view of it ([06](06-the-conve
 | `application_operation_receipts` | `(account,operationId)` PK, `operation`, `targetId`, `payloadHash`, `status`, `outcome` and `reasonCode` (nullable; written when the receipt completes, from the closed lists in [27](27-doctor-observability-and-evals.md), D-958), `result`, `created`, `updated` — STRICT | `(operation,targetId)` | `server/application/receipts.ts` |
 | `operation_request_dispatches` | `(runId, requestKey)` PK, `createdAt`, `uncertainAt` — STRICT; `requestKey` is the JSON array `[kind, version, taskId, phase, compacted, …]` | PK | `server/application/request-dispatches.ts` |
 
-These four tables are the reason a dropped response is recoverable. The identity row is kept forever and holds exactly `(account, operationId)`: deletion removes every reference but not the identity, so a replay cannot become a second effect (D-052). The dispatch claim records that a paid provider request may have left, keyed without restart counters or request-only prompt text, so recovery does not mistake a retry for a new request (D-050).
+These four tables are the reason a dropped response is recoverable. The identity row is kept forever and holds exactly `(account, operationId)`: deletion removes every reference but not the identity, so a replay cannot become a second effect (D-052). The dispatch claim records that a paid provider request may have left, keyed without restart counters or request-only prompt text, so recovery does not mistake a retry for a new request (D-050). When every model route is refused before it opens a stream, the claim is withdrawn, because nothing left (D-1299).
 
 ### Work, goals, watches and schedules
 
@@ -459,7 +459,7 @@ A repeated request returns the first answer; a repeated request with different c
 | Message submit | `runs` unique `(chatId, requestId)` + `input_receipts` unique `(chatId, requestId)` | returns the same run and receipt; the token replays the Pi submission |
 | Steering | `steering_receipts` unique `(chatId, requestId)` | replays the stored submission, never sends twice |
 | v1 operation | `chat_operation_identities` + `chat_operation_references` (chat submit, dream) or `application_operation_receipts` (approval, stop), keyed `(account, operationId)` | returns the original receipt; a different `payloadHash` is `idempotency_conflict` |
-| Provider dispatch | `operation_request_dispatches` claimed key | refused and latched `unknown`, never re-dispatched into a duplicate effect |
+| Provider dispatch | `operation_request_dispatches` claimed key | refused and latched `unknown`, never re-dispatched into a duplicate effect. A request refused before it was sent has no claim (D-1299) |
 | Approval card | `policy_cards.requestKey` + fingerprint | same fingerprint returns the card; a changed action is "Changed action requires a fresh review" |
 | Card decision | `policy_outcomes` per card | an identical answer returns the record and applies nothing |
 | Execution job | `execution_jobs.requestKey` | returns the existing job; the worker returns its stored receipt |
