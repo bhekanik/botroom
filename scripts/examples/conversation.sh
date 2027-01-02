@@ -75,6 +75,15 @@ wait_for() {
   done
   waited=$((SECONDS - started))
 }
+# expect_success WHAT: stops with the reason in the transcript when the operation just waited for did not succeed.
+expect_success() {
+  local execution reason
+  execution=$(jq -r '.data.execution' "$work/body")
+  [ "$execution" != succeeded ] || return 0
+  call GET "/api/v1/chats/$chat/transcript" 200
+  reason=$(jq -r '[.data.entries[].model[]? | select(.role == "assistant") | .errorMessage // empty] | last // empty' "$work/body")
+  fail "$1 ended as $execution${reason:+: $reason}"
+}
 # last_reply [VIEW]: the bot's last words in the transcript, which is where a client reads a conversation. A person reads the default view;
 # the state read below is every entry, so the comparison asks for view=all.
 last_reply() {
@@ -95,7 +104,7 @@ say "repeated: the same operation is the same run, so a lost answer is safe to a
 
 # 6. Wait for the reply by asking the operation, then read it from the transcript.
 wait_for "$op"
-[ "$(jq -r '.data.execution' "$work/body")" = succeeded ] || fail "the run ended as $(jq -r '.data.execution' "$work/body")."
+expect_success "the run"
 reply=$(last_reply)
 [ -n "$reply" ] || fail "the run succeeded but the transcript holds no reply."
 say "reply: after ${waited}s: \"$(printf '%s' "$reply" | tr '\n' ' ' | cut -c1-80)\"."
@@ -113,7 +122,7 @@ say "upload: notes.txt is $resource."
 op=$(uuid); echo "$op" >"$work/operation"
 json POST "/api/v1/chats/$chat/messages" 202 "$(jq -nc --arg o "$op" --arg a "$attachment" '{operationId: $o, text: "What is the codeword in the attached file? Answer with the codeword only.", attachmentIds: [$a]}')"
 wait_for "$op"
-[ "$(jq -r '.data.execution' "$work/body")" = succeeded ] || fail "the run about the file ended as $(jq -r '.data.execution' "$work/body")."
+expect_success "the run about the file"
 reply=$(last_reply)
 case "$reply" in *"$codeword"*) ;; *) fail "the reply did not name the codeword $codeword: \"$reply\"." ;; esac
 say "file: the bot read it and answered with $codeword."

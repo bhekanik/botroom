@@ -300,6 +300,39 @@ test('a sealed input guard survives route discovery and never reaches a provider
   );
 });
 
+test('loop: a request is reported as never sent only when no route opened a stream', async () => {
+  const REFUSED = 'Your overall monthly limit of $1.00 is used up.';
+  const turn = async (fail: NonNullable<Parameters<typeof loop>[0]>['fail'], stop = false) => {
+    let neverSent = 0;
+    const h = loop({ routes: [CODEX], fail });
+    const result = await h.call(undefined, {
+      neverSent: () => neverSent++,
+      ...(stop ? { signal: AbortSignal.abort() } : {}),
+    });
+    return { neverSent, calls: h.calls.length, stopReason: result.stopReason };
+  };
+  assert.deepEqual(
+    await turn((_model, n, options) => {
+      assert.equal(Object.hasOwn(options, 'neverSent'), false);
+      if (n > 1) throw new Error(REFUSED);
+      return OUT_OF_QUOTA;
+    }),
+    { neverSent: 0, calls: 2, stopReason: 'error' },
+    'the first route may have run, so a refusal on the second settles nothing',
+  );
+  assert.deepEqual(
+    await turn(() => {
+      throw new Error(REFUSED);
+    }),
+    { neverSent: 1, calls: 2, stopReason: 'error' },
+  );
+  assert.deepEqual(await turn(() => OUT_OF_QUOTA, true), {
+    neverSent: 1,
+    calls: 0,
+    stopReason: 'aborted',
+  });
+});
+
 test('loop: one turn sends at most six requests, however many routes the model has, and records why it stopped', async () => {
   const many = Array.from({ length: 7 }, (_, i) => ({
     provider: `route-${i}`,

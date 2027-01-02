@@ -246,7 +246,7 @@ export function meteredModels<Models extends ModelSet>(
     (baseKind: string) =>
     (model: PiModel, context: Context, options: ModelCallOptions = {}) =>
       lazyStream(model, async () => {
-        const { apiKey: _caller, costKind, assertCurrent, ...rest } = options ?? {};
+        const { apiKey: _caller, costKind, assertCurrent, neverSent, ...rest } = options ?? {};
         const kind =
           baseKind === 'conversation' && costKind === 'attachment_reading' ? costKind : baseKind;
         const chatId = chatOf(rest.sessionId);
@@ -267,8 +267,15 @@ export function meteredModels<Models extends ModelSet>(
           turn
             ? reviewResearch(turn, stream, model, utility(who, 'conversation'), rest.signal)
             : stream;
-        if (fallback && who?.runId) return checked(routed(who, model, context, callRest, kind));
-        const begun = start(who, model, context, callRest);
+        if (fallback && who?.runId)
+          return checked(routed(who, model, context, callRest, kind, { neverSent }));
+        let begun: Begun;
+        try {
+          begun = start(who, model, context, callRest);
+        } catch (error) {
+          neverSent?.();
+          throw error;
+        }
         started(who, begun.model, kind);
         void begun.stream.result().then(
           (message) => record(who, begun, message, kind),
@@ -307,8 +314,10 @@ export function meteredModels<Models extends ModelSet>(
         }
         const rows: Attempt[] = [];
         return routed(job as Requester, model, context, rest, kind, {
-          attempts: () => rows.slice(),
-          record: (_runId, row) => rows.push({ failure: null, ...row }),
+          ledger: {
+            attempts: () => rows.slice(),
+            record: (_runId, row) => rows.push({ failure: null, ...row }),
+          },
         });
       });
     },

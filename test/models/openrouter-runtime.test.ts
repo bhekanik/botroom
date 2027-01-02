@@ -469,3 +469,38 @@ test('a newly released OpenRouter model absent from pi’s static catalog shows 
     cacheWrite: 0.083333,
   });
 });
+
+test('a request the monthly limit refused is a failure with its reason, not an unknown outcome', async (t) => {
+  const h = await household(t);
+  await h.owner.post('/api/v1/providers/openrouter/key', { key: KEY_A });
+  await h.owner.get('/api/state');
+  const bot = h.runtime.createBot({ name: 'Router' });
+  await h.owner.post('/api/v1/preferences/change', {
+    botId: bot.id,
+    setting: 'model',
+    value: { provider: 'openrouter', model: SONNET },
+  });
+  const chat = await h.runtime.createChat(bot.id, '', null, 'owner');
+  const ask = async () => {
+    const operationId = randomUUID();
+    const sent = await h.owner.post(`/api/v1/chats/${chat.id}/messages`, {
+      operationId,
+      text: 'Say hello.',
+    });
+    assert.equal(sent.status, 202);
+    for (;;) {
+      const receipt = (await h.owner.get(`/api/v1/operations/${operationId}`)).data;
+      if (!['queued', 'running'].includes(receipt.execution)) return receipt;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+  };
+  h.runtime.budgets.setOverall('owner', 0.01);
+  const refused = await ask();
+  const transcript = await h.owner.raw(`/api/v1/chats/${chat.id}/transcript`);
+  assert.equal(routerCalls(h.calls).length, 0);
+  assert.equal(refused.execution, 'failed');
+  assert.match(transcript, /overall monthly limit of \$0\.01 is used up/);
+
+  h.runtime.budgets.setOverall('owner', null);
+  assert.equal((await ask()).execution, 'succeeded');
+});

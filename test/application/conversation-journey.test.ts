@@ -24,7 +24,7 @@ const have = ['bash', 'curl', 'jq'].every(
 const ownerLogin = 'owner@example.test',
   password = 'only-a-test-password-9274';
 
-async function coordinator(t: TestContext) {
+async function coordinator(t: TestContext, models = scripted()) {
   const dir = await mkdtemp(join(tmpdir(), 'botroom-journey-'));
   const listener = createServer();
   let runtime: Awaited<ReturnType<typeof createRuntime>> | undefined,
@@ -42,7 +42,7 @@ async function coordinator(t: TestContext) {
   await once(listener, 'listening');
   const origin = `http://127.0.0.1:${(listener.address() as AddressInfo).port}`;
   runtime = await createRuntime(dir, {
-    models: scripted(),
+    models,
     modelChoices: [{ provider: 'openai', id: 'gpt-4.1', name: 'Scripted' }],
   });
   access = await createAccess({
@@ -109,5 +109,30 @@ test(
       [],
       'the one-hour token is revoked',
     );
+  },
+);
+
+test(
+  'a refused model request fails the journey with the reason a person would see',
+  { skip: !have && 'needs bash, curl and jq', timeout: 120_000 },
+  async (t) => {
+    const models = scripted();
+    models.streamSimple = () => {
+      throw new Error('Your overall monthly limit of $1.00 is used up.');
+    };
+    const c = await coordinator(t, models);
+    const result = await runConversationJourney({
+      botModel: { provider: 'openai', model: 'gpt-4.1' },
+      origin: c.origin,
+      email: ownerLogin,
+      password,
+      script,
+    });
+    assert.equal(result.status, 'failed');
+    assert.match(
+      result.reason!,
+      /the run ended as failed: .*overall monthly limit of \$1\.00 is used up/,
+    );
+    assert.deepEqual(result.cleanup, []);
   },
 );
