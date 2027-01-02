@@ -8,7 +8,7 @@ A bot computer is the only place in Botroom where a bot touches a rendered page.
 
 The shape is four lines:
 
-- A persistent Chrome and desktop within each bot’s home, never shared across bots (D-380). D-755 gives public work a separate home from controlled work.
+- A persistent Chrome and desktop within each bot’s home, never shared across bots (D-380). Public, general and protected work each have a separate home (D-755, D-1308).
 - The bot supplies one of six browser operations. The host generates the script for that step (D-1000).
 - The person watches through a viewer in Botroom and may take control. The viewer is evidence and a takeover surface, never the place a crossing is approved (D-381, D-317).
 - Credential work happens on a `protected` computer with no shell and no raw typing, and the value is substituted at dispatch (D-308).

@@ -5,7 +5,7 @@ import { decidePhysical } from './physical.machine.ts';
 import type { PhysicalDecision } from './physical.machine.ts';
 import { recoveryCase, recoveryPermits } from './recovery-cases.ts';
 import { ComputerError, text, validateProfile } from '../../workers/protocol/computer-actions.ts';
-import { ACTIVE, HARD_LIMIT, MINUTE, homeOf, hostOf } from './lease-state.ts';
+import { ACTIVE, HARD_LIMIT, MINUTE, homeOf, mountedHomeOf, hostOf } from './lease-state.ts';
 import type { AcquirePolicy, ComputerManager } from './manager.ts';
 import type { Placement, ProviderInfo, ProviderPlace, ProviderReady } from './provider.ts';
 import type {
@@ -185,14 +185,14 @@ export function acquire(
     );
     const busy = mine.find((item) => item.lease) ?? null;
     const primaryBusy = !!busy;
+    const targetHome = homeOf(manager.data.workspaceId, botId, job.profile);
     if (!primaryBusy && botId) {
-      const targetHome = homeOf(manager.data.workspaceId, botId, job.profile);
       const sharedPeers = manager.data.computers.filter(
         (item) =>
           item.role === 'primary' &&
           (item.botId ?? null) === botId &&
           (item.profile ?? 'general') !== (job.profile ?? 'general') &&
-          homeOf(manager.data.workspaceId, botId, item.profile) === targetHome &&
+          mountedHomeOf(manager.data.workspaceId, botId, item) === targetHome &&
           ACTIVE.has(item.state),
       );
       for (const peer of sharedPeers) {
@@ -279,6 +279,10 @@ export function acquire(
     if (job.person && typeof manager.provider.startsPersonDesktop !== 'function')
       return manager.wait(job, 'person_desktop_update_required');
     const creating = !c || primaryBusy;
+    const moving =
+      !creating && !!placement && mountedHomeOf(manager.data.workspaceId, botId, c) !== targetHome;
+    if (moving && manager.provider.movesHome?.(placement!.hostId) !== true)
+      return manager.wait(job, 'computer_home_move_update_required');
     if (creating) {
       c = {
         id: randomUUID(),
@@ -295,6 +299,7 @@ export function acquire(
         lease: null,
         botId,
         hostId: primaryBusy ? null : (placement?.hostId ?? null),
+        ...(botId ? { home: targetHome } : {}),
       } as ComputerRecord;
       manager.data.computers.push(c);
     } else if (decidePhysical(c, { type: 'resume' }).disposition !== 'applied')
@@ -329,12 +334,11 @@ export function acquire(
         botId && typeof manager.provider.place === 'function'
           ? {
               hostId: c.hostId,
-              egressHome: homeOf(manager.data.workspaceId, botId, job.profile),
-              ...(c.role === 'primary'
-                ? { home: homeOf(manager.data.workspaceId, botId, job.profile) }
-                : {}),
+              egressHome: targetHome,
+              ...(c.role === 'primary' ? { home: targetHome } : {}),
             }
           : {};
+      const resumeOptions = moving ? { ...options, home: targetHome } : options;
       const info = (
         creating
           ? await manager.authorizedCall(
@@ -357,7 +361,7 @@ export function acquire(
           : await manager.authorizedCall(
               jobId,
               'acquire',
-              () => manager.provider.resume(c.providerId, options),
+              () => manager.provider.resume(c.providerId, resumeOptions),
               c.hardDeadline,
             )
       ) as ProviderInfo;
@@ -373,7 +377,12 @@ export function acquire(
         c.identityMismatch = true;
         throw new ComputerError('provider_identity_mismatch');
       }
-      manager.onHomeReady(c, creating && info.freshHome === true);
+      if (moving) {
+        if (info.home !== targetHome) throw new ComputerError('computer_home_move_unconfirmed');
+        c.home = targetHome;
+        manager.save();
+      }
+      manager.onHomeReady(c, (creating || moving) && info.freshHome === true);
       await manager.authorizedCall(
         jobId,
         'acquire',

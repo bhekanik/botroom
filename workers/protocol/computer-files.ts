@@ -5,6 +5,7 @@ export const COMPUTER_FILE_RESULT_BYTES = Math.ceil(COMPUTER_FILE_BYTES / 3) * 4
 export const PERSONAL_PROFILE_CAPABILITY = 'protocol:personal_profile_v1';
 export const COMPUTER_FILES_CAPABILITY = 'computer:files';
 export const COMPUTER_HOME_CLEAR_CAPABILITY = 'computer:home-clear';
+export const COMPUTER_HOME_MOVE_CAPABILITY = 'computer:home-move';
 export const COMPUTER_FILE_CHUNK_BYTES = 36 * 1024;
 
 export function computerFilePath(input: unknown): string {

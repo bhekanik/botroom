@@ -140,3 +140,17 @@ test('beatStandingTaintConfidentiality ignores missing execution table but fails
   brokenDb.exec('CREATE TABLE work_item_execution_runs (wrongColumn TEXT);');
   assert.equal(beatStandingTaintConfidentiality(brokenDb, 'bot-1', [], 'run-1'), 'private');
 });
+
+test('text saved by a secret run is stored as private, so one sign-in does not block later runs', () => {
+  const { db, workItems } = setupWorkDb();
+  const { item } = workItems.open(
+    'desk-1',
+    'acct-1',
+    { title: 'Finish the sign-in', doneWhen: 'Signed in' },
+    { taskId: 't-secret', runId: 'r-secret', tainted: true, taintConfidentiality: 'secret' },
+  );
+  setStandingTaint(db, 'note', 'note-1', true, 1, 'secret');
+  assert.equal(standingTaintConfidentiality(db, 'work', item.id), 'private');
+  assert.equal(standingTaintConfidentiality(db, 'note', 'note-1'), 'private');
+  assert.equal(beatStartsTaintConfidentiality(db, 'bot-1', ['note-1']), 'private');
+});

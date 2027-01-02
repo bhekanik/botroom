@@ -18,11 +18,12 @@ See [the operating contract](../computers.md#public-browsing-can-use-a-separate-
 
 ## Public and controlled work use separate homes per bot and host
 
-D-755 separates each bot’s public home from its controlled home on every host. Each boundary gets its own primary computer and home volume, created on first use. General and protected profiles share the controlled home; public work never mounts it. Nothing is shared: not with another bot, not with another account, not with a delegated child, which gets its own (D-303, D-178, D-281).
+Each bot has three separate homes on every host: general, protected and public (D-755, D-1308). Each gets its own primary computer and home volume, created on first use. No profile mounts another profile’s home, so a password filled on the protected computer never marks the general one. Nothing is shared: not with another bot, not with another account, not with a delegated child, which gets its own (D-303, D-178, D-281).
 
 - The home mounts at `/home/botroom` with `rw,nosuid,nodev`, and it holds the browser profile, downloads and anything the bot installed. It survives pause, stop, a host reboot and a coordinator restart.
 - One running container per home. A browser profile cannot be opened twice, so a second request for the same bot on the same host waits (`computer_home_in_use`).
-- The controlled home key is `sha256(workspaceId + "\0" + botId)` truncated to 32 hex characters. The public key adds `"\0public"` before hashing (`homeOf` in `server/computers/manager.ts`, D-755). A bot id never reaches a host as a label, a volume name or a path, so a host cannot learn which bot it is serving (D-303).
+- The general home key is `sha256(workspaceId + "\0" + botId)` truncated to 32 hex characters. The protected and public keys add `"\0protected"` and `"\0public"` before hashing (`homeOf` in `server/computers/lease-state.ts`, D-755, D-1308).
+- A protected computer made before D-1308 still sits on the general home and keeps that home’s label. At its next start, the host makes its container again on the protected home and keeps the old volume. Its sign-ins must be done once more. The host must offer `computer:home-move`; until it does, the computer waits with `computer_home_move_update_required`. A bot id never reaches a host as a label, a volume name or a path, so a host cannot learn which bot it is serving (D-303).
 - A bot computer is only available to an account that owns every host it touches, and a pinned job naming someone else's computer is refused as if the computer did not exist (D-281, D-282).
 - The requester travels on every request, so an automatic continuation, a schedule or a delegated turn resolves to the same machine as the message that started it (D-282).
 

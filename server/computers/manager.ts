@@ -5,7 +5,14 @@ import * as leaseAcquire from './lease-acquire.ts';
 import * as leaseActions from './lease-actions.ts';
 import * as leaseControl from './lease-control.ts';
 import * as leaseState from './lease-state.ts';
-import { HARD_LIMIT, MINUTE, PERSON_CONTROL_IDLE_MS, homeOf, hostOf } from './lease-state.ts';
+import {
+  HARD_LIMIT,
+  MINUTE,
+  PERSON_CONTROL_IDLE_MS,
+  homeOf,
+  hostOf,
+  mountedHomeOf,
+} from './lease-state.ts';
 import * as reconcile from './reconcile.ts';
 import { stopJob } from './job-quiescence.ts';
 import { RECOVERY_CASES, recoveryCase, recoveryPermits } from './recovery-cases.ts';
@@ -27,7 +34,7 @@ export type { ActionDecision, ActionEvent } from './action.machine.ts';
 export type { CheckpointDecision, CheckpointEvent } from './checkpoint.machine.ts';
 export type { FenceOutcome, JobStatus, LeaseDecision, LeaseEvent } from './lease.machine.ts';
 export type { PhysicalDecision, PhysicalEvent, PhysicalState } from './physical.machine.ts';
-export { PERSON_CONTROL_IDLE_MS, homeOf };
+export { PERSON_CONTROL_IDLE_MS, homeOf, mountedHomeOf };
 export {
   COMPUTER_PROFILES,
   ComputerError,

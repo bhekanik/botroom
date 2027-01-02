@@ -16,7 +16,8 @@ import {
 import { joinLabels, normalizeLabel } from '../trust/index.ts';
 import { redactDeep } from '../vault/index.ts';
 import { toolLogLine } from '../conversation/index.ts';
-import { imageOutput, withQuoteCheck } from './tool-wrapper-output.ts';
+import { imageOutput, sliceBudgetError, withQuoteCheck } from './tool-wrapper-output.ts';
+import { savesSecretText } from './saved-text.ts';
 import { maybeRequestPreferenceCard } from './tool-wrapper-preference-card.ts';
 import type { Context } from '@earendil-works/chord/context';
 import type { RunRow } from '../store/index.ts';
@@ -98,12 +99,7 @@ export function createToolExecutor<Args>(
           endedSlices.set(runId, 'budget');
           throw error;
         }
-        throw Object.assign(
-          new Error(
-            'The tool-call budget for this turn is reached. Finish now with the verified facts you have, complete any required delivery or outcome, and note anything you could not check.',
-          ),
-          { code: 'slice_budget', runId },
-        );
+        throw sliceBudgetError(runId);
       }
       throw error;
     }
@@ -115,6 +111,8 @@ export function createToolExecutor<Args>(
     const assertItem = () => deps.itemExecutions?.assert(itemExecution);
     assertItem();
     assertVoiceLookupAllowed(chargedRun, store.db, name, args);
+    if (savesSecretText(name, store.requestLabels(chargedRun.rootRunId)))
+      args = redactDeep(args, vault.redactor(accountOf(chat))) as CallArgs;
     if (standingOf(name)) {
       const root = store.db
         .prepare('SELECT chatId FROM runs WHERE id=?')

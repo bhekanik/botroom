@@ -10,6 +10,10 @@ function normalizeConfidentiality(value: unknown): Confidentiality {
   return value === 'public' || value === 'private' || value === 'secret' ? value : 'private';
 }
 
+export function savedConfidentiality(value: Confidentiality): Confidentiality {
+  return value === 'secret' ? 'private' : value;
+}
+
 export function maxConfidentiality(
   values: readonly (Confidentiality | null | undefined)[],
 ): Confidentiality | null {
@@ -54,7 +58,7 @@ export function setStandingTaint(
     db.prepare('DELETE FROM standing_tainted WHERE kind=? AND id=?').run(kind, id);
     return;
   }
-  const stored = normalizeConfidentiality(confidentiality);
+  const stored = savedConfidentiality(normalizeConfidentiality(confidentiality));
   db.prepare(
     'INSERT INTO standing_tainted(kind,id,markedAt,confidentiality) VALUES (?,?,?,?) ON CONFLICT(kind,id) DO UPDATE SET markedAt=excluded.markedAt, confidentiality=excluded.confidentiality',
   ).run(kind, id, at, stored);

@@ -101,6 +101,7 @@ export type ComputerRecord = {
   checkpointId?: string | null;
   botId?: string | null;
   hostId?: string | null;
+  home?: string;
   providerState?: string | null;
   problem?: string | null;
   rootId?: string | null;

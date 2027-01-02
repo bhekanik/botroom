@@ -11,6 +11,8 @@ const REASONS: Record<string, string> = {
   computer_host_unavailable: 'No computer host is online right now.',
   computer_host_update_required:
     'This computer host needs an update before it can keep bot computers running without a time limit.',
+  computer_home_move_update_required:
+    'This computer’s host needs an update before the bot can use its protected computer again.',
   computer_unavailable: 'This bot’s computer can’t start right now.',
   computer_limits_not_enforced:
     'The host could not apply this computer’s memory and CPU limits, so it stopped the computer.',
