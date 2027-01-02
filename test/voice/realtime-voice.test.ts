@@ -2701,7 +2701,7 @@ test('voice prompts cover dismissal persistence, stop phrases, opening tone, and
     /summarised in chat and executed automatically right after hangup/i,
   );
   assert.match(END_CALL_TOOL.description, /never raise a new pending item or question/i);
-  assert.equal(DEFAULT_TOOL_CALL_TIMEOUT_MS, 45_000);
+  assert.equal(DEFAULT_TOOL_CALL_TIMEOUT_MS, 300_000);
 
   const autoFishUpdate = buildOpenAiCompatibleSessionUpdate(
     'fish-realtime',
@@ -2816,6 +2816,7 @@ test('buildVoiceToolPrompt grounds drifted bridge requests with the caller verba
   assert.match(grounded, /How is the week going after the holiday\? Can you catch me up\?/);
   assert.match(grounded, /Check Home Assistant for the current status/);
   assert.match(grounded, /ignore the drifted summary/);
+  assert.match(grounded, /Do only the part named in the voice bridge summary/);
 });
 
 test('fish-realtime driver waits briefly for late input transcription and passes callerTranscript to onToolCall', async (t) => {

@@ -28,6 +28,7 @@ export function createCallRecord(options: {
     personName: null,
     opening: null,
   };
+  const pending = new Set<Promise<unknown>>();
   let saveFailed = false;
   let finished = false;
 
@@ -77,10 +78,22 @@ export function createCallRecord(options: {
     ): Promise<string> {
       const entries = kind === 'act' ? liveActions : lookups;
       entries.set(id, { request, result: null });
-      const result = await work;
-      if (result && result !== TOOL_TIMEOUT_HANDOFF && entries.has(id))
-        entries.set(id, { request, result });
-      return result;
+      const recorded = work.then((result) => {
+        if (result && result !== TOOL_TIMEOUT_HANDOFF && entries.has(id))
+          entries.set(id, { request, result });
+        return result;
+      });
+      pending.add(recorded);
+      try {
+        return await recorded;
+      } finally {
+        pending.delete(recorded);
+      }
+    },
+    openRequests(): string[] {
+      return [...lookups.values(), ...liveActions.values()]
+        .filter((entry) => entry.result === null)
+        .map((entry) => entry.request);
     },
     lookupsSpoken(ids: readonly string[]): void {
       for (const id of ids) if (lookups.get(id)?.result) lookups.delete(id);
@@ -88,13 +101,23 @@ export function createCallRecord(options: {
     dropUnansweredLookup(id: string): void {
       if (lookups.get(id)?.result === null) lookups.delete(id);
     },
-    finish(): void {
+    async finish(graceMs = 0): Promise<void> {
       if (finished) return;
       finished = true;
       if (turns.length === 0) return;
       const endedAt = Date.now();
       save(endedAt, false);
       if (!runtime.postCallSummary || !turns.some((turn) => turn.role === 'user')) return;
+      if (graceMs > 0 && pending.size > 0) {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([
+          Promise.allSettled(pending),
+          new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, graceMs);
+          }),
+        ]);
+        clearTimeout(timer);
+      }
       const open = [...lookups.values()];
       void Promise.resolve()
         .then(() =>
