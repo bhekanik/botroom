@@ -72,6 +72,7 @@ export function BotRow({
   const { state, signal, waiting, pulse, pulseStyle } = signals;
   const [focused, setFocused] = useState(false);
   const warm = useWarmRow(bot.id);
+  const preview = conversationPreview(state, bot.id);
   const name = rail ? railName(bot, signals) : null;
   const layout = rowLayout(rail, selected);
   return (
@@ -126,7 +127,13 @@ export function BotRow({
                 <RowTitle bot={bot} unread={signal === 'reply'} timezone={state.settings.timezone}>
                   <BotAttentionDot kind={signal} focused={focused} named={!!waiting} />
                 </RowTitle>
-                <RowPreview pinned={pinned} botId={bot.id} signals={signals} />
+                {waiting && <span className="sr-only">{waiting.label}</span>}
+                <span
+                  title={preview}
+                  className="roster-preview truncate text-sm text-muted-foreground"
+                >
+                  {unbrokenCount(preview)}
+                </span>
               </span>
             )}
           </Button>
@@ -185,35 +192,6 @@ function RowTitle({
           {bot.roster?.pinned && <span className="sr-only">, </span>}
         </time>
       )}
-    </span>
-  );
-}
-
-function RowPreview({
-  pinned,
-  botId,
-  signals: { state, current, signal, waiting, active },
-}: {
-  pinned: boolean;
-  botId: string;
-  signals: ReturnType<typeof useBotRowSignals>;
-}) {
-  const text = waiting?.label ?? (active ? current.label : conversationPreview(state, botId));
-  const tone = !waiting
-    ? 'text-muted-foreground'
-    : signal === 'failure'
-      ? 'text-destructive'
-      : 'font-medium text-foreground';
-  return (
-    <span
-      title={text}
-      className={cn(
-        'roster-preview text-sm',
-        waiting ? !pinned && 'line-clamp-2' : 'truncate',
-        tone,
-      )}
-    >
-      {unbrokenCount(text)}
     </span>
   );
 }

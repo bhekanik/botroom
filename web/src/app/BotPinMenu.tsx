@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Ellipsis, Eraser, Pin, PinOff } from 'lucide-react';
+import { Ellipsis, Eraser, Pin, PinOff, ArrowRight } from 'lucide-react';
 import { errorMessage, type Bot } from '@/data';
 import { useLive } from '@/live';
 import { useBotPin } from './bot-pins';
@@ -26,11 +26,12 @@ export function BotPinMenu({
   pinned?: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { state } = useWorkspace();
+  const { state, openChat } = useWorkspace();
   const { offline } = useLive();
   const pin = useBotPin(bot);
   const [clearing, setClearing] = useState(false);
   const roster = bot.roster;
+  const waiting = roster?.waiting;
   const mine = ownsBot(state, bot);
   const trigger = useRef<HTMLButtonElement>(null);
   const move = useRef<{ target: boolean; followMove: boolean } | null>(null);
@@ -85,6 +86,14 @@ export function BotPinMenu({
           <Ellipsis aria-hidden className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="home-menu min-w-44">
+          {waiting && (
+            <DropdownMenuItem
+              onClick={() => openChat(bot.id, waiting.chatId, waiting.card ?? undefined)}
+            >
+              <ArrowRight aria-hidden />
+              {waiting.label}
+            </DropdownMenuItem>
+          )}
           {roster && (
             <DropdownMenuItem
               disabled={offline || pin.pending}

@@ -126,7 +126,7 @@ export function storeLastMessageLines(
   if (!chatIds.length) return new Map();
   const rows = store.db
     .prepare(
-      "SELECT c.value AS chatId, (SELECT payloadJson FROM journal_entries WHERE chatId=c.value AND kind='message' AND authorKind='bot' ORDER BY seq DESC LIMIT 1) AS payloadJson FROM json_each(?) c",
+      "SELECT c.value AS chatId, (SELECT payloadJson FROM journal_entries WHERE chatId=c.value AND kind='message' AND authorKind IN ('person','bot') AND helperRunId IS NULL ORDER BY seq DESC LIMIT 1) AS payloadJson FROM json_each(?) c",
     )
     .all(JSON.stringify(chatIds)) as { chatId: string; payloadJson: string | null }[];
   return new Map(rows.map((row) => [row.chatId, messageLine(row.payloadJson, max)]));

@@ -9417,3 +9417,7 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
 - **Why:** they are rarely used, and as rows they took space from the bots and moved whenever the list grew.
 - **Rules:** on desktop they are icon buttons with tooltips on the right of the fixed account row. The collapsed rail stacks them above the account. Doctor keeps its count. The account name shows in full or not at all: when it does not fit, only the avatar stays.
 - **Unchanged:** on phone web they stay as rows after the conversations, because the fixed bottom row there is full.
+
+### D-1308. The web bot list previews the conversation it opens (2027-01-01, amends D-661, D-1113 and D-1137)
+
+A status could look like a message, and an older request could take the reader to another thread. Pinned and recent bots now show the latest message from either side of the conversation, using the same rule as the timestamp. Select the row to open that conversation. The dot still flags an alert. The bot’s menu opens the waiting item, even in another thread. The collapsed rail keeps its shortcut to that item.

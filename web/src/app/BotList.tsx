@@ -38,7 +38,7 @@ export function BotList({ rail }: { rail: boolean }) {
               bot={bot}
               pinned={pinned.has(bot.id)}
               selected={!narrow && bot.id === botId}
-              onOpen={() => openBot(bot.id)}
+              onOpen={() => openBot(bot.id, rail ? 'attention' : 'conversation')}
               rail={rail}
               pair={index < paired}
               lead={

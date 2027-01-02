@@ -1,10 +1,4 @@
-import {
-  chatLabel,
-  clearedAt,
-  RETRY_BY_PERSON,
-  stopNotice,
-  workWaitOnly,
-} from '../../conversation/index.ts';
+import { chatLabel, clearedAt, stopNotice, workWaitOnly } from '../../conversation/index.ts';
 import { WORKSPACE_OWNER } from '../../access/index.ts';
 import { resolveFace } from '../../bots/index.ts';
 import { allChatThinking } from '../../identity/index.ts';
@@ -181,12 +175,7 @@ export function wireSnapshot(before: SurfaceInput, late: Late, extra: Extra) {
           c,
         ),
         kind,
-        preview:
-          kind === 'desk'
-            ? (previews.get(c.id) ??
-              stopNotice(store, c.id)?.text ??
-              (run && RETRY_BY_PERSON.includes(run.status) ? 'Couldn’t finish' : null))
-            : null,
+        preview: kind === 'desk' ? (previews.get(c.id) ?? null) : null,
         conversationModel: preferences.chatModel(c.id, {
           rows: chatModels,
           chat: c,

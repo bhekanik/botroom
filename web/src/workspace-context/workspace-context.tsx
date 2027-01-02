@@ -31,7 +31,7 @@ export type WorkspaceValue = {
   faces: Map<string, FaceSpec>;
   activity: (botId: string) => Activity;
   refresh: (chatId?: string) => Promise<void>;
-  openBot: (botId: string) => void;
+  openBot: (botId: string, target?: 'attention' | 'conversation') => void;
   openDesk: (botId: string, carry?: WorkspaceSearch) => Promise<string>;
   openChat: (botId: string, chatId: string | null, card?: string) => void;
   sending: Sending | null;

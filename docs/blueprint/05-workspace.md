@@ -131,14 +131,14 @@ Working · 2
 Alex                        ⚙
 ```
 
-- **A recent bot row is 52 px**: a 32 px live face, the name at 14/500, one 13 px preview line, all three truncating. The preview is the activity label while the bot is active, otherwise the start of the bot's last message. A conversation has no title (D-1135), and a roster row answers "what did this bot last say", as a messaging app's list does (D-661). A failed bot names its reason in destructive text and the room's bubble says "Last run failed" (D-088).
+- **A recent bot row is 52 px**: a 32 px live face, the name at 14/500, one 13 px preview line, all three truncating. The preview shows the latest message from either person or bot in the conversation the row opens.
 - **Attention stays clear (D-774).** In a row, one small attention dot sits before the face. Dot color names the kind of attention, and the row's second line says what waits, in words (D-1113). The words may take two lines, so a narrow sidebar never cuts the number off (D-1137). The right side holds message time, with the row menu available on hover, focus or touch.
 - **The selected row** takes `--accent` and a 2 px bar in the bot's colour. It does not expand. There is no "New chat", no conversation sub-list and no "All conversations" row, because there is nothing to list (D-090, D-372).
 - **The desktop header** is one search row that opens ⌘K, a `＋` menu with New bot and New group, and the list's `⋯` menu with **Mark all as read** (D-1137). ⌘K has the same action.
 - On the web, show conversations first. On desktop, put Connect apps, Doctor and Activity & logs as icon buttons in the fixed account row at the bottom, each with a tooltip; the rail stacks them above the account (D-1307). On phone web, keep them as rows after the bots and groups in the same scrolling area. Keep the account menu fixed at the bottom. On phone web, put the account initials, New, the list menu and Search in one fixed bottom row, in that order. Give Search the remaining width on the right. Centre its icon and label on a subtle fill (D-1232). Keep the controls clear of the home indicator and give each a target of at least 44 × 44 CSS pixels. On desktop, keep Search and the two menus at the top.
 - **Nothing sits above the bots.** There is no "since you were away" card (D-1164). The sidebar's inline filter is gone: one workspace search box also runs commands (D-113). Settings has its own page filter (D-1234).
 - **Home** is the room, lounge and all, and is a desktop row only, because on a phone the room is the top of the page (D-112); **Doctor** appears for the workspace owner alone with a small number while cases wait or a give-up is unseen.
-- **Groups** follow the bots: overlapped 24 px faces (two, then `+n`), the name, the newest line, the same leading dot and waiting words as a bot row, a pin on a Kept group, and "Tidied groups (n)" at the foot when there are any (D-180). A tidied group that waits stays in the open list.
+- **Groups** follow the bots: overlapped 24 px faces (two, then `+n`), the name, the newest line, a leading dot and waiting words, a pin on a Kept group, and "Tidied groups (n)" at the foot when there are any (D-180). A tidied group that waits stays in the open list.
 - **Working** is a shelf of its own with its own scroll, open by default: one row per bot with a run going (live face, name, elapsed, status line, and Stop on hover or focus on desktop, always on touch). A bot waiting on the person is not here, because it is not working. A group with a bot running is one row named for the group with its faces. A run that ends says "Finished" for 2 s.
 - **Settled** is closed by default and holds hidden and legacy threads only, ten rows then "Show more". A desk is never resolved or hidden, so an empty shelf is not drawn (D-131).
 - On desktop, pin the account row at the bottom: the avatar and name open the account menu, and the three places sit on its right. A name that does not fit is hidden, never cut off, so the row is icons only (D-1307).
@@ -148,7 +148,7 @@ Alex                        ⚙
 
 It is one Tab stop. Arrows and Home/End move inside it, crossing the section headings, and the stop is the open page's row, else the row last used, else the first (D-101).
 
-> Opening a bot follows one rule from the sidebar, the rail, the room and ⌘K: the bot's oldest waiting card if one waits, else its one conversation at the latest message (D-1267). A card in another thread, such as a hand-off, opens that thread. A group opens at the question it asks you, else at its end. Opening the place that is already open does not move the person (D-1137). A waiting card lands with its buttons on screen and stays there while rows above it are measured; scrolled away from, the status line offers Show (D-1111). A failed reply shows in that conversation (`openBot` in `web/src/app/use-conversation-navigation.ts`, D-898).
+> On the web, select a preview to open its conversation. To open a waiting item, choose it from the bot’s menu. The collapsed rail, the room and ⌘K still open the bot's oldest waiting card if one waits, else its one conversation at the latest message (D-1267). A card in another thread, such as a hand-off, opens that thread. A group opens at the question it asks you, else at its end. Opening the place that is already open does not move the person (D-1137). A waiting card lands with its buttons on screen and stays there while rows above it are measured; scrolled away from, the status line offers Show (D-1111). A failed reply shows in that conversation (`openBot` in `web/src/app/use-conversation-navigation.ts`, D-898).
 
 What it should feel like: the column of faces is the only colour in the chrome, so the room is read before it is operated. A working face turns and the row's words say what it is doing; a bot that needs the person leans in and its badge counts up with one 200 ms spring; the rest of the list stays still. Selecting a row is a bar and a tone, not a highlight that covers the face.
 
@@ -168,7 +168,7 @@ Both sent and received committed messages count. Streaming fragments count once 
 The source is the canonical journal entry's stored time and identity. A replay keeps that time and identity.
 An attachment-only message counts. A failed local send does not. Imported history keeps its original recorded time.
 Tool results, work status, typing, reactions, retries without a new message, receipts and settings never change rank.
-No unread-first bucket overrides recency. Only a bot that waits for the person does, until it is answered (D-1140). The row's dot, words and number, and the count in the title, show older waiting decisions.
+No unread-first bucket overrides recency. Only a bot that waits for the person does, until it is answered (D-1140). The dot and the count in the title flag older decisions.
 Groups stay in their existing section. Their hidden backing conversations never promote a direct bot row.
 
 Only this account's normal direct conversation contributes. A private conversation visible only through owner inspection does not count.
@@ -177,10 +177,7 @@ The server returns the authoritative facts and sorted bot array to every client.
 A sparse transcript window, cached activity label or run-completion time is never a recency source.
 
 The row keeps its current density. Add a muted message time beside the name and retain the preview below it.
-Keep D-661's existing last-bot-reply preview. While active, the activity label still replaces that preview.
-D-774 removes competing per-row number pills. A waiting row says what it needs in words (D-1113). The count is in the document title (D-1137).
-One dot carries the current signal: blue for a new reply, amber for input, violet for approval, red for failure.
-The preview keeps the bot's last words. Only work in progress, a waiting ask and a failure replace it: a waiting row says what it needs (D-1113), and a failed row names its reason (D-088, D-1112).
+The preview and time refer to the same message. The preview stays in place during work, after failures and while a request waits. The dot shows the alert and the bot’s menu names the waiting item. The document title shows the count (D-1137).
 Hover and keyboard focus expose the dot's meaning. Screen readers receive the same label.
 An ordinary read conversation has no dot. Reading clears a new-reply dot, while waiting and failure signals follow their existing lifecycle.
 If several signals coexist, show approval before input, then failure, then a new reply. These priorities do not change message order, except that approval and input lead (D-1140).
@@ -193,7 +190,7 @@ An accessible row name includes unread state, the waiting words once, pin state 
 
 Use one angled pin beside Pinned. When both sections have bots, add a quiet divider and the Recent heading. With no pins, omit both headings. Each bot appears once.
 
-On the web, show pins in pairs when two 162 px columns and a 6 px gap fit at the current text size. The list also needs 180 px of height, including 16 px of padding, to show the heading and the first pair. Each has a 68 px face, a centred name, up to two lines of preview and its own menu. Show the whole request when a bot needs the person. The attention dot sits at the edge of the face. Screen readers still get the time. Keep the space around the portraits clear. The [native conversation spec](../native-apps/blueprint/05-the-conversation.md) gives the sizes and preview rules for iPhone and Mac.
+On the web, show pins in pairs when two 162 px columns and a 6 px gap fit at the current text size. The list also needs 180 px of height, including 16 px of padding, to show the heading and the first pair. Each has a 68 px face, a centred name, up to two lines of preview and its own menu. The attention dot sits at the edge of the face. Screen readers still get the time. Keep the space around the portraits clear. The [native conversation spec](../native-apps/blueprint/05-the-conversation.md) gives the sizes and preview rules for iPhone and Mac.
 
 A single pin, an odd last pin and pins in a narrow or short list use full rows with 48 px faces. The collapsed rail keeps its 44 px targets and section break, with 38 px faces for pins.
 
