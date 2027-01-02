@@ -98,7 +98,7 @@ test('synthetic clipboard image paste uploads to the server, previews, removes, 
   await expect(field).toHaveValue('Describe the pasted photo');
   expect(uploads).toHaveLength(2);
 
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(field).toHaveValue('');
   await expect(pngPreview).toHaveCount(0);
   expect(sentPayload).not.toBeNull();
@@ -189,7 +189,7 @@ test('pasting and queueing a photo while a bot is working uploads without stoppi
     .getByRole('button', { name: 'Reply', exact: true })
     .click();
   await field.fill('Also inspect this screenshot');
-  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(field).toHaveValue('');
   await expect(preview).toHaveCount(0);
   const queued = page.getByLabel('Your queued message');
