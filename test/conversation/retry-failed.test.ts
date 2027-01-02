@@ -73,7 +73,7 @@ const retryOf = async (h: Household, chatId: string) =>
     (c: { id: string }) => c.id === chatId,
   ).retry;
 
-test('the bot list says a first reply did not finish instead of showing an empty conversation', async () => {
+test('the bot list keeps the latest message when the first reply fails', async () => {
   const h = await house();
   const bot = h.runtime.createBot({
     name: `Bot${randomUUID().slice(0, 4)}`,
@@ -88,7 +88,7 @@ test('the bot list says a first reply did not finish instead of showing an empty
   h.script.current = () => ({ error: OUT_OF_CREDITS });
   await h.send('owner', chatId, 'plan my week');
   await settled(h, chatId);
-  assert.match(await preview(), /^Couldn’t finish/);
+  assert.equal(await preview(), 'plan my week');
 });
 
 test('Retry runs the same message again: one new run, no second copy of the message, and the old attempt stays', async () => {

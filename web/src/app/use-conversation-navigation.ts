@@ -89,7 +89,11 @@ export function useConversationNavigation({
     [state, openChat, openDesk, toast],
   );
   const openBot = useCallback(
-    (botId: string) => {
+    (botId: string, target: 'attention' | 'conversation' = 'attention') => {
+      if (target === 'conversation' && state && ownConversation(botId)) {
+        if (conversationOf(state, botId)?.id !== routeChat) openOwnConversation(botId);
+        return;
+      }
       const waiting = waitingTarget(state, botId, routeChat);
       if (waiting === 'here') return;
       if (waiting) openChat(botId, waiting.chatId, waiting.card ?? undefined);

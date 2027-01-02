@@ -163,7 +163,7 @@ async function openAt(path: string, raw: Record<string, unknown>, fail = false) 
 const row = (name: RegExp) =>
   within(screen.getByRole('complementary', { name: 'Bots' })).getByRole('button', { name });
 
-test('a row that waits opens at its oldest ask, a hand-off opens its own thread, and an unread reply opens the conversation', async () => {
+test('bot previews open their conversations even when a request waits in a different thread', async () => {
   const { went } = await openAt('/', base());
   const opens = async (name: RegExp) => {
     went.length = 0;
@@ -172,10 +172,17 @@ test('a row that waits opens at its oldest ask, a hand-off opens its own thread,
     });
     return went[0];
   };
-  expect(await opens(/^PA/)).toBe('/b/pa/c/pa-desk?card=intent-old');
-  expect(await opens(/^Chef/)).toBe('/b/chef/c/chef-handoff?card=received-9');
+  expect(await opens(/^PA/)).toBe('/b/pa/c/pa-desk');
+  expect(await opens(/^Chef/)).toBe('/b/chef/c/chef-desk');
   expect(await opens(/^News ?New reply/)).toBe('/b/news/c/news-desk');
   expect(await opens(/Weekend/)).toBe('/g/home?card=chef-group%3A4%3A0');
+});
+
+test('the bot menu still opens a waiting request in its own thread', async () => {
+  const { went } = await openAt('/', base());
+  fireEvent.click(row(/^More for Chef$/));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Couldn’t finish' }));
+  await waitFor(() => expect(went[0]).toBe('/b/chef/c/chef-handoff?card=received-9'));
 });
 
 test('pins keep separate conversations, waiting words, menus and keyboard order', async () => {
@@ -199,12 +206,12 @@ test('pins keep separate conversations, waiting words, menus and keyboard order'
   await act(async () => {
     fireEvent.click(pa);
   });
-  expect(went[0]).toBe('/b/pa/c/pa-desk?card=intent-old');
+  expect(went[0]).toBe('/b/pa/c/pa-desk');
   went.length = 0;
   await act(async () => {
     fireEvent.click(chef);
   });
-  expect(went[0]).toBe('/b/chef/c/chef-handoff?card=received-9');
+  expect(went[0]).toBe('/b/chef/c/chef-desk');
 });
 
 test.each([
@@ -262,6 +269,10 @@ test('a row says its waiting words once in its accessible name, beside its dot, 
     return { text: button.textContent!.replace(/\s+/g, ' '), hidden, button };
   };
   const pa = name(/^PA/);
+  expect(pa.button.querySelector('.roster-preview')?.textContent).toBe('Last words of pa-desk');
+  expect(row(/^Chef/).querySelector('.roster-preview')?.textContent).toBe(
+    'Last words of chef-desk',
+  );
   expect(pa.text.match(/Needs your approval/g)).toHaveLength(1);
   expect(pa.text).toContain('Needs your approval · 2 waiting');
   expect(pa.button.querySelector('[data-kind="approval"]')).toBeTruthy();

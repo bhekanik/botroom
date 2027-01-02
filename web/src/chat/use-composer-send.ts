@@ -148,9 +148,9 @@ export function useComposerSend({
         drafts.set(target, rest);
         if (rest) files.text(scope.chatId, rest);
       }
-      if (fresh)
-        await (live ? refreshStateSoon(client, SENT_REFRESH_MS) : refresh()).catch(() => {});
-      else if (!live) void refresh().catch(() => {});
+      const updated = live ? refreshStateSoon(client, SENT_REFRESH_MS) : refresh();
+      if (fresh) await updated.catch(() => {});
+      else void updated.catch(() => {});
       return true;
     } catch (error) {
       returnSend(started);

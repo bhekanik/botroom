@@ -9426,3 +9426,7 @@ The worker takes ownership of each input buffer. Silero reuses its sample rate a
   3. The example conversation script prints the reason from the transcript when a run does not succeed.
 - **Options rejected:** (a) checking the limit before the claim, because fallback routes are chosen after the claim and each has its own check; (b) a new error code in the public receipt, because the transcript already has the reason.
 - **See:** `server/application/request-dispatches.ts`, `server/models/metered-routing.ts`, `scripts/examples/conversation.sh`, `test/models/openrouter-runtime.test.ts`.
+
+### D-1308. The web bot list previews the conversation it opens (2027-01-01, amends D-661, D-1113 and D-1137)
+
+A status could look like a message, and an older request could take the reader to another thread. Pinned and recent bots now show the latest message from either side of the conversation, using the same rule as the timestamp. Select the row to open that conversation. The dot still flags an alert. The bot’s menu opens the waiting item, even in another thread. The collapsed rail keeps its shortcut to that item.

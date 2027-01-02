@@ -53,6 +53,9 @@ test(
     ).toBeVisible();
     await expect(status).toHaveText(/^(Sending your request|Thinking)$/);
     await expect(face).toHaveAttribute('data-state', 'thinking');
+    const preview = rows.filter({ hasText: bot.name }).locator('.roster-preview');
+    if (info.project.name === 'desktop-dark')
+      await expect(preview).toHaveText('Please write the release notes file for 1.4');
     await release('think');
     await expect(status).toHaveText('Talking to a teammate');
     await expect(face).toHaveAttribute('data-state', 'working');
@@ -86,6 +89,10 @@ test(
         .locator('#transcript')
         .getByText('Done. The release notes file is written and saved in the release workspace.'),
     ).toBeVisible();
+    if (info.project.name === 'desktop-dark')
+      await expect(preview).toHaveText(
+        'Done. The release notes file is written and saved in the release workspace.',
+      );
     expect(problems).toEqual([]);
   },
 );
