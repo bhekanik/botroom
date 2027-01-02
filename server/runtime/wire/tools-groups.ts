@@ -1,4 +1,3 @@
-import { isCallSummaryRun } from '../../policy/index.ts';
 import { Type } from 'typebox';
 import { createToolArtifactChecks } from './tool-artifact-checks.ts';
 import { currentQuestionInput } from '../question-input.ts';
@@ -10,7 +9,7 @@ import {
 import { botTools } from '../../bots/index.ts';
 import { ORDINARY_SETTINGS, TRUST_SETTINGS } from '../../application/index.ts';
 import { modelTools, SAME_MODEL_SETTING } from '../../models/index.ts';
-import { toolEffect } from '../../policy/index.ts';
+import { isCallSummaryRun, toolEffect } from '../../policy/index.ts';
 import { pageTools } from '../../pages/index.ts';
 import { memoryTools, teammatesHolding } from '../../memory/index.ts';
 import { skillTools } from '../../skills/index.ts';
@@ -142,13 +141,9 @@ export function wireToolGroups(before: ToolsInput, late: Late) {
         get userRequests() {
           return late.userRequests;
         },
-        get workbookFiles() {
-          return late.workbookFiles;
-        },
+        workbookFiles: { save: (input) => late.workbookFiles.save(input) },
         workbookOwner: (chat, run) =>
-          chat.parentId && isCallSummaryRun(run, store.db)
-            ? privateOwner(chat.parentId)
-            : privateOwner(chat.id),
+          privateOwner(chat.parentId && isCallSummaryRun(run, store.db) ? chat.parentId : chat.id),
         get computerFiles() {
           return late.computerFiles;
         },

@@ -31,7 +31,7 @@ export type OpenAiToolCallHost = {
   offerLookupResults: () => void;
   requestReply: () => void;
   sendToolOutputNow: (callId: string, output: string) => void;
-  deliverToolOutput: (callId: string, output: string) => void;
+  deliverToolOutput: (callId: string, output: string, reply?: boolean) => void;
   scheduleEndCall: (reason: string, awaitingGoodbye: boolean, delayMs: number) => void;
 };
 
@@ -98,12 +98,11 @@ export async function handleOpenAiFunctionCall(
       backgroundLookups.discard(id);
       if (!backgroundLookups.hasActive() && !toolWaitGate.hasActiveTool())
         callbacks.onToolStatus(null);
-      sendToolOutputNow(id, BRIEF_ALREADY_REQUESTED);
+      deliverToolOutput(id, BRIEF_ALREADY_REQUESTED, false);
       return;
     }
     const ack = backgroundLookupAck(statusLabel);
-    if (hasSpokenSinceUser()) sendToolOutputNow(id, ack);
-    else deliverToolOutput(id, ack);
+    deliverToolOutput(id, ack, !hasSpokenSinceUser());
     runBackgroundLookup({
       queue: backgroundLookups,
       callbacks,

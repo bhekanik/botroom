@@ -19,6 +19,7 @@ export type SaveInput = {
   name?: unknown;
   text?: string;
   bytes?: Buffer;
+  requesterOnly?: boolean;
   actionId: unknown;
   assertCurrent?: () => void;
 };
@@ -83,6 +84,7 @@ export function createSavedFiles({ db, monitor, store }: SavedFilesDeps) {
     name,
     text,
     bytes,
+    requesterOnly,
     actionId,
     assertCurrent = () => {},
   }: SaveInput): Promise<SavedFile> {
@@ -138,7 +140,7 @@ export function createSavedFiles({ db, monitor, store }: SavedFilesDeps) {
     try {
       db.prepare('INSERT INTO artifacts VALUES (?,?,?,?,?,?,?)').run(
         id,
-        `saved:${id}`,
+        requesterOnly ? `saved:private:${id}` : `saved:${id}`,
         file,
         data.length,
         createHash('sha256').update(data).digest('hex'),

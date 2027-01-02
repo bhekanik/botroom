@@ -6,7 +6,7 @@ export function createToolOutputs(host: {
   isClosed: () => boolean;
   mustHold: () => boolean;
 }) {
-  const held: Array<{ callId: string; output: string }> = [];
+  const held: Array<{ callId: string; output: string; reply: boolean }> = [];
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   const stopTimer = (): void => {
@@ -25,21 +25,22 @@ export function createToolOutputs(host: {
   const flush = (): void => {
     stopTimer();
     if (host.isClosed() || held.length === 0) return;
-    for (const item of held.splice(0)) sendNow(item.callId, item.output);
-    host.requestReply();
+    const batch = held.splice(0);
+    for (const item of batch) sendNow(item.callId, item.output);
+    if (batch.some((item) => item.reply)) host.requestReply();
   };
 
   return {
     sendNow,
     flush,
-    deliver(callId: string, output: string): void {
+    deliver(callId: string, output: string, reply = true): void {
       if (host.isClosed()) return;
       if (!host.mustHold()) {
         sendNow(callId, output);
-        host.requestReply();
+        if (reply) host.requestReply();
         return;
       }
-      held.push({ callId, output });
+      held.push({ callId, output, reply });
       if (timer) return;
       timer = setTimeout(flush, HELD_OUTPUT_MS);
       timer.unref?.();

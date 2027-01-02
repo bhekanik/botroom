@@ -53,8 +53,8 @@ test('two bridge lookups for one spoken brief produce one full brief and no extr
     sendToolOutputNow(id) {
       silent.push(id);
     },
-    deliverToolOutput(id) {
-      replies.push(id);
+    deliverToolOutput(id, _text, reply = true) {
+      (reply ? replies : silent).push(id);
     },
     scheduleEndCall() {},
   };

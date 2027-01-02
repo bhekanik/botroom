@@ -77,6 +77,7 @@ export async function saveWorkbook(
     actionId: 'workbook-' + scope.taskId,
     name: input.name.trim().replace(/\.xlsx$/i, '') + '.xlsx',
     bytes,
+    requesterOnly: true,
     assertCurrent: scope.assertCurrent,
   });
   return { saved: true, artifactId: file.id, name: file.name, replayed: file.replayed };

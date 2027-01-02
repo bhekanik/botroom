@@ -420,3 +420,61 @@ test('a computer’s file can be removed from the Library by whoever asked for i
   );
   assert.equal(h.runtime.execution.artifacts(chat.id).length, 1);
 });
+
+test('a call summary saves a workbook without a computer and keeps it private after sharing', async () => {
+  const { bot, chat } = await botAndChat(h);
+  h.script.current = (call) =>
+    call.step === 0
+      ? {
+          tool: [
+            'save_to_library',
+            {
+              name: 'Plan',
+              workbook: [
+                {
+                  name: 'Goals',
+                  rows: [
+                    ['Item', 'Count'],
+                    ['Steps', 2],
+                  ],
+                },
+              ],
+            },
+          ],
+        }
+      : { text: 'Saved the workbook.' };
+  await h.runtime.postCallSummary({
+    deskChatId: chat.id,
+    account: 'owner',
+    botId: bot.id,
+    botName: bot.name,
+    callId: randomUUID(),
+    durationSec: 40,
+    turns: [{ role: 'user', text: 'Create an Excel workbook for my plan.', at: Date.now() }],
+  });
+  const child = h.runtime.store.db.prepare('SELECT id FROM chats WHERE parentId=?').get(chat.id);
+  assert.ok(child);
+  await settled(h, String(child.id));
+  const [saved] = await files(h.owner, bot.id);
+  assert.ok(saved, JSON.stringify(await h.runtime.monitor(String(child.id))).slice(-2000));
+  assert.equal(saved.name, 'Plan.xlsx');
+  const url = `${h.url}/api/v1/resources/artifact%3A${saved.id}/content`;
+  const response = await fetch(url, { headers: { 'x-test-account': 'bk' } });
+  assert.equal(response.status, 200);
+  assert.equal(
+    Buffer.from(await response.arrayBuffer())
+      .subarray(0, 4)
+      .toString('hex'),
+    '504b0304',
+  );
+  h.runtime.privacy.share({
+    subject: 'bot',
+    id: bot.id,
+    person: 'account:b-account',
+    shared: true,
+    actor: 'owner',
+    actionId: randomUUID(),
+  });
+  assert.deepEqual(await files(h.partner, bot.id), []);
+  assert.equal((await fetch(url, { headers: { 'x-test-account': 'b-account' } })).status, 404);
+});
