@@ -504,7 +504,12 @@ struct HomeView: View {
   @ViewBuilder private func roster(_ room: RoomStore) -> some View {
     #if os(macOS)
     rosterList(room, selection: Binding(get: { selection }, set: { next in
-      if let next, next != selection { room.landOnWaiting(next) }
+      if let next, next != selection {
+        switch next {
+        case .bot(let id): room.openPreview(botId: id)
+        case .group: room.landOnWaiting(next)
+        }
+      }
       selection = next
     }))
     #else
@@ -717,7 +722,24 @@ struct HomeView: View {
       #endif
   }
 
+  @ViewBuilder private func waitingAction(_ bot: RosterBot, room: RoomStore) -> some View {
+    if let waiting = bot.roster?.waiting {
+      Button {
+        room.waitingThread = room.openWaiting(botId: bot.id, explicit: true)
+        #if os(iOS)
+        path.append(.bot(bot.id))
+        #else
+        selection = .bot(bot.id)
+        #endif
+      } label: {
+        Label(waiting.label, systemImage: "arrow.right.circle")
+      }
+      .disabled(!room.hasFreshSnapshot)
+    }
+  }
+
   @ViewBuilder private func botActions(_ bot: RosterBot, room: RoomStore) -> some View {
+    waitingAction(bot, room: room)
     if let calls = CallCoordinator.installed {
       let liveHere = calls.activeBotId == bot.id && calls.isCallActive
       Button(role: liveHere ? .destructive : nil) {
@@ -747,6 +769,7 @@ struct HomeView: View {
       rosterRow(bot, style: .portrait, room: room)
         .contextMenu { botActions(bot, room: room) }
         .accessibilityActions {
+          waitingAction(bot, room: room)
           pinMenu(bot, room: room)
           muteButton(bot, room: room)
         }
@@ -774,7 +797,7 @@ struct HomeView: View {
     #if os(iOS)
     Button {
       Haptics.play(.tap)
-      room.landOnWaiting(.bot(bot.id))
+      room.openPreview(botId: bot.id)
       path.append(.bot(bot.id))
     } label: {
       row
@@ -785,7 +808,7 @@ struct HomeView: View {
       let selected = selection == .bot(bot.id)
       Button {
         if !selected {
-          room.landOnWaiting(.bot(bot.id))
+          room.openPreview(botId: bot.id)
           selection = .bot(bot.id)
         }
       } label: {
@@ -793,7 +816,7 @@ struct HomeView: View {
       }
       .buttonStyle(.plain)
       .background(selected ? Palette.foreground.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8))
-      .help(RosterRow.line(for: bot) ?? bot.name)
+      .help(bot.preview ?? bot.name)
       .accessibilityAddTraits(selected ? .isSelected : [])
     } else {
       row

@@ -77,16 +77,13 @@ def face(body, color):
     return {'v': 1, 'body': body, 'color': color, 'eyes': 'pill', 'eyeScale': 1}
 
 
-PREVIEWS = {'pa': 'Your lease letter is ready to go.', 'news': 'Three stories worth your time.', 'budget': 'October is done.',
-            'chef': 'Soup on Friday then.', 'calm': 'Nothing on until Monday.'}
-
-
 def bots(full=False):
     rows = []
-    for index, (key, (name, body, color)) in enumerate(BOTS.items()):
+    for key, (name, body, color) in BOTS.items():
+        latest = conversation(f'chat-{key}')[-1]
         signal, wait = signals()[key]
         row = {'id': key, 'name': name, 'face': face(body, color),
-               'roster': {'pinned': key == 'pa', 'pinOrder': 1 if key == 'pa' else None, 'revision': 0, 'signal': signal, 'waiting': wait, 'lastMessageAt': NOW - index * 22 * MINUTE, 'lastMessageId': f'{key}-1'},
+               'roster': {'pinned': key == 'pa', 'pinOrder': 1 if key == 'pa' else None, 'revision': 0, 'signal': signal, 'waiting': wait, 'lastMessageAt': latest['model'][0]['timestamp'], 'lastMessageId': latest['journalEntryId']},
                'activity': {'state': 'needs-you' if signal == 'approval' else 'failed' if signal == 'failure' else 'idle', 'label': (wait or {}).get('label', ''), 'since': moment(NOW - 9 * MINUTE),
                             'needsYou': (wait or {}).get('count', 0) if signal == 'approval' else 0, 'chatId': (wait or {}).get('chatId')}}
         if full:
@@ -99,7 +96,9 @@ def bots(full=False):
 
 
 def chat_row(chat, bot, kind, group=None, **more):
-    return {'id': chat, 'botId': bot, 'title': BOTS[bot][0], 'busy': False, 'canSend': group is None, 'archived': False, 'kind': kind, 'groupId': group, 'preview': PREVIEWS[bot] if kind == 'desk' else None,
+    content = conversation(chat)[-1]['model'][0]['content'] if kind == 'desk' else None
+    preview = content[0]['text'] if isinstance(content, list) else content
+    return {'id': chat, 'botId': bot, 'title': BOTS[bot][0], 'busy': False, 'canSend': group is None, 'archived': False, 'kind': kind, 'groupId': group, 'preview': preview,
             'lastRunId': f'run-{chat}', 'lastRunStatus': 'completed', 'runStarted': NOW - HOUR} | more
 
 

@@ -70,10 +70,15 @@ final class NativeBotListTests: XCTestCase {
     }
   }
 
-  @MainActor func testOpeningARowLandsOnWhatWaits() async throws {
+  @MainActor func testRowsOpenTheirPreviewAndMenusOpenWaitingItems() async throws {
     try await reset()
     let app = launch("light")
+    XCTAssertTrue(row(app, "PA").label.contains("Answer 44."))
     row(app, "PA").tap()
+    try await see(text("Answer 44.", app), in: app)
+    back(app)
+    row(app, "PA").press(forDuration: 1)
+    app.buttons["Needs your approval · 2 waiting"].tap()
     try await see(text("landlord@example.com", app), in: app)
     capture(app, "landing-card-light")
     back(app)
@@ -90,6 +95,11 @@ final class NativeBotListTests: XCTestCase {
     back(app)
     try await until { !self.row(app, "News").label.contains("New reply") }
     row(app, "Chef").tap()
+    try await see(text("Hello. I am here.", app), in: app)
+    XCTAssertFalse(app.buttons["thread.close"].exists)
+    back(app)
+    row(app, "Chef").press(forDuration: 1)
+    app.buttons["Needs your approval"].tap()
     XCTAssertTrue(app.buttons["thread.close"].waitForExistence(timeout: 15), app.debugDescription)
     XCTAssertTrue(text("tiles@example.com", app).waitForExistence(timeout: 15))
     capture(app, "landing-handoff-light")
@@ -116,7 +126,8 @@ final class NativeBotListTests: XCTestCase {
     XCTAssertTrue(app.descendants(matching: .any)["composer.field"].waitForExistence(timeout: 15))
     try await until { try await Self.posts(at: self.origin).contains { $0.path.hasSuffix("/attention/seen") && $0.body["runId"] as? String == "run-chat-budget" } }
     back(app)
-    try await until { self.row(app, "Budget").label.contains("October is done.") }
+    try await until { !self.row(app, "Budget").label.contains("Couldn’t finish") }
+    XCTAssertTrue(row(app, "Budget").label.contains("Answer 44."))
     app.terminate()
   }
 

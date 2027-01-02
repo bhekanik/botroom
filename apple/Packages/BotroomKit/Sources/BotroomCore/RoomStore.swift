@@ -549,7 +549,10 @@ public final class RoomStore {
         let isDeskChat = chatIds.values.contains(chatId)
         if !isDeskChat { groups.refreshConversations() }
         conversations.first { $0.chatId == chatId }?.followTail(immediate: immediate)
-        if immediate, isDeskChat { closedUpdates.follow([chatId]) }
+        if immediate, isDeskChat {
+          closedUpdates.follow([chatId])
+          scheduleRead(live: true)
+        }
       } else {
         groups.refreshConversations()
       }

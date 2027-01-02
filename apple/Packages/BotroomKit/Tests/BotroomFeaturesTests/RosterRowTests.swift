@@ -46,30 +46,24 @@ import Testing
     return bot
   }
 
-  #if os(macOS)
-  @Test func portraitsKeepRequestsVisibleAndReadQuietPreviewsAloud() {
-    let reply = bot(.reply, nil)
-    #expect(RosterRow(bot: reply, faceSize: 36, style: .portrait).visibleLine == nil)
-    #expect(RosterRow(bot: reply, faceSize: 36, style: .pinned).visibleLine == reply.preview)
-    #expect(RosterRow.spoken(reply, line: RosterRow.line(for: reply), time: "09:41") == "PA, New reply, Pinned, 09:41, The last words.")
-    let waiting = bot(.approval, RosterWaiting(label: "Needs you to confirm a schedule", count: 1, chatId: "c"))
-    #expect(RosterRow(bot: waiting, faceSize: 36, style: .portrait).visibleLine == "Needs you to confirm a schedule")
-    let failed = bot(.failure, RosterWaiting(label: "Couldn’t finish · Sign in again", count: 1, chatId: "c"))
-    #expect(RosterRow(bot: failed, faceSize: 36, style: .portrait).visibleLine == failed.roster?.waiting?.label)
+  @Test func everyBotLayoutKeepsTheLatestMessage() {
+    let waiting = bot(.approval, RosterWaiting(label: "Needs your approval", count: 1, chatId: "c"))
+    let failed = bot(.failure, RosterWaiting(label: "Couldn’t finish", count: 1, chatId: "other"))
     let busy = bot(nil, nil, state: "working", label: "Reading")
-    #expect(RosterRow(bot: busy, faceSize: 36, style: .portrait).visibleLine == "Reading")
+    for style in [RosterRow.Style.recent, .pinned, .portrait] {
+      for value in [bot(.reply, nil), waiting, failed, busy] {
+        #expect(RosterRow(bot: value, faceSize: 36, style: style).visibleLine == "The last words.")
+      }
+      var empty = waiting
+      empty.preview = nil
+      #expect(RosterRow(bot: empty, faceSize: 36, style: style).visibleLine == "Nothing yet")
+    }
   }
-  #endif
 
-  @Test func aWaitingRowSaysWhatItNeedsOnceInItsName() {
-    let waiting = bot(.approval, RosterWaiting(label: "Needs your approval · 2 waiting", count: 2, chatId: "c"), state: "working", label: "Reading")
-    #expect(RosterRow.line(for: waiting) == "Needs your approval · 2 waiting")
-    let spoken = RosterRow.spoken(waiting, line: RosterRow.line(for: waiting), time: "09:41")
-    #expect(spoken == "PA, Pinned, 09:41, Needs your approval · 2 waiting")
-    let reply = bot(.reply, nil)
-    #expect(RosterRow.spoken(reply, line: RosterRow.line(for: reply), time: nil) == "PA, New reply, Pinned, The last words.")
-    let busy = bot(nil, nil, state: "working", label: "Reading")
-    #expect(RosterRow.line(for: busy) == "Reading")
+  @Test func voiceOverReadsTheMessageAndTheAlertOnce() {
+    let waiting = bot(.approval, RosterWaiting(label: "Needs your approval · 2 waiting", count: 2, chatId: "c"))
+    #expect(RosterRow.spoken(waiting, time: "09:41") == "PA, Pinned, 09:41, The last words., Needs your approval · 2 waiting")
+    #expect(RosterRow.spoken(bot(.reply, nil), time: nil, onCall: true) == "PA, New reply, Pinned, On a call, The last words.")
   }
 
   @Test func theNumberStaysInOnePieceWhenTheWordsTakeTwoLines() {

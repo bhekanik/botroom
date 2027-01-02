@@ -53,13 +53,19 @@ extension GroupRoomStore {
 }
 
 extension RoomStore {
-  public func openWaiting(botId: String) -> WaitingThread? {
+  public func openPreview(botId: String) {
+    waitingThread = nil
+    guard let conversation = conversation(forBot: botId), !conversation.landsOnTarget, !conversation.isOpen else { return }
+    opensAtLatestWhenUnread(conversation)
+  }
+
+  public func openWaiting(botId: String, explicit: Bool = false) -> WaitingThread? {
     guard hasFreshSnapshot, let bot = bots.first(where: { $0.id == botId }) else { return nil }
     let waiting = bot.roster?.waiting
     if let waiting, waiting.chatId != chatIds[botId] {
       return WaitingThread(botId: botId, chatId: waiting.chatId, failure: bot.roster?.signal == .failure ? waiting.label : nil)
     }
-    guard let conversation = conversation(forBot: botId), !conversation.landsOnTarget, !conversation.isOpen else { return nil }
+    guard let conversation = conversation(forBot: botId), explicit || (!conversation.landsOnTarget && !conversation.isOpen) else { return nil }
     if let anchor = waiting?.card.flatMap(ConversationAnchor.init(card:)) {
       arrive(botId: botId, at: anchor)
     } else {

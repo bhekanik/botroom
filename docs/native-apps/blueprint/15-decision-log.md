@@ -1511,3 +1511,7 @@ Reveal each reply above the delivery label and controls. Keep the previous line 
 On Watch, a new spoken reply can start before the previous one reports that it stopped. Match each completion to the utterance that started it. Leave Stop on the current reply. Let the speech synthesizer manage its own audio session and keep automatic playback quiet during recording.
 
 Check [Motion](03-design-concept.md#motion) with normal and reduced motion. Verify physical feedback separately on hardware.
+
+### D-NAT-232. Bot rows show the latest message and open its conversation (2027-01-02, amends D-NAT-179 and D-NAT-218)
+
+A status could look like a message and a request could open another thread. On iPhone and Mac, every bot row and portrait shows the desk preview, even when the bot needs attention. The dot, VoiceOver label and menu keep the request accessible. The menu opens the waiting item. Group navigation stays the same.
