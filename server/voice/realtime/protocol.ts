@@ -68,6 +68,7 @@ export type RealtimeToolCall = {
   urgentSummary?: string;
   callerTranscript?: string;
   executeNow?: boolean;
+  onDeferredResult?: (result: string) => void;
 };
 
 export type RealtimeSessionConfig = {

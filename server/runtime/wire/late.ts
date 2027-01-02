@@ -8,6 +8,7 @@ import type {
   LiveStatusNarrator,
   ConversationRequests,
   UserRequests,
+  createSavedFiles,
   createAdmission,
   createRunTracking,
   ConversationRecord,
@@ -101,6 +102,7 @@ export type Late = {
   libraryPending: RunTracking['libraryPending'];
   originOf: (runId: unknown) => string | undefined;
   userRequests: UserRequests;
+  workbookFiles: ReturnType<typeof createSavedFiles>;
   computerFiles: ComputerFileHandoff;
   botSettings: BotSettings;
   draftSetting: BotSettingsStage['draftSetting'];

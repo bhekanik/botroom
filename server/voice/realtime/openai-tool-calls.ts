@@ -6,7 +6,10 @@ import {
 } from './protocol.ts';
 import type { RealtimeServerEvent } from './openai-session.ts';
 import type { ToolWaitGate } from './tool-wait-gate.ts';
-import type { createCallerTranscriptTracker } from './caller-transcript.ts';
+import {
+  BRIEF_ALREADY_REQUESTED,
+  type createCallerTranscriptTracker,
+} from './caller-transcript.ts';
 import {
   backgroundLookupAck,
   checkEndCallAgainstLookups,
@@ -88,10 +91,19 @@ export async function handleOpenAiFunctionCall(
   if (!executeNow) {
     backgroundLookups.started(id, statusLabel);
     callbacks.onToolStatus(statusLabel);
-    await callerSpeech.waitForFinal(250, isClosed);
+    await callerSpeech.waitForFinal(900, isClosed);
     if (isClosed()) return;
     const callerTranscript = callerSpeech.current();
-    deliverToolOutput(id, backgroundLookupAck(statusLabel));
+    if (callerSpeech.duplicateBrief(callerTranscript)) {
+      backgroundLookups.discard(id);
+      if (!backgroundLookups.hasActive() && !toolWaitGate.hasActiveTool())
+        callbacks.onToolStatus(null);
+      sendToolOutputNow(id, BRIEF_ALREADY_REQUESTED);
+      return;
+    }
+    const ack = backgroundLookupAck(statusLabel);
+    if (hasSpokenSinceUser()) sendToolOutputNow(id, ack);
+    else deliverToolOutput(id, ack);
     runBackgroundLookup({
       queue: backgroundLookups,
       callbacks,
@@ -126,6 +138,12 @@ export async function handleOpenAiFunctionCall(
       request,
       urgentSummary: statusLabel,
       executeNow: true,
+      onDeferredResult: (result) => {
+        if (isClosed()) return;
+        backgroundLookups.started(id, statusLabel);
+        backgroundLookups.completed(id, result);
+        offerLookupResults();
+      },
       callerTranscript: callerTranscript ?? '',
     });
   } catch (error) {

@@ -1,5 +1,5 @@
 import WebSocket from 'ws';
-import { createCallerTranscriptTracker } from './caller-transcript.ts';
+import { BRIEF_ALREADY_REQUESTED, createCallerTranscriptTracker } from './caller-transcript.ts';
 import {
   backgroundLookupAck,
   checkEndCallAgainstLookups,
@@ -177,6 +177,10 @@ export function createGeminiLiveDriver(
       );
       const callerTranscript = callerSpeech.current();
       if (!executeNow) {
+        if (callerSpeech.duplicateBrief(callerTranscript)) {
+          functionResponses.push({ id, name, response: { output: BRIEF_ALREADY_REQUESTED } });
+          continue;
+        }
         backgroundLookups.started(id, statusLabel);
         callbacks.onToolStatus(statusLabel);
         functionResponses.push({
@@ -210,6 +214,12 @@ export function createGeminiLiveDriver(
           request,
           urgentSummary: statusLabel,
           executeNow: true,
+          onDeferredResult: (result) => {
+            if (closed) return;
+            backgroundLookups.started(id, statusLabel);
+            backgroundLookups.completed(id, result);
+            if (!speaking) backgroundLookups.flush(true);
+          },
           ...(callerTranscript ? { callerTranscript } : {}),
         });
         functionResponses.push({ id, name, response: { output: result } });

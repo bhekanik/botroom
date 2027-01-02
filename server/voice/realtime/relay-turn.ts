@@ -122,19 +122,29 @@ export function createRelayTurnRunner(options: {
 export async function waitForLiveAction(
   tracked: Promise<string>,
   timeoutMs = 8_000,
+  onDeferredResult?: (result: string) => void,
 ): Promise<string> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       tracked,
       new Promise<string>((resolve) => {
-        timer = setTimeout(
-          () =>
-            resolve(
-              'The action is still pending. Tell the caller once that you will follow up in chat and continue the conversation. Do not retry or claim success.',
-            ),
-          timeoutMs,
-        );
+        timer = setTimeout(() => {
+          void tracked
+            .then(
+              (result) => {
+                if (result.trim() && result !== TOOL_TIMEOUT_HANDOFF) onDeferredResult?.(result);
+              },
+              () =>
+                onDeferredResult?.(
+                  'The action failed to return a result. Execution is unconfirmed.',
+                ),
+            )
+            .catch(() => {});
+          resolve(
+            'The action is still pending. Execution is unconfirmed. Say once that you are checking whether it can run and will follow up in chat. Never say it started, was queued, ran or succeeded. Do not retry.',
+          );
+        }, timeoutMs);
       }),
     ]);
   } finally {

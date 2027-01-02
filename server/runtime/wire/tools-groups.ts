@@ -1,3 +1,4 @@
+import { isCallSummaryRun } from '../../policy/index.ts';
 import { Type } from 'typebox';
 import { createToolArtifactChecks } from './tool-artifact-checks.ts';
 import { currentQuestionInput } from '../question-input.ts';
@@ -141,6 +142,13 @@ export function wireToolGroups(before: ToolsInput, late: Late) {
         get userRequests() {
           return late.userRequests;
         },
+        get workbookFiles() {
+          return late.workbookFiles;
+        },
+        workbookOwner: (chat, run) =>
+          chat.parentId && isCallSummaryRun(run, store.db)
+            ? privateOwner(chat.parentId)
+            : privateOwner(chat.id),
         get computerFiles() {
           return late.computerFiles;
         },
