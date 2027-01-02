@@ -8,26 +8,16 @@ Rungs: every card kind in N4; the waiting words on the rows with D-NAT-179; push
 
 Rests on: D-184 (one list), D-342 (single-use decisions), D-450 (card words), D-462 and D-693 (what pushes), D-612 (one notification per conversation), D-674 (outcomes), D-NAT-019, D-NAT-021, D-NAT-022, D-NAT-036, D-NAT-043 and D-NAT-044 (the server's payload and badge rules in [11](11-server-changes.md)), and the new D-NAT-053, D-NAT-054, D-NAT-055 and D-NAT-057. Later the same day: D-NAT-081 to D-NAT-084 and D-NAT-087 from Grok Bot's release history, and D-NAT-091 to D-NAT-103 for calls.
 
-## What waits is on the row it belongs to, in the web's words
+## Bot menus open requests and rows open conversations
 
-There is no screen, no row and no list of what waits (D-1137, D-NAT-179). Each bot's row and each group's row carries its own dot and its own words, and the words are the server's (`roster.waiting` of `state.read` and of `workspace.read`), so the iPhone, the Mac and the web say the same thing. [24](../../blueprint/24-attention-and-notifications.md#a-row-carries-what-waits-and-there-is-no-list-of-it) has the table of what shows where.
-
-```
-iPhone Home                                   Mac sidebar
-│ • ◕◕  PA                       09:41  │    │ • ◕◕ PA            09:41 │
-│       Needs your approval · 2 waiting │    │      Needs your approval…│
-│ • ◕◕  Weekend at Mum’s                │    │ • ◕◕ Weekend at Mum’s    │
-│       Chef asks you                   │    │      Chef asks you       │
-```
-
-- **The words** replace the preview, in the foreground colour at medium weight, and in `destructive` for a failure. What waits comes before what the bot does. When nothing waits, the work or the last words are back.
-- **The accessible name** says the words once: "PA, Pinned, 09:41, Needs your approval · 2 waiting". A row with only a new reply says "New reply".
-- **The number** is the server's `attention.count`, the sum of the numbers on the rows. It is on the app badge and beside the menu bar face, and nowhere else.
-- **Opening a row** lands on what waits: the oldest open card or question (`RoomStore.openWaiting`). With only unread replies it opens at the latest message, and a pill counts the earlier ones (D-NAT-226). A saved reading place does not win over either. Landings on an unread reply do not overwrite `readingAnchor`, so exiting after reading reopens at the newest end instead of jumping back to an already-read message (D-NAT-202). A conversation that is already open does not move. A group opens at the message that asks the person, else at its end, where **Review** opens the card.
+- The dot flags a new reply, question, approval or failure. The bot row shows the latest message from either side of the conversation. VoiceOver reads the preview and says what waits once.
+- On iPhone, press and hold the bot. On Mac, right-click it. Choose the waiting item to open it. Paired pins also have a menu button.
+- Opening a bot row keeps the saved reading place unless there are unread replies. In that case the conversation opens at the latest message and a button counts earlier unread replies. Groups still open at the message that asks the person, or at the end if nothing waits.
+- The app badge and the menu bar show the server’s `attention.count`.
 - **A card in another thread**, such as a hand-off between bots, opens in a sheet over the bot's conversation, because the apps do not open a bot's other threads. A failed hand-off opens the same sheet with its reason. A waiting request row in the Work tab or the Activity & logs sheet does the same.
 - **A failure is seen when its conversation is in front of the person** (`attention.seen`), and a group's failures when the room is read.
 - **A bot's conversation is its own.** The apps take the chat that the server names as the bot's (`kind: desk`), never an older group or hand-off thread.
-- **Leaving.** An item leaves when it is answered, and also when its card expires or is withdrawn. Within one event round-trip the row's words, the badge, the menu bar count and the bot's needs-you pose all clear (D-NAT-081). When `ConversationAttention` confirms read receipt IDs, `RoomStore` removes those unread replies from `AttentionSnapshot` immediately (advancing `firstUnreadReply(chatId:)` and clearing `.reply` on the roster row when none remain) while still scheduling a server refresh (D-NAT-202).
+- **Leaving.** An item leaves when it is answered, and also when its card expires or is withdrawn. Within one event round-trip the menu item, the badge, the menu bar count and the bot's needs-you pose all clear (D-NAT-081). When `ConversationAttention` confirms read receipt IDs, `RoomStore` removes those unread replies from `AttentionSnapshot` immediately (advancing `firstUnreadReply(chatId:)` and clearing `.reply` on the roster row when none remain) while still scheduling a server refresh (D-NAT-202).
 - **Mark all as read** is in the title's menu on the iPhone and in the list's `⋯` menu on the Mac, and in Search. It never touches a decision or a failure. On failure: "Couldn't mark them as read." with **Try again**.
 - **Nothing sits above the bots.** There is no "Since you were away" row (D-NAT-186, D-1164). The rows already say what waits.
 

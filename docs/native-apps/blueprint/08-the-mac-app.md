@@ -45,9 +45,9 @@ It is one `NavigationSplitView`. In the main window, the right panel lives in `N
 The sidebar is the system's sidebar column with Botroom's rows, ideal width 272 pt, resizable from 232 to 360 pt as on the web. It lists, top to bottom:
 
 - **The New bot button** (`plus`, ⌘N) in the sidebar's toolbar area at the top right, as Grok Bot places it.
-- **No row above the bots.** There is no "Since you were away" row (D-NAT-186). What waits is on the rows, in words (D-NAT-179, [07](07-needs-you-and-notifications.md)). The list's `⋯` menu has **Mark all as read**.
+- **No row above the bots.** There is no "Since you were away" row (D-NAT-186). The dot flags a waiting item. The bot menu opens it (D-NAT-232, [07](07-needs-you-and-notifications.md)). The list's `⋯` menu has **Mark all as read**.
 - Personal pins use paired portraits where they fit and larger rows elsewhere ([D-NAT-218](15-decision-log.md#d-nat-218-personal-pins-use-the-same-large-faces-on-iphone-and-mac-bk-2026-12-13)). The list follows the live order in D-774 and D-1140.
-- Recent rows have a 32 pt face, a name and a preview. The selected row uses the system selection and keeps the face visible. The preview shows what waits, then any activity, then the latest message. The dot sits before the face. A failure names its reason in `destructive` text.
+- Recent rows have a 32 pt face, a name and a preview. The selected row uses the system selection and keeps the face visible. The preview shows the latest message from either side of the conversation. The dot sits before the face.
 - **A bot row's context menu** (right-click) holds **Mute notifications** or **Unmute notifications** from N5, and Open in New Window from N7. Muting is optimistic (D-NAT-029) and changes what buzzes, not what the attention list shows ([07](07-needs-you-and-notifications.md)). From N8 the same choice is also the Notifications switch on the panel's Details tab.
 - **The account row**, pinned at the bottom: a monogram, the name, and the gear that opens Settings (⌘,). It mirrors the web and the iPhone (D-464).
 

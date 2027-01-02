@@ -4,7 +4,7 @@
 > Personal pins lead, then newest committed messages. Reading never changes rank.
 > Use the same server facts and Pin to top/Unpin actions on iPhone and Mac.
 > Use one leading status dot: blue reply, amber input, violet approval, red failure.
-> Keep the actual preview when nothing waits. A waiting row says what it needs (D-1113, D-NAT-179). No per-row number pill.
+> Bot rows keep the message preview. The menu and VoiceOver give the waiting details (D-NAT-232).
 > Preserve reading position, drafts and focus.
 > [Shared roster specification](../../blueprint/05-workspace.md#personal-pins-lead-and-new-messages-rise).
 
@@ -25,39 +25,25 @@ The roster is iPhone Home and the Mac sidebar. It answers three questions at a g
 
 ### A row is a face, a name and one line
 
-```
-iPhone row, 64 pt                                   Mac sidebar row, 52 pt
-┌──────────────────────────────────────────────┐   ┌────────────────────────────┐
-│ ◕◕  ButlerBot                     Working 2m │   │ ◕◕ ButlerBot     Working 2m│
-│     Reading the six listings…                │   │    Reading the six listi…  │
-└──────────────────────────────────────────────┘   └────────────────────────────┘
-│ ◕◕  PA                                 09:12 │   │ ◕◕ PA                09:12 │
-│     Three roles to review.                 ● │   │    Three roles to rev…   ● │  unread dot
-│ ◕◕  DevBot                         Yesterday │   │ ◕◕ DevBot          (1)     │  primary count pill
-│     Needs your approval                  (1) │   │    Needs your approval     │
-```
-
 | Part | What it shows | Source |
 |---|---|---|
 | Face in Recent | 44 pt on the iPhone, 32 pt on the Mac (28 pt in the compact sidebar). The pose is the bot's derived activity state (D-124). Still, at rest pose for its state, in N1; alive from N3 ([06](06-faces-and-the-room.md)) | `bot.face`, `bot.activity.state` |
 | Name in Recent | `name` type, one line, truncates | `bot.name` |
-| Second line | While the bot is active: its activity label, in plain words, never a tool name ("Reading the six listings…"). Otherwise: the start of the bot's last message. With neither: "Nothing yet". A roster row answers "what did this bot last say" (D-661). A failed bot names its reason in `destructive` text | `bot.activity.label`; the desk's last message |
-| Right, top | While active: the state word and elapsed time, tabular ("Working 2m"), with elapsed shown only after 10 s as on the status line. Otherwise: the time of the last message ("09:12", "Yesterday", a date), in the workspace timezone | `activity.since`; last message time; workspace `timezone` |
-| Right, bottom | Two separate markers, never one (G4): a small neutral unread dot for an unread reply, and a primary count pill for asks waiting in this bot's conversation | attention `chats[].unread`, `chats[].pending` ([24](../../blueprint/24-attention-and-notifications.md#api)) |
+| Second line | The latest message from either side of the bot’s conversation, or “Nothing yet” | The desk’s `chat.preview` in `/api/v1/state` |
+| Time | The time of that message in the workspace time zone | `roster.lastMessageAt` |
+| Dot | New reply, question, approval or failure | `roster.signal` |
 
-The last-message excerpt must come with the roster read. `state.read`'s `DeskSummary` has `title`, `busy` and `canSend` and no last message ([23](../../blueprint/23-application-contract.md#the-v1-surface-exposes-desks-not-chats)), while the web reads a legacy `chat.preview` (`web/src/data/conversation-title.ts:23-26`). If the rung 2d bots slice does not carry an excerpt, [11](11-server-changes.md) adds one. The app never fetches each bot's transcript to build the roster, because 20 bots would mean 20 requests on every open.
+The app refreshes the list when a message arrives. A call, work in progress or a waiting request leaves the preview in place.
 
-**Groups** follow the bots as rows in the same list (D-180, [25](../../blueprint/25-ios-app.md#screens)): two overlapped faces at 60% of the row's face size, then `+n`, the group's name, its newest line and the same two markers. Opening one opens the group's conversation, with the same transcript and composer as a bot's, reading and sending through the group operations of rung 2d. **New group**, the group panel, retry in a group and **What this bot saw** follow D-NAT-165. A kept group carries a pin, and a tidied group says "Tidied".
+**Groups** follow the bots as rows in the same list (D-180, [25](../../blueprint/25-ios-app.md#screens)): two overlapped faces at 60% of the row's face size, then `+n`, the group's name, its newest line and a status dot and any waiting request. Opening one opens the group's conversation, with the same transcript and composer as a bot's, reading and sending through the group operations of rung 2d. **New group**, the group panel, retry in a group and **What this bot saw** follow D-NAT-165. A kept group carries a pin, and a tidied group says "Tidied".
 
-**Personal pins** share one Pinned heading with an angled pin (D-NAT-218). A quiet divider separates them from Recent when both have entries. Without pins the list needs neither heading. Each portrait opens its own conversation and has its own menu and accessibility actions. Keep the attention dot on the edge of the face. The spoken label includes the time and status. Show the full request or failure.
+**Personal pins** share one Pinned heading with an angled pin (D-NAT-218). A quiet divider separates them from Recent when both have entries. Without pins the list needs neither heading. Each portrait opens its own conversation and has its own menu and accessibility actions. Keep the attention dot on the edge of the face. The spoken label includes the time and status. The menu opens the request or failure.
 
-On Mac, the sidebar starts at 280 pt. Two 106 pt columns with a 4 pt gap also fit a 248 pt sidebar with 16 pt margins. Centre each 60 pt face above its name. Leave space around the face and put the 22 pt menu opposite the dot. Keep ordinary conversation previews in the hover help and spoken label. Rows still show their previews.
+On Mac, the sidebar starts at 280 pt. Two 106 pt columns with a 4 pt gap also fit a 248 pt sidebar with 16 pt margins. Centre each 60 pt face above its name. Leave space around the face and put the 22 pt menu opposite the dot. Show the preview below the name, in hover help and in the spoken label.
 
 On iPhone, use 68 pt faces in two 162 pt columns with a 6 pt gap. Allow two lines for an ordinary preview. On both platforms, increase the minimum column width with the text size. Use larger rows with 48 pt faces for a single pin, an odd last pin, a narrow list or accessibility text sizes.
 
 **Order** follows D-774 and D-1140. Personal pins come first, then bots waiting for the person, then the other bots. Each unpinned group follows the newest committed message. Rows move live (at most 180 ms). Q24's "never re-sorts live" is replaced. A row that moves keeps one animation, and the reply dot marks a reply the person has not read (D-774, D-NAT-138).
-
-**What it should feel like.** The column of faces is the only colour on the screen, so the room is read before it is operated. A working face turns toward its work and the row's line says what it is doing. A bot that needs the person leans in, and its pill counts up with one 200 ms spring. The rest of the list stays still. Live updates patch one row; nothing reflows above the row that changed.
 
 **Tapping a row** pushes the conversation on the iPhone (the system push, never replaced) and selects it in the sidebar on the Mac. The selected Mac row takes the system's sidebar selection, never a highlight that covers the face.
 

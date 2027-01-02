@@ -33,9 +33,9 @@ Home is the root of one `NavigationStack`. **What the eye lands on first** is th
 
 - The title “Botroom” sits in the navigation bar between the account initials and Room.
 - The floating bottom toolbar groups New bot (`plus`) and New group (`person.2.badge.plus`) on the left. A flexible space separates them from Search (`magnifyingglass`) on the right. Each opens its own sheet. Use the system glass and 44 pt targets (D-NAT-014, D-NAT-165, D-NAT-216).
-- **No row above the roster.** There is no "Since you were away" row (D-NAT-186). What waits is on the rows, in words (D-NAT-179, [07](07-needs-you-and-notifications.md)). The title's menu has **Mark all as read**.
+- **No row above the roster.** There is no "Since you were away" row (D-NAT-186). The dot flags a waiting item. The bot menu opens it (D-NAT-232, [07](07-needs-you-and-notifications.md)). The title's menu has **Mark all as read**.
 - Personal pins use paired portraits where they fit and larger rows elsewhere ([D-NAT-218](15-decision-log.md#d-nat-218-personal-pins-use-the-same-large-faces-on-iphone-and-mac-bk-2026-12-13)). The list follows the live order in D-774 and D-1140.
-- Recent rows have a 44 pt face ([06](06-faces-and-the-room.md), D-NAT-060), a name and the message time. The preview shows what waits, then any activity, then the latest message (D-661). The dot sits before the face. A failure names its reason in `destructive` text.
+- Recent rows have a 44 pt face ([06](06-faces-and-the-room.md), D-NAT-060), a name and the message time. The preview shows the latest message from either side of the conversation. The dot sits before the face.
 - The account initials open Settings. The 32 pt monogram has a 44 pt target.
 - **The Room button** (N11) is in the top bar, SF Symbol `house`. It opens the web's room full screen; its close button returns to the list. The list keeps the whole screen, and the room runs only while it is open (BK, D-NAT-183, [06](06-faces-and-the-room.md)). A band above the list, 40% of the screen, was built first and removed.
 
@@ -45,7 +45,7 @@ Row gestures (D-NAT-029 makes mute optimistic):
 |---|---|---|
 | Tap | Push the conversation | N2 (N1 rows are not tappable) |
 | Trailing swipe | Mute or Unmute this bot's notifications | N5 |
-| Long-press | A menu: Open, Bot profile, Mute notifications | N8 |
+| Long-press | Open the menu for the waiting item, calls, pins and notifications | N8 |
 
 An empty roster shows one line in the middle of the screen: "A bot is a colleague with a job. Make one in Botroom on the web." From N8 it is one sentence and one button: "A bot is a colleague with a job." / **New bot** ([03](03-design-concept.md#key-moments)).
 
@@ -317,7 +317,7 @@ The rocket rung reaches the bots from outside the app (D-NAT-037). Each surface 
 
 **VoiceOver.**
 
-- A roster row is one element: "ButlerBot, working, checking the invoices, 2 minutes" with the waiting words once, when something waits. Custom actions: Open, Bot profile, Mute notifications.
+- VoiceOver reads the bot row as one element, including the preview and any waiting item once.
 - A face alone is an image labelled `"{bot name}, {status sentence}"` ([06](06-faces-and-the-room.md)). A state change is announced once, for the open bot only.
 - In the conversation, the floating controls are labelled "Back", "ButlerBot, bot profile" and "Computer". The transcript is a list with a rotor of messages; a pending card is reachable and its buttons read in order, main one first.
 - The connection line is announced when it appears, and only then.

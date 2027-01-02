@@ -69,7 +69,7 @@ struct RosterRow: View {
     }
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
-    .accessibilityLabel(Text(Self.spoken(bot, line: statusLine, time: timeLabel)))
+    .accessibilityLabel(Text(Self.spoken(bot, time: timeLabel, onCall: isOnCall)))
     .accessibilityIdentifier("roster.\(bot.name)")
   }
 
@@ -129,28 +129,15 @@ struct RosterRow: View {
     }
   }
 
-  @ViewBuilder private var preview: some View {
-    if let line = visibleLine {
-      Text(WaitingWords.shown(line))
-        .font(style == .portrait ? Typography.caption : ConversationAppearance.preview)
-        .fontWeight(WaitingWords.weight(bot.roster?.waiting))
-        .foregroundStyle(WaitingWords.color(bot.roster?.waiting, signal: bot.roster?.signal))
-        .lineLimit(previewLines)
-        .fixedSize(horizontal: false, vertical: true)
-    }
+  private var preview: some View {
+    Text(visibleLine)
+      .font(style == .portrait ? Typography.caption : ConversationAppearance.preview)
+      .foregroundStyle(Palette.muted)
+      .lineLimit(previewLines)
+      .fixedSize(horizontal: false, vertical: true)
   }
 
-  var visibleLine: String? {
-    #if os(macOS)
-    if style == .portrait {
-      if let waiting = bot.roster?.waiting { return waiting.label }
-      if isOnCall { return statusLine }
-      if bot.roster?.signal == .failure { return Copy.signalFailure }
-      return Self.activeLine(for: bot)
-    }
-    #endif
-    return statusLine
-  }
+  var visibleLine: String { bot.preview ?? "Nothing yet" }
 
   private var nameFont: Font {
     #if os(iOS)
@@ -161,11 +148,7 @@ struct RosterRow: View {
   }
 
   private var previewLines: Int? {
-    #if os(macOS)
-    if style == .portrait && bot.roster?.signal == .failure { return nil }
-    #endif
-    if dynamicTypeSize.isAccessibilitySize && (style == .pinned || bot.roster?.signal != nil) { return nil }
-    if bot.roster?.waiting != nil { return style == .recent ? 2 : nil }
+    if dynamicTypeSize.isAccessibilitySize { return nil }
     return style == .portrait ? 2 : 1
   }
 
@@ -175,27 +158,15 @@ struct RosterRow: View {
   static let dotSlot: CGFloat = 10
   #endif
 
-  private var statusLine: String? { isOnCall ? "On a call" : Self.line(for: bot) }
-
-  static func line(for bot: RosterBot) -> String? {
-    if let waiting = bot.roster?.waiting { return waiting.label }
-    return activeLine(for: bot) ?? bot.preview
-  }
-
-  private static func activeLine(for bot: RosterBot) -> String? {
-    guard let activity = bot.activity, working.contains(activity.state), let label = activity.label, !label.isEmpty else { return nil }
-    return label
-  }
-
   static let working: Set<String> = ["thinking", "writing", "working", "helping", "dreaming"]
 
   private var timeLabel: String? {
     bot.roster?.lastMessageAt.map { RosterTime.label($0, timeZone: timeZone) }
   }
 
-  static func spoken(_ bot: RosterBot, line: String?, time: String?) -> String {
+  static func spoken(_ bot: RosterBot, time: String?, onCall: Bool = false) -> String {
     [bot.name, bot.roster?.waiting == nil ? bot.roster?.signal.map(RosterSignalDot.label) : nil, bot.roster?.pinned == true ? Copy.pinnedSection : nil,
-     bot.notificationsMuted == true ? Copy.notificationsMuted : nil, time, line]
+     bot.notificationsMuted == true ? Copy.notificationsMuted : nil, onCall ? "On a call" : nil, time, bot.preview, bot.roster?.waiting?.label]
       .compactMap { $0 }.joined(separator: ", ")
   }
 }

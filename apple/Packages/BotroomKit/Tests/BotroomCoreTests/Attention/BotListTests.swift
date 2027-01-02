@@ -126,11 +126,32 @@ private final class ListServer: HTTPClient, @unchecked Sendable {
     #expect(room.chatIds.isEmpty, "A bot with only a group thread has no conversation yet.")
   }
 
-  @Test func openingABotThatWaitsArrivesAtItsCardAndNotAgainWhileItIsOpen() async throws {
+  @Test func aNewDeskMessageRefreshesThePreviewWhileAnotherThreadWaits() async throws {
+    var desk = chat("desk", "pa", kind: "desk")
+    desk["preview"] = "First message"
+    let handoff = chat("handoff", "pa", kind: nil)
+    let http = server(bots: [bot("pa", signal: "approval", waiting: Self.waiting("Needs your approval", "handoff", "policy-old"))],
+                      chats: [desk, handoff])
+    let room = try await room(http)
+    #expect(room.bots.first?.preview == "First message")
+    desk["preview"] = "Latest message"
+    http.state["chats"] = [desk, handoff]
+    room.apply(LiveEvent(type: "transcript.appended", epoch: "e", cursor: "1", resources: ["chatId": .string("desk")], data: nil))
+    try await wait { room.bots.first?.preview == "Latest message" }
+    #expect(room.bots.first?.preview == "Latest message")
+    room.openPreview(botId: "pa")
+    #expect(room.waitingThread == nil)
+    #expect(room.openWaiting(botId: "pa", explicit: true)?.chatId == "handoff")
+    await room.stop()
+  }
+
+  @Test func onlyTheWaitingActionTargetsTheCard() async throws {
     let http = server(bots: [bot("pa", signal: "approval", waiting: Self.waiting("Needs your approval · 2 waiting", "desk", "policy-old", count: 2))], chats: [chat("desk", "pa", kind: "desk")])
     let room = try await room(http)
-    #expect(room.openWaiting(botId: "pa") == nil)
     let conversation = try #require(room.conversation(forBot: "pa"))
+    room.openPreview(botId: "pa")
+    #expect(!conversation.landsOnTarget)
+    #expect(room.openWaiting(botId: "pa", explicit: true) == nil)
     #expect(conversation.landsOnTarget)
     await conversation.open()
     let revision = conversation.revealRevision
