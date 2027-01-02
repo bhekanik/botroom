@@ -13,6 +13,10 @@ export type ArtifactRow = {
 };
 type ArtifactListing = Omit<ArtifactRow, 'data'> & { inputEntryId: string | null };
 
+function requesterOnly(jobId: string) {
+  return jobId.startsWith('saved:computer:') || jobId.startsWith('saved:private:');
+}
+
 export function artifacts(ex: Execution, chatId: string) {
   return (
     ex.db
@@ -20,9 +24,7 @@ export function artifacts(ex: Execution, chatId: string) {
         'SELECT a.id,a.jobId,a.name,a.bytes,a.hash,a.created,NULL AS inputEntryId FROM artifacts a JOIN execution_jobs j ON j.id=a.jobId WHERE j.chatId=? UNION ALL SELECT a.id,a.jobId,a.name,a.bytes,a.hash,a.created,s.entryId AS inputEntryId FROM artifacts a JOIN artifact_saves s ON s.artifactId=a.id WHERE s.chatId=? ORDER BY created DESC',
       )
       .all(chatId, chatId) as ArtifactListing[]
-  ).map(({ inputEntryId, ...row }) =>
-    row.jobId.startsWith('saved:computer:') ? { ...row, inputEntryId } : row,
-  );
+  ).map(({ inputEntryId, ...row }) => (requesterOnly(row.jobId) ? { ...row, inputEntryId } : row));
 }
 export function botArtifacts(ex: Execution, botId: string, limit = 500) {
   return (
@@ -32,7 +34,7 @@ export function botArtifacts(ex: Execution, botId: string, limit = 500) {
       )
       .all(botId, botId, limit) as (ArtifactListing & { chatId: string; ord: number })[]
   ).map(({ ord: _ord, inputEntryId, ...row }) =>
-    row.jobId.startsWith('saved:computer:') ? { ...row, inputEntryId } : row,
+    requesterOnly(row.jobId) ? { ...row, inputEntryId } : row,
   );
 }
 export function putReportFile(ex: Execution, jobId: string, name: string, text: string) {
@@ -65,5 +67,5 @@ export function artifactVisibleTo(ex: Execution, id: string, account: string) {
       'SELECT a.jobId,s.account FROM artifacts a LEFT JOIN artifact_saves s ON s.artifactId=a.id WHERE a.id=?',
     )
     .get(id) as { jobId: string; account: string | null } | undefined;
-  return !!row && (!row.jobId.startsWith('saved:computer:') || row.account === account);
+  return !!row && (!requesterOnly(row.jobId) || row.account === account);
 }

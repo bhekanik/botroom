@@ -240,6 +240,7 @@ export function wireNotifications(before: Before, late: Late) {
       return { ...source, assertAvailable };
     },
   });
+  late.workbookFiles = savedFiles;
   late.computerFiles = computerFiles;
   return {
     presence,

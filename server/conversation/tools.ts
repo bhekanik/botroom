@@ -1,3 +1,4 @@
+import { saveWorkbook, workbookSchema, type SaveToLibraryArguments } from './workbook.ts';
 import { lastUserEntry } from './compaction/compactions.ts';
 import { SearchError } from './record/search.ts';
 import { INLINE_RESULT_CHARS, RESULT_READ } from '../trust/index.ts';
@@ -59,13 +60,6 @@ export type FileCallScope = {
   rootRunId: string;
   assertCurrent: () => void;
 };
-type SaveToLibraryArguments = {
-  name: string;
-  url?: string;
-  artifactId?: string;
-  path?: string;
-  jobId?: string;
-};
 export type ConversationToolDeps = {
   store: Pick<Store, 'db' | 'run'>;
   search: Pick<Search, 'forBot' | 'readForBot'>;
@@ -95,6 +89,8 @@ export type ConversationToolDeps = {
     inlineExternal(kind: 'intent', id: string): unknown;
   };
   readonly userRequests: Pick<UserRequests, 'list'>;
+  readonly workbookFiles: Parameters<typeof saveWorkbook>[0];
+  workbookOwner(chat: ChatRow, run: RunRow): string | null;
   readonly computerFiles: {
     save(
       args: { path: unknown; jobId: string },
@@ -420,9 +416,10 @@ export function conversationToolGroups<Tool>({
     saveToLibrary: [
       tool(
         'save_to_library',
-        'Add a file to the requester’s Library. Give a short name and one of url, artifactId or path. A path names one file in your bot computer home, up to 25 MiB, and needs the jobId from cloud_acquire. It keeps its actual filename and extension. In shared and group conversations, only the requester receives the saved file. Never put its contents in the shared reply without permission to send them. A url is an http(s) file link. For a file already saved in the requester’s private chat, use its name and artifactId to deliver it here without another download. A name alone looks up matching saved files. Use this before searching a computer. Known file links in your final reply are added on their own after a tool found them. Only restore a removed file when the person asks.',
+        'Add a file to the requester’s Library. Give a short name and one of workbook, url, artifactId or path. For an Excel file, give workbook as sheets with name and rows of literal cells. Use the returned artifactId to send the file. No computer or online spreadsheet account is needed. A path names one file in your bot computer home, up to 25 MiB, and needs the jobId from cloud_acquire. It keeps its actual filename and extension. In shared and group conversations, only the requester receives the saved file. Never put its contents in the shared reply without permission to send them. A url is an http(s) file link. For a file already saved in the requester’s private chat, use its name and artifactId to deliver it here without another download. A name alone looks up matching saved files. Use this before searching a computer. Known file links in your final reply are added on their own after a tool found them. Only restore a removed file when the person asks.',
         Type.Object(
           {
+            workbook: Type.Optional(workbookSchema),
             name: Type.String({ minLength: 1, maxLength: 200 }),
             url: Type.Optional(Type.String({ minLength: 1, maxLength: 2048 })),
             artifactId: Type.Optional(Type.String({ minLength: 1, maxLength: 200 })),
@@ -432,6 +429,17 @@ export function conversationToolGroups<Tool>({
           { additionalProperties: false },
         ),
         async (args: SaveToLibraryArguments, api, _ctx, chat, bot, capture) => {
+          if (args.workbook) {
+            const scope = fileCallScope(chat, bot, capture, api);
+            const entry = lastUserEntry((await monitor(chat.id)).entries ?? []);
+            return saveWorkbook(
+              deps.workbookFiles,
+              { ...args, workbook: args.workbook },
+              scope,
+              entry?.id,
+              deps.workbookOwner(chat, capture.run),
+            );
+          }
           if (args.url === undefined && args.path === undefined && args.jobId === undefined) {
             const scope = fileCallScope(chat, bot, capture, api);
             if (deps.privateOwner(chat.id) !== scope.account || !deps.interactiveTurn(chat))

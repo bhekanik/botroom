@@ -77,6 +77,14 @@ export function buildPostCallWrapUpPrompt(input: PostCallSummaryInput): string {
   const parts: string[] = [
     `Your live voice call with ${person} just ended (${mins}, call ${input.callId}). Nothing from the call was posted to this chat while you spoke. Review the ${transcript.complete ? 'full recorded transcript' : 'recorded transcript, which is incomplete,'} below, carry out the decisions and follow-up tasks gathered during the call, and post ONE clear summary in chat.`,
   ];
+  if (
+    input.turns.some(
+      (t) => t.role === 'user' && /\b(?:excel|workbook|spreadsheet|xlsx)\b/i.test(t.text),
+    )
+  )
+    parts.push(
+      'For a requested downloadable Excel file use save_to_library with workbook (sheet names and rows of literal values) directly, without opening a computer. If the caller requested WhatsApp delivery, pass the returned artifactId to whatsapp_send. Verify the send receipt before saying it was sent. If blocked, report the saved filename and the delivery blocker. Respect all approval and privacy checks.',
+    );
   if (!transcript.complete) {
     parts.push(
       `This call was too long to include in full. Part of it is missing where the transcript shows "${CALL_OMITTED_MARKER}" or "${CLIPPED}". A decision, correction or cancellation may be in the missing part. Do not carry out an action if its details are ambiguous or may depend on what was left out. List it as a question for the caller. Say in the summary that part of the transcript was not reviewed.`,

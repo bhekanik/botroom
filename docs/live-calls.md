@@ -17,6 +17,10 @@ Please repeat these words back to me. Green umbrella.
 
 Listen for both the greeting and “green umbrella”. A greeting alone only checks playback. If you hear it but get no answer, check mute, microphone access and the selected input. If you hear neither, check where the phone is sending audio, including any connected headset. Classic voice mode waits for you to speak first.
 
+Ask for a daily brief to check your calendar, urgent mail and tasks together. If a job takes more than eight seconds, the bot can keep talking while it checks the outcome. A pending job may still be waiting for a computer or permission. Check the call summary for anything unresolved when you hung up.
+
+You can ask for an Excel file during the call. The bot can create it in your private Library after you hang up, even when your computer is offline. Saving a file and sending it by WhatsApp are separate steps. If delivery fails, look for the file in the Library.
+
 ## Read along, peek at chat, and hang up
 
 On iPhone and Mac, `LiveCallScreen` takes over the conversation view with the bot's face, a single status line, and the `Speaker`, `Mute`, `Transcript`, and `End` controls. While the bot thinks or runs a tool, the face switches to its working animation.

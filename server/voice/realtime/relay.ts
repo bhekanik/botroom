@@ -326,7 +326,7 @@ export class RealtimeVoiceRelay {
           )
           .finally(() => toolCalls.delete(ac));
         if (!executeNow) return await tracked;
-        return waitForLiveAction(tracked);
+        return waitForLiveAction(tracked, 8000, call.onDeferredResult);
       },
       onLookupsSpoken: (ids) => record.lookupsSpoken(ids),
       onTurnSpoken: (turn) => spokenTurns.spoken(turn),

@@ -47,7 +47,7 @@ export function backgroundLookupAck(label: string): string {
     status: 'running_in_background',
     lookup: label,
     instruction:
-      'This read-only lookup is running silently in the background. Say in one short sentence that you are checking that while you keep going, and immediately move on to the next item or topic without waiting. Do not forget to report back when the result arrives.',
+      'This read-only lookup is running silently in the background. If you already acknowledged this request, stay silent. Otherwise say in one short sentence that you are checking that while you keep going, and immediately move on to the next item or topic without waiting. Do not forget to report back when the result arrives.',
   });
 }
 
@@ -62,7 +62,7 @@ export function formatBackgroundLookupResults(
   const cutOff = items.some((item) => item.cutOff)
     ? ' You may have been cut off while reporting this, so do not repeat what the caller already heard.'
     : '';
-  return `${lines.join('\n')}\n${followUp}${cutOff}`;
+  return `${lines.join('\n')}\n${followUp}${cutOff} Give only new information. Correct earlier claims explicitly if needed. Do not repeat a question.`;
 }
 
 export function createBackgroundLookupQueue(
@@ -114,6 +114,9 @@ export function createBackgroundLookupQueue(
         heardAt: 0,
         cutOff: false,
       });
+    },
+    discard(id: string) {
+      lookups.delete(id);
     },
     completed(id: string, output: string): void {
       const lookup = lookups.get(id);
