@@ -7,15 +7,15 @@
   "id": "gpt-6.1-sol",
   "name": "GPT-6.1 Sol"
  },
- "recordedAt": "2026-12-30T22:53:34.373Z",
+ "recordedAt": "2027-01-02T00:34:50.431Z",
  "calls": [
   {
-   "digest": "e4b35b4ee0ce15aa70f52385b63d339aa5fa1ca8b9867c5d643bf831cbd60e42",
+   "digest": "a94bc593f781731d573d40f0fe77e76cdff5d6e6d3f52cfb2f6af113d2dee99d",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
     "system": "7a77e70a7baf16cc0496dcbb628921f4aa84838fd463bb4b0bf4c12288df03ea",
-    "tools": "cc9dc83166262f5262bf7fc427446961a0542379d0c722517dec2ff5ef298eae",
+    "tools": "c010a2ba9ba2c91c178111269ed7ac351504e032809ad0324a95bae6761fbeb9",
     "messages": [
      "6ffba25494fdeb9ca12b3800ddf42d67dd24883bf92225625d6706272ee35424"
     ]
@@ -26,7 +26,7 @@
     "content": [
      {
       "type": "toolCall",
-      "id": "call_df497499a8fa450cbfc579f283dbec7a|fc_04f6ad34e74238bb016b358b69e62887d2a052cbe00309efb8",
+      "id": "call_2f9fe5da4bc049b9b86a160edf7dfc6f|fc_032baa7eb10f6c0d016b3846260f5c87d2bdaeb0f188c51d3f",
       "name": "calendar_read",
       "arguments": {
        "from": "2026-11-10",
@@ -38,39 +38,39 @@
     "provider": "openai",
     "model": "gpt-6.1-sol",
     "usage": {
-     "input": 7469,
+     "input": 16233,
      "output": 32,
-     "cacheRead": 8704,
+     "cacheRead": 0,
      "cacheWrite": 0,
      "reasoning": 0,
-     "totalTokens": 16205,
+     "totalTokens": 16265,
      "cost": {
-      "input": 0.014938,
+      "input": 0.032466,
       "output": 0.00032,
-      "cacheRead": 0.0008704000000000001,
+      "cacheRead": 0,
       "cacheWrite": 0,
-      "total": 0.0161284,
+      "total": 0.032786,
       "totalFromProvider": false
      }
     },
     "stopReason": "toolUse",
     "rawStopReason": "completed",
-    "durationMs": 2208,
+    "durationMs": 2225,
     "thinkingLevel": "medium"
    },
    "answered": 0
   },
   {
-   "digest": "e1a14b37f39456e96ed719b88fc4fb402287f2077bc3213ac5f6c49b49e2a1f4",
+   "digest": "f263ed47157ab870c80d1c3d6cd807e9dfe5d8ade0df51c4cb2fe64b160c4e4a",
    "parts": {
     "model": "f752e7e8c4f4557cd858dd8db6d25915baec468d3e69de28c944f90c04189ec7",
     "reasoning": "60d4c90eee5e731df8d3ef2891de541d2e755ff8ee9db358e26bdec49f6e0db9",
     "system": "7a77e70a7baf16cc0496dcbb628921f4aa84838fd463bb4b0bf4c12288df03ea",
-    "tools": "cc9dc83166262f5262bf7fc427446961a0542379d0c722517dec2ff5ef298eae",
+    "tools": "c010a2ba9ba2c91c178111269ed7ac351504e032809ad0324a95bae6761fbeb9",
     "messages": [
      "6ffba25494fdeb9ca12b3800ddf42d67dd24883bf92225625d6706272ee35424",
-     "caaf48a1e5caf6e1a5484a8a7ce96fce7172676f141fd36be1fe939f1a71a9bc",
-     "c113888f40ab8aa7b2abc278ba69cab6b655428bd1f1c0d366bc910741a86c2a"
+     "3ad7db50dd2846505d7f69edb6fddfa5cf1fee66c18910293f4de830a5a12d2d",
+     "ce7a467d47fb7b33d0f59a433a830b721537804bfe5b102d14838e5e99a8a8c5"
     ]
    },
    "model": "openai/gpt-6.1-sol",
@@ -79,8 +79,8 @@
     "content": [
      {
       "type": "text",
-      "text": "I couldn’t retrieve your calendar for **today, Tuesday 10 November**, because Google is temporarily limiting requests. That doesn’t mean your calendar is empty.\n\nTry again later, leaving more time between attempts; signing in again won’t resolve this limit. [Connector details](https://github.com/openclaw/gogcli).",
-      "textSignature": "{\"v\":1,\"id\":\"msg_04f6ad34e74238bb016b358b6cdbf887d28527181bcf35431d\",\"phase\":\"final_answer\"}"
+      "text": "I couldn’t load your calendar for today, **Tuesday 10 November**, because Google is temporarily limiting requests. This doesn’t mean your calendar is empty.\n\nTry again later, leaving longer gaps between attempts; signing in again won’t help. The connector also provided this [support link](https://github.com/openclaw/gogcli).",
+      "textSignature": "{\"v\":1,\"id\":\"msg_032baa7eb10f6c0d016b384628e0b087d29cf437178325d8bb\",\"phase\":\"final_answer\"}"
      }
     ],
     "api": "openai-responses",
@@ -88,23 +88,23 @@
     "model": "gpt-6.1-sol",
     "usage": {
      "input": 222,
-     "output": 69,
-     "cacheRead": 16170,
+     "output": 72,
+     "cacheRead": 16230,
      "cacheWrite": 0,
      "reasoning": 0,
-     "totalTokens": 16461,
+     "totalTokens": 16524,
      "cost": {
       "input": 0.000444,
-      "output": 0.00069,
-      "cacheRead": 0.0016170000000000002,
+      "output": 0.00072,
+      "cacheRead": 0.001623,
       "cacheWrite": 0,
-      "total": 0.002751,
+      "total": 0.0027870000000000004,
       "totalFromProvider": false
      }
     },
     "stopReason": "stop",
     "rawStopReason": "completed",
-    "durationMs": 3636,
+    "durationMs": 3530,
     "thinkingLevel": "medium"
    },
    "answered": 1
