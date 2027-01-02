@@ -11,6 +11,7 @@ import {
   withoutHandoffTail,
 } from '../silent-ok.ts';
 import { recentDeskContext } from './desk-context.ts';
+import { blockedSourcesNotice } from './blocked-sources.ts';
 import { deliveredMessage, deliverySource } from './delivery-source.ts';
 import type { RunRow } from '../../store/index.ts';
 import type { ScheduleState } from './schedule-records.ts';
@@ -263,16 +264,25 @@ export function createScheduleRunner(deps: ScheduleRunnerDeps) {
       outcome?.outcome === 'blocked' &&
       (isMetaOnlyReply(outcome.reason) ||
         isDuplicateBlocker(outcome.reason, scheduleRuns.recentReplies(row)));
+    const blockedNotice = blockedSourcesNotice(turn.flatMap((entry) => entry.model ?? []));
+    const alertBlocked =
+      blockedNotice !== null &&
+      !scheduleRuns.recentReplies(row).some((recent) => recent.text.includes(blockedNotice));
     const suppressMetaReply = recurring && !token && isMetaOnlyReply(said);
+    const silent =
+      suppressDuplicateBlocker ||
+      suppressMetaReply ||
+      (token
+        ? !needsPerson(outcome)
+        : !said && ['wait', 'continue'].includes(outcome?.outcome ?? ''));
     if (
+      !alertBlocked &&
       !failedRun &&
       delivery.status !== 'ready' &&
       !reminder &&
       !explicitRun &&
       outcome &&
-      (suppressDuplicateBlocker ||
-        suppressMetaReply ||
-        (token ? !needsPerson(outcome) : !said && ['wait', 'continue'].includes(outcome.outcome)))
+      silent
     ) {
       finish('quiet');
       return;
@@ -308,13 +318,19 @@ export function createScheduleRunner(deps: ScheduleRunnerDeps) {
           : missingOutcome
             ? 'I couldn’t confirm the result.'
             : 'The run stopped before I could confirm the result.';
-      const text =
+      const answer =
         delivery.reply ??
         (failedRun
           ? `${notice} ${reason} Check the activity before retrying to avoid repeating any completed steps.`
           : explicitWait
             ? outcome.reason || 'Checked: nothing new.'
-            : (token ? '' : said) || outcome?.reason);
+            : alertBlocked && silent
+              ? ''
+              : (token ? '' : said) || outcome?.reason);
+      const text =
+        alertBlocked && !delivery.reply
+          ? [answer, blockedNotice].filter(Boolean).join('\n\n')
+          : answer;
       if (!text) {
         finish('quiet');
         return;

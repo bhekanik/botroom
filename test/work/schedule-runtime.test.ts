@@ -15,6 +15,7 @@ import { createRuntime } from '../../server/runtime/compose.ts';
 import { defaultViewEntries } from '../../server/conversation/record/transcript-view.ts';
 import { createHttpServer } from '../../server/entry/http-server.ts';
 import { FixtureComposio } from '../support/app-connections-fixture.ts';
+import { standingTaintConfidentiality } from '../../server/trust/index.ts';
 import { SILENT_OK } from '../../server/work/silent-ok.ts';
 import { fake } from '../support/fake.ts';
 import type { AddressInfo } from 'node:net';
@@ -50,6 +51,7 @@ type ScriptOptions = {
   notification?: boolean;
   question?: boolean;
   credential?: boolean;
+  search?: boolean;
   inbox?: Inbox | null;
 };
 type Step = [string, JsonObject];
@@ -66,6 +68,7 @@ function scripted({
   notification = false,
   question = false,
   credential = false,
+  search = false,
   inbox = null,
 }: ScriptOptions = {}) {
   const models = createModels();
@@ -91,6 +94,7 @@ function scripted({
     calls.push({ model, context, input });
     const has = (name: string) => results.some((message) => message.toolName === name);
     const prepare = input.includes('Wait for the supplier invoice') && !has('work_open');
+    const searching = search && scheduled && !has('web_search');
     const tool = scheduled && !called && !notification;
     const outcomeArgs: Record<string, string> = {
       outcome: outcome,
@@ -105,65 +109,74 @@ function scripted({
       api: model.api,
       provider: model.provider,
       model: model.id,
-      content: prepare
+      content: searching
         ? [
             {
               type: 'toolCall',
               id: randomUUID(),
-              name: 'work_open',
-              arguments: {
-                title: 'Yesterday’s expense',
-                doneWhen: 'Invoice checked against PO-8041',
-                waitingOn: 'Supplier invoice',
-                nextAction: 'Wait for invoice',
-                authority: 'handoff',
-              },
+              name: 'web_search',
+              arguments: { query: 'ferry times' },
             },
           ]
-        : asking
+        : prepare
           ? [
               {
                 type: 'toolCall',
                 id: randomUUID(),
-                name: 'ask_user',
+                name: 'work_open',
                 arguments: {
-                  questions: [
-                    {
-                      question: 'Which account should I use?',
-                      options: ['Household', 'Personal'],
-                    },
-                  ],
-                  kind: 'decision',
-                  tried: ['Only the person can choose'],
+                  title: 'Yesterday’s expense',
+                  doneWhen: 'Invoice checked against PO-8041',
+                  waitingOn: 'Supplier invoice',
+                  nextAction: 'Wait for invoice',
+                  authority: 'handoff',
                 },
               },
             ]
-          : requesting
+          : asking
             ? [
                 {
                   type: 'toolCall',
                   id: randomUUID(),
-                  name: 'request_credential',
+                  name: 'ask_user',
                   arguments: {
-                    name: 'report_api_key',
-                    label: 'Report API key',
-                    purpose: 'Read the report service.',
-                    fields: [{ name: 'value', label: 'Report API key', secret: true }],
-                    use: { hosts: ['api.report.example'] },
+                    questions: [
+                      {
+                        question: 'Which account should I use?',
+                        options: ['Household', 'Personal'],
+                      },
+                    ],
+                    kind: 'decision',
+                    tried: ['Only the person can choose'],
                   },
                 },
               ]
-            : tool
+            : requesting
               ? [
                   {
                     type: 'toolCall',
                     id: randomUUID(),
-                    name: 'run_outcome',
-                    arguments: outcomeArgs,
+                    name: 'request_credential',
+                    arguments: {
+                      name: 'report_api_key',
+                      label: 'Report API key',
+                      purpose: 'Read the report service.',
+                      fields: [{ name: 'value', label: 'Report API key', secret: true }],
+                      use: { hosts: ['api.report.example'] },
+                    },
                   },
                 ]
-              : [{ type: 'text', text: scheduled ? reply : 'I read your message.' }],
-      stopReason: prepare || asking || requesting || tool ? 'toolUse' : 'stop',
+              : tool
+                ? [
+                    {
+                      type: 'toolCall',
+                      id: randomUUID(),
+                      name: 'run_outcome',
+                      arguments: outcomeArgs,
+                    },
+                  ]
+                : [{ type: 'text', text: scheduled ? reply : 'I read your message.' }],
+      stopReason: searching || prepare || asking || requesting || tool ? 'toolUse' : 'stop',
       timestamp: Date.now(),
       usage: {
         input: 1,
@@ -194,7 +207,9 @@ async function workspace(t: TestContext, options?: ScriptOptions) {
     createRuntime(dir, {
       models: provider.models,
       modelChoices: [{ provider: 'openai', id: 'gpt-4.1', name: 'Scripted' }],
-      ...(options?.credential ? { keySecret: 'fixture-credential-schedule-key' } : {}),
+      ...(options?.credential || options?.ownerGate
+        ? { keySecret: 'fixture-credential-schedule-key' }
+        : {}),
       ...(options?.inbox
         ? {
             clock: options.inbox.clock,
@@ -1401,5 +1416,66 @@ test(
     h.runtime.store.finishRun(slice2.id, 'completed');
     scheduleRuns.finish(requestId, 'quiet', null, slice2.id);
     assert.deepEqual(scheduleRuns.pendingDeliveries(), []);
+  },
+);
+
+test(
+  'a quiet check that a safety rule blocked tells the person once what it could not read',
+  { timeout: 15000 },
+  async (t) => {
+    let open!: () => void;
+    const gate = new Promise<void>((resolve) => (open = resolve));
+    const { runtime, desk, due } = await workspace(t, {
+      search: true,
+      reply: SILENT_OK,
+      gate,
+    });
+    due();
+    await runtime.automation.tick();
+    await until(() => Boolean(binding(runtime)?.runId));
+    runtime.store.markLabels(binding(runtime)!.runId!, {
+      integrity: 'untrusted',
+      confidentiality: 'secret',
+    });
+    open();
+    await until(() => binding(runtime)?.status === 'delivered');
+    assert.deepEqual(
+      replies((await runtime.transcript(desk.id)).entries).map((entry) => entry.data.text),
+      [
+        'I couldn’t check the web in this run. A safety rule blocked it because the run held a saved password.',
+      ],
+    );
+  },
+);
+
+test(
+  'a run that used a password saves its work item without the password, marked private',
+  { timeout: 15000 },
+  async (t) => {
+    let open!: () => void;
+    const ownerGate = new Promise<void>((resolve) => (open = resolve));
+    const { runtime, desk } = await workspace(t, { ownerGate });
+    runtime.vault.add(
+      'owner',
+      { name: 'supplier', label: 'Supplier', use: { hosts: [] }, botIds: [desk.botId] },
+      { value: 'against PO-8041' },
+    );
+    const sent = await runtime.submit(
+      desk.id,
+      'Wait for the supplier invoice',
+      randomUUID(),
+      null,
+      { source: 'owner', words: 'person', account: 'owner' },
+    );
+    const run = runtime.store.run(desk.id)!;
+    runtime.store.markLabels(run.rootRunId, {
+      integrity: 'untrusted',
+      confidentiality: 'secret',
+    });
+    open();
+    await sent.wait(ctx);
+    const item = runtime.workItems.forChat(desk.id, 'owner')[0]!;
+    assert.equal(item.doneWhen, 'Invoice checked [redacted: supplier]');
+    assert.equal(standingTaintConfidentiality(runtime.store.db, 'work', item.id), 'private');
   },
 );
